@@ -2,6 +2,7 @@
 // grant unlocks in the game) are the single source of truth; nothing here adds an item or a price. The server keeps
 // its own copy (server/supabase/functions/_shared/catalog.json, written by `npm run store:sync`) and charges what
 // that copy says, never what the page sends.
+import { HYPERCAR_MYSTERY } from '../game/mystery';
 import catalogJson from './catalog.json';
 import cosmeticsJson from './cosmetics.json';
 import founderJson from './founder.json';
@@ -108,6 +109,10 @@ if (IOS_APP) {
   say('ultra-graphics', { description: text('ultra-graphics').replace(' The OC Hypercar Founder Edition includes it.', '') });
   say('founders-package', { description: text('founders-package').replace(/ It does not include the OC Hypercar Founder Edition[^.]*\./, ' It does not include the OC Hypercar, which is a separate item.') });
 }
+if (HYPERCAR_MYSTERY) for (const s of ['ultra-graphics', 'founders-package']) {   // (the mystery car isn't named)
+  const i = CATALOG.findIndex((c) => c.sku === s);
+  if (i >= 0) CATALOG[i] = { ...CATALOG[i], description: CATALOG[i].description.replace(/ [^.]*OC Hypercar[^.]*\./g, '') };
+}
 /** sold in the iPhone app's first version */
 export const inApp = (sku: string) => APP_SELLS.includes(sku);
 export const COSMETICS = cosmeticsJson as unknown as Cosmetics;
@@ -127,6 +132,7 @@ export const FOUNDER_SKU = 'founder-pack-2026';
 // the OC Hypercar, two ways (owner, 2026-12-21): one of 333 numbered Founder Editions, or the regular car, no limit
 export const HYPERCAR_SKU = 'hypercar-founder';
 export const HYPERCAR_REGULAR_SKU = 'hypercar-regular';
+export const CHAD_SKU = 'cast-pack-duo';   // Chad and the Rovente
 // the Ultra graphics add-on (owner, 2026-12-21); also included in the Founder Edition. Its price is catalog.json's
 export const ULTRA_SKU = 'ultra-graphics';
 // the Founder Pack's successor (the owner, 2026-11-17: the Colour Studio merged into it), coming soon

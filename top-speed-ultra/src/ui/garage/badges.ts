@@ -6,6 +6,7 @@
 // parts, rules.ts kind 'collection'), so both are this page's badge alone: no case, odds table or price reads them.
 import type { CarDef } from '../../game/cars';
 import { CAR_MILES } from '../../game/progress';
+import { HYPERCAR_MYSTERY } from '../../game/mystery';
 import { ITEMS, TEMPESTA } from '../../ultra/rules';
 import type { Rank } from '../../ultra/Rarity';
 
@@ -21,8 +22,8 @@ const RARE_MILES = 300;
 export const BADGE_LINES: Record<Rank, string> = {
   common: 'Comes with the car, or opens early as you drive',
   rare: `Earned: with cash, at a venue, or by ${RARE_MILES} miles`,
-  epic: "Collections, pack colours, Founders' Road, and Epic case items",
-  ultra: "Numbered, a pack's car, or an Ultra case item",
+  epic: HYPERCAR_MYSTERY ? 'Collections, pack colours, and Epic case items' : "Collections, pack colours, Founders' Road, and Epic case items",
+  ultra: HYPERCAR_MYSTERY ? "The mystery car, a pack's car, or an Ultra case item" : "Numbered, a pack's car, or an Ultra case item",
 };
 
 export function carRank(c: CarDef, founderEdition: boolean): Rank {

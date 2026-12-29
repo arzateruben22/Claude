@@ -1,4 +1,4 @@
-// Apple's In-App Purchase, the app's only way to pay. What version 1 sells (APP_SALE: the OC Hypercar, Ultra graphics and the
+// Apple's In-App Purchase, the app's only way to pay. What version 1 sells (APP_SALE: the Chad Pack, Ultra graphics and the
 // Founders Package) goes through the Capacitor plugin OcStore, ios-app/ios/App/App/OCStore.swift: no account, no server, Apple's
 // record of the Apple ID is the truth. StoreKitBridge below is the contract between the two.
 // The account-bound items (gems, the Starter, the Pass, the Club) use ocUltraStore further down, in debug builds only. Their
@@ -7,8 +7,8 @@
 // signed-in account before Apple's sheet opens, and gives the number from Apple's signed receipt (buyNumbered below).
 import { PRODUCTS } from '../ultra/rules';
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';
-import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, FOUNDERS_SKU } from './catalog';
-import { ageState } from './account';
+import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, FOUNDERS_SKU, CHAD_SKU } from './catalog';
+import { ageState, under18 } from './account';
 import { load, save } from './bus';
 import { HAVE_IT } from './hypercar';
 import { grantIap, list, has, ownsSku, Owned, ULTRA_ENTITLEMENT, HAVE_ULTRA } from './entitlements';
@@ -24,8 +24,9 @@ export const IAP_PRODUCTS: Record<string, string> = {
   'cast-pack-duo': `${BUNDLE_ID}.chad_pack`,
   'remove-ads': `${BUNDLE_ID}.remove_ads`,          // the app's own item (catalog-app.ts; PROJECT_OC_ADS.md)
 };
-/** what version 1 of the app sells, and all the plugin answers for (owner, 2026-12-28). The rest waits for the owner's server */
-export const APP_SALE: readonly string[] = [HYPERCAR_REGULAR_SKU, ULTRA_SKU, FOUNDERS_SKU];
+/** what version 1 of the app sells, and all the plugin answers for (owner, 2026-12-29). The rest waits for the owner's server */
+export const APP_SALE: readonly string[] = [CHAD_SKU, ULTRA_SKU, FOUNDERS_SKU];
+const HAVE_CHAD = 'You already have the Chad Pack, so there is nothing to buy.';
 const HAVE_FOUNDERS = 'You already have the Founders Package, so there is nothing to buy.';
 // (a function, not a table built at load: a web build must not keep any of this file)
 const skuOf = (productId: string): string | undefined => Object.keys(IAP_PRODUCTS).find((s) => IAP_PRODUCTS[s] === productId);
@@ -100,7 +101,9 @@ function precheck(req: CheckoutRequest): { ok: true; item: Sku } | { ok: false; 
   if (item.sku === HYPERCAR_REGULAR_SKU && req.garage.includes('oc-hyper')) return { ok: false, code: 'refused', message: HAVE_IT };
   if (item.sku === ULTRA_SKU && has(ULTRA_ENTITLEMENT)) return { ok: false, code: 'refused', message: HAVE_ULTRA };
   if (item.sku === FOUNDERS_SKU && ownsSku(FOUNDERS_SKU)) return { ok: false, code: 'refused', message: HAVE_FOUNDERS };
+  if (item.sku === CHAD_SKU && ownsSku(CHAD_SKU)) return { ok: false, code: 'refused', message: HAVE_CHAD };
   if (ageState() !== 'ok') return { ok: false, code: 'refused', message: 'The store is for players 13 and over.' };
+  if (item.min_age === 18 && under18()) return { ok: false, code: 'refused', message: `${item.name} is for players 18 and over.` };
   if (!req.adultOrGuardian) return { ok: false, code: 'invalid', message: item.min_age === 18 ? 'Tick the box to say you are 18 or over.' : 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' };
   const car = carFor(item);
   if (car && !req.garage.includes(car)) return { ok: false, code: 'refused', message: `Earn the ${CAR_NAMES[car] ?? car} first: this set is for that car.` };

@@ -12,7 +12,7 @@ import { MPH } from './util';
 import type { TimeOfDay, Weather } from './settings';
 import type { WheelStyle } from '../preview/car-wheel';
 import { GLACIER_SILVER, type HypercarFrom } from './founder';
-import { COSMETIC_PRICE, PASSPORT } from './progress';
+import { COSMETIC_PRICE } from './progress';
 
 export interface CarDef {
   id: string; name: string; blurb: string; price: number; level: number;
@@ -82,27 +82,24 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
   // Rule 3a calls for the Tempesta's machine in that case. Keep each shell's collision box.
   hyper.race = { ...machine(corsa), ability: undefined };
   CARS.push({ ...corsa, ...machine(hyper), race: machine(corsa), id: 'rossini-scarlatta', name: 'Rovente', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
-    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Tempesta\'s level.',
+    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive: 3,220 hp and all-wheel drive; Pursuit runs its race tune, at the Tempesta\'s level.',
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 
-// Paints (the garage's Paint tab): three free ones per car, far apart (owner, 2026-12-29: "too many and some are similar"; it was six; the
-// hypercar's Glacier Silver is a Founder Edition's extra), our own names (no carmaker's colour names), the first the car's own.
-// A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts) never reaches another car.
-// A paint can carry a gate: `cash` (earned in-game cash, one price) or `legend` (a venue whose Local legend rung gives it).
-export interface Paint { name: string; hex: number; cash?: number; legend?: string }
+// Paints (the garage's Paint tab): three per car, our own names (no carmaker's colour names). The first is the car's own; the other two are
+// earned, with cash from driving (owner, 2026-12-29: "Make each car only able to to earn 2 colors so a total of 3 colors and the rest is
+// bought by the founders package"). Every other colour, with its matching brake calipers, is the Founders Collection's (store/locker.ts).
+// A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts, a Founder Edition's extra; the
+// standard car's own is Platinum) never reaches another car.
+export interface Paint { name: string; hex: number; cash?: number }
 export const PAINTS: Record<string, Paint[]> = {
-  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Laguna Blue', hex: 0x1d4f9c }, { name: 'Nero', hex: 0x111214 }],
-  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Pearl', hex: 0xeeeae2 }],
-  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Matte Black', hex: 0x161616 }],
-  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Electric Blue', hex: 0x2a6fdc }, { name: 'Nero', hex: 0x111214 }],
-  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Obsidian', hex: 0x0e1116 }],
-  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Avorio', hex: 0xe6dcc6 }, { name: 'Nero', hex: 0x111214 }],
+  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Laguna Blue', hex: 0x1d4f9c, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
+  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Rossini Red', hex: 0xa80d10, cash: COSMETIC_PRICE }, { name: 'Pearl', hex: 0xeeeae2, cash: COSMETIC_PRICE }],
+  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Rossini Red', hex: 0xa80d10, cash: COSMETIC_PRICE }, { name: 'Matte Black', hex: 0x161616, cash: COSMETIC_PRICE }],
+  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Electric Blue', hex: 0x2a6fdc, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
+  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff, cash: COSMETIC_PRICE }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Obsidian', hex: 0x0e1116, cash: COSMETIC_PRICE }],
+  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Avorio', hex: 0xe6dcc6, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
 };
-// Extra paints on every car, not sold for money: Marina Teal costs earned cash, Lot 57 Amber and Vega Night come with a
-// venue's Local legend rung (progress.ts PASSPORT).
-export const MARINA_TEAL = { name: 'Marina Teal', hex: 0x1b8a8f, cash: COSMETIC_PRICE };
-for (const id of Object.keys(PAINTS)) PAINTS[id].push({ ...MARINA_TEAL }, ...PASSPORT.map((v) => ({ name: v.legend.name, hex: v.legend.hex, legend: v.id })));
 export const cosmeticId = (carId: string, hex: number) => `paint:${carId}:${hex}`;
 // the paint a car wears: the saved choice if it is one of that car's paints, else the car's own
 export function paintFor(c: CarDef, saved?: Record<string, number>) {

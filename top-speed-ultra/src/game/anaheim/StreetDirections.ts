@@ -53,6 +53,7 @@ export class StreetDirections {
     }
     // Do this once per destination, never during a missed-turn replan.
     for(const entrance of graph.ramps) {
+      if(entrance.closed) continue;
       const {ramp,station,rampStation}=entrance.departure!;
       if((reached.get(ramp)??-1)<rampStation-1) continue;
       const chain=net.route(ramp,rampStation,target);
@@ -67,7 +68,7 @@ export class StreetDirections {
       // Twelve mouths are control points inside a chained street. Match
       // exact decimetres, never a nearest road on a different carriageway.
       for(const road of graph.near(x/10,z/10)) {
-        if(road.departure) continue;
+        if(road.departure || road.closed) continue;
         const d=road.data;
         for(let i=2;i<d.length;i+=2) if(d[i]===x && d[i+1]===z) {
           for(const reverse of road.twoWay ? [false,true] : [false]) {
@@ -115,7 +116,7 @@ export class StreetDirections {
       else for(let i=4;i<d.length;i+=2) distance+=Math.hypot(d[i]-d[i-2],d[i+1]-d[i-1])/10;
       let exits=0;
       for(const next of this.graph.nodes.get(node)??[]) {
-        if(next===road || (next.from!==node && !next.twoWay)) continue;
+        if(next===road || next.closed || (next.from!==node && !next.twoWay)) continue;
         exits++;
         open.push({road:next,reverse:next.from!==node,cost:cost+distance,prev:step});
       }

@@ -13,6 +13,8 @@ import { packOffer, packCarOwned, packSwitch, packTestOffered } from '../../game
 import { IOS_APP, SAYS_TEST } from '../../platform';
 import { CASE_WAYS } from '../../store/config';
 import { isPackId } from '../../onfoot/cast';
+import { iapPrice } from '../../store/iap';
+import { CHAD_SKU } from '../../store/catalog';
 import { HYPERCAR_WAYS } from '../../store/hypercar';
 import { HALO, TEMPESTA } from '../../ultra/rules';
 import { haloCar } from '../../ultra/haloDrive';
@@ -22,6 +24,8 @@ import { HALO_BODY, bodyRow, type Body, type View } from '../../ultra/atelier';
 import { DONOR, VESPERA } from '../../ultra/vespera';
 import { reduced } from '../../ultra/pearl';
 import type { Study } from '../../ultra/hoverStudy';
+import { isMystery, MYSTERY_NAME } from '../../game/mystery';
+import { MysteryCar } from '../MysteryCar';
 import { HypercarProgress, CarGate, TempestaGate } from '../progress';
 import { RoadRings } from '../menu/Home';
 import { CarPicture, CarView } from '../CarPicture';
@@ -35,12 +39,13 @@ import { wornLook } from './colors';
 import { GxIco } from './icons';
 
 /** one card: a car, a body for one (its car is what drives), or an owner's study */
-export interface Entry { id: string; name: string; car: CarDef; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
+export interface Entry { id: string; name: string; car: CarDef; mystery?: boolean; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
   const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
   return byRank(cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
     const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
+    if (isMystery(car, yours)) return [{ ...own, name: MYSTERY_NAME, state: 'Locked', rank: 'ultra', mystery: true }];
     // (the OC Halo is listed after the car it drives as for this player, the place it has among the cards of its own rank)
     if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
       return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
@@ -52,7 +57,7 @@ export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[]
 }
 
 // what a card needs from the Garage around it
-export interface CardProps { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; onPick: () => void; onMsg: (m: string, bad?: boolean) => void; onPaint: (car: string) => void; onReward: (item: string, tab?: 'Cases' | 'Projects') => void; onBadge: () => void }
+export interface CardProps { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; onPick: () => void; onMsg: (m: string, bad?: boolean) => void; onPaint: (car: string) => void; onReward: (item: string, tab?: 'Cases' | 'Projects') => void; onBadge: () => void; onStore: () => void }
 
 const LEAD = (s: string) => { const i = s.indexOf(': '); return i < 0 ? ['', s] : [s.slice(0, i), s[i + 2].toUpperCase() + s.slice(i + 3)]; };
 
@@ -88,7 +93,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
     : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
   const row = !(locked && only) && <div className="row gx-act">
     {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>{game.carWaits ? 'For your next drive' : 'Driving it'}</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
-      : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
+      : pack ? <em>Locked: comes with the {pack.name}{pack.onSale ? '' : ` (${pack.price}, ${pack.age}+) · coming soon`}</em>
       : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock on the miles line shows it) */}
     {e.yours && <button type="button" className="gx-btn" aria-label={`Paint & Wheels for the ${c.name}`} onClick={() => p.onPaint(c.id)}>Paint &amp; Wheels</button>}
   </div>;
@@ -115,7 +120,8 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           {row}
           {/* the pack's car: how it opens; on the owner's copy the same switch as the character picker's */}
           {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
-            {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
+            {locked && <p className="fine">{pack.onSale ? `Chad and the ${e.name}, sold together: ${iapPrice(CHAD_SKU) ?? pack.price}, for players ${pack.age} and over.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
+            {locked && pack.onSale && <button type="button" className="gx-btn fill wide" data-pack-store onClick={p.onStore}>See the {pack.name} in the Store</button>}
             {packTestOffered() && !packCarOwned() && <>
               <button type="button" className="gx-btn wide" id="garage-pack-test" onClick={() => { update(owned ? { packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) } : { packTest: true }); p.onPick(); }}>{packSwitch(owned)}</button>
               <p className="fine">Your own copy only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
@@ -129,6 +135,17 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}
         </>}
     </div>
+  </Frame>;
+}
+
+/** the mystery car (game/mystery.ts): a black shape, "???" and Locked, and not a word about what it is or when */
+function MysteryCard({ e, away, onBadge }: { e: Entry; away: number; onBadge: () => void }) {
+  return <Frame rank={e.rank} yours={false} foiling={false} beside={away > 0} onBadge={onBadge}>
+    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" /></div>
+      <div className="carhead"><b>{MYSTERY_NAME}</b><span className="chip">Locked</span></div></div>
+    <i className="gx-rule" aria-hidden="true" />
+    <div className="car-info"><dl className="car-stats">{['hp', '0–60 s', 'top mph', 'kg'].map((l) => <div key={l}><dd>?</dd><dt>{l}</dt></div>)}</dl>
+      <p className="car-lock"><GxIco name="lock" size={17} />Locked</p></div>
   </Frame>;
 }
 
@@ -214,15 +231,15 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     <div className="gx-rail" ref={rail} role="tablist" aria-label="Your cars">
       {entries.map((e, i) => <button key={e.id} type="button" role="tab" id={`gx-tab-${e.id}`} aria-controls={`gx-card-${e.id}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} data-tab-car={e.id}
         className={`r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${i === at ? ' on' : ''}`} aria-label={`${e.name}${e.rank ? `, ${rankName(e.rank)}` : ''}: ${e.state.toLowerCase()}`} onClick={() => go(i)}>
-        <span>{e.study ? <b>{e.name.slice(3)}</b> : <CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" />}</span>
+        <span>{e.mystery ? <MysteryCar className="gx-mini" /> : e.study ? <b>{e.name.slice(3)}</b> : <CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" />}</span>
         {e.driving && <i className="gx-tick"><GxIco name="check" size={12} w={2.8} /></i>}
       </button>)}
     </div>
     <p className="car-count" aria-live="polite">{at + 1} / {n} <em>{cur.name}</em></p>
     <div className="car-track" ref={track} onScroll={onScroll} onPointerDown={() => { steering.current = 0; }}>
-      {entries.map((e, i) => <div key={e.id} id={`gx-card-${e.id}`} className={`gcell car gx-card r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${e.driving ? ' on' : ''}${e.car.founder && !e.study ? ' founder' : ''}${e.car.pack && !e.study ? ' pack' : ''}${!e.body && !e.study && game.progress.glowing(e.car.id) ? ' unlocked-now' : ''}${i === at ? ' centred' : ''}`}
+      {entries.map((e, i) => <div key={e.id} id={`gx-card-${e.id}`} className={`gcell car gx-card r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${e.driving ? ' on' : ''}${e.car.founder && !e.study && !e.mystery ? ' founder' : ''}${e.car.pack && !e.study ? ' pack' : ''}${!e.body && !e.study && game.progress.glowing(e.car.id) ? ' unlocked-now' : ''}${i === at ? ' centred' : ''}`}
         data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} aria-hidden={i === at ? undefined : true} tabIndex={-1} onClick={() => { if (i !== at) go(i); }}>
-        <Card {...p} e={e} shown={i === shown && i === at} away={Math.abs(i - at)} />
+        {e.mystery ? <MysteryCard e={e} away={Math.abs(i - at)} onBadge={p.onBadge} /> : <Card {...p} e={e} shown={i === shown && i === at} away={Math.abs(i - at)} />}
       </div>)}
     </div>
   </section>;

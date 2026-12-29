@@ -129,7 +129,7 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
     {/* (what was done is on the card itself: said for a screen reader; what went wrong is shown, over the page, and moves nothing) */}
     <div className="gx-msg" data-bad={msg.bad ? 1 : 0}><p className="good" role="status">{msg.text}</p></div>
     {guide && root.current && createPortal(<BadgeGuide onClose={() => setGuide(false)} />, root.current.closest('.sheet-main') ?? root.current.closest('.panel')!)}
-    {tab === 'cars' ? <CarCards game={game} entries={entries} start={at} settings={settings} update={(p) => { update(p); again(); }} onShown={setAt} onPick={picked} onMsg={setMsg} onReward={reward} onBadge={() => setGuide(true)}
+    {tab === 'cars' ? <CarCards game={game} entries={entries} start={at} settings={settings} update={(p) => { update(p); again(); }} onShown={setAt} onPick={picked} onMsg={setMsg} onReward={reward} onBadge={() => setGuide(true)} onStore={() => { land({ card: at }); onStore(); }}
       onPaint={(id) => { setPaintCar(id); setAsked(null); setMsg(''); setMini(null); setTab('style'); }} />
       : <PaintPage key={paintCar} game={game} car={car} settings={settings} update={update} first={asked && 'color' in asked ? asked.color : undefined} onPick={picked} onMsg={setMsg} onReward={reward} onBadge={() => setGuide(true)}
         onStage={(c, worn) => setMini({ rank: c.rank, name: c.name, state: worn ? 'On your car' : 'Trying it on' })}

@@ -40,6 +40,8 @@ import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor } from '../game/profi
 import { watchUltraPreview } from '../ultra/bridge';
 import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
+import { HYPERCAR_MYSTERY, MYSTERY_NAME, isMystery } from '../game/mystery';
+import { MysteryCar } from './MysteryCar';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer } from '../game/castPack';
 import { carById, garageCars, paintForEdition } from '../game/cars';
@@ -100,6 +102,7 @@ import { PerfOverlay } from './PerfOverlay';
 import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
+import { STREETS_CLOSED } from '../game/streets-open';
 import { STUDIO_NAME } from '../game/venues';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
@@ -174,12 +177,12 @@ const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
 declare const __START_VENUE__: string;
 const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
-const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || START_VENUE === 'lot57');
+const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || (START_VENUE === 'lot57' && !STREETS_CLOSED));
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
 const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' },
-  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }];
+  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }].filter((v) => !STREETS_CLOSED || v.name === BAR_NAME);
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
 const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and a desktop's road map away after this long without input (the sky camera stays)
 // keys that only drive (throttle, brake, steering, handbrake, look back, shifts): pressing them isn't asking for the HUD
@@ -822,7 +825,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
+      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onStore={() => { setStoreTab('more'); setPanel('store'); }} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
         {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
       case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || game.current!.ownerMode || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
@@ -959,7 +962,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !HYPERCAR_MYSTERY && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -986,8 +989,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // the economy's goals and venue passport (progress.tsx ProgressStrip), and the cast's character picker (CastPicker.tsx)
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
-    { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
-      <details className="store-how"><summary>How it works</summary><p>{IOS_APP ? 'The OC Hypercar, the Founders package (five finishes with matching calipers) and Ultra graphics.' : 'OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers.'} Every freeway, every mode and every car you can earn stays free.</p></details></> },
+    { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>{HYPERCAR_MYSTERY ? 'Chad Pack · Ultra graphics' : 'OC Hypercar · Founders package'}</span></span></button>
+      <details className="store-how"><summary>How it works</summary><p>{HYPERCAR_MYSTERY ? 'The Chad Pack (Chad and the Rovente), the Founders package (five finishes with matching calipers) and Ultra graphics.' : IOS_APP ? 'The OC Hypercar, the Founders package (five finishes with matching calipers) and Ultra graphics.' : 'OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers.'} Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
@@ -1464,26 +1467,27 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
-        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
+        const myst = isMystery(c, owned);
+        const lock = owned ? null : myst ? 'Locked' : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
         // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
         // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
-        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : c.name;
+        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : myst ? MYSTERY_NAME : c.name;
         const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
+            aria-label={owned ? name : myst ? 'Mystery car: locked. Opens the garage' : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
             onClick={() => {
               if (!owned) { onLocked(c.id); return; }
               if (on) return;
               if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
               game.applyCarChoice(); onPick();
             }}>
-            <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
+            <i className="sw" aria-hidden="true" style={{ background: myst ? '#000' : chipCss(hex) }} />
             <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
                 repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
-            <span className="mp-car-img" aria-hidden="true"><CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} /></span>
+            <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
           </button>
         );
       })}

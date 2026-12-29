@@ -1,5 +1,6 @@
 import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
 import { bannerPanels, paintBanners, type Banner } from './Banners';
+import { CLOSED_SIGN, paintClosed, roadblockSigns } from './Roadblocks';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
 import type { Shine } from './Shine';
@@ -230,7 +231,7 @@ export function streetSlots(graph:StreetGraph) {
     if (joins.length<3 || (!graph.observedSignals.has(node) && joins.every(r=>r.id>=local && r.id<end))) continue;
     for (const road of joins) if (road.label && !isVenueRoad(road.label)) names.add(road.label);
   }
-  const main=graph.data.names.filter(onGrid);
+  const main=(graph.gates.length ? CLOSED_SIGN : []).concat(graph.data.names.filter(onGrid));
   for (const name of main) names.delete(name);
   const labels=main.concat([...names].sort((a,b)=>b.length-a.length));
   const slots=new Map<string,{u:number;v:number;width:number}>();
@@ -289,7 +290,7 @@ export class StreetLights {
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
     for (const [name,{u,v,width}] of this.signs) {
       c.save(); c.translate(1024*u,1024*(1-v)); c.scale(4*width,1);
-      label(c,shownRoad(name),0,0);
+      if (CLOSED_SIGN.includes(name)) paintClosed(c,name,0,0); else label(c,shownRoad(name),0,0);
       c.restore();
     }
     limits=paintLimits(c,graph.data.speedLimits);
@@ -364,6 +365,7 @@ export class StreetLights {
       gridPanelMesh(row,this.signs,this.limits,pos,uv);
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
+    roadblockSigns(this.graph,id=>apps.has(id),this.signs,pos,uv);
     courtGuideNames(apps,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
     if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);

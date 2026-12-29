@@ -22,10 +22,10 @@ const check = async (name, fn) => {
   try { const r = await fn(); passed++; console.log(`PASS ${name}${r ? `: ${r}` : ''} (${Math.round((Date.now() - t0) / 1000)} s)`); }
   catch (e) { failed++; dead = true; console.log(`FAIL ${name}: ${e.message}`); }
 };
-const ID = 'com.topspeedoc.ultra.', CAR = ID + 'hypercar_regular', ULTRA = ID + 'ultra_graphics', PACK = ID + 'founders_package';
-const THREE = [CAR, ULTRA, PACK], sorted = (a) => [...a].sort();
+const ID = 'com.topspeedoc.ultra.', CHAD = ID + 'chad_pack', ULTRA = ID + 'ultra_graphics', PACK = ID + 'founders_package';
+const THREE = [CHAD, ULTRA, PACK], sorted = (a) => [...a].sort();
 const catalog = JSON.parse(read('src/store/catalog.json')), sku = (s) => catalog.find((x) => x.sku === s);
-const SKUS = { [CAR]: 'hypercar-regular', [ULTRA]: 'ultra-graphics', [PACK]: 'founders-package' };
+const SKUS = { [CHAD]: 'cast-pack-duo', [ULTRA]: 'ultra-graphics', [PACK]: 'founders-package' };
 
 if (want('static')) {
   const iap = read('src/store/iap.ts'), swift = read('ios-app/ios/App/App/OCStore.swift'), pbx = read('ios-app/ios/App/App.xcodeproj/project.pbxproj');
@@ -33,7 +33,7 @@ if (want('static')) {
   await check('iap.ts sells the three, and the Swift plugin answers for the same three and no other', () => {
     const bundle = /BUNDLE_ID = '([^']+)'/.exec(iap)[1], map = Object.fromEntries([...iap.matchAll(/^ {2}'([a-z-]+)': `\$\{BUNDLE_ID\}\.([a-z_]+)`/gm)].map((m) => [m[1], `${bundle}.${m[2]}`]));
     for (const [id, s] of Object.entries(SKUS)) assert.equal(map[s], id);
-    assert.match(iap, /APP_SALE: readonly string\[\] = \[HYPERCAR_REGULAR_SKU, ULTRA_SKU, FOUNDERS_SKU\]/);
+    assert.match(iap, /APP_SALE: readonly string\[\] = \[CHAD_SKU, ULTRA_SKU, FOUNDERS_SKU\]/);
     assert.deepEqual(sorted([...swift.matchAll(/"(com\.[a-z_.]+)"/g)].map((m) => m[1])), sorted(THREE));
   });
   await check('the plugin has every method iap.ts calls, is in every build, takes verified transactions only and listens from launch', () => {
@@ -76,7 +76,7 @@ if (want('static')) {
 // ------------------------------------------------------------------------------------------- the app page
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = want('buy') || want('again') || want('edge') || want('sheet') ? await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' })) : null;
-const PRICES = { [CAR]: '11,99 €', [ULTRA]: '10,99 €', [PACK]: '5,99 €' };       // (nothing like the US prices, so a US price on the screen is seen)
+const PRICES = { [CHAD]: '14,99 €', [ULTRA]: '10,99 €', [PACK]: '5,99 €' };       // (nothing like the US prices, so a US price on the screen is seen)
 const day = (d) => new Date(Date.now() - d * 864e5).toISOString();
 
 /** Apple's side: one Apple ID, on however many phones. Answers what OCStore.swift answers */
@@ -116,7 +116,7 @@ async function phone(apple, { settings = {}, disk = {} } = {}) {
   P.start = async () => { await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 500 }); };
   P.owned = () => page.evaluate(() => (JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items ?? []).map((o) => o.entitlement).sort());
   P.until = (list) => page.waitForFunction((w) => (JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items ?? []).map((o) => o.entitlement).sort().join() === w, sorted(list).join(), { timeout: 30000, polling: 200 }).catch(async () => { throw new Error(`owned: ${(await P.owned()).join()}; wanted ${sorted(list).join()}`); });
-  P.garage = () => page.evaluate(() => window.__game.profile.p.vehicles.includes('oc-hyper'));
+  P.garage = () => page.evaluate(() => window.__game.profile.p.vehicles.includes('rossini-scarlatta'));
   P.store = async () => { if (!await page.locator('.mp-more').count()) await page.getByRole('button', { name: 'More', exact: true }).first().click(); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-panel'); };
   P.leave = async () => { await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click(); await page.waitForSelector('.store-panel', { state: 'detached' }); };
   P.locker = () => page.locator('.store-locker').innerText().catch(() => '');
@@ -135,6 +135,7 @@ async function phone(apple, { settings = {}, disk = {} } = {}) {
   await P.start();
   return P;
 }
+const CHADS = sku('cast-pack-duo').grants;   // Chad, and the Rovente
 const PAINTS = sku('founders-package').grants, EXTRAS = sku('founders-package').founder_grants, FULL = [...PAINTS, ...EXTRAS, 'no-ads'];
 const receiptOk = (t, id) => { assert.match(t, /Receipt/i); assert.ok(t.includes(PRICES[id]), t); assert.doesNotMatch(t, /\$|USD|test/i); };
 const good = { 'tsu.ultraTry': { v: 1, spent: 180, result: 'ran', told: true } };           // (this phone has shown that it runs Ultra)
@@ -152,20 +153,20 @@ if (want('buy')) {
     }
   });
   await check('without the 18-or-a-parent box no sheet opens; Cancel on Apple\'s sheet charges and adds nothing', async () => {
-    await P.sheet('hypercar-regular'); await page.locator('#store-iap-buy').click(); assert.match(await P.said(), /Tick the box/); assert.equal(A.sheets, 0);
+    await P.sheet('cast-pack-duo'); await page.locator('#store-iap-buy').click(); assert.match(await P.said(), /Tick the box/); assert.equal(A.sheets, 0);
     A.sheet = 'cancelled'; await page.locator('.store-sheet .store-check input').check(); await page.locator('#store-iap-buy').click(); await page.waitForFunction(() => /cancelled/.test(document.querySelector('.store-sheet .store-err')?.textContent ?? ''));
     assert.match(await P.said(), /cancelled\. Nothing was charged/); assert.deepEqual([A.sheets, await P.owned(), await P.garage()], [1, [], false]);
   });
-  await check('the OC Hypercar: two quick taps open one sheet; the receipt has Apple\'s price; the car is in the garage at once and the purchase is finished after it was written down', async () => {
+  await check('the Chad Pack: two quick taps open one sheet; the receipt has Apple\'s price; the car is in the garage at once and the purchase is finished after it was written down', async () => {
     A.sheet = 'purchased'; A.delay = 600; const at = A.sheets;
     await page.evaluate(() => { const b = document.querySelector('#store-iap-buy'); b.click(); b.click(); }); await page.waitForSelector('.store-receipt'); A.delay = 0;
-    receiptOk(await P.said(), CAR); assert.equal(A.sheets, at + 1); assert.equal(A.most, 1); await P.until(['car-oc-hyper']); assert.equal(await P.garage(), true);
+    receiptOk(await P.said(), CHAD); assert.equal(A.sheets, at + 1); assert.equal(A.most, 1); await P.until([...CHADS]); assert.equal(await P.garage(), true);
     assert.ok(A.calls.lastIndexOf('finish') > A.calls.lastIndexOf('purchase')); assert.ok(A.done.has(A.tx[0].transactionId));
-    await P.close(); assert.match(await P.locker(), /Your OC Hypercar is in the Garage/); assert.match(await page.locator('.store-car[data-sku="hypercar-regular"]').innerText(), /owned/i);
+    await P.close(); assert.doesNotMatch(await P.locker(), /not in the game yet/); assert.match(await page.locator('.store-chad').innerText(), /owned[\s\S]*See the Rovente/i);
   });
   await check('the Founders Package with Ask to Buy: waiting adds nothing; the parent\'s yes lands while the app is open, with all five finishes, the badge, the frame, the roll and no ads', async () => {
-    A.sheet = 'pending'; await P.sheet('founders-package'); assert.match(await P.pay(), /Ask to Buy/); await P.close(); await P.until(['car-oc-hyper']);
-    A.sheet = 'purchased'; A.charge(PACK); await P.tell(); await P.until(['car-oc-hyper', ...FULL]); await page.waitForFunction(() => document.querySelectorAll('.store-locker .store-paint[data-paint]').length === 5);
+    A.sheet = 'pending'; await P.sheet('founders-package'); assert.match(await P.pay(), /Ask to Buy/); await P.close(); await P.until([...CHADS]);
+    A.sheet = 'purchased'; A.charge(PACK); await P.tell(); await P.until([...CHADS, ...FULL]); await page.waitForFunction(() => document.querySelectorAll('.store-locker .store-paint[data-paint]').length === 5);
     const t = await P.locker(); assert.match(t, /On your run cards: Founder '26, Founders run-card frame/i); assert.ok(A.done.has(A.tx[1].transactionId));
   });
   await check('each of the five finishes goes on the car and stays on it', async () => {
@@ -179,38 +180,38 @@ if (want('buy')) {
     await page.locator('.nx-t [data-tab="more"]').click(); await page.waitForSelector('.panel.profile', { state: 'detached' }); await P.store();
   });
   await check('Ultra graphics: bought from its sheet at Apple\'s price, and owned', async () => {
-    await P.sheet('ultra-graphics'); receiptOk(await P.pay(), ULTRA); await P.until(['car-oc-hyper', 'graphics-ultra', ...FULL]); await P.close(); await page.waitForSelector('.u-sheet', { state: 'detached' });
+    await P.sheet('ultra-graphics'); receiptOk(await P.pay(), ULTRA); await P.until([...CHADS, 'graphics-ultra', ...FULL]); await P.close(); await page.waitForSelector('.u-sheet', { state: 'detached' });
     assert.match(await page.locator('.store-item[data-sku="ultra-graphics"]').innerText(), /owned/i);
   });
   await check('nothing is given or sold twice: every Buy is gone, Restore changes nothing, no row is there twice', async () => {
     const before = await P.owned(), n = A.sheets; assert.match(await P.restore(), /3 purchases restored/); await P.tell(); await page.waitForTimeout(500);
-    assert.deepEqual(await P.owned(), before); assert.equal(new Set(before).size, before.length); assert.equal(await page.locator('.store-panel [data-sku="hypercar-regular"] .store-act button, .store-panel [data-sku="founders-package"] .store-act button.primary, .store-panel [data-sku="ultra-graphics"] .store-act button').count(), 0); assert.equal(A.sheets, n);
+    assert.deepEqual(await P.owned(), before); assert.equal(new Set(before).size, before.length); assert.equal(await page.locator('.store-panel [data-sku="cast-pack-duo"] .store-act button.primary, .store-panel [data-sku="founders-package"] .store-act button.primary, .store-panel [data-sku="ultra-graphics"] .store-act button').count(), 0); assert.equal(A.sheets, n);
   });
   await check('closed and opened again with no connection and no App Store: all of it is there, and Ultra is drawn when it is chosen', async () => {
     A.reach = false; A.silent = true; await P.ctx.setOffline(true); await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('tsu.settings')); localStorage.setItem('tsu.settings', JSON.stringify({ ...s, quality: 'ultra', style: 'standard', qualityChosen: true })); }); await P.start();
-    assert.deepEqual(await P.owned(), sorted(['car-oc-hyper', 'graphics-ultra', ...FULL])); assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'ultra');
-    await P.store(); assert.match(await P.restore(), /could not be reached/); assert.equal((await P.owned()).length, FULL.length + 2); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 5); await P.leave();
+    assert.deepEqual(await P.owned(), sorted([...CHADS, 'graphics-ultra', ...FULL])); assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'ultra');
+    await P.store(); assert.match(await P.restore(), /could not be reached/); assert.equal((await P.owned()).length, FULL.length + 3); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 5); await P.leave();
   });
   await check('refunds by Apple, while the app is open: the item goes at once (Ultra back to Retro Low, the finish off the car), the others stay', async () => {
     A.reach = true; A.silent = false; await P.ctx.setOffline(false);
-    A.refund(ULTRA); await P.tell(); await P.until(['car-oc-hyper', ...FULL]); await page.waitForFunction(() => window.__game.settings.quality === 'low');
-    A.refund(PACK); await P.tell(); await P.until(['car-oc-hyper']); await P.store(); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 0); assert.equal(await P.garage(), true); await P.leave();
-    A.refund(CAR); await P.tell(); await P.until([]); assert.equal(await P.garage(), false);
+    A.refund(ULTRA); await P.tell(); await P.until([...CHADS, ...FULL]); await page.waitForFunction(() => window.__game.settings.quality === 'low');
+    A.refund(PACK); await P.tell(); await P.until([...CHADS]); await P.store(); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 0); assert.equal(await P.garage(), true); await P.leave();
+    A.refund(CHAD); await P.tell(); await P.until([]); assert.equal(await P.garage(), false);
   });
-  await check('bought again after the refund: it is back', async () => { await P.store(); await P.sheet('hypercar-regular'); receiptOk(await P.pay(), CAR); await P.until(['car-oc-hyper']); assert.equal(await P.garage(), true); await P.close(); });
+  await check('bought again after the refund: it is back', async () => { await P.store(); await P.sheet('cast-pack-duo'); receiptOk(await P.pay(), CHAD); await P.until([...CHADS]); assert.equal(await P.garage(), true); await P.close(); });
   await check('no page errors (buy)', () => assert.deepEqual(P.errors, [])); await P.ctx.close(); dead = false;
 }
 
 if (want('again')) {
-  const A = appleId(); A.charge(CAR); A.charge(ULTRA); A.charge(PACK); A.hidden = true; const P = await phone(A), { page } = P;
+  const A = appleId(); A.charge(CHAD); A.charge(ULTRA); A.charge(PACK); A.hidden = true; const P = await phone(A), { page } = P;
   await check('a new iPhone: Restore Purchases closed without signing in changes nothing; done, all three are back with everything in them', async () => {
     assert.deepEqual(await P.owned(), []); await P.store(); A.cancelSync = true; assert.match(await P.restore(), /Restore cancelled/); assert.deepEqual(await P.owned(), []);
-    A.cancelSync = false; assert.match(await P.restore(), /3 purchases restored/); await P.until(['car-oc-hyper', 'graphics-ultra', ...FULL]); assert.equal(await P.garage(), true); await P.leave();
+    A.cancelSync = false; assert.match(await P.restore(), /3 purchases restored/); await P.until([...CHADS, 'graphics-ultra', ...FULL]); assert.equal(await P.garage(), true); await P.leave();
   });
   await check('the car from the store drives: chosen in the menu, on the road in Free Drive', async () => {
-    await page.locator('.nx-t [data-tab="race"]').click(); await page.locator('.mp-car[data-car="oc-hyper"]').click(); await page.waitForFunction(() => window.__game.carId === 'oc-hyper');
+    await page.locator('.nx-t [data-tab="race"]').click(); await page.locator('.mp-car[data-car="rossini-scarlatta"]').click(); await page.waitForFunction(() => window.__game.carId === 'rossini-scarlatta');
     await page.getByRole('radio', { name: /Free Drive/ }).click(); await page.getByRole('button', { name: /^Start run$/ }).click(); await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 500 });
-    const v = await page.evaluate(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(4, { throttle: 1 }, 20); return { car: g.driving, edition: g.hypercarEdition }; }); assert.deepEqual(v, { car: 'oc-hyper', edition: 'standard' });
+    const v = await page.evaluate(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(4, { throttle: 1 }, 20); return { car: g.driving, edition: g.hypercarEdition }; }); assert.deepEqual(v, { car: 'rossini-scarlatta', edition: null });
   });
   await check('no page errors (again)', () => assert.deepEqual(P.errors, [])); await P.ctx.close();
   dead = false; const L = appleId(), WAS = '2027-03-30T12:00:00Z'; L.charge(PACK, { purchaseDate: '2027-05-01T12:00:00Z', originalPurchaseDate: WAS }); const Q = await phone(L, { settings: { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true } });
@@ -230,11 +231,11 @@ if (want('edge')) {
     A.lag = false; await P.tell(); await page.waitForTimeout(500); await P.until(FULL); A.refund(PACK); await P.tell(); await P.until([]);
   });
   await check('the App Store can\'t be reached, or doesn\'t finish: said plainly, nothing is added', async () => {
-    A.reach = false; await P.sheet('hypercar-regular'); assert.match(await P.pay(), /The App Store can.t be reached right now\. Nothing was charged\./); A.reach = true; A.sheet = 'failed'; await page.locator('#store-iap-buy').click();
+    A.reach = false; await P.sheet('cast-pack-duo'); assert.match(await P.pay(), /The App Store can.t be reached right now\. Nothing was charged\./); A.reach = true; A.sheet = 'failed'; await page.locator('#store-iap-buy').click();
     await page.waitForFunction(() => /didn.t finish/.test(document.querySelector('.store-sheet .store-err')?.textContent ?? '')); assert.deepEqual(await P.owned(), []);
   });
   await check('the App Store goes quiet right after the payment: the new item is kept, and so is what was there', async () => {
-    A.charge(ULTRA); await P.tell(); await P.until(['graphics-ultra']); A.sheet = 'purchased'; A.silent = true; await page.locator('#store-iap-buy').click(); await page.waitForSelector('.store-receipt'); await P.until(['car-oc-hyper', 'graphics-ultra']); assert.equal(await P.garage(), true); await P.close();
+    A.charge(ULTRA); await P.tell(); await P.until(['graphics-ultra']); A.sheet = 'purchased'; A.silent = true; await page.locator('#store-iap-buy').click(); await page.waitForSelector('.store-receipt'); await P.until([...CHADS, 'graphics-ultra']); assert.equal(await P.garage(), true); await P.close();
   });
   await check('no page errors (edge)', () => assert.deepEqual(P.errors, [])); await P.ctx.close(); dead = false;
   const N = await phone(null);

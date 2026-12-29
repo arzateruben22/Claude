@@ -62,7 +62,7 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    `../PROJECT_OC_PROGRESS.md` (checklist C2).
 6. **Products in App Store Connect.** My Apps > + > New App (iOS, the name from `store/listing.md`, the bundle id,
    a SKU such as `topspeedocultra`). Then Monetization > In-App Purchases: create **exactly the three** in
-   `store/products.md` (OC Hypercar, Ultra graphics, Founders Package), each **Non-Consumable**, copying every field from
+   `store/products.md` (Chad Pack, Ultra graphics, Founders Package), each **Non-Consumable**, copying every field from
    there. Add the privacy policy URL (checklist B4) under App Privacy, and fill the privacy label from
    `store/privacy-label.md` and the age rating from `store/age-rating.md`.
 7. **Try In-App Purchase** (checklist C3). The code is in the project; there is nothing to write. `ios/App/App/OCStore.swift`

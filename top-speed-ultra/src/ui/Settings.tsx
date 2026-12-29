@@ -5,6 +5,7 @@
 // foot. One line of help under every control; "Compare handling" and "Performance details" open when asked for.
 
 import { useEffect, useState } from 'react';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
 import type { CSSProperties } from 'react';
 import type { Game } from '../game/Game';
 import { TEST_RIDE, canTestRide } from '../game/testRide';
@@ -91,6 +92,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
+  const hop = !HYPERCAR_MYSTERY || !!game?.hypercarFrom;   // (the car's own key, told to whoever has the car)
   // "Clear glass" is this device's own choice (chatGlass.ts), not one of the game's saved settings: the switch reads it, and
   // follows it when a walking page's pause sheet moves it
   const [glass, setGlass] = useState(clearGlass);
@@ -181,8 +183,8 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
                 </div>}
               </> : <p className="help locked">Opens at level 5 (you're level {game ? levelOf(game.profile.p.xp) : 1}).</p>}
             </div>
-            {!coarse && <p className="fine keys">Keyboard: W/S or arrows to drive, A/D to steer, Space or Right Shift handbrake, Q/E shift for a moment (then automatic takes over), C view, N map, F use a Pursuit pickup, B radio, V look back, R reset, P pause. OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop). A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake.</p>}
-            {coarse && <p className="fine keys">OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.</p>}
+            {!coarse && <p className="fine keys">Keyboard: W/S or arrows to drive, A/D to steer, Space or Right Shift handbrake, Q/E shift for a moment (then automatic takes over), C view, N map, F use a Pursuit pickup, B radio, V look back, R reset, P pause.{hop && ' OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop).'} A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake.</p>}
+            {coarse && hop && <p className="fine keys">OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.</p>}
             {coarse && <p className="fine" id="gear-note">The car is automatic. Tap the gear on the speed readout for the paddles (− and +): they hold a gear for a moment, then automatic takes over.</p>}
           </section>}
 

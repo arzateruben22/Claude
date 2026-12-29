@@ -1,5 +1,6 @@
 // Player settings and the graphics quality presets. Saved to localStorage when it's available.
 
+import { STREETS_CLOSED } from './streets-open';
 import { CONFIG } from '../store/config';
 import { isCastId } from '../onfoot/cast';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
@@ -297,7 +298,7 @@ export const MODES: Record<Mode, { label: string; blurb: string }> = {
 
 const KEY = 'tsu.settings';
 
-export const CITY_STARTS = [
+const TOWN_STARTS = [
   { label: 'Anaheim: Platinum Triangle', blurb: 'State College · stadium district', x: -5480, z: -8980, h: Math.PI },
   { label: 'Anaheim: Harbor Blvd', blurb: 'Resort district · northbound', x: -7891, z: -9390, h: Math.PI },
   { label: LOT57_START, blurb: 'Parked off Orangewood', ...LOT_START },
@@ -307,6 +308,8 @@ export const CITY_STARTS = [
   { label: 'Anaheim: Brookhurst St', blurb: 'Southbound · west side', x: -11948, z: -12845, h: 0 },
   { label: `Anaheim: ${HOUSE_NAME}`, blurb: 'Your home on South Dupont', x: DUPONT_X, z: FORECOURT.z + 6, h: Math.PI },
 ];
+/** where a Free Drive can start in town: on an open street */
+export const CITY_STARTS = STREETS_CLOSED ? TOWN_STARTS.filter((s) => s.label === `Anaheim: ${BAR_NAME}`) : TOWN_STARTS;
 
 // Free Drive starting points: a carriageway, and how far along it (0..1)
 export const STARTS: { label: string; at: number; blurb: string }[] = [

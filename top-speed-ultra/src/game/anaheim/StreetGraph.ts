@@ -9,6 +9,8 @@ import type { CarPhysics } from '../vehicle/Physics';
 import { BAR_ROAD, LOT57_ROAD, isVenueRoad } from '../venue-names';
 import { LOT_START } from '../../onfoot/lot57/coords';
 import { courtNear, courtWalls, padRoom } from './LotSurface';
+import { STREETS_CLOSED, entranceClosed, streetClosed } from '../streets-open';
+import { placeGates, type Gate } from './Roadblocks';
 
 interface Data {
   boulevards?: number[];
@@ -45,6 +47,9 @@ export class Link {
   speedLimit?: number; // mph where the Overture extract includes a signed limit
   readonly twoWay: boolean;
   boulevardTaper = false;
+  /** shut until its buildings are redone (streets-open.ts), and where the roadblocks on it stand */
+  closed = false;
+  readonly gates:Gate[] = [];
   readonly width: number;
   readonly lanes: number;
   readonly from: number;
@@ -197,6 +202,7 @@ export class StreetGraph {
   plantingEdge?: (x:number,z:number) => number;
   readonly cells = new Map<number, Link[]>();
   readonly nodes = new Map<number, Link[]>();
+  gates:Gate[] = [];
   readonly lots = new Map<number, number[][]>();
   readonly ramps:Link[] = [];
   readonly returns = new Map<Path,Turnaround>();
@@ -205,7 +211,7 @@ export class StreetGraph {
   /** no streets at all: for a district that only shows what it is drawn with (District.sample) */
   static bare(): StreetGraph {
     const data: Data = { speedLimits:{}, observedSignals:[], names:[], roads:[], residential:[0,0], buildings:[], walls:[] };
-    return Object.assign(Object.create(StreetGraph.prototype) as StreetGraph, { data, observedSignals:new Set<number>(), base:datum, links:[], cells:new Map(), nodes:new Map(), lots:new Map(), ramps:[],
+    return Object.assign(Object.create(StreetGraph.prototype) as StreetGraph, { data, observedSignals:new Set<number>(), base:datum, links:[], cells:new Map(), nodes:new Map(), lots:new Map(), ramps:[], gates:[],
       returns:new Map(), returned:new Set(), returnCells:new Map() });
   }
   constructor(anchor?: Anchor, entry?: number[], net?:Network) {
@@ -241,7 +247,8 @@ export class StreetGraph {
       road.push(-51380,z, -51240,z, -50900,z);
     }
     this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base,boulevards.has(i)));
-    if (entry) this.entry = this.links[this.links.length-1];
+    for (const link of this.links) link.closed = streetClosed(link.id);
+    if (entry) (this.entry = this.links[this.links.length-1]).closed = false;
     // Reuse the baked freeway centreline, including any real fork curvature.
     // A few metres of overlap let the tyre sweep cross the cut without an end wall.
     // At a through interchange the freeway spline starts well before
@@ -257,6 +264,7 @@ export class StreetGraph {
       const link = new Link(this.links.length,d,ramp.label,this.base);
       link.departure = {ramp,station,rampStation,start,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
       link.checkMerge(net,ramp,rampStation);
+      link.closed = entranceClosed(+id);
       this.links.push(link); this.ramps.push(link);
     }
     // A terminal is directional. Two divided carriageways ending beside one
@@ -292,6 +300,7 @@ export class StreetGraph {
             // temporary lane back to its junction instead of sending cars
             // the wrong way down a one-way lane. Keep the map data intact.
             back=this.links[i]=new Link(i,[road.data[0],-1,...road.data.slice(2)],road.label,this.base);
+            back.closed=road.closed;
             source=back.path();
           }
         }
@@ -369,6 +378,7 @@ export class StreetGraph {
         break find;
       }
     }
+    if (STREETS_CLOSED) this.gates = placeGates(this);
     for (const b of this.data.buildings) {
       const id = key(b[0]/10, b[1]/10);
       if (!this.lots.has(id)) this.lots.set(id, []);
@@ -395,7 +405,8 @@ export class StreetGraph {
     let score = Infinity, s = 0, d = 0, path = current;
     // On a venue lot's asphalt you are on that lot's own aisle (its name, its Park prompt), not the street beyond it.
     const court = courtNear(x,z), own = court && padRoom(court,x,z,this.room).room > 0 && this.near(x,z).filter(r=>r.label===court.road);
-    for (const road of own && own.length ? own : this.near(x,z)) {
+    const all = own && own.length ? own : this.near(x,z), open = STREETS_CLOSED ? all.filter(r=>!r.closed) : all;
+    for (const road of open.length ? open : all) {
       const p = road.path(), q = road.nearest(x,z);
       const along = clamp(q.s,0,p.len), point = p.sample(along);
       const cos = Math.cos(h - point.h);
@@ -422,6 +433,22 @@ export class StreetGraph {
   private readonly proj = { s:0, d:0 };
   private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
   private readonly room = { room:0, nx:0, nz:0 };
+  /** the room (m, inside > 0) to the edge of a closed street's mouth, the piece from the corner to its roadblock, and the way back in */
+  private readonly mouthed = { room:0,nx:0,nz:0 };
+  private mouth(road:Link, g:Gate, x:number, z:number) {
+    const o = this.mouthed, p = road.path(), q = road.nearest(x,z), end = g.way===1 ? 0 : p.len;
+    const u = g.way*(q.s-end), L = g.way*(g.s-end), at = p.sample(clamp(q.s,Math.min(end,g.s),Math.max(end,g.s)),this.point), hw = road.halfWidth(clamp(q.s,0,p.len));
+    const sn = Math.sin(at.h), cs = Math.cos(at.h);
+    if (u>=0 && u<=L && Math.abs(q.d)<=hw) {
+      const side = hw-Math.abs(q.d), front = L-u;
+      if (front<side) { o.room=front; o.nx=-g.way*sn; o.nz=-g.way*cs; }
+      else { const e = p.at(q.s,0), dx = e.x-x, dz = e.z-z, l = Math.hypot(dx,dz) || 1; o.room=side; o.nx=dx/l; o.nz=dz/l; }
+      return o;
+    }
+    const e = p.at(end+g.way*clamp(u,0,L),clamp(q.d,-hw,hw)), dx = e.x-x, dz = e.z-z, l = Math.hypot(dx,dz) || 1;
+    o.room=-l; o.nx=dx/l; o.nz=dz/l;
+    return o;
+  }
   wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
     out.length = 0;
     if (this.onReturn(x,z)) return out;
@@ -436,6 +463,15 @@ export class StreetGraph {
       room = pad.room; nx = pad.nx; nz = pad.nz;
     }
     for (const road of this.near(x,z)) {
+      if (road.closed) {
+        // (as far as its roadblock, the mouth of a closed street is pavement like any other: room to turn in)
+        for (const g of road.gates) {
+          const m = this.mouth(road,g,x,z);
+          if (m.room > r) return out;
+          if (m.room > room) { owner=road; room=m.room; nx=m.nx; nz=m.nz; }
+        }
+        continue;
+      }
       const path = road.path(), q = road.nearest(x,z,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
       const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
@@ -451,6 +487,7 @@ export class StreetGraph {
     if (room>0) {
       for(const other of this.near(a,b)) {
         if(other===owner) continue;
+        if(other.closed) { if(other.gates.some(g=>this.mouth(other,g,a,b).room>0.02)) return out; continue; }
         const path=other.path(), q=other.nearest(a,b,this.proj);
         const edge=path.sample(clamp(q.s,0,path.len),this.point);
         if(Math.hypot(a-edge.x,b-edge.z)<other.halfWidth(q.s)-0.02) return out;

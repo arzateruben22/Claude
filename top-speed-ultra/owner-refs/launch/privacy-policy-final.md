@@ -47,7 +47,7 @@ The Founders Package turns these ads off.
 
 ## Purchases
 
-The game offers three optional one-time purchases: the OC Hypercar, Ultra graphics and the Founders Package. All three go through Apple's In-App Purchase. Apple takes the payment. The game never sees your card details.
+The game offers three optional one-time purchases: the Chad Pack, Ultra graphics and the Founders Package. All three go through Apple's In-App Purchase. Apple takes the payment. The game never sees your card details.
 
 Apple keeps the record of what your Apple ID has bought. The game asks Apple which of the three items you own, and keeps that list on your device. Apple sends us sales totals. They do not say who bought. Refunds are handled by Apple.
 

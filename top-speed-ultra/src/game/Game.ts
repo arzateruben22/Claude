@@ -1,6 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
+import { HYPERCAR_MYSTERY } from './mystery';
 import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
 import { takePearlOff } from '../ultra/pearl';
 import { AURORA, bodyRow, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, tryBody, watchBodywork, HALO_BODY, bodyName, type Body, type View } from '../ultra/atelier';
@@ -50,6 +51,7 @@ import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './worl
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
+import { STREETS_CLOSED } from './streets-open';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { syncCourt } from './courtDetails';
 import { LOT_NEON, lotLevel, lotPlan, syncLotNeon } from './lotNeon';
@@ -246,7 +248,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
 const VENUE_PINS = [
   { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' }, { ...FORECOURT, label: 'OS' },
-];
+].filter((p) => !STREETS_CLOSED || p.label === 'V&V');
 // the seat view on a portrait screen: its horizontal field of view (degrees), the cap on its vertical base (degrees,
 // before the player's setting and the speed's widening) and where the horizon sits (from the top)
 const SEAT_HFOV_P = 50, SEAT_VMAX_P = 76, SEAT_HORIZON_P = 0.31, DEG = Math.PI / 180;
@@ -5919,7 +5921,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       reason, road: run.road, best: test ? best : Math.max(best, score), newBest, time: this.time,
       nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
       board, jobs, bests, streetGoal,
-      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: this.hypercarFrom && !fnd.earned ? '' : fnd.text, badges: this.progress.badges() },
+      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: HYPERCAR_MYSTERY || (this.hypercarFrom && !fnd.earned) ? '' : fnd.text, badges: this.progress.badges() },
       ...highlights, ...(cont ? { adContinued: true } : {}), ...(test ? { testRide: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {
@@ -6791,7 +6793,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const ex = this.streetExitAhead();
     if (!ex) return null;
     const mi = ex.dist / 1609.34;
-    return { id: `exit ${ex.ramp.id}`, kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
+    return { id: `exit ${ex.ramp.id}`, kind: 'exit', label: STREETS_CLOSED ? VENUES[1].name : 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
   }
   /** a tap on the street prompt: guide to the exit ahead, or (on the streets) to the nearest entrance to your freeway */
   takeStreetPrompt() {
@@ -6925,7 +6927,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private static readonly AHEAD = 1500;
   private static readonly PAST = 1900;
   private walkedAt: VenueId | null = null;
-  private readonly lots: { id: VenueId; x: number; z: number }[] = [{ id: 'lot57', x: -5140, z: -8340 }, { id: 'stoppage', x: -6621, z: -9343 }];
+  private readonly lots: { id: VenueId; x: number; z: number }[] = [{ id: 'lot57', x: STREETS_CLOSED ? 1e9 : -5140, z: -8340 }, { id: 'stoppage', x: -6621, z: -9343 }];
   private walkAhead() {
     if (this.venueState || this.footHost) return;
     const { x, z } = this.phys, st = this.staged, far = (l: { x: number; z: number }) => Math.hypot(x - l.x, z - l.z);

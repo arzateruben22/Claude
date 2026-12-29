@@ -4,7 +4,6 @@
 import type { Game, StageLook } from '../../game/Game';
 import { PAINTS, cosmeticId, paintForEdition, type CarDef } from '../../game/cars';
 import { GLACIER_SILVER } from '../../game/founder';
-import { LOT57_NAME } from '../../game/venue-names';
 import { FOUNDERS_COLLECTION, equippedPaint, has, paintOf } from '../../store/locker';
 import { ownsUltra, ultraSlot } from '../../ultra/bridge';
 import { AURORA } from '../../ultra/atelier';
@@ -40,10 +39,11 @@ export function coloursOf(game: Game, car: CarDef, saved: Record<string, number>
   const list: Colour[] = [];
   // Glacier Silver is the Founder Edition's alone; the standard car doesn't offer it
   for (const x of PAINTS[car.id] ?? []) if (fe || x.hex !== GLACIER_SILVER.hex || car.id !== GLACIER_SILVER.car) {
-    const numbered = fe && x.hex === GLACIER_SILVER.hex, venue = x.legend === 'stoppage' ? "Vega & Vinnie's" : LOT57_NAME;
-    const mine = owner || (x.cash ? pr.ownsCosmetic(cosmeticId(car.id, x.hex)) : x.legend ? pr.rungOf(x.legend) >= 3 : true);
+    const numbered = fe && x.hex === GLACIER_SILVER.hex;
+    // (one that was free when it was put on stays: the car is wearing it)
+    const mine = owner || !x.cash || x.hex === now || pr.ownsCosmetic(cosmeticId(car.id, x.hex));
     list.push({ id: `paint-${x.hex}`, name: x.name, kind: 'paint', hex: x.hex, rank: paintRank(x, numbered), mine, paint: x.hex, look: null, ...(x.cash ? { cash: x.cash } : {}),
-      how: numbered ? 'The Founder Edition’s own, on this car only' : x.cash ? `${x.cash.toLocaleString()} cash${mine ? '' : ', earned by driving'}` : x.legend ? `Local legend at ${venue}` : 'Comes with the car' });
+      how: numbered ? 'The Founder Edition’s own, on this car only' : x.cash ? `${x.cash.toLocaleString()} cash${mine ? '' : ', earned by driving'}` : 'Comes with the car' });
   }
   for (const e of FOUNDERS_COLLECTION) {
     const p = paintOf(e), mine = has(e.id);
