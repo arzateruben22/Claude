@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:06 PM PT: LIVE, the dusk and night repair for getting out (main `1798513571-5f2e`, V&V `1798513574-22c7`)
+
+Helper 7's d1d7073b0 (branch head 45576c547, which adds only four control pictures) joined on the 6:54 PM game.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- Reported by Recorder F beside 03add9cdf, one run each, not re-run: nothing newly red; 12 newly green (sunset on High, the
+  ground's 30 % check, GT / Vela E / Halo at both venues; late dusk GT High 4; night GT Ultra 2). The picture change at the
+  swap is up 0.2 to 1.4, highest 6.2 against a limit of 9. By eye the car does not float at sunset; the soft shade is weaker.
+- Still RED on both (Recorder F): the Halo's near-black share at V&V, sunset, High, out (0.39 to 0.41; 0.31 to 0.40 before).
+- NOT TESTED: sunset on Ultra, night on High, late dusk on Ultra, Vela E and Halo by night, the Rovente, by day, Low; the
+  full suite; transitions and anaheim-park by the main chat.
+
+Also today, on the owner's friend's Mac (owner's report and photos, about 7:00 PM PT): the iPhone app built in Xcode 27.3
+and ran on the owner's iPhone; `npm run check` 20/20. First Mac build failed on `Notices.tsx` / `notices.ts` (one name on a
+case-insensitive disk); `notices.ts` renamed `noticeQueue.ts` (503a6ca10). The StoreKit purchase test is not yet reported.
+
 ## 2026-12-28, 6:54 PM PT: LIVE, Chad without earrings, hair combed back (main `1798512841-6510`, V&V `1798512844-0a2a`)
 
 The owner: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy". The Chad job's 4de1187ee

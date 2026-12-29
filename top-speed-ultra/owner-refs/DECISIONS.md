@@ -2776,3 +2776,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~6:44 PM PT: "Prioritize fast day and night and getting out under 3 seconds". Both go ahead of Chad's hair and the hands.
   Helper 4 joins the fast clock with helper 7's dusk repair and tests getting out at the session's start time; helper 6 pushes
   the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.
+- ~7:00 PM PT, on the friend's Mac: "the game on my phone loaded". The app builds and runs on the owner's iPhone. Team
+  "Ruben Arzate", bundle id com.topspeedoc.ultra, device registered. The clone is at ~/OCUltra (not ~/Claude).
