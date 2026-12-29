@@ -15,6 +15,77 @@ Helper 6's 30d01ed37 joined on the 9:44 PM game (the two had not been tested tog
 - WORSE than the old build, cause not found: back in at Lot 57 soon after a start beside it, 4.5 s (3.0 at 4x) against 1.7 / 1.6.
 - Not tested on this build: anaheim-park, getout-abort, getout-settings, house-journey, venue-step-memory, Low and High
   timings, the GT, Halo and OC Hypercar; getout-doors at dusk stays red (helper 7).
+## 2026-12-28, ~10:30 PM PT: Chad's and Luna's hands, the repair round after the review (`claude/hands-fable-local`, not joined, not live)
+
+The review of the 6:45 PM build found twelve things; the brief's last section (`owner-refs/briefs/hands-from-the-picture-2026-12-28.md`)
+goes through them one by one. Merged `claude/pursuit-one` at 4c26bff76 first (one conflict, this file; both sides kept).
+
+- Built: Retro Low has the picture hands and the open push hand too (`usesPicture` no longer asks for High; the Retro style keeps
+  the picture, `retroKeepMap`). Luna's open hand is cut from her own picture (`06-luna-hands/04-open-push.png`), her figure's pale
+  polish and two rings painted in. Chad's watch: a deep blue-black dial with bright bars and hands, the left cuff 11 mm further up the
+  arm, the watch 1.5 mm higher, the open hand's wrist lower under it. Focus (the look at the watch) keeps the picture's closed hand,
+  lifted off the rim. The push hand left of the speed readout in the Rovente and the OC Hypercar (`PUSH_NEAR`). The open hand takes
+  over in the first 7 % of a push (35 before). The bounce light greyer and stronger (0.5), on Luna's lace too.
+- Looked at, every frame, 390 x 844, from the seat, the Rossini GT unless said: Chad and Luna on High at rest, 35 degrees left and
+  right, push, Focus, sunset, night; the same on Retro Low without the right turn; Chad in the Rovente at rest, push and Focus.
+  Sheets: `control/hands-picture-2026-12-28/chad-and-luna/chad.jpg`, `luna.jpg`, `retro-low.jpg`, `focus-and-rovente.jpg`.
+- Measured in those frames (mean of the skin's pixels, sRGB): by day Chad's open hand 180/120/88 against his wheel hand 193/138/105
+  (157/99/70 in the review), Luna's 200/138/100 against 201/133/94; at night Chad's 125/67/45 against 130/69/49, Luna's 128/71/43
+  against 135/63/38. At sunset the wheel hand is 129/71/50 (193/138/105 by day): still dark and orange.
+- Ran, one at a time, on the merged tree: type check and `npm run build` pass. `tests/picture-hands.mjs` 5 of 6: "every other rim"
+  FAILS as before (Chad covers 72 % of the Rovente rim's band, the limit is 80; Luna 52 %, which the test does not reach because it
+  stops at Chad; no limit changed). In that file the test "the Low look keeps the hands it had" was rewritten to "Retro Low has
+  them too", and the first test now expects the picture on Low: what they ask for changed with the build, and no limit did.
+  `tests/wheel-hands.mjs` 20 of 20. `tests/cockpit-reach.mjs` 2 of 2. `tests/cockpit-visibility.mjs` passes (1440 poses, 5 lenses).
+  `tests/hands-cover.mjs` passes (0 cuts in a drive, Retro and Ultra). `npm test -- --only=abilities` 25 of 25.
+  `tools/hands-picture/others-unchanged.mjs` against a clean extract of `claude/pursuit-one` 4c26bff76: 260 builds of 13 drivers'
+  block arms, 0 differ. Chad's arms are 25,060 triangles as built (22,926 in the block style; 25,736 in the 6:45 PM build).
+- A slip: a waiting job of this session thought stopped ran a second build and frame run beside `hands-cover` for about six
+  minutes at ~10:13 PM PT, two heavy jobs at once. The sheets were made before it; the abilities group built after it.
+- NOT RUN: the full suite; `tests/transitions.mjs`, `tests/anaheim-park.mjs`; the thin rim and the OC Halo this round (their sheets
+  `chad-rims.jpg` and `luna-rims.jpg` are the 6:45 PM build's); the OC Hypercar; Ultra's own frames; gloves and short sleeves;
+  getting out of the car; the push's first frames one by one; a real phone.
+- Still unlike the owner's picture: the hands are smaller in the view than in the picture's close crop; at full lock the forearms
+  run long from corner to corner; at sunset the skin is dark and orange and Chad's sleeves a black shape; in the Rovente the push
+  hand's sleeve is a dark block in the corner and the hand's edge crosses the body's line; in Focus the hand is the rim's grip held
+  in the air and the dial flares white; the wave and the hand on the knee are the old hand with fingers; Luna's push hand has
+  the picture's long nails in her figure's pale polish (her target's are dark red); Chad's watch is the diamond one, the
+  picture's is plain steel.
+
+## 2026-12-28, ~6:45 PM PT: Chad's and Luna's hands only; the open push hand out of the picture (`claude/hands-fable-local`, not joined, not live)
+
+The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block style and make sure Chad and Lunas hands look good now".
+
+- Built: `picture-arms.ts` builds Chad's and Luna's arms on High (`PlayerCar.ts` chooses with `usesPicture`); `arms.ts`, `spec.ts`
+  and `tests/wheel-hands.mjs` are pursuit-one's own files again; the other eight drivers' picture meshes are out of `src/`.
+  The open push hand is cut from the owner's picture of it (`tools/hands-picture/open.py`) and takes the closed hand's place
+  in a push, so no hand with fingers is drawn; it is nearer the eye and larger. `duskFill`: the cabin's bounce on the hands'
+  skin where the sun does not reach or face it. Chad's sleeves wider (`fit.grow` 0.011 to 0.032); his diamond watch with larger
+  bezel stones, a paved dial, every seen link set and a slow glint of its own. Merged `claude/pursuit-one` twice (12fb97f69,
+  88abdc8a6; the two merge commits' messages name 3e089866a and 78e32dbf5, which is wrong: their second parents are these).
+- Looked at, every frame, phone size (390 x 844), High, from the seat: Chad and Luna on the shared rim at rest, 35 degrees left
+  and right, push, by day; rest at sunset and night; push at sunset; and rest, left, right, push by day on the Rovente's rim,
+  the thin rim (Tempesta with the Vespera body) and the Halo's grips. Sheets: `control/hands-picture-2026-12-28/chad-and-luna/`.
+  The rest and turn frames are from `npm run build`; the day and sunset push frames on the shared rim were shot again from the
+  test build of the same sources (`npm run build:test`), after the open hand's mesh was closed.
+- Run, one at a time: types clean and `npm run build` passed; `tests/wheel-hands.mjs` 20/20; `tests/hands-cover.mjs` PASS (0 cuts
+  in a drive, retro and ultra); `tests/cockpit-reach.mjs` PASS (36 and 292 lock cases); `tests/cockpit-visibility.mjs` PASS (1440
+  poses); `npm test -- --only=abilities` 25/25; `tests/picture-hands.mjs` 5 of 6.
+- FAILS: `tests/picture-hands.mjs` "every other rim": Chad on the Rovente's rim covers 72 % of the rim's band at the grip, the
+  limit is 80 %. The same 72 % at bc09972f8, the commit this work started from (its own tree, its own test); the test is not
+  on pursuit-one. The limit was not changed. The test stops there, so Luna's rims were not measured by it.
+- Everyone else unchanged: `tools/hands-picture/others-unchanged.mjs` against `claude/pursuit-one` a55c9abca: 260 builds of 13
+  drivers' block arms (High and Low, five rim cases, two push depths; geometry, materials, patched shaders, six poses), 0 differ;
+  the same script against bc09972f8 finds all 260 different, so it does see a change. `git diff` against 88abdc8a6 (pursuit-one as merged) in `src/`:
+  `PlayerCar.ts` (the choice), `watch.ts` (the fine cut, used only beside a picture hand), `cabin-light.ts` (one gate on
+  `userData.fillWrap`, the shader text otherwise to the letter) and new files.
+- The tests rewritten here: `tests/picture-hands.mjs` (this branch's own, never on pursuit-one) for the split builder and the open hand.
+- NOT RUN: the full suite; transitions; anaheim-park; no-new-programs; Ultra quality and a phone's GPU; Chad or Luna in other
+  outfits (short sleeves, gloves); getting out of the car with the picture hands; the OC Hypercar's cockpit.
+- Known, not repaired: Luna's own target (`06-luna-hands`: bare arms, dark-red nails, a bangle) is not matched, her figure's lace,
+  pale nails and rings are kept; her push hand is the owner's open hand re-toned with her nails and rings painted in; the push
+  hands' skin is softer than the wheel hands'; at sunset and night Luna's hands are darker and redder than by day; on the Halo's
+  thin grips the fists were made for a thick rim; in the Rovente the push hand is over the middle of the dash.
 
 ## 2026-12-28, 9:44 PM PT: LIVE, the owner's sky colours; "Traffic and weather are simulated" back in Credits (main `1798523075-978c`, V&V `1798523078-6645`)
 
@@ -322,6 +393,7 @@ copy keeps it under Testing). Also in this update: nothing else in the game code
   - NOT RUN: the full suite; menu-cars-hd's other parts (shipped, shape, strip, repaint, taps, visit, memory); paint-chips;
     rovente-doors; the phone group; a real phone.
 
+
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
 - Joined: claude/chad-body-local 8eb176bf2 (round 1 e1b20558a, round 2 4c6540e0f, review's repair 8eb176bf2).
@@ -390,6 +462,41 @@ Both links updated from 80787bedf (main `1798493420-6c3f`, V&V `1798493423-0b3a`
   0.1 to 0.3; two cross the limit of 9 (GT Ultra V&V 9.1, Vela E High V&V 9.1). With helper 7. Sunset: fewer reds on every car.
 - **NOT RUN:** my own transitions on Ultra for this join; the full suite; a real iPhone. Not looked at: the push with Tyrone, the smoke on Ultra.
 - **Owner, 12:32 PM:** arms too skinny and long, thumbs wrong, on the clips: the old cockpit arms, in the hands job.
+## 2026-12-28, ~1:50 PM PT: Chad's hands out of the owner's picture are in the game's code (`claude/hands-fable-local`, not joined, not live)
+
+The owner's picture is now where Chad's hands on the wheel come from, built by the game itself on High and Ultra. Brief and tool:
+`owner-refs/briefs/hands-from-the-picture-2026-12-28.md`, `tools/hands-picture/README.md`. Pictures: `control/hands-picture-2026-12-28/`.
+- **First:** the five files of the rejected shaped grip (`real-hands.ts`, `wheel-cast-data.ts`, `wheel-hand-data.ts`, `preview/hands-sdf.ts`,
+  `preview/hands-wheel.ts`) are back at `claude/pursuit-one`'s state. Kept: helper 4's sleeve, cuff, watches and skin detail (with its last
+  push, 01fa0db8b, the two new watches) and the own-grip fix in `tools/wheel-hands/cast.mjs`. `claude/pursuit-one` (db4e55477, with the push) is joined in.
+- **Looked at, beside the picture, same crop** (`chad-proof.jpg`, High, the Rossini GT, the seat's settled view): straight, 35 left, 35 right,
+  12 left, 20 right, sunset, night straight and 35 left, the phone at 393 x 852, each hand close up. The hands read as the picture's: the same
+  knuckles, veins and thumbs over the rim. The numbers beside it, wheel straight by day: mean colour, game less picture, left hand
+  [-8, -3, -2], right [+4, +11, +10] of 255 (the hands with fingers before: [-42, -19, -11] and [-53, -21, -11]); outlines apart, median
+  2.2 and 0.4 panel px (before: 10.4 and 10.6), 90th percentile 16.0 and 17.5 px (the picture is slid 4 and 5.5 px onto our larger rim).
+- **Still different from the picture:** the watch is Chad's diamond one, larger and more upright than the picture's steel one, and hides more of
+  the left cuff; no ring; the skin is a little softer close up on a desktop (a panel is 557 px wide); our rim is larger and lower, so the hands
+  sit about 5 px lower and the top of the rim leaves the crop; at sunset the left hand is in the cabin's shade, darker than the right; under
+  street lamps at night the hands go orange with the cabin.
+- **Off the wheel:** knee, wave, watch and the push were shot (`chad-off-the-wheel.jpg`, `chad-phone-push.jpg`): the picture's hand gives way
+  to the hand with fingers in a dot pattern over the first third of the move; the two show through each other for about a tenth of a second.
+  The hand that is off the wheel is the old one. The owner's push hand and "arms too skinny, thumbs weird" for it are NOT done here.
+- **Cost, Chad, High (the game's own count):** on the wheel 13,253 triangles in 2 draw calls (22,919 in 2 before); a hand off it 16,233 in 3;
+  texture 868 x 525, 47 KB, about 2.4 MB on the GPU; mesh 99 KB in its own part of the build. Retro Low: 22,919 in 2, no picture mesh.
+- **Ultra** (`chad-ultra.jpg`): straight, 35 left and a hand on the knee looked at: the same hands, the same count (13,253 in 2).
+- **The tool on a second driver, once, untuned (Luna; NOT in the game):** `luna-trial-not-in-the-game.jpg`. Her picture hands land within a
+  pixel of the picture with her lace cuff joined on. Her 3D rings float where the old fingers were, and her left hand is too dark: both open.
+- **Tests run (targeted; no full suite, by order):** types clean; build OK (11,644 KB js + 17 parts); `node tests/picture-hands.mjs` 4/4 (new);
+  `node tests/wheel-hands.mjs` 20/20, with check 13's four sums renewed: they cover helper 4's sleeve, cuff, watch and detail numbers, which
+  moved 555 of Chad's 14,006 skin points (2.9 mm at most, at the wrist) and none of Luna's skin; `tests/no-new-programs.mjs --look=high --only=free
+  --who=chad` PASS, 0 programs made while driving, the hands off the wheel included; `tests/getout-arms.mjs --cars=rossini-gt --who=chad
+  --quality=high` PASS.
+- **NOT RUN:** the regression suite or any of its groups; hand-dots, night-hands, hands-cover; Ultra at sunset or night; a phone's own GPU, frame time; a tunnel;
+  Chad's hands beside his face by day or night; the other rims and gloves in a browser (the node test shows their arms unchanged); no-new-programs
+  on Ultra, Retro or the other drives; seven of the other eight drivers (Luna once, above).
+- **Unsure:** whether the picture's texture can arrive after the loading screen on a slow phone (the hands with fingers show until it does, and
+  the change is then a cut on a driven frame); the night look away from street lamps after the light fix (the two night pictures were both
+  under lamps; the one before the fix was dark red-brown); the join for bare-armed drivers.
 
 ## 2026-12-28, 12:19 PM PT: the abilities and two Halo repairs are live
 
