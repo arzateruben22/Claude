@@ -2773,3 +2773,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   target for the getting-out hands), `14-sky/` (eight times of day from the seat, with hex colours for sky, horizon and
   road: the target for the fast day and night), `15-social/` (five square post pictures); and
   `launch/store-listing-es-MX.txt` (the Spanish listing, not yet checked against the English one).
+- ~6:44 PM PT: "Prioritize fast day and night and getting out under 3 seconds". Both go ahead of Chad's hair and the hands.
+  Helper 4 joins the fast clock with helper 7's dusk repair and tests getting out at the session's start time; helper 6 pushes
+  the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.
