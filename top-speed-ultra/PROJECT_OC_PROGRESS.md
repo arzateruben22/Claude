@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-28, 10:50 PM PT: two pieces NOT taken live (the hands join; helper 7's dusk repair)
+
+- Chad's and Luna's hands at the wheel (d45cfcd85) joined in the v127 tree with the live game, by the main chat: types clean,
+  both builds, three-file checks, tour clean, wheel-hands 20/20. RED on the join: getout-arms --who=chad, 2 failed
+  ("oc-hyper chad out right: it covers 8.1 % of the picture, 6.3 % at rest"; "rossini-scarlatta chad back left: it vanishes or
+  appears in one frame with 21.1 % of the picture's height still in view"); it passed on 72aab1f7a alone. Not uploaded. A
+  repair job runs in .claude/worktrees/hands-join. Also red in the hands work's own test: picture-hands "every other rim",
+  Chad covers 72 % of the Rovente rim band (limit 80).
+- Helper 7's f7df7b8bb (dusk and late afternoon with the running clock): its own single runs close the ground red at 6:48 PM
+  (49 / 51 % over -> 28 / 29 %, limit 30) and three 7:30 PM reds, and open NEW near-black reds at the bar at 6:48 PM (GT driving
+  on 0.531 vs 0.48; Vela E out 0.362 vs 0.32, back 0.53 vs 0.47). Not joined; Recorder F asked for an independent A/B first.
+
 ## 2026-12-28, 10:08 PM PT: LIVE, getting out, second round (main `1798524533-0eb0`, V&V `1798524536-727b`)
 
 Helper 6's 30d01ed37 joined on the 9:44 PM game (the two had not been tested together before this build).
