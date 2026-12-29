@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-29, 12:00 AM PT: LIVE, the OC Halo's hitch coming up to a venue (main `1798531209-b374`, V&V `1798531212-9556`)
+
+Helper 6's 41dddd9d5 joined on the 11:52 PM game: the parked Halo is built in steps, not in one piece.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- Reported by helper 6, not re-run (processor time, Ultra, one run each, no phone): worst approach frame in the Halo 183 -> 83 ms
+  (Lot 57) and 160 -> 54 ms (V&V) unthrottled; 783 -> 242 and 794 -> 195 ms at 4x. Before any of this work: 25 / 31 ms, so
+  smaller, not gone. PASS there: getout-doors High day (GT), transitions, cabin-step, getout-abort --halo, no-new-programs
+  Ultra luna walk+venues and free.
+- Not tested: getout-doors in the Halo itself, the Vespera (may have the same hitch), the Halo's approach on High, a phone.
+
 ## 2026-12-28, 11:52 PM PT: LIVE, Pursuit's rear view a third smaller on an upright phone (main `1798530756-4af2`, V&V `1798530759-2a92`)
 
 The owner, at the wheel in a Pursuit on their iPhone: "don't make the cam as long ... It just can block the field of view when
@@ -9,9 +20,9 @@ traffic is closer". Upright, the rear view is 132 px wide at most (was 200), sam
 - RED, run twice, same result: `npm test -- --only=pursuit --check="rear view"`: "the rear view didn't open with a unit
   behind", tail -1, at 1280 x 720. The change touches only the upright branch, so this size does not run it; whether the red is
   on the build before is NOT yet checked (a run on the base is started).
-  Added 12:05 AM PT: the same check on dab3f5056 (the 10:08 PM build, before the change) FAILS the same way (tail -1,
+  Added 11:56 PM PT: the same check on dab3f5056 (the 10:08 PM build, before the change) FAILS the same way (tail -1,
   draws 0), so it is red before 71d187b00. Which update made it red is not found.
-  SETTLED 12:10 AM PT (helper 6, by reading and running): the check cannot pass run alone; it only starts a Pursuit if the
+  SETTLED 11:58 PM PT (helper 6, by reading and running): the check cannot pass run alone; it only starts a Pursuit if the
   last run is over, so alone it sits on the menu's demo drive. With the check before it,
   `--check="reach you inside|rear view"` on 768add3b4: 5/5 PASS ("unit 36 m back: 5 frames drawn; none behind: 0"). Not a red
   in the game; the main chat ran the check the wrong way. The test is unchanged.
