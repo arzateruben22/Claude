@@ -1828,6 +1828,12 @@ export class Game {
     this.warmChain = job;
     return job;
   }
+  // what only speed brings on (the Founder flames, the streaks of air, the hop's jets): drawn once in the unseen frames too. A program
+  // is made there with the rest, but a phone's chip finishes it at its first draw, and that was at 150 mph in the middle of a drive
+  private warmSpeed(on: boolean) {
+    this.fire?.warm(on); this.jets.warm(on);
+    if (on ? !this.streaks.lines.visible : !this.streaks.shown) this.streaks.lines.visible = on;
+  }
   private async warmJob(text: string | null, from: number, to: number, views: CamMode[]) {
     if (this.ctxLost || !this.net || !this.roads) return;
     if (!this.attract) this.car.armsReady();
@@ -1921,6 +1927,7 @@ export class Game {
         near: this.camera.near, chase: this.chasePos.clone(), fwd: this.chaseFwd.clone(), cineT: this.cineT, cineShot: this.cineShot, dip: this.dip.t };
       let mine: CamMode | null = null;                           // the camera this warm-up put in (a View press meanwhile wins)
       this.loop.warm(true);                                      // (a run that may meet the Golden Ribbon: drawn with here once, unseen)
+      this.warmSpeed(true);
       try {
         for (let k = 0; k < list.length; k++) {
           if (mine !== null && this.cam !== mine) break;           // the camera was changed while this one yielded
@@ -1933,7 +1940,7 @@ export class Game {
           if (stale()) return;
         }
       } finally {
-        this.loop.warm(false);
+        this.loop.warm(false); this.warmSpeed(false);
         if (mine === null || this.cam === mine) { this.cam = keep.cam; this.camBlend = keep.blend; this.input.freeLook = keep.free; }
         this.camera.position.copy(keep.p); this.camera.quaternion.copy(keep.q); this.camera.fov = keep.fov; this.camera.near = keep.near; this.camera.updateProjectionMatrix();
         this.chasePos.copy(keep.chase); this.chaseFwd.copy(keep.fwd); this.cineT = keep.cineT; this.cineShot = keep.cineShot; this.dip.t = keep.dip;
@@ -3929,6 +3936,14 @@ export class Game {
     if (was && was.ladder === this.ladderName(rungs) && was.level < rungs.length) { this.gov.recall(was.level); level = this.gov.level; }
     this.applyGov(level);
   }
+  // a phone's chase view, from behind the car: what its body hides of the cabin is not drawn (PlayerCar.setFromBehind)
+  private behind = false;
+  private fromBehind(view: string): boolean {
+    const plain = this.dev.phone && !this.style && !!this.composer && view === 'chase' && !this.warming && !this.attract && !this.intro && !this.introOutside && !this.photo && !this.crossing?.active && !this.foot && !this.venueState;
+    const r = this.car.root.position, c = this.camera.position, fx = Math.sin(this.phys.psi), fz = Math.cos(this.phys.psi), dx = r.x - c.x, dz = r.z - c.z;
+    const back = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+    return (this.behind = plain && back > 3.5 && side < back * (this.behind ? 0.54 : 0.48) && c.y - r.y < back * 0.75);      // (half a radian round)
+  }
   // Anaheim's wet street and moving signs: on a phone (2026-12-28) they stay until bloom goes, far down the ladder. They cost
   // under 3 % of the frame and are what the district looks like, and its first step (the resolution) took them all away
   private streetShow() { return this.gov.level === 0 || (this.dev.phone && this.live.bloom); }
@@ -4924,6 +4939,7 @@ export class Game {
     // (from the chase view nobody is drawn getting out: no arms left at the wheel. A driver you can see through a clear canopy goes
     // over most of a second as the door opens, and comes back the same way: they used to be gone from one frame to the next)
     this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside, seat || !this.crossing?.active ? undefined : 1 - smoothstep(0.08, 0.4, this.crossing.progress));
+    this.car.setFromBehind(this.fromBehind(view));
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     this.midMirrorSeen = seat && step !== 2 && this.car.midMirror;
     if (this.midMirrorSeen) this.car.cabinMirror.update(this.rearLight());
