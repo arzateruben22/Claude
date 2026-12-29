@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-29, 12:12 AM PT: LIVE, Chad's and Luna's hands at the wheel from the owner's picture (main `1798531964-d3cc`, V&V `1798531968-b079`)
+
+d45cfcd85 (the hands) and 0b1f75b44 (Chad's getting-out arm carried into the new builder) joined on the 12:00 AM game. The new
+arms were built from a copy of arms.ts older than the get-out work, so on the first join Chad had lost it.
+
+- By the main chat, on the joined build: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page
+  errors; wheel-hands 20/20; getout-arms --who=chad PASS and --who=luna PASS (OC Hypercar, Rovente, GT).
+- Reported by the repair job, not re-run: hands-cover, hands-figure, cabin-step --who=chad 32/32 PASS.
+- STILL RED: picture-hands "every other rim", Chad covers 72 % of the Rovente rim band (limit 80).
+- FRAGILE: the OC Hypercar's left arm getting back in passes by 0.3 (9.3 against 9). picture-arms.ts and arms.ts are two copies
+  of the same builder: a get-out change must be made in both.
+- Known short: long forearms at full lock (Luna on a right turn most), dark orange skin at sunset; the wave and the hand on the
+  knee are still the old hands. The get-out wrist piece was looked at on Retro Low only, not High or Ultra; no phone.
+- Open for the owner: Chad's watch (diamond or plain steel); Luna (lace, pale nails, rings; or bare forearms, dark-red nails,
+  gold bangle).
+
 ## 2026-12-29, 12:00 AM PT: LIVE, the OC Halo's hitch coming up to a venue (main `1798531209-b374`, V&V `1798531212-9556`)
 
 Helper 6's 41dddd9d5 joined on the 11:52 PM game: the parked Halo is built in steps, not in one piece.
