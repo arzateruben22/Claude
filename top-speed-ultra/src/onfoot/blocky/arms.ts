@@ -878,7 +878,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bones = sides.flatMap((s) => [s.upper, s.fore, s.hand]);
   const skeleton = new THREE.Skeleton(bones);
   const bindIdentity = new THREE.Matrix4();
-  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 };
+  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 }, skinU = { value: 0 };
   const skinMat = new THREE.MeshStandardMaterial({ color: bareSkin ? look.skin : look.gloves!, vertexColors: true, roughness: bareSkin ? 0.66 : 0.55, envMapIntensity: 0.6 });
   // (the finished hands leave out the skin their own seat never shows, under the tips; a slimmer hand cut from them can show a sliver of it: the far skin's inner side closes it)
   if (cast) { skinMat.side = THREE.DoubleSide; skinMat.shadowSide = THREE.BackSide; }
@@ -886,7 +886,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (herSkin) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   if (real) handSkin(skinMat);
-  if (real === 'chad' && bareSkin) stepSkin(skinMat, outU);
+  if (real === 'chad' && bareSkin) stepSkin(skinMat, skinU);
   skinMat.userData.bareSkin = bareSkin;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
@@ -1025,7 +1025,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.shove = 0; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
-    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; },
+    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; skinU.value = s ? sm(0.3, 0.6, s.turn) : 0; },
     ready,
     wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
     worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },
