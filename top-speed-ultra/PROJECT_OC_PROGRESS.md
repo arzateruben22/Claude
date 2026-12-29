@@ -1,6 +1,6 @@
 # Project OC: progress log
 
-## 2026-12-29, 12:36 AM PT: helper 6's full table for the live get-out (30d01ed37), and a hitch in the OC Halo that is live
+## 2026-12-28, 11:36 PM PT: helper 6's full table for the live get-out (30d01ed37), and a hitch in the OC Halo that is live
 
 Reported by helper 6 (processor time, day, one run per cell, quiet machine, no phone):
 - Tap to walking after a 35 s drive in, 4 cars x 3 looks x 2 venues x 2 speeds: all 48 under 3 s (worst Ultra at 4x, OC Hypercar

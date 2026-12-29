@@ -2793,3 +2793,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   when parked but much faster". So the Chad pack shows in the owner's copy; getting out is better but not there yet on the
   phone (that copy is from before helper 6's 7e038ec88).
 - ~10:55 PM PT: "Eta ??"
+- ~11:36 PM PT, of the night and police chase pictures on Ultra (the main chat had asked: right as it is, or pushed further):
+  "Whatever you suggest, just hurry". The main chat's call: take the night look as built, once its independent check is in; no
+  extra round on the moon or the sky colour.
