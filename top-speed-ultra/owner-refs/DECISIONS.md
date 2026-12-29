@@ -2825,3 +2825,23 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   walking ones are waiting for a capture.
 - **2026-12-29:** "What else can ChatGPT be doing." Not back yet from its list: the website's real pages, the English and Spanish listing check, and the graphics
   target pack. New, suggested: the six store pictures with Spanish words.
+- **2026-12-29, from the iPhone:** "Also there seems to be a flickering in the top right corner in both retro and ultra and in both game modes, check
+  and fix it".
+- **2026-12-29:** "Also I think heat 5 should have a very upbeat edm fast paced soundtrack, do we have enough eleven labs credit to loop a 1
+  minute song".
+- **2026-12-29:** "Okay and when heat 5 kicks after the radio shout, make a guy and girl voice of them saying it in a very cool, cocky, confident way
+  of saying something like "heh time to show these boys what's up.... Pa Que Sepan 😎"".
+- **2026-12-29:** "Pa Que sepan is a Spanish term btw so pronounce it as is".
+- **2026-12-29:** "Also can you give me a prompt to give to ChatGPT to remake 3 updated trailers or even more than that if it could, primarily
+  focusing on free drive and the police chase, maybe if we can throw in a character series like Chad starting off with thr normal car and trying
+  to get OC ultra car".
+- **2026-12-29:** "Okay make the pa Que sepan sound more American, and make the voice sound cooler - like if he was duke nukem all fresh and chill
+  and nonchalant". (An original voice with that attitude; not a copy of any actor's.)
+- **2026-12-29:** "Ohh and the edm take was goated so make sure it's just looped correctly so it can play infinitely while being in heat 5" (the first
+  take; saved in `owner-refs/audio/heat5-edm-2026-12-29/`).
+- **2026-12-29:** "Okay they sound too ai, fix that, and a little emphasis on "theseee boys what's up"" (Heat 5's guy and girl lines).
+- **2026-12-29:** "Okay the audio should be 3-4 seconds max" (Heat 5's guy and girl lines). "Where's the ChatGPT prompt" (the trailers' prompt:
+  `owner-refs/briefs/chatgpt-trailers-2026-12-29.md`).
+- **2026-12-29:** (zip) `OC-Ultra-Website-and-Frames.zip`: the website and store frames from ChatGPT.
+- **2026-12-29:** "Guy 3 was the best but still needs fixing, we'll leave it just for Chad in terms of heat 5 audio with the voice" (the driver's line
+  plays for Chad only; everyone else has the radio's shout, then the song).

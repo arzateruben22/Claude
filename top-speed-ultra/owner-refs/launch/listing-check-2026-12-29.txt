@@ -1,0 +1,74 @@
+OC Ultra: Top Speed
+English and Mexican Spanish listing review
+
+Both listings fit all five App Store Connect limits. I found no clear spelling or accent errors in either set of public text. The map credit is corrected in the enclosed store-listing-es-MX.txt. All other wording changes below are suggestions.
+
+FIELD COUNTS
+
+Field                 Apple limit       English    Spanish    Spanish in ZIP
+Name                  2–30 characters        19         19                19
+Subtitle                30 characters        28         29                29
+Promotional text       170 characters       129        145               145
+Keywords               100 UTF-8 bytes       96         99                99
+Description          4,000 characters     1,373      1,636             1,684
+
+Both keyword lists have 96 characters. The accented letters in “policía”, “persecución” and “tráfico” use three additional bytes in Spanish. Only one byte remains. All entries are longer than two characters. Neither list contains duplicate entries or spaces after commas.
+
+I counted spaces, punctuation and internal line breaks, including blank lines. Each line break counts once. I excluded field labels, trailing line breaks and editorial notes. The English file’s stated counts are accurate. Paste the public fields only. Its description ends at the map credit on line 76.
+
+CORRECTION APPLIED
+
+EN 76 / ES 34. The Spanish credit omitted both OpenStreetMap and Overture Maps. The corrected line preserves the contributor credit, the source and the license.
+
+Datos del mapa © colaboradores de OpenStreetMap, a través de Overture Maps, bajo la licencia ODbL.
+
+MEANING AND COPY TO REVIEW
+
+1. Hypercar unlock (EN 64, 71, 91–92 / ES 22, 29)
+“Con solo manejar” makes the unlock sound automatic after enough driving. The English public copy also leaves out a condition. Its editorial notes say 400 miles plus a four-minute Heat 5 chase. Verify those requirements against the release build. If they still apply, use the same conditions in both languages.
+
+EN  You can also earn the OC Hypercar for free by driving 400 miles and completing a four-minute chase at Heat 5.
+ES  También puedes desbloquear el OC Hypercar gratis al recorrer 400 millas y completar una persecución de cuatro minutos en el nivel de búsqueda 5.
+
+2. Promotional text (EN 29 / ES 7)
+The Spanish copy keeps the choice of exit and the police pressure, but drops the rising heat level. This alternative keeps both ideas in 165 characters.
+
+Maneja por las autopistas reales de Orange County. Elige tu salida en el modo libre o descubre cuánto aguantas sin que te atrapen mientras sube el nivel de búsqueda.
+
+3. Language and labels (EN 20, 39, 60, 70, 73 / ES 4, 10, 18, 28, 31)
+The subtitle implies driving. Both versions retain the freeway setting and first-person view. The Spanish keywords combine “chase” and “pursuit” into “persecución” and use “manejo” instead of “highway”. That changes which searches may find the game.
+“Modo libre” and “paquete de fundadores” translate Free Drive and Founders Package. Use the in-game labels if those names remain in English in the Spanish interface.
+
+4. The opening and the route (EN 55–60 / ES 13–18)
+“Tres carriles, tres rumbos” implies three distinct routes. “Más adelante se separan tres carriles. ¿Cuál tomas?” avoids that implication. “Siempre” means always, while English says usually. Use “esa salida que sueles dejar pasar”.
+
+5. Pursuit (EN 62 / ES 20)
+“Cada desvío cuenta” says each turn matters. English asks the driver to choose at each fork. “En cada bifurcación decides por dónde seguir” is closer. “Potenciador” and “nivel de búsqueda” convey the pickup and heat mechanics naturally.
+
+6. Graphics (EN 72 / ES 30)
+“Ultra graphics is sold separately” reads awkwardly unless treated as a product name. “Free picture mode” could sound like a photo feature. The Spanish wording clearly refers to graphics settings. A clearer English version follows.
+
+The Ultra graphics upgrade is sold separately. It only changes how the game looks. All roads, cars and game modes are available with the free graphics settings.
+
+7. Simulation (EN 74 / ES 32)
+Spanish says both traffic and weather are simulated and omits the explicit contrast at the end of the English sentence. The meaning is clear. No change needed.
+
+The game title, car and venue names, account requirements, local saves, optional one-time purchases and billboard removal agree. The walking paragraph preserves both locations and the return to driving.
+
+BEFORE SUBMISSION
+
+The English editorial notes flag two build checks. Confirm that the displayed app name matches “OC Ultra: Top Speed” and that the submission build offers the three named purchases. If it does not, revise both listings together. I reviewed the text files only.
+
+SOURCES
+
+Repository  arzateruben22/claude
+Branch      claude/pursuit-one
+Folder      top-speed-ultra/owner-refs/launch
+EN          store-listing-final.txt
+ES          store-listing-es-MX.txt
+
+Apple’s name and subtitle limits
+https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/
+
+Apple’s promotional text, keyword and description limits
+https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/
