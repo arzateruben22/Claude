@@ -138,7 +138,7 @@ import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venu
 import { mountVenue, prepareVenue } from './onfoot';
 import { carLightAt, lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepPatch, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -6862,7 +6862,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
     const was = d.amount;
-    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
+    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0, this.composer ? stepPatch(this.env.daylight) : undefined);
     // (2026-12-23, HD and Ultra) with the sun over the passenger's side the walking page's car shades its own doorway: all
     // of it casts there, its glass roof too. The drive's glass casts nothing, so the posts and the sill stood in full sun
     // and went dark in one frame at the swap. They go down into that shade as you step out, and come back on Drive on

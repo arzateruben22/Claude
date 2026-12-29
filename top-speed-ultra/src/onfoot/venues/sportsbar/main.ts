@@ -491,7 +491,7 @@ async function main(page: Embed, options: MountOptions) {
   const allHours = () => live || (!!embed && driveSky !== undefined);
   const lightAt = () => {
     lampsAt = night;
-    setBarNight(mats, night, open, quality !== 'low');
+    setBarNight(mats, night, open, quality !== 'low'); stepLight('bar', !!env.film, night);
     nightCity.light(env);
     barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
     tuneBloom(); relight();
@@ -623,7 +623,7 @@ async function main(page: Embed, options: MountOptions) {
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
-    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film);
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film, night);
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
       const half = mobileUltra ? 44 : 32;
