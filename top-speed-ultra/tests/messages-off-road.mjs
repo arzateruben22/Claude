@@ -26,7 +26,7 @@ const load = async (f) => { const r = await build({ entryPoints: [path.join(ROOT
   assert.deepEqual(at('Too slow: a unit is on you. Over 150 mph or you\'re busted', 30), ['Too slow: a unit is on you.', 'Over 150 mph or you\'re busted']);
   for (const w of [12, 18, 25]) for (const t of ['OC Club is members only: 5,000 cash for a lifetime entry. Join from the Get out panel', 'Errand: coffee. Take the Harbor Blvd exit · 2:30']) {
     const r = at(t, w); assert.ok(r.every((x) => x.length <= w), `${w}: ${r}`); assert.equal(r.join(' ').replace(/ · /g, ' '), t.replace(/ · /g, ' '), 'no word lost'); }
-  const { NoticeQueue } = await load('src/ui/notices.ts');
+  const { NoticeQueue } = await load('src/ui/noticeQueue.ts');
   let t = 0, jobs = []; const clock = { now: () => t, set: (fn, ms) => { const j = { fn, at: t + ms }; jobs.push(j); return j; }, clear: (j) => { jobs = jobs.filter((x) => x !== j); } };
   const run = (ms) => { const end = t + ms; for (;;) { const j = jobs.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!j) break; jobs = jobs.filter((x) => x !== j); t = Math.max(t, j.at); j.fn(); } t = end; };
   const q = new NoticeQueue(clock); q.quiet = true; q.pagesOf = (n) => (n.text.includes(' · ') ? 2 : 1);

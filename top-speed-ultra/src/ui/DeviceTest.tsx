@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { gpuMemInit, type GpuEstimate } from '../game/render/gpu-memory.mjs';
 import { DriveSoak, ROUTE } from '../game/DriveSoak';
-import type { Settings } from '../game/settings';
+import { ownerAllowed, type Settings } from '../game/settings';
+import { DRIVE_TOOL } from '../platform';
 import type { Game } from '../game/Game';
 import './device-test.css';
 
 const KEY = 'tsu.soak.once';
 export function prepareDeviceTest() {
+  if (!DRIVE_TOOL || !ownerAllowed()) return false;            // (a key left over in this tab does nothing on a player's page)
   try {
     if (!sessionStorage.getItem(KEY)) return false;
     sessionStorage.removeItem(KEY);

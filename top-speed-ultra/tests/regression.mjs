@@ -39,6 +39,9 @@ import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');   // GAME_HTML: test another build
+// (the store's checks buy things: that needs the page with the demo checkout, npm run build:test. Any other page is a player's and has none)
+const DEMO_PAGE = readFileSync(GAME, 'utf8').includes('data-checkout="demo"');
+if (!DEMO_PAGE) console.log(`note: ${path.basename(GAME)} has no demo checkout, so the groups that buy something (store, founders) will fail on it: npm run build:test`);
 const OUT = path.join(ROOT, 'tests', 'out');
 const MPH = 2.236936;
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
@@ -3117,11 +3120,12 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-retro-1280.png') });
     await page.locator('#set-graphics .seg[aria-label="Graphics"]').getByRole('button', { name: 'Ultra', exact: true }).click();
     await frames(page, 3);
-    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
+    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#perf-details #adaptive-how')?.textContent ?? '', line: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
     const lookU = await game(page, () => ({ look: window.__game.settings.look, dom: document.documentElement.dataset.look, appearance: [...document.querySelectorAll('.panel.settings label')].some((l) => /^Appearance$/.test(l.textContent.trim())), theme: [...document.querySelectorAll('#set-graphics .seg')].map((e) => e.getAttribute('aria-label')) }));
     expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && !lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
+    // (owner, 2026-12-28: one short line under Graphics; the promise moved into Performance details)
     // (until 2026-12-28 the note said "Adaptive quality stays on behind it"; the same promise is now in a player's words)
-    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note), `Ultra: ${JSON.stringify(u)}`);
+    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note) && u.line.length < 60, `Ultra: ${JSON.stringify(u)}`);
     await page.getByRole('button', { name: 'Performance details' }).click();
     const pd = await game(page, () => ({ hidden: document.querySelector('#perf-details').hidden, has: !!document.querySelector('#perf-details input[role="switch"]') }));
     expect(!pd.hidden && pd.has, `performance details: ${JSON.stringify(pd)}`);
@@ -4566,7 +4570,7 @@ await group('progression', async (use) => {
   // in the garage, and nothing written to the profile. Here the profile is level 6 with the GT and the Brio (both slots
   // full) and under 300 miles, so the Vela E is locked without it.
   await check('owner mode: every car drivable from the garage, the Vela E included, a chip, the profile untouched; off and #owner', async () => {
-    const LABEL = 'Owner mode (all cars unlocked, test builds only)';
+    const LABEL = 'Owner mode (all cars unlocked, your copy only)';
     const toMenu = async () => { await page.waitForSelector('.overlay.menu', { timeout: 120000 }); };
     const garage = async () => {
       await page.locator('.mp-carline').click();
@@ -4675,7 +4679,7 @@ await group('progression', async (use) => {
     const b = await boot('#owner=0');
     await ctx.close();
     await game(page, () => window.__game.hold(false));
-    expect(a.owner && a.chip === 'Owner mode · test build' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
+    expect(a.owner && a.chip === 'Owner mode · your copy' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
     expect(!b.owner && !b.chip && !b.drive, `#owner=0: ${JSON.stringify(b)}`);
     expect(errs.length === 0, errs.slice(0, 3).join(' | '));
     return `artifact page marked, top-speed-ultra.html not; saved owner:false → owner mode on, chip "${a.chip}", starter ${a.car}, hypercar picked (${picked}); #owner=0 → off, no Drive for it`;
@@ -4688,7 +4692,7 @@ await group('progression', async (use) => {
     const chips = () => game(page, () => [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent));
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await settingsSection(page, 'testing');
-    await page.getByLabel('Owner mode (all cars unlocked, test builds only)').check();
+    await page.getByLabel('Owner mode (all cars unlocked, your copy only)').check();
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     const was = await game(page, () => window.__game.carId);
@@ -4810,7 +4814,9 @@ await group('progression', async (use) => {
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', ...(HALO_ON ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    // (owner, 2026-12-28: "let's display these in order of rarity and make rovente ultra and the vespera epic instead": Common, Rare, Epic, Ultra, and
+    // within a rank the order above; this player's OC Hypercar is the standard one, Epic, so the Rovente, Ultra, is last)
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', ...(HALO_ON ? ['oc_halo'] : []), 'rossini-corsa', 'oc_vespera', 'oc-hyper', 'rossini-scarlatta']), `the cars' order, by rarity, then slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.halo === +HALO_ON, `the OC Halo's own way to it, while its switch is on: ${r0.halo}`);   // (as the OC Vespera: no lock line or Drive until it is yours)
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
@@ -8325,7 +8331,7 @@ await group('phone', async (use) => {
     return out.join('; ');
   });
   // The pop-up notices (owner, 2026-12-17: "make the pop ups more organized and aesthetic with the screen menu";
-  // src/ui/notices.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
+  // src/ui/noticeQueue.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
   // screen at a time, critical > result > reward > info and first in, first out within a priority, in one place that
   // never covers the speed, the pedals, the steering, the heat rail or the item and Jump keys, inside the iPhone's safe
   // areas (tests/safe-areas.mjs), a fade only with reduced motion. Each in its own phone context (390 x 844 and 844 x
@@ -8360,7 +8366,7 @@ await group('phone', async (use) => {
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
   };
   const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
-  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: noticeQueue.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
     for (const [w, h] of [[390, 844], [844, 390]]) {
@@ -8499,7 +8505,7 @@ await group('phone', async (use) => {
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
           // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
-          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // The game's own station notice lives 1.6 s (noticeQueue.ts durationOf), so it is raised, awaited and measured
           // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
           // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });
@@ -9330,14 +9336,14 @@ await group('store', async (use) => {
     expect(g.soon === null && g.price === storePrice(regular) && g.tag && g.buttons === 1, `the regular OC Hypercar: ${JSON.stringify(g).slice(0, 200)}`);
     // the Founders package (owner's mockup, 2026-11-17 and 2026-11-30): on sale now that its five finishes are in the
     // game, one Buy, the test-mode notice under its price; the five finishes as cards in the owner's order, each with
-    // its caliper named, the three perks as tiles, and the small print that keeps it apart from the hypercar
+    // its caliper named, the two perks a buyer finds in the game as tiles (the Founders roll isn't built, so it isn't promised), and the small print that keeps it apart from the hypercar
     const fp = await page.evaluate(() => { const el = document.querySelector('.store-panel [data-sku="founders-package"]'); return {
       cards: [...el.querySelectorAll('.fc-card')].map((c) => `${c.querySelector('.fc-name').textContent} / ${c.querySelector('.fc-sub').textContent} / ${c.querySelector('.fc-cal').textContent}`),
       art: [...el.querySelectorAll('.fc-card svg.fc-art')].filter((v) => v.getBoundingClientRect().width > 20).length, perks: [...el.querySelectorAll('.fp-perks li b')].map((b) => b.textContent),
       hero: !!el.querySelector('.fp-hero canvas'), when: el.querySelector('.fp-when')?.textContent ?? '', fine: el.querySelector('.fp-fine')?.textContent ?? '' }; });
     expect(founders.available && c.soon === null && c.price === storePrice(founders) && c.tag && c.buttons === 1 && !/Coming soon/.test(c.text), `the Founders package: ${JSON.stringify(c).slice(0, 300)}`);
     expect(fp.cards.join(' | ') === 'Obsidian / Satin black / Burnt Copper calipers | Glacier / Pearl white / Ice Blue calipers | Afterglow / Midnight violet / Champagne calipers | Evergreen / Emerald metallic / Brushed Silver calipers | Solar Flare / Molten copper / Gloss Black calipers' && fp.art === 5, `the five finishes: ${fp.cards.join(' | ')}; ${fp.art} pictures`);
-    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame | Founders roll" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
+    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
     expect(/Founder extras until March 31, 2027/.test(fp.when) && /finishes stay on sale/.test(fp.fine) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
     expect(!/colour studio|9 body colours/i.test(shown.map((x) => x.text).join(' ')), 'the Colour Studio is still shown');
     // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy but the Founders package's and the two hypercars'
@@ -11639,7 +11645,7 @@ await group('perf', async (use) => {
   await check('Settings: "Ultra · auto" with the governor\'s level; Adaptive quality off reads "Ultra" and puts the preset back', async () => {
     await game(page, () => { const g = window.__game; g.govLadder(false); window.__govFeed({ seconds: 9, model: '() => [40, 30]' }); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now');
+    await openPerfDetails(page); await page.waitForSelector('.gov-now');
     await page.waitForTimeout(700);
     const on = await page.locator('.gov-now').innerText();
     await page.locator('#set-graphics').scrollIntoViewIfNeeded();
@@ -11672,7 +11678,7 @@ await group('perf', async (use) => {
     const read = () => game(page, () => { const g = window.__game, s = g.govState; return { scale: s.scale, start: s.startScale, pr: g.renderer.getPixelRatio(), label: g.govLabel(), detail: g.govDetail(), floor: Math.min(...s.rungs.filter((t) => /^Resolution/.test(t)).map((t) => +t.match(/\d+/)[0])) }; });
     await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'ultra', scale: 0.75, target: 60, at: '', rounds: [] }; g.applyQuality(); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
+    await openPerfDetails(page); await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
     const on = { ...(await read()), ui: await page.locator('.gov-now').innerText() };
     await setAdaptive(page, false);
     const off = { ...(await read()), ui: await page.locator('.gov-now').innerText() };
@@ -12798,13 +12804,13 @@ await group('chat', async () => {
       expect(r.counts.bc === 0 && r.counts.rtc === 0 && r.counts.gum === 0 && r.loaded === 0 && !r.dock && r.hook && r.def === false, JSON.stringify(r));
       return `owner mode on, chat off: ${JSON.stringify(r.counts)} (BroadcastChannels, peer connections, microphone asks), the chunk run ${r.loaded} times, no dock, Game.chatFrame null`;
     });
-    await check('chat: Settings shows "Proximity chat (test)" only in owner mode', async () => {
+    await check('chat: Settings shows "Proximity chat (early)" only in owner mode', async () => {
       const g = await game(A, () => { const g = window.__game; return { owner: g.settings.owner }; });
       await game(A, () => window.__game.setPaused(true));
       await A.locator('.panel.paused').waitFor();
       await A.locator('.panel.paused').getByRole('button', { name: /Settings/ }).first().click();
       await settingsSection(A, 'testing');
-      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(test\)/ }).count();
+      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(early\)/ }).count();
       const on = await row();
       await game(A, () => window.__updateSettings({ owner: false }));
       await A.waitForTimeout(400);
@@ -12990,7 +12996,7 @@ await group('chat', async () => {
       const saved = await game(A, () => JSON.parse(localStorage.getItem('tsu.chat.reports') || '[]'));
       const reqs = await game(A, () => performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name) && !/fonts\.(googleapis|gstatic)\.com/.test(e.name)).length);
       await A.locator('.pc-btn.people').click();
-      expect(/Test: only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
+      expect(/For now only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
       return `"${label.trim()}"; Report: "${note}" (${saved.length} report, ${saved[0].lines.length} of B's lines, on this device); 0 network requests from the page besides the font link`;
     });
     await B.close();

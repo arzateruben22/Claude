@@ -1,6 +1,9 @@
 // The simulated clock, Lot 57's fictional hours and its simulated crowd level. Nothing here is live: the hours are
 // ours, and the crowd comes from the time of day and the day of the week (PROJECT_OC_ON_FOOT.md, "Simulated
-// crowds"). The clock runs from the device's clock, or from a day and hour the page (or a test) sets.
+// crowds"). The clock is the game's own (src/game/gameClock.ts), or a
+// day and hour a test sets; the hours below hold only for a set one.
+
+import { gameNow, START_HOUR } from '../../game/gameClock';
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const CAPACITY = 220;            // fictional
@@ -88,12 +91,20 @@ export function pacificOffset(d: Date): number {
   const t = d.getTime();
   return t >= start && t < end ? 7 : 8;
 }
-/** the device's clock as Anaheim day and hour, to the millisecond: Vega & Vinnie's steps by its change since the last frame, and in whole
- *  seconds its guests stood for a second and then jumped 1.2 m (2026-12-28) */
-export function liveClock(now = new Date()): ClockState {
-  const pt = new Date(now.getTime() - pacificOffset(now) * 3600e3);
-  return { day: pt.getUTCDay(), hour: pt.getUTCHours() + pt.getUTCMinutes() / 60 + pt.getUTCSeconds() / 3600 + pt.getUTCMilliseconds() / 3.6e6 };
+/** the game's own running clock (src/game/gameClock.ts), the drive's too: a whole day in 24 minutes, stopped while you are
+ *  paused (owner, 2026-12-28). Until then this was the device's clock */
+export function liveClock(): ClockState { const n = gameNow(); return { day: n.day, hour: n.hour }; }
+/** what the screens show runs in real minutes (a match at sixty times its speed is no match): an evening's programme of today's
+ *  weekday, from START_HOUR on, however the sun outside goes round. Fictional, as everything on them */
+const opened = Date.now();
+export function showClock(now = Date.now()): ClockState {
+  const h = START_HOUR + (now - opened) / 3600e3, days = Math.floor(h / 24);
+  return { day: (((new Date(opened).getDay() + days) % 7) + 7) % 7, hour: h - days * 24 };
 }
+// While the clock runs the venues never close: a day is 24 minutes, and nobody is to be shown out every few of them. The
+// guests follow the hour instead, smoothly and the same every day: most at half past nine, fewest in the morning
+export function runningShare(hour: number): number { return 0.6 + 0.3 * Math.cos(((hour - 21.5) / 24) * Math.PI * 2); }
+export const levelOfShare = (s: number): CrowdLevel => (s < 0.25 ? 'Quiet' : s < 0.5 ? 'Easy' : s < 0.8 ? 'Lively' : 'Packed');
 export function fmtClock(c: ClockState) {
   const h = Math.floor(c.hour) % 24, m = Math.floor((c.hour % 1) * 60);
   return `${DAYS[((c.day % 7) + 7) % 7]} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;

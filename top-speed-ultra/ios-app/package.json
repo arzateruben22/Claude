@@ -7,6 +7,7 @@
   "scripts": {
     "web": "node scripts/copy-web.mjs",
     "sync": "node scripts/copy-web.mjs && cap sync ios",
+    "sync:owner": "node scripts/copy-web.mjs --owner && cap sync ios",
     "icons": "python3 scripts/make-icons.py",
     "check": "node scripts/check-shell.mjs"
   },

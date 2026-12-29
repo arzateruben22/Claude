@@ -615,6 +615,13 @@ export class BarLook {
     if (!PIPE[this.quality].cube || this.disposed) return;
     this.staging = { at: at.clone(), night, face: 0 };
   }
+  /** (the running clock) the room's reflections after the hour: a new bake each fifth of the way to dark, a face a frame, its
+   *  filter's programs kept so the next one compiles nothing */
+  follow(at: THREE.Vector3, night: number) {
+    if (this.staging || !this.filtered || Math.abs(night - this.bakedNight) < 0.2) return;
+    this.following = true; this.bakeStaged(at, night);
+  }
+  private following = false;
   /** before the frame is drawn: the next stage, if a staged bake is under way (true while one is) */
   bakeStep() {
     const st = this.staging, P = PIPE[this.quality];
@@ -674,7 +681,10 @@ export class BarLook {
     const filter = this.pmrem ?? this.newFilter();
     this.pmrem = null;
     try { this.filtered = filter.fromCubemap(this.cubeRT!.texture); }
-    finally { filter.dispose(); }
+    finally {
+      const scratch = (filter as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null })._pingPongRenderTarget;
+      if (this.following && scratch) { scratch.dispose(); this.pmrem = filter; } else filter.dispose();
+    }
     this.bakedNight = night; this.bakes++;
     this.applyCube(true);
   }

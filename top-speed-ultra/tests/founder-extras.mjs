@@ -10,7 +10,7 @@ let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
 const load = async (entry, defs = {}, ios = false) => {
   const r = await build({ entryPoints: [root + entry], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error',
-    define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...defs }), __IOS_APP__: String(ios) }, external: ['three'] });
+    define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...defs }), __IOS_APP__: String(ios), __OUR_TESTS__: 'true', __SAYS_TEST__: 'true' }, external: ['three'] });
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
 };
 const cat = await load('src/store/catalog.ts');

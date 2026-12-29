@@ -2599,6 +2599,21 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~9:57 AM PT**, after the first pictures of both abilities: "Locked in Effect - have the hand motion be more like 🫸". A palm pushed out flat, fingers up, for Locked In. (In those pictures Clear Path has the raised left hand and Locked In the right hand by the wheel's side; the owner is asked whether Clear Path gets the push too.)
 - **2026-12-28, ~10:02 AM PT**, answering three questions: "1.) yess" (Clear Path gets the 🫸 push too), "2.) wilder" (the cars spin wilder), "3.) yes" (update both live links now with the menu music, the quieter noise and everything unlocked in the owner's copy, before the full test round is over, with the two small police faults in it).
 - **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
+- **2026-12-28, ~10:46 AM PT:** on the second grip look (`images/hands-rejected-2026-12-28/owner-screenshot.jpg`): "Bro wtf are you
+  saying, these look like absolute dog shit". Rejected. New way: `briefs/hands-from-the-picture-2026-12-28.md`.
+- **2026-12-28, ~11:14 AM PT:** on the hands made from their picture (first try shown, `from-picture-progress-1.jpg` on
+  `claude/v117-helper-3`): "Bruh just make it look as close as possible". Read in session as: go on this way for all nine
+  drivers, as close to `images/hands-target-2026-12-28/all-hands-target.png` as it can get, without asking at each step.
+- **2026-12-28, ~11:19 AM PT:** "I need this done in the next few hours so I can download this into the Apple software or whatever I have
+  to do". Read in session as: the iPhone app ready to open in Xcode and send to TestFlight this afternoon. The store stays in test mode.
+- **2026-12-28, ~11:20 AM PT:** "Get rid of anything saying test mode or test pack and make sure all this is functional for players to buy
+  items and apply to their profile correctly". Read in session as: the iPhone app sells for real through Apple's In-App Purchase,
+  every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
+- **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
+  Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
+- **2026-12-28, ~11:24 AM PT:** "How do I turn on the live server?" Answered from `server/README.md`: a Supabase project the owner
+  creates, its keys kept out of chat and the repo; gems, Club, Pass and the numbered car also need Apple's production
+  checks built on the server first. Version 1's three items need no server.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
@@ -2623,3 +2638,149 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
   session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
   queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.
+
+## Leila and Jessica nearer their pictures (2026-12-28, ~12:20 PM PT)
+- With a picture of two character cards (`images/leila-jessica-target-2026-12-28/leila-jessica-cards.png`): "Revise these characters
+  as well too so they can match the pictures". Read in session as: rebuild Leila and Jessica (`jas-cruz`) the way Chad was rebuilt
+  today. Brief: `briefs/leila-jessica-closer-2026-12-28.md`.
+- The same hour, shown to the owner, no answer yet: Chad rebuilt (e1b20558a, local), the abilities (c66c69545), Chad's hands from the picture.
+- ~12:25 PM PT, with a crop of the open push hand from the abilities picture (`images/hands-rejected-2026-12-28/push-hand-owner-crop.png`):
+  "Hands still need to be fixed". Read in session as: the push hand must get the same real look as the picture hands; added to
+  `briefs/hands-from-the-picture-2026-12-28.md`.
+- ~12:32 PM PT, on the two abilities clips from Chad's seat: "Okay arms look way too skinny and long and thumbs still look weird wtf".
+  Added to `briefs/hands-from-the-picture-2026-12-28.md` (thicker, shorter-reading arms; thumbs as in the picture; the push hand too).
+
+## The live server, first half (2026-12-28, ~12:45 PM PT)
+- The owner made the Supabase project `oc-ultra` (project URL https://geristumrfuhkcxffbqe.supabase.co), ran
+  `server/supabase/all-in-one.sql` in its SQL Editor and gave the project URL and the publishable key in chat. Checked from here
+  with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
+  the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
+  and their secrets. Live mode stays off until the owner says so.
+
+## Chad's skeleton (2026-12-28, ~12:50 PM PT)
+- Asked "Do you want me to change his skeleton so the arms and hands match your picture?": "Yes fix his skeleton so the arms match".
+  For Chad only. Brief: `briefs/chad-closer-2026-12-28.md`, round 2.
+
+## Launch material from ChatGPT (2026-12-28, ~2:20 PM PT)
+- The owner sent a zip made with ChatGPT from the main chat's prompt: a privacy policy draft and App Store listing text
+  (`owner-refs/launch/`), four-view sheets of Danny, Jordy, Kate and Tyrone, an open push hand from the seat, and four icon ideas
+  (`images/chatgpt-launch-2026-12-28/`). Drafts: nothing chosen yet. The push hand is added to the hands brief as its target.
+  Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
+- ~2:25 PM PT: "Go with the police lights icon". `images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png` is the app icon
+  (`ios-app/assets/icon-1024.png` and the Xcode icon set). `npm run icons` would draw the old mark over it: the script now leaves the icon alone.
+
+## Jordy, Danny, Tyrone and Kate: targets (2026-12-28, ~2:35 PM PT)
+- The owner sent a second zip made with ChatGPT (`images/cast-targets-2026-12-28/`): a card and a four-view sheet each for Jordy
+  (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
+  is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
+  The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
+- ~2:08 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+  Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
+- ~2:14 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+  the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
+- ~2:17 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+  (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
+  helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
+- ~2:18 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
+  pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
+  some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
+- ~2:40 PM PT: "I'll get back to that later" (on the three open launch questions: the public support email, the name on the Apple
+  Developer account for the privacy policy, and the answer to Apple's loot box question). Left open; not asked again today unless
+  the app is otherwise ready to submit.
+- 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
+  on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
+- ~2:52 PM PT, on Kate's second look: "And will clothes fit accordingly?" Read as a requirement for every rebuilt character: all
+  wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
+- ~3:06 PM PT: "Yes" to "Should I rewrite that test (tests/kate-look.mjs) for her new look?". The old test checked the 21 Dec Kate
+  (long straight hair, gym set), which the owner's pictures of today replace. Helper 3 rewrites it for the new look, as strict.
+- ~3:40 PM PT, on a crop of Kate's outfit sheet showing the two Muse outfits (aurora_shift_set, high_tide_set;
+  `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
+  Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
+  any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
+- 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
+  have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
+- ~3:53 PM PT, a question, not yet a decision: "Idk should we keep the Roblox style on everyone except Chad and Luna so they feel
+  more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
+  unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
+  (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
+- ~3:57 PM PT: "Okay pause everything with the switch". Read as: pause all work on moving the free cast to the smooth style.
+  Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
+  look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
+  the menu film and the iPhone app are not part of this and continue.
+- ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
+  everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
+  rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
+- ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
+  the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
+- ~4:33 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
+  This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
+- ~4:45 PM PT: two zips from ChatGPT ("OC-Ultra-Part-1.zip", "OC-Ultra-Part-2.zip"), "Analyze and see what else chat can do".
+  Saved under `images/chatgpt-launch-2026-12-28/`: `06-luna-hands/` (a woman's hands at the wheel: straight, left, right, open
+  push; the target for LUNA's hands), `07-launch-screen/`, `08-store-frames/` (six App Store frames + Placement.txt),
+  `09-premium-characters/` (Idris, Sienna: ideas only, nothing decided or promised), `10-launch-posts.txt`.
+  The main chat's findings: the frame "Six cars to earn" is not true for version 1 (three cars are earned by driving); Sienna's
+  red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
+- ~4:43 PM PT, on Sienna's heels (idea only): "Make them Blue then fir the bottom". Her soles become blue, not red.
+- ~4:44 PM PT: "Or actually the same color as the coat". Sienna's soles: the cream of her fur coat (replaces blue).
+- 4:46 PM PT, on a phone screenshot of getting out as Chad (`images/owner-phone-2026-12-28/getout-chad-hand-4-46pm.png`): "Hand
+  need tone fixed and also it takes like 15 seconds to get off so wee need to update and that ultra graphics are still laggy
+  when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
+  (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
+  driving on the owner's phone.
+- 4:51 PM PT, on two Garage screenshots (`images/owner-phone-2026-12-28/garage-*.png`): "Also let's display these in order of
+  rarity and make rovente ultra and the vespera epic instead". The Garage's row of cars is ordered by rarity; the Rovente's
+  tier becomes Ultra and the OC Vespera's becomes Epic. Open, checked before it ships: whether a car's tier also sets its
+  odds in After Hours Cases (the odds table never moves without the owner's word).
+- 4:51 PM PT, on a screenshot of the Paused panel (`images/owner-phone-2026-12-28/paused-panel-4-51pm.png`): "And remove any
+  unnecessary information here like HD should be taken out and we'll take out the option for a clock, we'll just make it super
+  fast paced day and night game - think the whole day and night should passs within an hour or what do you think ?"
+  Decided by the owner: the HD choice leaves the panel (Low retro and Ultra stay); the clock setting leaves; day and night run
+  by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
+  hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
+  Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
+- ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
+  HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
+- ~5:00 PM PT: a third zip from ChatGPT ("OC-Ultra-Garage-Sienna-Chad.zip"), saved under `images/chatgpt-launch-2026-12-28/`:
+  `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
+  `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
+  "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).
+- ~5:02 PM PT, on the menu film's recording: "Looks good but just make it play immediately". The film is approved; it must be
+  moving the moment the menu shows (today the first picture is asked for about half a second after the menu and then has to
+  download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
+- ~5:22 PM PT, on the before/after of Chad's getting-out hand: "Chads arms look skinny". His sleeve and forearm in the get-out
+  view get the thickness of his rebuilt body (helper 5); the same complaint at the wheel is in the hands job (wf_b9461aa5-e37).
+- ~5:27 PM PT: the name on the Apple Developer account is "Ruben Arzate" (the owner's screenshot, not saved: it shows an
+  Apple ID). "Yes" to putting that name in the privacy policy as the developer. Asked: "is there an email i can make for this
+  game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.
+- 5:51 PM PT: the game's public support address is ocultrasupport@gmail.com ("OC Ultra Support"), made by the owner for the
+  App Store listing, the privacy policy and all inquiries. In the launch papers now.
+  - Checked, 5:30 PM PT: no. Neither car is a case item. The cases' pool (`src/ultra/rules.ts` POOL) holds two things that
+    drive, the Tempesta and the OC Halo, both Epic; the OC Vespera is a `collection` item with no tier, granted for holding
+    Aurora and Black Crown (those two stay Ultra case items), and the Rovente is in no ledger list at all: it comes only
+    with the Chad Pack. The two badges live in `src/ui/garage/badges.ts`, which only the Garage reads. So the change moved
+    no chance, no odds line and no price: 60 / 30 / 9 / 1 % and every pool as before.
+  - Done as asked: the Garage's row and cards go Common, Rare, Epic, Ultra, the rarest last, and within a tier the order
+    they had (by speed; a body after its car). "What the badges mean" now says Epic "Collections, pack colours, Founders'
+    Road, and Epic case items" and Ultra "Numbered, a pack's car, or an Ultra case item" (it said "Packs, ..." and "... or
+    made from Ultra items", which the two new badges would have made untrue). Not changed, for the owner to say: the menu's
+    own row of cars on the Race page still goes by speed with the car you drive first.
+- ~6:07 PM PT, after trying the 6:03 PM links: "Okay it's slightly faster but still a little slow, getting in the car works
+  quick though and ultra doesn't seem to be lagging. Prioritize the new Home Screen asap!!" (The get-out and Ultra fixes were
+  not on the links yet when they tried.) The menu film goes first.
+- ~6:15 PM PT: a fourth zip from ChatGPT ("OC-Ultra-Launch-Extras.zip") with "Speed it up!!!!!". Saved under
+  `images/chatgpt-launch-2026-12-28/`: `13-exit-hands/` (a hand flat on the door sill, man and woman, day and night: the
+  target for the getting-out hands), `14-sky/` (eight times of day from the seat, with hex colours for sky, horizon and
+  road: the target for the fast day and night), `15-social/` (five square post pictures); and
+  `launch/store-listing-es-MX.txt` (the Spanish listing, not yet checked against the English one).
+- ~6:44 PM PT: "Prioritize fast day and night and getting out under 3 seconds". Both go ahead of Chad's hair and the hands.
+  Helper 4 joins the fast clock with helper 7's dusk repair and tests getting out at the session's start time; helper 6 pushes
+  the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.
+- ~7:00 PM PT, on the friend's Mac: "the game on my phone loaded". The app builds and runs on the owner's iPhone. Team
+  "Ruben Arzate", bundle id com.topspeedoc.ultra, device registered. The clone is at ~/OCUltra (not ~/Claude).
+- ~7:10 PM PT, from the iPhone app: the Ultra sheet's compare picture "doesn't seem to be working and sliding". Fixed.
+  Apple's test purchase sheet showed for the OC Hypercar at $9.99; after a restart "Yes it's still there".
+- ~7:13 PM PT: "Okay can I keep the game downloaded on my phone to add revisions and then make the final I update tomorrow?"
+  Yes. Then: "Okay make the final updates So I can get the latest version to download and play and test, Include the chad
+  and Rovente for me to play and Luna". An owner's own copy of the app (`npm run sync:owner` in ios-app; never uploaded;
+  `npm run check` fails on it).

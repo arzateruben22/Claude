@@ -1729,16 +1729,15 @@ if (want('vvsettings')) {
   const S = () => H(page, 'window.__onfoot.settings()');
   const vp = page.viewportSize();
   const inV = (b) => b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= vp.width + 0.5 && b[1] + b[3] <= vp.height + 0.5;
-  await check('vvsettings: the pause button opens "Settings": four row cards (Camera & graphics, Game clock, Sound, Accessibility) with the current values in grey, then People here and About this place, and Resume game; every row and Resume 44 px or more and on screen; the focus on the first row', async () => {
+  await check('vvsettings: the pause button opens "Settings": three row cards (Camera & graphics, Sound, Accessibility) with the current values in grey, then People here and About this place, and Resume game; every row and Resume 44 px or more and on screen; the focus on the first row', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 2);
     await page.click('#menu'); await frames(page, 1);
     const s = await S();
     expect(s.on && s.page === 'main' && s.title === 'Settings', JSON.stringify(s));
     const titles = s.rows.map((r) => r.title);
-    expect(titles.join('|') === 'Camera & graphics|Game clock|Sound|Accessibility|People here|About this place', titles.join('|'));
+    expect(titles.join('|') === 'Camera & graphics|Sound|Accessibility|People here|About this place', titles.join('|'));
     const sub = Object.fromEntries(s.rows.map((r) => [r.title, r.sub]));
     expect(/^First person · Low$/.test(sub['Camera & graphics']), sub['Camera & graphics']);
-    expect(/^Saturday · 21:00$/.test(sub['Game clock']), sub['Game clock']);
     expect(sub.Sound === 'Room, TVs, music & effects', sub.Sound);
     expect(/^(Small|Medium|Large) text · (Full|Reduced) motion$/.test(sub.Accessibility), sub.Accessibility);
     for (const r of s.rows) expect(r.box[3] >= 44 && inV(r.box), 'a row: ' + JSON.stringify(r));
@@ -1747,16 +1746,17 @@ if (want('vvsettings')) {
     const n = await sshot(page, 'settings-main-393x852.png');
     return `${s.rows.map((r) => `${r.title} "${r.sub}" (${r.box[3]} px)`).join('; ')}; Resume ${s.resume[2]}x${s.resume[3]} at y ${s.resume[1]}; focus "${s.focus}"; ${n}`;
   });
-  const pages = [['cam', 'Camera & graphics', 'camera'], ['clock', 'Game clock', 'clock'], ['sound', 'Sound', 'sound'], ['a11y', 'Accessibility', 'accessibility'], ['about', 'About this place', 'about']];
+  const pages = [['cam', 'Camera & graphics', 'camera'], ['sound', 'Sound', 'sound'], ['a11y', 'Accessibility', 'accessibility'], ['about', 'About this place', 'about']];
   await check('vvsettings: each row opens its own page with "‹ Settings" back (focused) and its big title; the page holds the controls that moved there; back (and Escape) returns to the first page with the focus on the row, Escape there closes the sheet', async () => {
     const out = [];
     for (const [id, title, shotName] of pages) {
       await page.click(`#pause [data-open="${id}"]`); await frames(page, 1);
       const s = await S();
       expect(s.page === id && s.title === title && s.back && /Settings/.test(s.focus), `${id}: ` + JSON.stringify({ page: s.page, title: s.title, back: s.back, focus: s.focus }));
-      const has = await H(page, `(() => { const p = document.querySelector('#sp-${id}'); const q = (sel) => !!p.querySelector(sel); return { segView: q('#segView [data-v="overhead"]'), top: p.querySelector('#segView [data-v="overhead"]')?.textContent ?? null, segQ: q('#segQ'), segClock: q('#segClock'), day: q('#day'), hour: q('#hour'), sliders: [...p.querySelectorAll('input[type=range][id^="mix-"]')].map((e) => [p.querySelector('label[for="' + e.id + '"]').textContent, e.value, document.getElementById('mixv-' + e.id.slice(4)).textContent]), segText: q('#segText'), segMotion: q('#segMotion'), segHints: q('#segHints'), three: q('#pauseThree'), credit: /OpenStreetMap/.test(p.textContent), small: [...p.querySelectorAll('button, input, select')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height < 44; }).map((e) => e.id || e.textContent) }; })()`);
-      if (id === 'cam') expect(has.segView && has.top === 'Top view' && has.segQ, JSON.stringify(has));
-      if (id === 'clock') expect(has.segClock && has.day && has.hour, JSON.stringify(has));
+      const has = await H(page, `(() => { const p = document.querySelector('#sp-${id}'); const q = (sel) => !!p.querySelector(sel); return { segView: q('#segView [data-v="overhead"]'), top: p.querySelector('#segView [data-v="overhead"]')?.textContent ?? null, segQ: q('#segQ'), q: [...p.querySelectorAll('#segQ button')].map((b) => b.dataset.q).join('|'), anyClock: !!document.querySelector('#segClock, #day, #hour, [data-open="clock"]'), sliders: [...p.querySelectorAll('input[type=range][id^="mix-"]')].map((e) => [p.querySelector('label[for="' + e.id + '"]').textContent, e.value, document.getElementById('mixv-' + e.id.slice(4)).textContent]), segText: q('#segText'), segMotion: q('#segMotion'), segHints: q('#segHints'), three: q('#pauseThree'), credit: /OpenStreetMap/.test(p.textContent), small: [...p.querySelectorAll('button, input, select')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height < 44; }).map((e) => e.id || e.textContent) }; })()`);
+      // (owner, 2026-12-28: "HD should be taken out", "take out the option for a clock") two graphics choices, and no clock to set on any page
+      if (id === 'cam') expect(has.segView && has.top === 'Top view' && has.segQ && has.q === 'low|ultra', JSON.stringify(has));
+      expect(!has.anyClock, `${id}: a clock control is back`);
       if (id === 'sound') expect(has.sliders.map((x) => x[0]).join('|') === 'Room ambience|TV volume|Music|Sound effects' && has.sliders.every((x) => x[2] === `${x[1]}%`), JSON.stringify(has.sliders));
       if (id === 'a11y') expect(has.segText && has.segMotion && has.segHints, JSON.stringify(has));
       if (id === 'about') expect(has.three && has.credit, JSON.stringify(has));
@@ -1773,18 +1773,13 @@ if (want('vvsettings')) {
     expect(!c.on, 'Escape on the first page left the sheet open');
     return out.join('; ') + '; Escape on the first page closed it';
   });
-  await check('vvsettings: the grey lines follow the controls (Third person, then Top view; Sunday 12:30; Large text, reduced motion); a Sound slider moves its % and the real bus gain; Top view from the camera page; Resume game closes the sheet and the game runs again', async () => {
+  await check('vvsettings: the grey lines follow the controls (Third person, then Top view; Large text, reduced motion); a Sound slider moves its % and the real bus gain; Top view from the camera page; Resume game closes the sheet and the game runs again', async () => {
     await page.click('#menu'); await frames(page, 1);
     await page.click('#pause [data-open="cam"]'); await page.click('#segView [data-v="third"]'); await frames(page, 1);
     const v1 = await S();
     await page.click('#segView [data-v="overhead"]'); await frames(page, 1);
     const v2 = await S();
     await page.click('#segView [data-v="first"]'); await frames(page, 1);
-    await page.click('#pause .spage:not([hidden]) [data-back]');
-    await page.click('#pause [data-open="clock"]');
-    await page.click('#segClock [data-c="set"]');
-    await page.selectOption('#day', '0');
-    await H(page, `(() => { const h = document.getElementById('hour'); h.value = '12.5'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`); await frames(page, 1);
     await page.click('#pause .spage:not([hidden]) [data-back]');
     await page.click('#pause [data-open="sound"]');
     await H(page, `(() => { const h = document.getElementById('mix-room'); h.value = '75'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`); await frames(page, 1);
@@ -1797,7 +1792,6 @@ if (want('vvsettings')) {
     await page.click('#pause [data-open="a11y"]'); await page.click('#segText [data-t="1"]'); await page.click('#segMotion [data-m="full"]'); await page.click('#pause .spage:not([hidden]) [data-back]'); await frames(page, 1);
     const s2 = await S(), sub2 = Object.fromEntries(s2.rows.map((r) => [r.title, r.sub]));
     expect(/^Third person · /.test(v1.rows[0].sub) && v1.view === 'third' && v2.view === 'overhead' && /^Top view · /.test(v2.rows[0].sub), `views: ${v1.view} "${v1.rows[0].sub}", ${v2.view} "${v2.rows[0].sub}"`);
-    expect(sub['Game clock'] === 'Sunday · 12:30', sub['Game clock']);
     expect(sub.Accessibility === 'Large text · Reduced motion' && sub2.Accessibility === 'Medium text · Full motion', `${sub.Accessibility} / ${sub2.Accessibility}`);
     expect(pct === '75%' && Math.abs(mix.room - 0.75) < 0.001, `room ${pct}, mix ${JSON.stringify(mix)}`);
     const f0 = await H(page, 'window.__onfoot.frames');
@@ -1805,7 +1799,7 @@ if (want('vvsettings')) {
     const after = await S(), paused = await H(page, 'window.__onfoot.pos().paused');
     expect(!after.on && !paused, `after Resume: on ${after.on}, paused ${paused}`);
     await H(page, "window.__onfoot.setClock('Sat', 21)"); await H(page, "window.__onfoot.setMix('room', 0.8)");
-    return `"${v1.rows[0].sub}", then "${v2.rows[0].sub}"; "${sub['Game clock']}"; "${sub.Accessibility}" then "${sub2.Accessibility}"; Room ambience ${pct} (bus ${mix.room}); Resume closed it (frames ${f0} on)`;
+    return `"${v1.rows[0].sub}", then "${v2.rows[0].sub}"; "${sub.Accessibility}" then "${sub2.Accessibility}"; Room ambience ${pct} (bus ${mix.room}); Resume closed it (frames ${f0} on)`;
   });
   // (owner, 2026-12-09: "1st/3rd as one tap toggle", owner-refs/briefs/vv-loading-hud-2026-12-09.md) one button: a tap
   // anywhere on it flips the view; the lit half moves to the view it switched to and #viewTag says it for a moment

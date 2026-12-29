@@ -174,9 +174,9 @@ function driverDoor(ground: T.Group, height: () => number, hinge: T.Group, leaf:
       a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
       amount = a; coachPose(hinge, a, true); for (const f of followers) coachPose(f, a, true); d.partner?.set(a);
     },
-    lighten(k: number) {
-      stones?.show(k); d.partner?.lighten(k);
-      road.uniforms.shade.value = 1 - (1 - STEP_PATCH) * k;
+    lighten(k: number, keep = STEP_PATCH) {
+      stones?.show(k); d.partner?.lighten(k, keep);
+      road.uniforms.shade.value = 1 - (1 - keep) * k;
     },
     ground() { if (!stones) { stones = stepGround(); ground.add(stones.group); } },
     state() { const p = body(corner, amount); return { kind: 'swing', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(OPEN * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, clamp(p.y, .3, .8)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },

@@ -24,6 +24,7 @@
 // Our own design: no bull, horse, trident, star, shield or stripes, and no maker's shape. Lengths in millimetres in the
 // design, metres on the wheel; the wheel's frame is x right, y up, z toward the driver.
 
+import { NO_NUMBER } from '../game/founder';
 import * as THREE from 'three';
 import { OC_MARK, OC_MARK_BOX, drawOcMark } from './oc-mark';
 import { canvas, once } from './car-tex';
@@ -132,7 +133,7 @@ export function emblemDesign(num: number | null): EmblemDesign {
   // its two colours: the first hue from the number round the wheel by the golden ratio, the second a wide step from it
   const hue = n === null ? 0.575 : (n * 0.61803398875 + 0.09) % 1, step = n === null ? 0.315 : pick(0.24, 0.46) * (r() < 0.5 ? -1 : 1);
   return { n, ring: ringOf(n), fold, blades, gaps, a: [hue, 0.95, 0.56], b: [(hue + step + 1) % 1, 0.95, 0.54],
-    text: n === null ? 'No. 0000 · TEST' : `No. ${String(n).padStart(4, '0')} · 1 OF 1` };
+    text: n === null ? NO_NUMBER : `No. ${String(n).padStart(4, '0')} · 1 OF 1` };
 }
 /** a design's outlines for a picture: each blade's left edge, ridge and right edge (mm) */
 export function bladeEdges(b: Blade) {

@@ -76,7 +76,7 @@ function client(id:string):Authority{
         return snapshot;
       }
       if(action.type!=='payment')return update(await walletCall({op:'submit',action,...consent}));
-      if(!IOS_APP)throw new Error('This cloud sandbox accepts verified Apple sandbox purchases only.');
+      if(!IOS_APP)throw new Error('This server wallet takes verified Apple purchases only.');
       const {approval}=await walletCall<{approval:string}>({op:'authorize',action,...consent});
       assertAccount(id);
       let receipt:Reply|undefined;

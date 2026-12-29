@@ -9,9 +9,10 @@ import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
 try {
   const quality=process.argv.find(a=>a.startsWith('--quality='))?.slice(10)||'low';
   const style=process.argv.find(a=>a.startsWith('--style='))?.slice(8)||(quality==='low'?'retro':'standard');
+  const time=process.argv.find(a=>a.startsWith('--time='))?.slice(7)||'day';   // (--time=live: with the game's clock running)
   const width=process.argv.includes('--wide')?1440:375;
   const game=process.argv.slice(2).find(a=>!a.startsWith('--'))||process.env.GAME_HTML||'dist/top-speed-ultra.html';
-  const {page,errors}=await open({game,dpr:1,settings:{quality,style,density:'moderate'}});
+  const {page,errors}=await open({game,dpr:1,settings:{quality,style,density:'moderate',time}});
   await page.setViewportSize({width,height:width===375?780:810});
   console.log('Preset',quality,style,width);
   // The boot screen can still be leaving after the menu has mounted.

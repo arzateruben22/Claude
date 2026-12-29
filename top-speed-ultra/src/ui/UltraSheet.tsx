@@ -3,9 +3,9 @@
 // in Ultra (the game's own pictures), what it is in one line, the free try, the price, Buy and Restore. Who may use Ultra,
 // the try's seconds and whether this device can run it are src/store/ultra.ts; buying is the Store's own checkout.
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import './ultra.css';
-import { CONFIG } from '../store/config';
+import { CONFIG, DEMO_STORE } from '../store/config';
 import { ULTRA_SKU, HYPERCAR_SKU, skuById, money, saleState } from '../store/catalog';
 import { ultraGated, ultraOwned, ultraAllowed, ultraFit, canTry, tryUsed, tryLeft, tryRunning, startTry, crashedOnce, TRY_S } from '../store/ultra';
 import { has, restore } from '../store/entitlements';
@@ -28,8 +28,16 @@ export const Lock = () => <svg className="u-lock" viewBox="0 0 16 16" width="14"
 // the two pictures, one over the other, with a handle between them (a real slider: a finger, a mouse or the arrow keys)
 function Compare() {
   const [at, setAt] = useState(50);
+  // a finger anywhere on the picture moves the handle (owner's iPhone, 2026-12-28: the hidden range input alone did not
+  // slide in the app; iOS only moves a range from its thumb). The input stays for the keyboard and screen readers.
+  const move = (e: ReactPointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width > 0) setAt(Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))));
+  };
   return (
-    <figure className="u-cmp" style={{ '--at': `${at}%` } as CSSProperties}>
+    <figure className="u-cmp" style={{ '--at': `${at}%` } as CSSProperties}
+      onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ } move(e); }}
+      onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') move(e); }}>
       <img src={retroShot} alt="" draggable={false} />
       <img className="u-cmp-on" src={ultraShot} alt="" draggable={false} />
       <span className="u-tag off" aria-hidden="true">Retro Low</span><span className="u-tag on" aria-hidden="true">Ultra</span>
@@ -55,7 +63,7 @@ export function UltraSheet({ game, from, onWant, onDrive, onClose }: UltraSheetP
   const [buying, setBuying] = useState(false), [signin, setSignin] = useState(false), [busy, setBusy] = useState(false), [getting, setGetting] = useState(false);
   const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
   // is there a Founder Edition to buy today? A live store's own server says; until it has, the sheet says nothing about it
-  const [founderSale, setFounderSale] = useState(() => founderCard({ plaque: false, car: false, earned: false }, { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.preview ? 'preview' : 'test', server: 'asking', told: false, paying: false }, HYPERCAR_SKU).state === 'buy');
+  const [founderSale, setFounderSale] = useState(() => !IOS_APP && founderCard({ plaque: false, car: false, earned: false }, { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.closed ? 'preview' : 'test', server: 'asking', told: false, paying: false }, HYPERCAR_SKU).state === 'buy');
   const head = useRef<HTMLHeadingElement>(null), alive = useRef(true), mine = useRef<HTMLDivElement>(null);
   useEffect(() => {
     alive.current = true;
@@ -80,7 +88,7 @@ export function UltraSheet({ game, from, onWant, onDrive, onClose }: UltraSheetP
   const founder = has('plaque-founder-edition'), used = tryUsed(), left = tryLeft(), price = ultraPrice();
   const offerTry = canTry() && from !== 'pursuit' && fit !== 'crashed';
   // (a test build with the lock off has Ultra open for everybody, so nothing there hangs on this device)
-  const fits = fit === 'good' || !ultraGated(), closed = !IOS_APP && CONFIG.preview;
+  const fits = fit === 'good' || !ultraGated(), closed = CONFIG.closed;
   const sell = !owned && !minor && fits && sale.ok && !closed, slow = fit === 'struggles' && !crashedOnce() && used && left <= 0;
   // (no Buy here yet, or ever for a player under 13: the price is still said. Not on a device it isn't sold on)
   const later = !owned && !sell && sale.ok && !closed && fit !== 'crashed' && !slow, car = skuById(HYPERCAR_SKU)!;
@@ -125,15 +133,15 @@ export function UltraSheet({ game, from, onWant, onDrive, onClose }: UltraSheetP
                   : 'The game closed once while it drew Ultra on this device. Run the graphics check first, in the main menu\u2019s Settings: when Ultra passes it, you can buy it here.')
                 : fit === 'struggles' ? (slow ? 'Ultra ran slow on this device, so we don\u2019t sell it here. Retro Low is made for it.' : 'Ultra may run slow on this device. Try it first: you can buy it only once it has run well here.')
                 : 'Ultra asks a lot of a phone. Try it first: you can buy it once it has run well on this one.'}</p>}
-              {sell && <div className="u-price"><b>{price}</b><span>one payment, no subscription</span>{(!CONFIG.live || IOS_APP) && <small>{[!CONFIG.live && 'Test mode · nothing is charged', IOS_APP && 'Paid with your Apple ID'].filter(Boolean).join('. ')}</small>}</div>}
-              {later && <p className="u-paid">A paid add-on: {price} once{fits ? '' : ', if it runs well here'}.{!CONFIG.live && <small>Test mode · nothing is charged</small>}</p>}
+              {sell && <div className="u-price"><b>{price}</b><span>one payment, no subscription</span>{(DEMO_STORE || IOS_APP) && <small>{IOS_APP ? 'Paid with your Apple ID' : 'Test mode · nothing is charged'}</small>}</div>}
+              {later && <p className="u-paid">A paid add-on: {price} once{fits ? '' : ', if it runs well here'}.{DEMO_STORE && <small>Test mode · nothing is charged</small>}</p>}
               <div className="u-acts">
                 {offerTry && <button type="button" className={'btn' + (used && sell ? '' : ' primary')} onClick={() => void go()}>{used ? `Carry on your free try · ${clock(left)} left` : `Try it free for ${TRY_S / 60} minutes`}</button>}
                 {sell && <button type="button" className={'btn' + (offerTry && !used ? '' : ' primary')} onClick={buy} aria-label={`Buy ${it.name}, ${price}, one time`}>Buy · {price}</button>}
               </div>
               {offerTry && !used && <p className="u-small">The try is one Free Drive on this device. No payment, no account.</p>}
               {canTry() && from === 'pursuit' && <p className="u-small">Your free {used ? `${clock(left)} of Ultra is` : `${TRY_S / 60} minutes of Ultra are`} for Free Drive. End this run and {used ? 'it' : 'they'}{'\u2019'}ll be waiting here.</p>}
-              {minor ? <p className="u-small">Buying is for players 13 and over.</p> : closed ? <p className="u-small">The store opens later. Nothing is for sale yet.</p>
+              {minor ? <p className="u-small">Buying is for players 13 and over.</p> : closed ? <p className="u-small">{price} once, sold in the iPhone app. The app isn{'\u2019'}t out yet, and nothing is sold on this page.</p>
                 : sell && <p className="u-small">13 and over. Under 18, a parent or guardian says yes first. {founderSale && saleState(car).ok && ` The ${money(car.price_cents)} Founder Edition includes it.`}</p>}
               {signin && !IOS_APP && <div className="store"><SignIn onDone={() => { setSignin(false); void doRestore(); }} /></div>}
               {!minor && !closed && !signin && <button type="button" className="u-restore" disabled={busy} onClick={() => void doRestore()}>{busy ? 'Restoring\u2026' : 'Restore purchases'}</button>}

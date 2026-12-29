@@ -15,6 +15,8 @@ const CELLS = {
   rubyDark: [0x26040a, .16, 0], glassEdge: [0x5c7472, .12, .1], chamber: [0x07090d, .3, .2], chamberRed: [0x0c0306, .3, .2],
   // the cabin: matte white and pale grey, cream seats, one strip of bare metal
   white: [0xece9e2, .62, 0], pale: [0xc9c7c1, .7, 0], paleDark: [0x9a9892, .75, 0], cream: [0xe6d6b8, .52, 0], creamDark: [0xb39f7d, .6, 0], floor: [0x8b8780, .92, 0], alu: [0xc3c8ce, .3, 1],
+  // the plate on the sill, brushed: as bright metal it burnt out in the day's sun, right under the eye getting out
+  sill: [0x9ba0a6, .5, 1],
   // the mirrors' housings: painted silver, not chrome (a mirror of a dark street is dark)
   pod: [0xdcdfe4, .14, .72],
 } as const;

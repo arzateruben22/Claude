@@ -98,7 +98,7 @@ import { SEA_TIME } from './world/water';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { driverWardrobe } from '../ultra/wardrobe/outfits';
-import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
+import { BLOCKY_HANDS, PUSH_UP } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
@@ -133,11 +133,12 @@ import { has, serialOf } from '../store/entitlements';
 import { FORECOURT } from '../onfoot/venues/house/def';
 import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
+import { runGameClock, gameNow, setGameClock, skipGameClock, gameClockSpeed } from './gameClock';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { carLightAt, lightCar, overSill, unlightCar } from './StepLight';
+import { carLightAt, lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepPatch, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -237,6 +238,7 @@ const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0)
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const WALLED = 'Stopped by SWAT';     // the results card's reason after the SWAT wall
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
+const PUSH = 0.7;                  // s an ability's push holds the hand off the wheel (PUSH_UP of it on the way up, then the shove); it is back 0.4 s later
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -269,6 +271,7 @@ export interface Hud {
   // the round key (Pursuit's pickups): the item held ('' none), or with none held the effect just used while it runs
   ability: string; abilityOn: number; abilityHeld: boolean;
   abilityLeft: number;                     // seconds left of the effect on the key's ring (0: none)
+  lock: boolean;                           // Locked In runs: the edges of the picture are green
   abilityFlash: number; abilityColor: string;   // the uses so far (the HUD flashes once per new count) and the item's colour
   tunnel: number; radio: string;
   // the adaptive HUD (U1): the compass bearing the car points along (degrees from north, clockwise), the simulated air
@@ -402,7 +405,7 @@ const GFX_WAIT_MS = 6000;
 export type PowerId = AbilityId | 'nitro' | 'pilot' | 'loop';
 export interface GameEvents {
   hud: (h: Hud) => void;
-  // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
+  // a pop-up notice (src/ui/noticeQueue.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
   // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
   toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
   /** a power-up was just taken; true when the screen says what it does (its first time, src/ui/powerTips.ts) */
@@ -1428,6 +1431,7 @@ export class Game {
   private showCtx(dt: number): GroundCtx {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, roof: new THREE.Vector3(0, 0, 9), root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.floats = !!this.car.hover; o.height = this.renderer.getSize(this.tmpSize).y;
+    o.lock = this.fx.on('grip') ? p.lock : 0; o.wave = this.traffic.sweepT > 0 ? this.traffic.sweepAge : -1;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
     const view = this.view3(); o.back = !!this.photo || this.input.c.lookBack; o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && !this.photo && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
@@ -1550,7 +1554,7 @@ export class Game {
   readonly chevrons = new RouteChevrons({ diverge: (p, j) => this.sideOf(p, j), merge: (r, j) => this.sideOfMerge(r, j) });
   // the distance-earnings cap in m/s (cars.ts earnCapFor: the hypercar Unleashed in Free Drive), 0 for none
   private earnCap = 0;
-  // Proximity chat (test), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
+  // Proximity chat (early), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
   // the camera moves and before the frame is drawn; null while chat is off (nothing runs). adopt() puts its objects in the
   // scene (in the Retro style's materials while that style is on) or takes them out.
   chatFrame: ((dt: number) => void) | null = null;
@@ -1711,7 +1715,7 @@ export class Game {
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group, this.roads.lampGroup);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
-    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
+    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.sunBox = this.env.castsNear; this.traffic.viewer = this.camera; this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
@@ -2450,7 +2454,7 @@ export class Game {
   }
 
   quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; if (!this.testRide) this.profile.save(); this.riding = false; this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
-  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
+  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: noticeQueue.ts quiet)
   // tune a station directly (the radio card), -1 for off
   tuneRadio(i: number) { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
   // Ultra Realism opens at level 5; then each of its parts can be switched on its own
@@ -2546,6 +2550,9 @@ export class Game {
     return this.profile.setStoreCars(owned, all);
   }
 
+  /** the game's running clock, for the tests and the owner's copy (gameClock.ts): where it stands, put it at an hour, move it on, run it
+   *  faster or hold it (0) */
+  readonly clock = { now: () => ({ day: gameNow().day, hour: gameNow().hour }), set: setGameClock, skip: skipGameClock, speed: gameClockSpeed };
   updateSettings(asked: Settings) {
     const s = graphicsFor(asked);              // (Ultra only for who has it: store/ultra.ts)
     if (s.quality !== this.settings.quality || s.style !== this.settings.style) this.holdStill();
@@ -3386,14 +3393,14 @@ export class Game {
       this.traffic.scale = 1 - A.power;
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
       this.traffic.thin(A.power, v, cf.x, cf.z);
-      this.traffic.makeWay(v);
-      this.car.setPose('wave'); this.poseT = 1.6;
+      if (this.city) this.traffic.makeWay(v); else this.traffic.clearPath(A.duration, REDUCED_MOTION, PUSH_UP);      // (a wave runs out ahead of you and throws them aside: traffic/toss.ts)
+      this.car.setPose('push'); this.poseT = PUSH;
     } else if (id === 'focus') {
       this.worldScale = A.power; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
-      this.gripBoost = A.power;
-      this.car.setPose('knee'); this.poseT = ABILITIES.grip.duration;   // one hand on the wheel
+      this.gripBoost = A.power; this.lockWait = PUSH_UP;
+      this.car.setPose('push'); this.poseT = PUSH;      // (then both hands on the wheel)
     }
     this.ev.toast(ABILITIES[id].name, 'good');
     this.abilityMoment(id);
@@ -3405,6 +3412,7 @@ export class Game {
   // (platform.haptic). With reduced motion: no flash and no kick; the sting and the buzz stay
   abilityFlash = 0; abilityFlashId: AbilityId | null = null;
   private fovKickT = -1;                 // seconds since the kick started (-1: none)
+  private heardThrown = 0; private lockWait = 0;      // (Locked In takes hold with the shove)
   private lastKick = 0;                  // the kick's degrees in the camera's fov last frame (taken off before easing)
   readonly abilityLog: { id: AbilityId; t: number; notes: number[]; haptic: boolean; kick: boolean }[] = [];
   private abilityMoment(id: AbilityId) {
@@ -3533,7 +3541,7 @@ export class Game {
   // every effect off (a new run, the menu)
   private endAbility() {
     if (this.traffic) { this.traffic.scale = 1; this.traffic.heatPace = this.traffic.share = 1; }
-    this.worldScale = 1; this.gripBoost = 1;
+    this.worldScale = 1; this.gripBoost = 1; if (this.traffic) this.traffic.sweepT = 0;
     this.abilityEndHeld = false; this.focusOnLand = false;
     this.fx.reset();
     this.car.setPose(null); this.poseT = 0;
@@ -3541,7 +3549,7 @@ export class Game {
   // one effect's time is up
   private endEffect(id: AbilityId) {
     this.fx.left[id] = 0;
-    if (id === 'clear') this.traffic.scale = 1;
+    if (id === 'clear') { this.traffic.scale = 1; this.traffic.sweepT = 0; }
     else if (id === 'focus') { this.worldScale = 1; this.abilityEndHeld = false; }
     else { this.gripBoost = 1; this.car.setPose(null); this.poseT = 0; }
   }
@@ -3732,7 +3740,7 @@ export class Game {
       c.addPass(new RenderPass(this.scene, this.camera));
       if (q.ao) {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
-        configureOcclusion(this.gtao, this.renderer);
+        configureOcclusion(this.gtao, this.renderer, this.dev.phone);
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
@@ -3916,7 +3924,21 @@ export class Game {
     this.gov.lock30 = !!b && !b.skipped && !b.inconclusive && b.target === 30;
     this.gov.gentle = this.dev.phone;
     this.gov.reset(rungs, level, keep);
+    // (a phone, 2026-12-28) where this look settled on an earlier visit: it held the frame rate there
+    const was = this.dev.phone && !keep && this.govOn() ? this.display.settled : undefined;
+    if (was && was.ladder === this.ladderName(rungs) && was.level < rungs.length) { this.gov.recall(was.level); level = this.gov.level; }
     this.applyGov(level);
+  }
+  // Anaheim's wet street and moving signs: on a phone (2026-12-28) they stay until bloom goes, far down the ladder. They cost
+  // under 3 % of the frame and are what the district looks like, and its first step (the resolution) took them all away
+  private streetShow() { return this.gov.level === 0 || (this.dev.phone && this.live.bloom); }
+  private ladderName(rungs: Rung[]) { return this.settings.quality + ': ' + rungs.map((r) => r.text).join(', '); }
+  // (a phone) keep the level the drive has held for a while: `settled` in the display's record
+  private noteSettled() {
+    const g = this.gov, d = this.display, was = d.settled, ladder = this.ladderName(g.rungs);
+    if (was?.ladder === ladder ? was.level === g.level : !g.level) return;
+    if (g.level) d.settled = { ladder, level: g.level }; else delete d.settled;
+    saveDisplay(d);
   }
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
@@ -3946,6 +3968,7 @@ export class Game {
       if (this.traffic) this.traffic.drawReach = far;
     }
     L.ao = ao; L.msaa = msaa; L.bloom = bloom; L.props = props;
+    if (this.dev.phone && this.gov.probe) scale = Math.min(scale, 0.5);          // (is it the display or the chip? A second or two at half resolution tells: governor.ts, gentle)
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
     if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back
@@ -3955,11 +3978,14 @@ export class Game {
   private seedDisplay() {
     let min = this.display.minMs;
     for (const r of this.benchPick?.rounds ?? []) if (r.ms > 0 && (!min || r.ms < min)) min = r.ms;
-    this.gov.seedDisplay(min, this.display.capMs);
+    // (a phone finds a cap out again each visit: Low Power Mode comes and goes, and verdicts kept before 2026-12-28 could be a
+    // slow chip's. `gentle` on it asks the steps one by one)
+    this.gov.seedDisplay(min, deviceClass().phone ? 0 : this.display.capMs);
     this.display.capMs = this.gov.capOk;                     // (the exact interval: saved rounded)
   }
   // once a frame, from the frame loop: this frame's interval and the last frame's own work (ms). Not while paused,
   // hidden, parked or walking a venue, or during the graphics check
+  private settleN = 0;
   private adapt(intervalMs: number) {
     const b = this.bench;
     if (b.on) { b.n++; b.sum += intervalMs; b.work += this.workMs; if (intervalMs > T60 * 1.5) b.slow++; }
@@ -3970,6 +3996,7 @@ export class Game {
     if ((g.minMean < 1000 && (!d.minMs || g.minMean < d.minMs - 0.5)) || g.capOk !== d.capMs) { d.minMs = Math.min(d.minMs || 1e9, g.minMean); d.capMs = g.capOk; saveDisplay(d); }
     if (!this.govFeed || !this.govOn() || this.paused || document.hidden || this.foot || this.venueState) { this.gov.restart(0.25); return; }
     this.gov.tick(intervalMs, this.workMs);
+    if (this.dev.phone && !g.probe && ++this.settleN >= 600) { this.settleN = 0; if (g.steady > 20) this.noteSettled(); }
   }
   // what the overlay and Settings show: the preset the player chose, "· auto" while the governor runs it
   govLabel(): string {
@@ -4619,6 +4646,7 @@ export class Game {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
+    if (!this.paused && !this.attract) runGameClock(now);          // (the one clock: gameClock.ts; on foot the walk's own frames run it)
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
     else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.town = !!this.city;                               // (the pedal's slower travel on Anaheim's streets: input.ts)
@@ -4662,6 +4690,7 @@ export class Game {
       this.car.setFounderFire(this.fire, reducedMotion());
     }
     if (!this.paused) this.soundtrack.update(dt);
+    if (this.traffic.thrown !== this.heardThrown) { this.heardThrown = this.traffic.thrown; const c = this.traffic.threw; if (c && !this.attract) this.audio.spinOut(Math.hypot(c.x - this.phys.x, c.z - this.phys.z)); }
     const eye = this.trafficCamera;
     if (eye) this.updateCamera(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear, eye);
@@ -4799,7 +4828,7 @@ export class Game {
       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
       // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
       // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
-      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.gov.level === 0;
+      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
@@ -4919,6 +4948,7 @@ export class Game {
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env, hills=this.env.hills?.mesh, filmOrder=hills?.renderOrder ?? 0;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    this.traffic.frontOnly(this.camera);                // (the main view and its passes: not the cars far behind the eye)
     // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
     streets?.kitView(this.camera, this.traffic.cars);
     if (clipped) {
@@ -4942,7 +4972,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      if (this.composer && this.city === streets && this.streetShow() && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
       // (drawn once on the first frame in the district, dry or not: its target and Shine's buffers are taken there, not at
       // the first dusk while driving)
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
@@ -4951,12 +4981,15 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
     const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
+    // (getting in, the drive's first picture is already one step on from the walk's last, which the held one is: measured from
+    // there it lay that step beside everything, the ground too, and the door and the sill were seen twice)
+    if (step2?.returning && STEP_HOLD.starts('drive')) { const c0 = this.camera.clone(false); step2.atSwap(c0); STEP_HOLD.taken(c0); }
     if (this.composer) {
       const c = this.composer;
       const eased = stepShare(this.env.daylight);
       this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
-      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n, { sill: overSill(step2.progress) }); }   // (StepLight.ts)
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       c.render(dt);
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
@@ -4964,6 +4997,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; STEP_HOLD.aim('drive', this.camera); this.style.render(this.scene, this.camera, this.env); if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt); } else this.renderer.render(this.scene, this.camera);
+    this.traffic.frontOnly(null);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
@@ -5211,7 +5245,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.loop?.riding) { this.loopStep(dt); return; }          // (tests/max-heat-sim.mjs makes a Game without its fields)
     const c = this.input.c;
     p.bend = 0;                                                    // (Pursuit on the freeway sets it: Chase.drive)
-    p.grip = this.env.grip * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
+    // Locked In (the wheel's side of it is in Physics, `lock`): the rain takes nothing off the tyres meanwhile
+    const locked = this.gripBoost > 1; if (this.lockWait > 0) this.lockWait -= dt; p.lock = locked ? this.lockWait > 0 ? p.lock : Math.min(1, p.lock + dt * 8) : Math.max(0, p.lock - dt * 3);
+    p.grip = (locked ? Math.max(1, this.env.grip) : this.env.grip) * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
     // the run is over (or, in the app build, its crash at the SWAT wall plays before the continue card): nobody drives, nothing counts
     const done = this.over || (IOS_APP && this.crashT > 0);
     this.hyper.step(dt, p, c, !this.attract && !done);            // writes p.ext (thrust, fan suction); zero for every other car
@@ -5293,7 +5329,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         this.hopLog.landV = im.speed; this.hopLog.landMph = Math.abs(p.vx) * MPH;
         continue;
       }
-      if (im.speed > 1.2) { this.scrape = Math.min(1, this.scrape + im.speed * 0.08); this.shake = Math.max(this.shake, Math.min(1, im.speed / 14)); }
+      if (im.speed > 1.2) { this.scrape = Math.min(1, this.scrape + im.speed * 0.08); this.shake = Math.max(this.shake, Math.min(1, im.speed / 14) * (1 - 0.7 * p.lock)); }
       if (im.speed > 3) this.streak = 0;
       if (im.speed > 6) { this.audio.thump(im.speed); this.combo = 1; if (playing) { this.collisions++; this.crashed(); } }
       if (this.mode === 'survival' && playing && im.speed > 17) this.crashEnd('Hit the wall');
@@ -5336,9 +5372,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // light touch with a car that kept pressing spun yours at 10 rad/s, 60 mph backwards; now contact twists the car to
       // TWIST at most)
       const kick = clamp(-lever * side * dvp * 0.22, -TWIST, TWIST);
-      p.push(contact.nx * dvp, contact.nz * dvp, p.r * kick > 0 ? Math.sign(kick) * Math.max(0, Math.min(Math.abs(kick), TWIST - Math.abs(p.r))) : kick);
+      // (Locked In: a brush is a brush. It costs you a little speed and no more: the car is not turned and hardly pushed aside)
+      const fast = Math.sin(p.psi), ahead = Math.cos(p.psi), firm = contact.speed <= 7 ? p.lock : 0, n0 = contact.nx * fast + contact.nz * ahead;
+      if (firm) { const a = n0 * dvp * (1 - 0.5 * firm), b = (-contact.nx * ahead + contact.nz * fast) * dvp * (1 - 0.8 * firm); p.push(a * fast - b * ahead, a * ahead + b * fast, firm >= 1 ? 0 : kick * (1 - firm)); }
+      else p.push(contact.nx * dvp, contact.nz * dvp, p.r * kick > 0 ? Math.sign(kick) * Math.max(0, Math.min(Math.abs(kick), TWIST - Math.abs(p.r))) : kick);
       this.traffic.bump(contact.car, dvc * along, this.time);       // pushed along -n: that much faster (or slower) along its lane
-      this.shake = Math.max(this.shake, Math.min(1, contact.speed / 12));
+      this.shake = Math.max(this.shake, Math.min(1, contact.speed / 12) * (1 - 0.7 * firm));
       this.combo = 1; this.comboT = 0; this.streak = 0;
       // (a patrol car's bumper tap is the chase, not your crash: only a real hit, over 7 m/s, counts against you)
       if (contact.speed > 2 && playing && (!contact.car.cop || contact.speed > 7)) { this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 }); }
@@ -5359,7 +5398,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (!this.attract) this.audio.passBy(ps.rel, Math.max(0.5, ps.gap), this.traffic.classes[ps.car.cls].len > 7);
       // Traffic reports passes before the collision phase. A bump in
       // that same tick cancels the pass, including its profile reward.
-      if (this.mode !== 'survival' || !playing || this.over || this.walled || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
+      // (one that Clear Path threw aside counts as it did when it changed lanes for you)
+      if (this.mode !== 'survival' || !playing || this.over || this.walled || !ps.clean || ps.rel < 3 || (ps.car.v < 10 && !ps.car.toss?.pass) ||
           this.wrongWay || this.chase.idle || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
@@ -5833,7 +5873,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (newBest) saveBest(this.mode, score);
     const run = this.runFacts(score, Date.now());
     const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run, this.bests.held?.when);
-    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Test ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
+    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Loop ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
     const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
     this.errand = null;
@@ -6135,6 +6175,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.tmpQ.setFromEuler(this.tmpE.set(c.lookPitch * 0.5, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
       fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6 + pull * PULL_FOV_CHASE;
     }
+    // (Locked In) the view sits a touch lower and closer, and shakes less
+    if (this.phys.lock > 0 && !lookBack && !REDUCED_MOTION) { const k = smoothstep(0, 1, this.phys.lock), out = view === 'chase' || view === 'cinematic'; this.wantP.y -= k * (out ? 0.42 : 0.025); fov -= k * (out ? 4 : 2.5); }
     // (Pursuit) the view opens while a nitro burns and leans with the wobble of lost tyres; both 0 with reduced motion
     fov += this.chaseMarks.ground.fov;
     if (this.chaseMarks.ground.roll) this.wantQ.multiply(this.tmpQ.setFromEuler(this.tmpE.set(0, 0, this.chaseMarks.ground.roll)));
@@ -6143,7 +6185,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // Seat-relative road vibration so a bend never changes its apparent
     // direction. Keep all components below 12 Hz even on a 30 fps phone.
     if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION) {
-      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003, t = this.time;
+      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003 * (1 - 0.8 * p.lock), t = this.time;
       // Start at rest. Oppose the high harmonic on each axis to spread the peaks.
       const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3) * 0.3 - Math.sin(t * 67.7) * 0.2;
       const y = Math.sin(t * 39.9) * 0.5 - Math.sin(t * 56.1) * 0.3 + Math.sin(t * 71.3) * 0.2;
@@ -6656,7 +6698,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       best: this.bestScore(), overtakes: this.overtakes,
       road: this.path.main ? shownRoad(this.path.label) : (this.path.label ? 'To ' + shownRoad(this.path.label) : 'Ramp'),
       next, nextDist, wrongWay: this.wrongWay, streak: this.streak, bestStreak: this.bestStreak, nearMisses: this.nearMisses, top: Math.round(this.top * MPH),
-      ...this.abilityKey(),
+      ...this.abilityKey(), lock: this.fx.on('grip'),
       tunnel: this.tunnel, radio: this.radio.current ? `${this.radio.current.call} ${this.radio.current.freq}` : '',
       heading, tempF: this.env.tempF(), turn,
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',
@@ -6820,7 +6862,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
     const was = d.amount;
-    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
+    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0, this.composer ? stepPatch(this.env.daylight) : undefined);
     // (2026-12-23, HD and Ultra) with the sun over the passenger's side the walking page's car shades its own doorway: all
     // of it casts there, its glass roof too. The drive's glass casts nothing, so the posts and the sill stood in full sun
     // and went dark in one frame at the swap. They go down into that shade as you step out, and come back on Drive on

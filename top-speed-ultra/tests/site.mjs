@@ -3,7 +3,7 @@
 //   the game boots from index.html at 390x844 (a phone, touch) and 1440x900; no console errors; every request stays on
 //   this origin (data:/blob: allowed: the page asks no other company for anything, fonts included); the share card,
 //   manifest and icons resolve; Settings' foot links the privacy and support pages and they open; the store is the
-//   "coming soon" preview (no Buy, no card form, no 4242/test-mode text); 404.html, robots.txt and .nojekyll; no
+//   store that sells nothing yet and says where it will be sold (no Buy, no card form, no 4242/test-mode text); 404.html, robots.txt and .nojekyll; no
 //   app-ads.txt or CNAME without the owner's id/domain.
 // Shots: tests/out/site/.
 import { chromium } from 'playwright';
@@ -115,7 +115,7 @@ await check('390x844: Settings\' foot links Privacy and Support, and they open',
   expect(h1 === 'Privacy Policy', `popup h1 "${h1}"`);
   return links.map((l) => `${l[0]} → ${l[1]}`).join(', ');
 });
-await check('390x844: the store is the "coming soon" preview (nothing reads as a charge)', async () => {
+await check('390x844: the store sells nothing here and says where it will be sold (nothing reads as a charge)', async () => {
   const pg = P.page;
   await pg.waitForSelector('.set-links', { state: 'detached' }).catch(() => {});
   await pg.getByRole('button', { name: 'More', exact: true }).click();
@@ -126,11 +126,11 @@ await check('390x844: the store is the "coming soon" preview (nothing reads as a
   const r = await pg.evaluate(() => {
     const p = document.querySelector('.store-panel'), t = p.innerText;
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount|Pay)/.test(b.textContent.trim())).length,
-      soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode|test card|nothing is charged/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
+      soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode|test card|test pack|sandbox|nothing is charged/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
   await pg.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
-  expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
-  return `"${r.mode}", ${r.soon} items coming soon, 0 Buy buttons, no card form`;
+  expect(/sold in the iPhone app/i.test(r.mode) && /isn.t out yet/.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
+  return `"${r.mode}", ${r.soon} items with where they are sold, 0 Buy buttons, no card form`;
 });
 await check('390x844: no console errors, every request on this origin', () => { clean(P.log, 'game 390'); });
 await phone.close();

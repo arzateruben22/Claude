@@ -58,6 +58,7 @@ import { yourCar, yourCarId } from '../../engine/lot';
 import { parkedLampsAt } from '../../lot57/lot';
 import { ParkedCars, lightParkedPlayer } from './parked';
 import * as C from '../../engine/clock';
+import { gameNow, runGameClock } from '../../../game/gameClock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
 import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
@@ -463,7 +464,7 @@ async function main(page: Embed, options: MountOptions) {
   let clock: C.ClockState = live ? C.liveClock() : { day: C.parseDay(q.get('day') ?? 'Sat'), hour: clamp(Number(q.get('hour') ?? 21), 0, 23.99) };
   let simDate = C.anaheimDate(clock.day, clock.hour);
   let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
-  let open = false, night = 0, share = 0, level: 'Open' | 'Closed' = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
+  let open = false, night = 0, share = 0, level: 'Open' | 'Closed' = 'Closed', bladeN = 3, bladeT = 0;
   let composer: EffectComposer | null = null, bloom: UnrealBloomPass | null = null, gtao: GTAOPass | null = null;
   // (2026-12-09) no silent black screen: a preset this device can't draw steps down one, with a toast (renderguard.ts)
   const guard = new RenderGuard(renderer, () => !!composer && !barLook.retroOn);
@@ -485,36 +486,48 @@ async function main(page: Embed, options: MountOptions) {
   const setAccess = (unlocked:boolean) => {
     for (const d of venue.doors) d.collider.on = !unlocked;
   };
+  /** (owner, 2026-12-28: the fast day and night) as at Diamond Boulevard (onfoot/main.ts): open at every hour while the clock runs
+   *  or the drive holds one; the lamps follow the sky a little at a time */
+  const allHours = () => live || (!!embed && driveSky !== undefined);
+  const lightAt = () => {
+    lampsAt = night;
+    setBarNight(mats, night, open, quality !== 'low'); stepLight('bar', !!env.film, night);
+    nightCity.light(env);
+    barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
+    tuneBloom(); relight();
+  };
+  const placeLine = () => hud.setPlace(C.fmtClock(clock), allHours() ? 'Open' : open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`, allHours());
+  let lampsAt = -1;
+  const followClock = () => {
+    const n = Math.pow(1 - env.daylight, 0.75);
+    if (n !== night && (Math.abs(n - lampsAt) > 0.0025 || n === 0 || n === 1)) { night = n; lightAt(); lotFolk.setClock(open, night, parkedFill[1]); barLook.follow(cubeAt, night); }
+  };
   const applyClock = (firstTime = false, tick = false) => {
     const wasOpen = open;
-    simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
+    simDate = live ? gameNow() : C.anaheimDate(clock.day, clock.hour);
     // (owner, 2026-12-08 ~8 PM PT) the steady crowd: open or closed is all the clock decides for the room. The share (what
     // the staff plan, the parked cars and the service read) is the steady target over the fictional capacity
-    open = Sch.isOpen(S, clock.day, clock.hour); share = open ? crowdTarget(0) / S.capacity : 0; level = open ? 'Open' : 'Closed';
+    open = allHours() || Sch.isOpen(S, clock.day, clock.hour); share = open ? crowdTarget(0) / S.capacity : 0; level = open ? 'Open' : 'Closed';
     life.syncClock(!firstTime && !tick);
     // a set clock: what was on screen (a toast, a caption) belonged to the old time (the live clock's own minute
     // ticks don't count)
     if (!firstTime && !tick) life.clearMessages();
     env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
-    setBarNight(mats, night, open, quality !== 'low');
-    nightCity.light(env);
-    barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
+    lightAt();
     if (!firstTime) barLook.bake(cubeAt, night);
-    tuneBloom(); relight();
     const closing = lastCall.closing(wasOpen,open);
     setAccess(open || lastCall.active);
     mats.bladeSign.draw(bladeN, open ? null : `opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     // parked cars: Lot 57's share rule and seed (L6), divided by the fill bias its rule gives these stalls
-    parkedFill = [Math.min(1, fillShare() / site.fillBias), clock.day * 100 + Math.floor(clock.hour)];
+    parkedFill = [Math.min(1, fillShare() / site.fillBias), allHours() ? 620 : clock.day * 100 + Math.floor(clock.hour)];     // (the running clock: the same cars all day)
     parked.fill(...parkedFill);
     parked.update(player.x, player.z, true);
     lotFolk.setClock(open, night, parkedFill[1]);
     refreshDynamic();
-    hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
+    placeLine();
     barHud.setCrowdOpen(open);
-    hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
       life.cancelForClosing();
       const path = lastCall.walk(lot.door.x, lot.door.z);
@@ -610,7 +623,7 @@ async function main(page: Embed, options: MountOptions) {
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
-    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film);
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film, night);
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
       const half = mobileUltra ? 44 : 32;
@@ -826,7 +839,6 @@ async function main(page: Embed, options: MountOptions) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
-  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
@@ -1173,7 +1185,7 @@ async function main(page: Embed, options: MountOptions) {
       if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }
     }
     if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hud.hintVisible) hud.fadeHint(); }
-    if (live) { liveT -= dt; if (liveT <= 0) { liveT = 60; applyClock(false, true); } }
+    if (live && !hud.paused) { runGameClock(now); const t = gameNow(); clock.day = t.day; clock.hour = t.hour; }
     // the blade sign cycles +1 to +5 slowly while open
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
@@ -1197,7 +1209,8 @@ async function main(page: Embed, options: MountOptions) {
     parked.update(np.x, np.z);
     if (view === 'overhead') cutNow = setOverheadCut();
     env.compactRain = quality !== 'ultra';
-    env.update(dt, live ? new Date() : simDate);
+    env.update(dt, simDate);
+    if (live) followClock();
     // (every frame: the drive writes the same uniforms until the step out)
     LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(view === 'overhead' ? overhead.target.x : player.x, player.y, view === 'overhead' ? overhead.target.z : player.z), camera, now / 1000, dt);

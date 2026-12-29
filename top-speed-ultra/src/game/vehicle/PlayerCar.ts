@@ -159,6 +159,11 @@ function noRetroCast(root: THREE.Object3D) { root.traverse((o) => { if ((o as TH
 
 const ROUND_FILL = 4;   // the cabin's own light at night in a Cops & Robbers round, times every other drive's
 
+/** m an ability's push stops short by in the cars whose windscreen posts come back over the wheel (arms.ts `near`) */
+const NEAR: Record<string, number> = { 'rossini-scarlatta': 0.16, 'oc-hyper': 0.16 };
+/** Chad's hand on the sill as he gets out: flat on it, above its roll, the fingers along it (hands-step.ts) */
+const FLAT_ON_SILL = { up: 0.03, len: new THREE.Vector3(-0.2, -0.04, -0.97) };
+
 export class PlayerCar {
   readonly root = new THREE.Group();          // position, heading, the road's grade
   readonly body = new THREE.Group();          // sprung: pitch, roll, heave, vibration
@@ -596,6 +601,7 @@ export class PlayerCar {
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
           rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : rimFor(this.custom) ?? 'shared',
+          near: NEAR[this.custom && NEAR[this.custom] !== undefined ? this.custom : c.car],
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
@@ -959,7 +965,7 @@ export class PlayerCar {
   stepOut(c: CabinStep | null, camera: THREE.PerspectiveCamera | null = null, dt = 0) {
     if (!this.arms?.leave || !(c || this.leaving)) return;
     if (c && camera) {
-      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds() };
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds(), ...(this.cfg!.character === 'chad' ? { flat: FLAT_ON_SILL } : {}) };
       const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt, one = new THREE.Vector3(1, 1, 1);
       s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
       s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);

@@ -1,6 +1,7 @@
 // The Garage's cars (owner, 2026-12-27): a rail with every car's small card in one row, and under it the cards themselves, one
-// centred, a swipe apart. The rail is the tab list, the cards its panels; a tap, a swipe or the arrow keys move both. The OC
-// Vespera stands beside the Tempesta it is a body for, and every car keeps its own facts and its own Drive.
+// centred, a swipe apart. The rail is the tab list, the cards its panels; a tap, a swipe or the arrow keys move both. The row
+// goes by rarity, the rarest last (badges.ts byRank), and within a rank by speed, a body right after the car it is for: the OC
+// Vespera stands beside the Tempesta. Every car keeps its own facts and its own Drive.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Game, CarLook } from '../../game/Game';
@@ -8,7 +9,9 @@ import { figures, blurbFor, paintForEdition, carById, type CarDef } from '../../
 import { CAR_MILES } from '../../game/progress';
 import type { Settings } from '../../game/settings';
 import { DEFAULT_CHARACTER } from '../../game/settings';
-import { packOffer, packCarOwned, packTestOffered } from '../../game/castPack';
+import { packOffer, packCarOwned, packSwitch, packTestOffered } from '../../game/castPack';
+import { IOS_APP, SAYS_TEST } from '../../platform';
+import { CASE_WAYS } from '../../store/config';
 import { isPackId } from '../../onfoot/cast';
 import { HYPERCAR_WAYS } from '../../store/hypercar';
 import { HALO, TEMPESTA } from '../../ultra/rules';
@@ -22,7 +25,7 @@ import type { Study } from '../../ultra/hoverStudy';
 import { HypercarProgress, CarGate, TempestaGate } from '../progress';
 import { RoadRings } from '../menu/Home';
 import { CarPicture, CarView } from '../CarPicture';
-import { BODY_RANK, carRank, rankName, wrapRank } from './badges';
+import { BODY_RANK, byRank, carRank, rankName, wrapRank } from './badges';
 import { Frame, useFoil } from './Frame';
 import { FounderPlate, OnlyThisCar } from './Founder';
 import { CHANGED, VesperaFacts, wearUltra } from './Vespera';
@@ -35,17 +38,17 @@ import { GxIco } from './icons';
 export interface Entry { id: string; name: string; car: CarDef; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
   const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
-  return cars.flatMap((car): Entry[] => {
+  return byRank(cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
     const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
-    // (the OC Halo stands beside the car it drives as for this player, so the row still goes by speed)
+    // (the OC Halo is listed after the car it drives as for this player, the place it has among the cards of its own rank)
     if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
       return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
-  }).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
+  })).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
 }
 
 // what a card needs from the Garage around it
@@ -78,9 +81,9 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const stats = <dl className="car-stats">{([[f.hp.toLocaleString(), 'hp'], [String(f.zeroSixty), '0–60 s'], [String(f.topMph), 'top mph'], [c.mass.toLocaleString(), 'kg']] as const).map(([v, l]) => <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
   const what = e.study ? 'Owner preview' : e.body === HALO_BODY ? 'A car that floats' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
-    : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? 'Pack car · TEST' : 'Pack car') : lead;
+    : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? SAYS_TEST ? 'Pack car · TEST' : 'Pack car · on loan' : 'Pack car') : lead;
   // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
-  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? 'After Hours Cases only: earned free or opened with gems' : '';
+  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? `After Hours Cases only: ${CASE_WAYS}` : '';
   const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
     : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
   const row = !(locked && only) && <div className="row gx-act">
@@ -110,18 +113,18 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           {stats}
           {lock}
           {row}
-          {/* the pack's car: how it opens; in a test build the same labelled TEST switch as the character picker's */}
+          {/* the pack's car: how it opens; on the owner's copy the same switch as the character picker's */}
           {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
             {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
             {packTestOffered() && !packCarOwned() && <>
-              <button type="button" className="gx-btn wide" id="garage-pack-test" onClick={() => { update(owned ? { packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) } : { packTest: true }); p.onPick(); }}>{owned ? 'TEST: lock the pack again' : 'TEST: try the pack'}</button>
-              <p className="fine">Test build only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
+              <button type="button" className="gx-btn wide" id="garage-pack-test" onClick={() => { update(owned ? { packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) } : { packTest: true }); p.onPick(); }}>{packSwitch(owned)}</button>
+              <p className="fine">Your own copy only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
             </>}
           </div>}
           {/* the miles bar, the Tempesta's cases line, or Founders' Road (progress.tsx) */}
           <div className="car-slot" data-slot="unlock" data-car={c.id}>{locked && !only && !pack && miles && <GxIco name="lock" size={15} />}{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
             : (!owned || glow) && (c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
-          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
+          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{IOS_APP ? 'Free by driving, or in the Store.' : HYPERCAR_WAYS}</p>}
           {fe ? <OnlyThisCar top={f.topMph} flames={settings.founderFlames} onFlames={(on) => update({ founderFlames: on })} onWake={wake} />
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}
         </>}

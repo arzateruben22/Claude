@@ -4,7 +4,7 @@
 // lights, heaters, truck windows: on when it's dark and Lot 57 is open), the street and lot lights (on when it's
 // dark), and the Shed's interior lights (on while it's open, brighter after dark).
 import * as THREE from 'three';
-import { STEP_GROUND, STEP_PAINT, STEP_U } from '../../game/CabinStep';
+import { STEP_EVENING, STEP_GROUND, STEP_PAINT, STEP_U } from '../../game/CabinStep';
 import * as T from './tex';
 import * as P from '../../game/road/props';
 import { ground } from '../../game/textures';
@@ -94,7 +94,15 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
 export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(Object.assign(m, { userData: { ...m.userData, calm: 0.4 } }), { paint: false, low: new THREE.Color(STEP_GROUND.low), high: STEP_HIGH[at] });
 const STEP_HIGH = { lot: new THREE.Color(STEP_GROUND.lot), bar: new THREE.Color(STEP_GROUND.bar) };
 /** which light that realistic tone answers to: the page's own, or the drive's film sky (Environment.setFilm) */
-export const stepLight = (at: 'lot' | 'bar', film: boolean) => { STEP_HIGH[at].set(STEP_GROUND[film ? 'film' : at]); };
+export const stepLight = (at: 'lot' | 'bar', film: boolean, night = 0) => {
+  STEP_HIGH[at].set(STEP_GROUND[film ? 'film' : at]);
+  // (after the sun has gone low the page's light leaves that tone half as bright as the drive's street: the ground went dark on foot
+  // and jumped as you got in. CabinStep.STEP_EVENING)
+  if (!film) return;
+  // (each stop takes over from the one before it; the first from the day's)
+  STEP_EVENING.night.forEach((to, i, stops) => { const from = i ? stops[i - 1] : 0; if (night > from) STEP_HIGH[at].lerp(TONE.set(STEP_EVENING[at][i]), Math.min(1, (night - from) / (to - from))); });
+};
+const TONE = new THREE.Color();
 /** and the road's paint, the drive's own shade of it at the step */
 export const stepPaint = <M extends THREE.Material>(m: M): M => stepWear(m, { paint: true, low: new THREE.Color(...STEP_PAINT.low), high: new THREE.Color(...STEP_PAINT.high) });
 

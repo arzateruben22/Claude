@@ -24,7 +24,7 @@ const adds = (t, what) => { const n = (r) => +t.match(r)[1], tiers = ['Common', 
 const plain = (h, what) => { const t = text(h); assert.deepEqual(promises(t), [], what); return t; };
 for (const on of [false, true]) {
   const { outputFiles } = await build({ platform: 'node', bundle: true, format: 'cjs', write: false, outdir: 'unused', jsx: 'automatic', external: ['three', 'react', 'react-dom'],
-    loader: { '.webp': 'dataurl', '.css': 'empty', '.glb': 'empty', '.png': 'dataurl' }, define: { 'import.meta.env': '{}', __HALO__: String(on) }, plugins: [haloPlugin(on), { name: 'stage', setup(b) { b.onResolve({ filter: /castStage$/ }, () => ({ path: 'stage', external: true })); } }],
+    loader: { '.webp': 'dataurl', '.css': 'empty', '.glb': 'empty', '.png': 'dataurl' }, define: { 'import.meta.env': '{}', __HALO__: String(on), __OUR_TESTS__: 'true' /* (the page where gems can be bought) */ }, plugins: [haloPlugin(on), { name: 'stage', setup(b) { b.onResolve({ filter: /castStage$/ }, () => ({ path: 'stage', external: true })); } }],
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import {renderToStaticMarkup as h} from 'react-dom/server'; import {Rewards} from './src/ultra/Rewards'; import {HaloFacts} from './src/ui/garage/Halo';
       import {startWallet} from './src/ultra/wallet'; import {registerUltra} from './src/ultra/bridge'; import {fresh} from './src/ultra/rules'; export {fresh};

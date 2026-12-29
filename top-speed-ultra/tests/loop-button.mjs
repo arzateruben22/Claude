@@ -82,7 +82,7 @@ try {
   await go(page, '!L.riding'); f = await facts(page); assert.equal(f.log.end, 'landed', JSON.stringify(f.log)); assert.ok(f.log.gold > 0 && f.log.silver === 0 && f.log.laid === 40, 'its gems are gold'); await go(page, 'false', 1);
   console.log(`  came within ${came} s, on it within ${took} s, landed after ${f.log.secs} s with ${f.log.gold} gold`);
   const text = await finish(page, 'paused'); await shot(page, 'card'); console.log('  card: ' + text.replace(/\s+/g, ' '));
-  assert.match(text, /Test ride · nothing is saved/); assert.doesNotMatch(text, /gem|cash|\+\d|road points|personal best|New best|#1|Share/i);
+  assert.match(text, /Loop ride · nothing is saved/); assert.doesNotMatch(text, /gem|cash|\+\d|road points|personal best|New best|#1|Share/i);
   same(before, await saved(page), 'after a whole ride');
   console.log('a second go, from the card, left in the middle');
   await press(page, 'Ride again'); await driving(page); f = await facts(page); assert.ok(f.test && !f.open && f.heat === 5);
@@ -119,7 +119,7 @@ try {
   await go(page, 'L.log.length', 40); await go(page, 'L.riding', 20); await go(page, '!L.riding'); await page.evaluate(() => { delete window.__game.endRun; }); f = await facts(page);
   assert.equal(f.log?.end, 'landed', JSON.stringify(f)); await page.waitForTimeout(1500);
   const plain = await finish(page), after = await saved(page); console.log('  card: ' + plain.replace(/\s+/g, ' ').slice(0, 420));
-  assert.match(plain, /\+\d+ Ultra Gem/); assert.doesNotMatch(plain, /Test ride/);
+  assert.match(plain, /\+\d+ Ultra Gem/); assert.doesNotMatch(plain, /Loop ride/);
   const p0 = JSON.parse(kept.mind)[0], p1 = JSON.parse(after.mind)[0]; assert.equal(p1.runs, p0.runs + 1); assert.ok(p1.distance > p0.distance && p1.credits > p0.credits && p1.xp > p0.xp);
   assert.ok(after.box['tsu.loop'] && !kept.box['tsu.loop'], 'the day of its ribbon is written now, and only now'); assert.ok(f.told.some((t) => t.startsWith('ocu:found') && t.includes('"ride"')), 'and its gems are claimed');
   console.log(`  counts: runs ${p0.runs} to ${p1.runs}, cash +${(p1.credits - p0.credits).toFixed(0)}, xp +${(p1.xp - p0.xp).toFixed(0)}, ${f.log.gold} gold; saved: ${Object.keys(after.box).filter((k) => after.box[k] !== kept.box[k]).join(', ')}`);

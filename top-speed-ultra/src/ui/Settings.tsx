@@ -15,7 +15,7 @@ import { STATIONS } from '../game/audio/Radio';
 import { ultraAllowed, ultraFit, tryRunning, tryLeft, tryUsed, testLock, setTestLock } from '../store/ultra';
 import { ultraPrice, Lock, clock } from './UltraSheet';
 import { DeviceTestAccess } from './DeviceTest';
-import { IOS_APP } from '../platform';
+import { DRIVE_TOOL, IOS_APP } from '../platform';
 import { ScreenSetting } from './ScreenSetting';
 import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
@@ -27,10 +27,10 @@ const SITE_LINKS = String((import.meta.env as unknown as Record<string, unknown>
 export const SET_SECTIONS: [string, string, string][] = [
   ['graphics', 'Graphics', 'How the world is drawn, and the colours of the menus.'],
   ['hud', 'HUD & Map', 'What stays on screen while you drive.'],
-  ['world', 'World', 'The sky over your drive.'],
+  ['world', 'World', 'The weather over your drive.'],
   ['driving', 'Driving', 'Tune the feel of your next run.'],
   ['sound', 'Sound', 'The mix: radio, engine, road.'],
-  ...(ownerAllowed() ? [['testing', 'Testing', 'For test builds.'] as [string, string, string]] : []),
+  ...(ownerAllowed() ? [['testing', 'Testing', 'For your own copy.'] as [string, string, string]] : []),
 ];
 // The Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the code the game is
 // built on, with their licences. In every build since 2026-12-21 (it was the iPhone app's only): the owner took the map
@@ -130,18 +130,19 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
-            <div className="field">{inMenu ? <DeviceTestAccess /> : <label>Graphics</label>}
+            <div className="field">{inMenu && DRIVE_TOOL && ownerAllowed() ? <DeviceTestAccess /> : <label>Graphics</label>}
               {ultraAllowed()
                 ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
                 : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
-              {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
-              <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it runs a little lighter.</>}{g === 'ultra' && <> If the drive stops running smoothly, the game turns effects down for a while, then back up.{' '}<GovNow game={game} /></>}</p>
+              {/* (owner, 2026-12-28) one short line; how Ultra keeps a drive smooth, and where it stands now, are in Performance details */}
+              <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}</p>
             </div>
             {/* the paid Founder Edition's own (Game.hypercarEdition; owner mode counts): nobody else has flames to switch */}
             {game?.hypercarEdition === 'founder' && <Toggle label="Founder flames" help="The OC Hypercar Founder Edition's fire past 150 mph, hotter the faster you go. Looks only: it changes nothing about how the car drives." value={settings.founderFlames} onChange={(v) => update({ founderFlames: v })} />}
             <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
             <Toggle label="Show frame rate" help="A small counter on screen while you drive." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
+              {g === 'ultra' && <p className="help" id="adaptive-how">If the drive stops running smoothly, the game turns effects down for a while, then back up.{game?.dev.phone && ' On a phone it runs a little lighter.'}{' '}<GovNow game={game} /></p>}
               <Toggle label="Show performance" help="How smoothly the game is running, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
               <BenchHint graphics={g} />
               {inMenu && <div className="row"><button type="button" className="btn" disabled={benching} onClick={runBench}>Run graphics check</button></div>}
@@ -163,8 +164,6 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           </section>}
 
           {cur[0] === 'world' && <section className="sgroup" id="set-world">
-            <div className="field"><label>Time of day</label><Seg label="Time of day" value={settings.time} options={['live', 'sunrise', 'day', 'sunset', 'night'] as TimeOfDay[]} labels={(t) => ({ live: 'Live', sunrise: 'Sunrise', day: 'Day', sunset: 'Sunset', night: 'Night' })[t]} onChange={(t) => update({ time: t })} />
-              <p className="help">Live puts the sun where it is over Orange County right now, from this device's clock.</p></div>
             <div className="field"><label>Weather</label><Seg label="Weather" value={settings.weather} options={['clear', 'cloudy', 'rain', 'fog', 'mist', 'changing'] as Weather[]} labels={(w) => ({ clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', fog: 'Fog', mist: 'Mist', changing: 'Changing' })[w]} onChange={(w) => update({ weather: w })} />
               <p className="help">This is the game's own weather, not today's forecast. Rain cuts grip by about a fifth.</p></div>
           </section>}
@@ -198,16 +197,18 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
           {cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
-            <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
+            <Toggle label="Owner mode (all cars unlocked, your copy only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
+            {/* (owner, 2026-12-28: "we'll take out the option for a clock") players have no clock to set; the owner's copy keeps it here */}
+            <div className="field"><label>Time of day</label><Seg label="Time of day" value={settings.time} options={['live', 'sunrise', 'day', 'sunset', 'night'] as TimeOfDay[]} labels={(t) => ({ live: 'Runs', sunrise: 'Sunrise', day: 'Day', sunset: 'Sunset', night: 'Night' })[t]} onChange={(t) => update({ time: t })} /></div>
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
-            {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
+            {settings.owner && <Toggle label="Proximity chat (early)" help="Text and push-to-talk voice with players near you in Free Drive. For now only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
-            <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
+            <Toggle label="Show Ultra locked" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price and the free try. Off, Ultra is open here." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
             {TEST_RIDE && canTestRide(settings.owner) && <div className="field">
               <button type="button" className="btn" id="ride-loop" onClick={onRide}>Ride the loop track</button>
-              <p className="fine">A test ride: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
+              <p className="fine">A ride to look at the loop: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
             </div>}
-            {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
+            {testBuild && <p className="fine" id="owner-test-note"><b>This is the owner’s copy: it turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}
         </div>
@@ -245,13 +246,15 @@ function Credits() {
       <div className="field"><b>Map data</b>
         <p className="help">Freeways, Anaheim streets and buildings © OpenStreetMap contributors, from Overture Maps. Available under the Open Database Licence (ODbL 1.0): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>. The roads in the game are a database derived from it.</p>
         {/* the Anaheim slice's own credit line (tools/anaheim/README.md, "Sources and licences") */}
-        <p className="help">Anaheim also draws on a few street records from TomTom (ODbL), building outlines from Microsoft ML Buildings (ODbL), land cover from ESA WorldCover (CC BY 4.0) and places under CDLA Permissive 2.0, all through Overture Maps Foundation.</p></div>
+        <p className="help">Anaheim also draws on a few street records from TomTom (ODbL), building outlines from Microsoft ML Buildings (ODbL), land cover from ESA WorldCover (CC BY 4.0) and places under CDLA Permissive 2.0, all through Overture Maps Foundation.</p>
+        {/* (owner, 2026-12-28) Diamond Boulevard's credit, word for word as its Paused panel had it */}
+        <p className="help">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar.</p></div>
       <div className="field"><b>Elevation</b>
         <p className="help">USGS elevation data, via AWS Terrain Tiles. Building heights from USGS lidar (3DEP).</p></div>
       <div className="field"><b>Music</b>
         <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The Home screen's track, "Midnight Grid", was made the same way. Heat 5's shouted radio warning: our own words, AI voices by ElevenLabs. The radio's stations are original.</p></div>
       <div className="field"><b>Simulated, not live</b>
-        <p className="help">Traffic and weather are simulated. The cars, their badges and everything you see are the game's own.</p></div>
+        <p className="help">Traffic, weather, the clock and the venues' crowds are simulated. The cars, their badges and everything you see are the game's own.</p></div>
       <div className="field"><b>Fonts</b>
         <p className="help">Under the SIL Open Font License 1.1 (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">openfontlicense.org</a>):</p>
         <ul className="credits-list">{FONTS.map(([n, c]) => <li key={n}><b>{n}</b> · {c}</li>)}</ul></div>

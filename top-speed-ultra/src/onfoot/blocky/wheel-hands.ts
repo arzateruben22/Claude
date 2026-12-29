@@ -7,11 +7,11 @@
 // hand, z up the arm; here it is the RIGHT hand, and arms.ts mirrors it for the left.
 import type { V3 } from './geo';
 import { seatOf, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
-import { castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
+import { flatBone, laidFlat, castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
 import { WHEEL_HANDS } from './wheel-hand-data';
 
 export type RimKind = 'shared' | 'scarlatta' | 'thin' | 'halo';
-export type MoveKey = RimKind | 'relaxed' | 'open' | 'loose';
+export type MoveKey = RimKind | 'relaxed' | 'open' | 'loose' | 'flat';
 /** (and `relaxed-half`, `open-half`: half way there from the shared rim) */
 /** as it is packed */
 export interface Held {
@@ -57,11 +57,13 @@ export function movingHand(id: HandsId): HandPoints & { places: Record<string, F
   r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n; r(h.nn, 1, 0.02, part, h.n); const side = new Float32Array(h.nn); r(h.nn, 1, 0.02, side);
   h.keys.forEach((k) => { const pos = new Float32Array(N * 3); r(N, 3, W.unit, pos); places[k] = pos; if (k === 'shared' || k === 'relaxed') { look = new Float32Array(N * 6); r(N, 6, 1, look); } });
   looks(look, N); for (let v = h.n; v < N; v++) look[v * 6 + 5] = side[v - h.n];
+  // (the push's flat palm is no skin of its own: the open hand's, over the flat one's bones, made when it is first asked for)
+  let flat: Float32Array | null = null; Object.defineProperty(places, 'flat', { enumerable: true, get: () => flat ??= laidFlat(id, places.open, N, h.n) });
   const out = { n: N, pos: places.relaxed, look, part, idx, skin: h.n, skinIdx: h.t * 3, places }; moveCache.set(id, out); return out;
 }
 /** where a finger's first bone (`joint` 1: its second, 2: its last) is with the hand closed on that rim, or in one of its other places */
 export const boneOf = (id: HandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
-  const b = finished(id) ? own(id, key)[finger + [0, 5, 9][joint]] : castBone(castBones(id, key), finger, joint);
+  const i = finger + [0, 5, 9][joint], b = finished(id) ? key === 'flat' ? flatBone(id, own(id, 'open')[i], finger, joint) : own(id, key)[i] : castBone(castBones(id, key), finger, joint);
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
 const own = (id: RealHandsId, key: MoveKey): number[][] => { const W = WHEEL_HANDS[id]; return key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)]; };

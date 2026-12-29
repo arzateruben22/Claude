@@ -2,6 +2,7 @@
 // stats, the freeways you've driven, achievements. Saved on this device (localStorage) with a version number, so
 // later versions can migrate it. Nothing leaves the device.
 
+import { CASE_WAYS } from '../store/config';
 import { homeById, garageSlots } from './homes';
 import { onOwed, settle } from './owed';
 
@@ -202,7 +203,7 @@ export class ProfileBook {
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
     return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road, free by driving, or from the Store'
-      : id === 'rossini-corsa' ? 'The Tempesta comes only from After Hours Cases, earned free or opened with gems: never by cash'
+      : id === 'rossini-corsa' ? `The Tempesta comes only from After Hours Cases, ${CASE_WAYS}: never by cash`
       : 'Cars open by miles driven now, not by cash';
   }
   // Cars are no longer sold back: one that opened by miles would come straight back, and cash is for cosmetics and access

@@ -149,6 +149,8 @@ export const GARAGE_HIDDEN: string[] = [];
 // Folata 240, Rossini GT 255, Vela E 271, Tempesta 286, Rovente 402, OC Hypercar 402 mph. The two at 402 share one
 // machine; the OC Hypercar, whose numbers the Rovente borrows, goes last. CARS itself keeps its order (CARS[0], the
 // Rossini GT, is still the car everyone starts with).
+// (The menu's row of cars shows this order. The Garage's own row is then put in order of rarity, and keeps this order within a
+// rank: ui/garage/badges.ts byRank; owner, 2026-12-28, "let's display these in order of rarity".)
 const BY_SPEED = CARS.map((c, i) => ({ c, i, top: Math.round(topSpeed(c) * MPH) })).sort((a, b) => a.top - b.top || +!!a.c.founder - +!!b.c.founder || a.i - b.i).map((x) => x.c);
 export function garageCars(owner: boolean, owned: string[]) {
   return BY_SPEED.filter((c) => owner || owned.includes(c.id) || !GARAGE_HIDDEN.includes(c.id));
