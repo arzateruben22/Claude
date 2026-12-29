@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 9:23 PM PT: LIVE, Ultra at 280 mph (main `1798521787-9508`, V&V `1798521790-c585`)
+
+The owner, from the iPhone app: "It did get a little laggy when I hit this speed right here" (the OC Hypercar Founder Edition
+with the Founder flames at 280 mph, sunset, Ultra; the main chat had called it the Halo, wrongly). Helper 3's 00759b6e3 joined
+on the 8:07 PM game: the streaks', flames' and hop jets' first draw moved into the warm-up (they were first drawn mid-drive at
+130 to 152 mph); 59 cabin parts the body hides are not drawn from behind; cars far past the sun's shadow map are not drawn
+into it.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- Reported by helper 3, not re-run (software renderer, phone size, a few % noise): full Ultra 280 mph 888 -> 830 ms, 250
+  872 -> 823, 300 874 -> 856; stepped down as in the owner's picture 419 -> 412, 361 -> 351, 443 -> 385. Triangles at 280
+  1.97M -> 1.60M, draw calls 1092 -> 1000. Same frame before and after: under 100 of 750,000 pixels differ. PASS governor
+  11/11, founder-fire 26/26, the new tests/ultra-fast-road.mjs, tsc; before its merge: ultra-phone-rate, no-new-programs
+  Ultra free drive 0 new.
+- NOT PROVEN: that this cures the lag the owner felt (it may have been the governor stepping down). Needs their phone.
+- Not tested: no-new-programs Anaheim, pursuit-night, Retro and High; night pictures.
+
 ## 2026-12-28, 9:08 PM PT: corrections to the get-out numbers of 7:48 PM (helper 6; nothing new joined)
 
 Processor time only, Ultra, Vela E, one run each, reported by helper 6:
