@@ -10,7 +10,8 @@
 // What this is not (the store's rules, CLAUDE.md): nothing here is sold. Cash is earned only, there is no premium
 // currency, no random reward, no timer on a purchase. Saved on this device until the hosted backend exists.
 
-import { HYPERCAR_MYSTERY } from './mystery';
+/** the OC Hypercar is a mystery at launch: everything about it is in mystery.ts (the switch stands here because this file imports nothing) */
+export const HYPERCAR_MYSTERY: boolean = (globalThis as { __hyperOpen?: boolean }).__hyperOpen !== true;
 export const PROGRESS_VERSION = 1;
 export const PROGRESS_KEY = 'tsu.progress';
 

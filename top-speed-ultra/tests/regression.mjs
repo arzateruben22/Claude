@@ -110,6 +110,9 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   // over the save, and the check failed on the test's own plumbing. What the game saved is still read from storage)
   // (the menu's warm.html page is never given the group's settings)
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && localStorage.getItem('tsu.test.keep') !== '1' && window.name !== 'tsu.test.keep') localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+  // the whole town and the hypercar, as the checks of them need: version 1 shuts both (streets-open.ts, mystery.ts), and has its own checks
+  // (tests/streets-closed.mjs, tests/mystery.mjs, tests/anaheim-park.mjs --launch)
+  await ctx.addInitScript(() => { window.__allStreets = true; window.__hyperOpen = true; });
   if (init) await ctx.addInitScript(init);   // (a check's own script before the game's, e.g. the menu cars' canvas-memory stand-in)
   const page = await ctx.newPage();
   // software rendering shares the CPU with other renders and builds here: a click or a screenshot can wait a while
@@ -4792,7 +4795,7 @@ await group('progression', async (use) => {
     // (the GT, in its factory paint: the checks before may leave another car chosen)
     // (through the App, whose settings are the ones a later pick saves: a game-only change would be undone by it)
     await ensureMenu(page);
-    await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
+    await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); for (const p of [0x1d4f9c, 0x111214]) if (!g.progress.ownsCosmetic(`paint:rossini-gt:${p}`)) g.progress.s.cosmetics.push(`paint:rossini-gt:${p}`); /* (both earned: owner, 2026-12-29, two of a car's three colours are) */ g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await page.waitForFunction(() => window.__game.carId === 'rossini-gt' && !window.__game.settings.owner, null, { timeout: 30000 });
     await game(page, () => window.__game.liveSeen.clear());   // (its live car comes up, as on a first visit: once seen, its picture stands in)
     await page.locator('.mp-carline').click();
@@ -8769,10 +8772,14 @@ await group('launch', async (use) => {
   });
   // the garage's Paint tab (U5): the car's paints, applied live to the car and kept for that car
   await check("the garage's Paint tab repaints the car live and keeps the choice", async () => {
+    // (owner, 2026-12-29: two of a car's three colours are earned, so it is tried on, then bought with the cash driving pays)
+    const cash = await game(page, () => { const g = window.__game; g.profile.p.credits += 800; return g.profile.p.credits; });
     await page.locator('.mp-carline').click();
     await page.getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     await page.getByRole('radio', { name: 'Laguna Blue' }).click();
+    await page.getByRole('button', { name: /^Buy · 800 cash/ }).click();
     await frames(page, 2);
+    const left = await game(page, () => window.__game.profile.p.credits); expect(cash - left === 800, `it cost ${cash - left}`);
     const r = await game(page, () => ({ paint: window.__game.car.config.paint, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints?.['rossini-gt'] }));
     await page.screenshot({ path: path.join(OUT, 'launch-paint.png') });
     expect(r.paint === 0x1d4f9c && r.saved === 0x1d4f9c, `car wears ${r.paint?.toString(16)}, saved ${r.saved?.toString(16)}`);
@@ -11086,12 +11093,12 @@ await group('economy-garage', async (use) => {
     expect(!rv.open || (rv.show && rv.show.std && rv.kind === 'wake' && !rv.playing), `choosing the earned car opened a reveal: ${JSON.stringify(rv)}`);
     await page.evaluate(() => document.querySelector('.gcell[data-car="oc-hyper"]').scrollIntoView({ block: 'center' }));
     await ECON_VIEW(page, 'econ-hypercar-earned-1280x720.png');
-    // the paint tab: Glacier Silver is not offered on the standard car; Marina Teal costs cash, the venue paints need their rung
+    // the paint tab: Glacier Silver is not offered on the standard car; its other two cost earned cash, and nothing else is offered (owner, 2026-12-29)
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     // (the Garage's decided design, 2026-12-27: a colour that isn't yours is tried on, and its card says how to get it: the price was on the swatch until then)
     const paints = await game(page, async () => { const all = [...document.querySelectorAll('.gx-tray .paint-chip')], out = []; for (const c of all) { if (!c.classList.contains('locked')) { out.push(c.getAttribute('aria-label')); continue; } c.click(); await new Promise((r) => setTimeout(r, 120)); out.push(`${c.getAttribute('aria-label')}: ${document.querySelector('.gx-get').textContent}`); } return out; });
-    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
+    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.filter((t) => /Buy · 800 cash/.test(t)).length === 2 && !paints.some((t) => /Local legend|Marina Teal/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await leave(page);
     await page.waitForSelector('.overlay.menu');

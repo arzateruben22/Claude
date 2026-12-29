@@ -1,7 +1,8 @@
 // The economy's logic without a browser (node --experimental-transform-types tests/progress.mjs): active miles, the unlock
 // gates, Road Points and the Dec 31 rule, speed-bonus cash, the venue passport and its daily caps, daily goals and
 // streaks on a mocked clock, the guardrail copy, and that a car you already own stays owned.
-import * as P from '../src/game/progress.ts';
+globalThis.__hyperOpen = true;   // (the open car's own rules: at launch it is a mystery, tests/mystery.mjs)
+const P = await import('../src/game/progress.ts');
 
 let fails = 0, n = 0;
 const ok = (c, msg) => { n++; console.log(`  ${c ? 'PASS' : 'FAIL'}  ${msg}`); if (!c) fails++; };

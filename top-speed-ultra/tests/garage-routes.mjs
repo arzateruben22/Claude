@@ -167,7 +167,7 @@ try {
     const cars = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.car-track > .gcell.car')].map((c) => [c.dataset.car, [c.querySelector('.gx-tab b').textContent, [...c.classList].find((x) => /^r-/.test(x)).slice(2), !!c.querySelector('.gx-tab img').naturalWidth].join()])));
     // (owner, 2026-12-28: "make rovente ultra and the vespera epic instead")
     is(cars, { 'rossini-brio': 'Common,common,true', 'rossini-gt': 'Common,common,true', 'vela-e': 'Rare,rare,true', ...(HALO ? { oc_halo: 'Epic,epic,true' } : {}), 'rossini-corsa': 'Epic,epic,true', oc_vespera: 'Epic,epic,true', 'oc-hyper': 'Epic,epic,true', 'rossini-scarlatta': 'Ultra,ultra,true' }, 'the cars');
-    is([chips['Rossini Red'], chips['Marina Teal'], chips['paint-founders-solar-flare'], chips.aurora_wrap], ['Common', 'Rare', 'Epic', 'Ultra'], 'the colours');
+    is([chips['Rossini Red'], chips['Laguna Blue'], chips['paint-founders-solar-flare'], chips.aurora_wrap], ['Common', 'Rare', 'Epic', 'Ultra'], 'the colours');
     await p.locator('.centred .gx-tab').evaluate((b) => b.click()); const g = await p.evaluate(() => document.querySelector('#gx-guide').textContent); expect(['Common', 'Rare', 'Epic', 'Ultra'].every((x) => g.includes(x)) && !/odds|chance|%|guarantee/i.test(g), g);
     await p.screenshot({ path: path.join(out, 'badges.jpg'), type: 'jpeg', quality: 80 }); await press(p, 'Done'); expect(!(await p.locator('#gx-guide').count()), 'the guide stayed');
     return Object.entries(chips).map(([k, v]) => `${k} ${v}`).join(', ');

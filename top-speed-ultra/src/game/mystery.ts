@@ -6,7 +6,8 @@
 //
 // `false` here opens the car again everywhere: Founders' Road, its card, its words and its place in the web store.
 // Our own tests of the open car set window.__hyperOpen before the page loads.
-export const HYPERCAR_MYSTERY: boolean = (globalThis as { __hyperOpen?: boolean }).__hyperOpen !== true;
+import { HYPERCAR_MYSTERY } from './progress';
+export { HYPERCAR_MYSTERY };
 export const MYSTERY_NAME = '???';
 /** is this car the mystery, for a player who has (or hasn't) got it? */
 export const isMystery = (car: { founder?: unknown; id: string }, has: boolean): boolean => HYPERCAR_MYSTERY && car.id === 'oc-hyper' && !has;
