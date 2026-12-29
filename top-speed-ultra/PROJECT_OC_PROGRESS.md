@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## 2026-12-28, 6:33 PM PT: LIVE, the Ultra frame-rate fixes (main `1798511596-4a25`, V&V `1798511604-a88a`)
+
+The owner, 4:46 PM PT: "ultra graphics are still laggy when playing". Helper 3's 22ed5cb12 joined on the 6:16 PM game: a slow
+chip is no longer taken for a "30 fps display" (one deep step of about two seconds decides it; old saved verdicts ignored on
+phones), less hunting up and down, corner shadows at half size on phones, cars that cannot be seen or cast into the shadow map
+not drawn, Anaheim's wet-street reflections kept until bloom goes.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main ("film playing") and V&V; tap tour, no page
+  errors; the film's 40 pictures unchanged (sha256), kept on the main link; before/after frame 2 (Anaheim night) looked at:
+  no difference seen.
+- Reported by helper 3, not re-run: on the final build the 11 governor checks, ultra-loss "Ultra again is lighter",
+  ultra-phone-rate (new); on earlier builds of the branch no-new-programs on Ultra, perf 23/23, ultra-addon, traffic-reach,
+  ultra-post, 29 of 32 ultra-loss cases.
+- RED, also on b3fd339ab without this change (helper 3): ultra-addon-page "flow" (no "Restore purchases" on the sheet, 7
+  checks never run; a job is on it, wf_5991d900-7a9), ultra-loss "put away right after Ultra's warm-up", ultra-loss "killed
+  in the menu's warm-up" (comes and goes).
+- NOT TESTED: a real iPhone (the check that matters); no-new-programs in Retro and High; on-foot venues; the full suite.
+
 ## 2026-12-28, 6:16 PM PT: LIVE, the menu film (main `1798510579-274a` with `film/`, V&V `1798510582-4579`)
 
 The owner approved the film's look at ~5:02 PM PT ("Looks good but just make it play immediately") and at ~6:07 PM asked for
