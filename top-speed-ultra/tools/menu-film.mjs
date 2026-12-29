@@ -30,15 +30,15 @@ export const SHOTS = {
   rear:  { secs: 3.0, v: 23, d: 14, sub: 9, ease: 0.6, hand: 0.012, from: { eye: [-3.5, 1.6, 9.75], at: [0, 0.6, 0], fov: 32, c: [0.77, 0.52], roll: 0 }, to: { eye: [-2.4, 0.54, 6.85], at: [0, 0.6, -0.3], fov: 34, c: [0.745, 0.53], roll: 0 } },
   // at the road beside the front wheel, the street streaming across behind it
   wheel: { secs: 2.4, v: 26, d: 150, sub: 9, ease: 0.2, hand: 0.02, from: { eye: [-4.4, 0.24, -3.6], at: [-0.9, 0.42, -1.5], fov: 44, c: [0.79, 0.6], roll: -1.5 }, to: { eye: [-4.2, 0.22, -2.3], at: [-0.9, 0.42, -1.4], fov: 44, c: [0.78, 0.6], roll: -3 } },
+  // high behind, the crane coming down and round as the street opens up ahead
+  crane: { secs: 3.2, v: 23, d: 165, sub: 9, ease: 0.8, hand: 0.01, from: { eye: [-4.6, 5.2, 12.4], at: [0, 0.5, -3], fov: 32, c: [0.78, 0.48], roll: 2 }, to: { eye: [-2.86, 2.04, 8.5], at: [0, 0.5, -1.5], fov: 32, c: [0.785, 0.48], roll: 0 } },
   // ahead of it, the lamps coming at the lens, drifting across the nose
   front: { secs: 2.8, v: 23, d: 95, sub: 9, ease: 0.4, hand: 0.012, from: { eye: [3.6, 0.42, -7.6], at: [0, 0.55, 0], fov: 32.5, c: [0.78, 0.55], roll: 0 }, to: { eye: [1.9, 0.62, -6.7], at: [0, 0.55, 0], fov: 34.5, c: [0.755, 0.55], roll: 0 } },
   // a slower camera in the next lane: the car comes up, goes by and pulls away, the lens turning with it (`cut`: shown for 2 s of
   // its 2.4; after that the lens runs through the median's planting)
   by:    { secs: 2.4, cut: 30, v: 21, d: 118, sub: 13, ease: 0, hand: 0.03, from: { eye: [-6.4, 0.55, -15], at: [0, 0.55, 0], fov: 58, c: [0.765, 0.56], roll: 1.5 }, to: { eye: [-6.4, 0.55, 9], at: [0, 0.55, 0], fov: 58, c: [0.765, 0.56], roll: -1.5 } },
-  // high behind, the crane coming down and round as the street opens up ahead
-  crane: { secs: 3.2, v: 23, d: 165, sub: 9, ease: 0.8, hand: 0.01, from: { eye: [-4.6, 5.2, 12.4], at: [0, 0.5, -3], fov: 32, c: [0.78, 0.48], roll: 2 }, to: { eye: [-2.86, 2.04, 8.5], at: [0, 0.5, -1.5], fov: 32, c: [0.785, 0.48], roll: 0 } },
 };
-export const ORDER = Object.keys(SHOTS);
+export const ORDER = Object.keys(SHOTS);   // (the order they play in, as menu-film.py has it: no two that follow each other are from the same side of the car)
 export const framesOf = (n) => SHOTS[n].cut ?? Math.round(SHOTS[n].secs * FPS);
 const mix = (a, b, k) => a + (b - a) * k, mixes = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
 /** the camera of shot `n` at `t` seconds, and how far down the road the car is */

@@ -5,9 +5,13 @@
 // the buttons and the words. With reduced motion it is the still; it stops, with nothing kept, when Home is left, covered (Rewards,
 // Homes, Map), scrolled away or the page is hidden, and starts again at its first shot; it comes in with no layout shift. Without
 // its pictures (a page published without the film folder) today's street drives by, as before.
-//   node tests/home-street.mjs [game.html] [out dir] [--only=film,sizes,none]        (about nine minutes; the film folder beside the page)
+// On a slow line (the page from a server, the film's files at 120 KB a second) its shots are asked for one after another in the order
+// they play, it begins only when the rest will be there before their cuts (the street drives by meanwhile), every cut is then on time,
+// and a car left behind is not fetched further. Another car: the film of the one before is gone at once, its own still stands, its film cuts in.
+//   node tests/home-street.mjs [game.html] [out dir] [--only=film,slow,sizes,none]        (about eleven minutes; the film folder beside the page)
 import { chromium } from 'playwright';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFile, readFileSync } from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -35,7 +39,7 @@ async function home(w, h, reducedMotion = 'no-preference', page = game, body = n
     window.__shift = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__shift.push([Math.round(e.startTime), +e.value.toFixed(4), ...e.sources.map((s) => s.node?.className ?? '')]); }).observe({ type: 'layout-shift', buffered: true });
   });
   const p = await ctx.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', (e) => say(false, 'page error', String(e)));
-  await p.goto(pathToFileURL(page).href + '#owner');
+  await p.goto((/^http/.test(page) ? page : pathToFileURL(page).href) + '#owner');
   await p.waitForFunction(() => window.__game?.net && document.querySelector('.nx-street') && !document.querySelector('.loading-screen') && ((window.__up = { film: window.__asked.length, on: !!document.querySelector('.nx-film[data-on]'), at: Math.round(performance.now()) }), true), null, { timeout: 300000, polling: 'raf' });
   return { ctx, p };
 }
@@ -60,12 +64,12 @@ const contrast = async (p, shots = 9) => {
 };
 const playing = (p) => p.evaluate(() => ({ loop: document.querySelectorAll('.nx-loop').length, clip: document.querySelectorAll('.nx-clip').length, on: !!document.querySelector('.nx-film[data-on]'), run: document.getAnimations().filter((a) => a.playState === 'running' && a.effect.target?.closest('.nx-street')).length }));
 const stopped = (q) => !q.loop && !q.clip && !q.on && !q.run;
-const ready = (p) => p.waitForFunction(() => document.querySelector('.nx-film[data-on] .nx-clip'), null, { timeout: 30000 });
+const ready = (p) => p.waitForFunction(() => { const f = document.querySelector('.nx-film[data-on]'); return f?.querySelector(`.nx-clip[data-car="${f.dataset.filmCar}"]`); }, null, { timeout: 30000 });   // (a shot of the chosen car is up: not another car's, kept on until the cut to this one)
 const two = async (p, ms = 900) => { const a = await p.screenshot(), at = await places(p); await wait(p, ms); const b = await p.screenshot(); return [a, b, at, await places(p)]; };
 // what the menu knows of the film (made by tools/menu-film.py), read here as the menu reads it
 const LIST = readFileSync(new URL('../src/ui/menu/art/film.ts', import.meta.url), 'utf8'), FPS = +LIST.match(/FILM_FPS = (\d+)/)[1], SHOTS = LIST.match(/FILM_SHOTS = \[(.*?)\]/)[1].split(',').map((x) => x.trim().slice(1, -1));
 const MASKS = JSON.parse(readFileSync(new URL('./film-masks.json', import.meta.url), 'utf8'));   // (where the car ever is in each shot: rows of cells, a bit a cell)
-const FILM = {}; for (const m of LIST.matchAll(/^  '([\w-]+)': \{ (.*) \},$/gm)) FILM[m[1]] = Object.fromEntries([...m[2].matchAll(/(\w+): \{ n: (\d+) \}/g)].map((x) => [x[1], { n: +x[2], mask: MASKS.cars[m[1]]?.[x[1]] ?? [] }]));
+const FILM = {}; for (const m of LIST.matchAll(/^  '([\w-]+)': \{ (.*) \},$/gm)) FILM[m[1]] = Object.fromEntries([...m[2].matchAll(/(\w+): \{ n: (\d+), kb: (\d+) \}/g)].map((x) => [x[1], { n: +x[2], kb: +x[3], mask: MASKS.cars[m[1]]?.[x[1]] ?? [] }]));
 const haveFilm = existsSync(path.join(path.dirname(game), 'film'));
 // every card of the strip in turn, by its name (the chosen car stands first, so a card is not found by its place)
 const cars = async (p) => { const names = await p.evaluate(() => [...document.querySelectorAll('.mp-car')].map((e) => e.textContent.trim())); return [...new Set(names)]; };
@@ -120,16 +124,35 @@ try {
     if (h > w) { await p.setViewportSize({ width: 393, height: 739 }); await wait(p, 500); const D = await contrast(p, 44); say(D.ok, '393x739 (the owner\'s phone): the same', JSON.stringify(D.worst)); await p.setViewportSize({ width: w, height: h }); await wait(p, 300); }
     // another car: its own film from its first shot, in its own colour, with no other car's picture left behind
     const chosen = await p.evaluate(() => document.querySelector('.mp-car.on')?.textContent.trim()), names = (await cars(p)).sort((a, b) => (a === chosen) - (b === chosen)), wrong = [], coats = new Set();   // (the one already chosen last: each is then a change of car)
+    // (another car: the film of the one before it is gone by the menu's first frame with the new name, that car's still stands for CARD at least, then its own film cuts in, from its first shot)
+    const CARD = +readFileSync(new URL('../src/ui/menu/Film.tsx', import.meta.url), 'utf8').match(/CARD_MS = (\d+)/)[1], changes = [];
     for (const name of names) {
-      const c = await pick(p, name), left = await p.evaluate((s) => [...document.querySelectorAll('.nx-clip')].filter((e) => e.dataset.car !== s).length, c.shape);
+      const before = await p.evaluate(() => document.querySelector('.nx-clip')?.dataset.car ?? '');
+      const c = await p.evaluate(async (t) => {
+        // (times from the menu's own first frame after the tap, the new name up: the game puts the car into its scene inside the tap itself, which holds the whole page for that long)
+        const tap = performance.now(); [...document.querySelectorAll('.mp-car')].find((e) => e.textContent.trim() === t).click(); await new Promise((r) => requestAnimationFrame(r));
+        const t0 = performance.now(), held = Math.round(t0 - tap); let still = null, old = null, shape = '';
+        for (let k = 0; ; k++) { if (k) await new Promise((r) => requestAnimationFrame(r)); const f = document.querySelector('.nx-film'), now = performance.now() - t0; if (!f) { if (now > 3000) return { car: document.querySelector('.nx-street').dataset.car, shape: '', none: true }; continue; }
+          shape = f.dataset.filmCar; const clip = f.querySelector('.nx-clip');
+          if (f.dataset.on === undefined && still === null) still = Math.round(now);
+          if ((!clip || clip.dataset.car === shape) && old === null) old = Math.round(now);
+          if (f.dataset.on !== undefined && clip?.dataset.car === shape) return { shot: f.dataset.shot, how: f.dataset.on, car: document.querySelector('.nx-street').dataset.car, shape, still, old, held, took: Math.round(now), left: [...document.querySelectorAll('.nx-clip')].filter((e) => e.dataset.car !== shape).length };
+          if (now > 30000) return { car: '', shape, still, old, took: -1, left: -1 }; }
+      }, name);
       if (!FILM[c.shape]) { wrong.push(`${name}: no film for ${c.shape}`); continue; }
-      if (left) wrong.push(`${name}: the car before it still on screen`);
-      await p.waitForFunction((s) => document.querySelector(`.nx-film[data-film-car="${s}"][data-on]`), c.shape, { timeout: 30000, polling: 'raf' });
+      if (c.took < 0) { wrong.push(`${name}: its film did not come`); continue; }
+      if (c.left) wrong.push(`${name}: the car before it still on screen`);
+      if (before && before !== c.shape) { changes.push(`${name} ${c.took} ms${c.held > 250 ? ` (the tap itself ${c.held} ms)` : ''}`);
+        if (c.old !== 0 || c.still !== 0) wrong.push(`${name}: the car before it was still up in the first frame with the new name (${c.old} ms, the still from ${c.still})`);
+        if (c.took < CARD - 60) wrong.push(`${name}: its film came ${c.took} ms after, sooner than the still's ${CARD}`);
+        if (c.how !== 'cut') wrong.push(`${name}: its film came in as "${c.how}", not cut`); }
       const v = await p.evaluate(() => { const f = document.querySelector('.nx-film'); return { shot: f.dataset.shot, coat: getComputedStyle(f.querySelector('.nx-coat')).background.match(/rgb\([^)]+\)/)?.[0] ?? '', paint: getComputedStyle(document.querySelector('.nx-ride')).getPropertyValue('--paint').trim() }; });
-      const hex = '#' + (v.coat.match(/\d+/g) ?? []).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('');
-      if (v.shot !== SHOTS[0]) wrong.push(`${name}: began at ${v.shot}`); if (hex !== v.paint.toLowerCase()) wrong.push(`${name}: ${hex} behind it, its paint is ${v.paint}`); coats.add(hex);
+      // (behind the window the paint stands curved, Film.tsx coatOf: the same curve here, to the colour itself)
+      const hex = '#' + (v.coat.match(/\d+/g) ?? []).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join(''), lin = v.paint.match(/[0-9a-f]{2}/gi).map((x) => (parseInt(x, 16) / 255) ** 1.3), top = Math.max(...lin), want = '#' + lin.map((x) => Math.round((x + (top - x) * 0.06) * 255).toString(16).padStart(2, '0')).join('');
+      if (v.shot !== SHOTS[0]) wrong.push(`${name}: began at ${v.shot}`); if (hex !== want) wrong.push(`${name}: ${hex} behind it, its paint ${v.paint} curved is ${want}`); coats.add(hex);
+      await wait(p, 500);
     }
-    say(!wrong.length && names.length >= 3 && coats.size >= 2, `${at}: every car has its own film, from its first shot, in its own colour`, wrong.length ? wrong.join('; ') : `${names.join(', ')} (${[...coats].join(' ')})`);
+    say(!wrong.length && names.length >= 3 && coats.size >= 2 && changes.length >= 2, `${at}: every car has its own film, from its first shot, in its own colour, the car before it gone at once and its own still standing until the cut`, wrong.length ? wrong.join('; ') : `${changes.join('; ')} (${[...coats].join(' ')})`);
     // it stops when it can't be seen, and starts at its first shot again
     const again = async (why) => { await ready(p); const s = await p.evaluate(() => document.querySelector('.nx-film').dataset.shot); say(s === SHOTS[0], `${at}: ${why}, it plays from its first shot`, s); };
     if (h > w) {
@@ -156,6 +179,35 @@ try {
     const R = await two(calm.p), st = await box(calm.p, '.nx-street'), d = await differ(calm.p, R[0], R[1], st), c = await playing(calm.p), none = await calm.p.evaluate(() => window.__asked.length);
     await calm.p.screenshot({ path: `${out}/reduced-${at}.png` });
     say(d === 0 && stopped(c) && !none, `${at}: reduced motion is the still, and none of the film is asked for`, JSON.stringify({ ...c, changed: d, asked: none })); await calm.ctx.close();
+  }
+  // A SLOW LINE: the page from a server, the film's files at 120 KB a second (a page from a disk fetches nothing, so this is the one place the fetching is seen)
+  if (run('slow') && haveFilm) {
+    const dir = path.dirname(game), RATE = 120 * 1024, rows = [];
+    const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u), film = /^\/film\//.test(u);
+      readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; }
+        r.writeHead(200, { 'content-type': { html: 'text/html', webp: 'image/webp' }[f.split('.').pop()] ?? 'application/octet-stream', 'content-length': b.length });
+        if (!film) { r.end(b); return; }
+        const row = { name: path.basename(u), from: Date.now(), to: 0, cut: false }; rows.push(row); let o = 0;
+        const step = () => { if (r.destroyed) { row.cut = true; row.to = Date.now(); return; } const n = Math.round(RATE / 20); r.write(b.subarray(o, o + n)); o += n; if (o >= b.length) { r.end(); row.to = Date.now(); } else setTimeout(step, 50); }; step(); }); }).listen(0);
+    const at = 'a slow line', { ctx, p } = await home(393, 852, 'no-preference', `http://127.0.0.1:${srv.address().port}/${path.basename(game)}`);
+    const r = await p.evaluate(async (count) => {
+      const seen = []; let loop = false, on = 0, was = ''; const end = performance.now() + 120000;
+      while (performance.now() < end && seen.length < count) { const f = document.querySelector('.nx-film'); if (f?.dataset.on !== undefined && !on) on = Date.now(); if (!on && document.querySelector('.nx-loop[data-ready]')) loop = true;
+        const s = (on && f?.dataset.shot) || ''; if (s !== was) { was = s; seen.push([s, performance.now()]); } await new Promise((r) => requestAnimationFrame(r)); }
+      return { shape: document.querySelector('.nx-film')?.dataset.filmCar, on, loop, order: seen.map((s) => s[0]), secs: seen.slice(1).map((s, i) => +((s[1] - seen[i][1]) / 1000).toFixed(2)) };
+    }, SHOTS.length + 2);
+    const mine = rows.filter((x) => x.name.startsWith(r.shape + '-')), cuts = FILM[r.shape] ?? {}, here = mine.filter((x) => x.to && !x.cut && x.to <= r.on).length;
+    say(mine.length === SHOTS.length && mine.every((x, i) => x.name === `${r.shape}-${SHOTS[i]}.webp` && (!i || x.from >= mine[i - 1].to - 40)), `${at}: its shots are asked for one after another, in the order they play`, mine.map((x) => `${x.name.slice(r.shape.length + 1, -5)} ${((x.from - mine[0].from) / 1000).toFixed(1)}-${((x.to - mine[0].from) / 1000).toFixed(1)} s`).join(', '));
+    say(r.on > 0 && here >= 2 && r.loop, `${at}: it begins only when more than its first shot is there, the street driving by meanwhile`, `${here} of ${SHOTS.length} there when it began, ${((r.on - (mine[0]?.from ?? r.on)) / 1000).toFixed(1)} s after the first was asked for; the street ${r.loop ? 'ran' : 'did not run'}`);
+    const want = r.order.slice(0, -1).map((s) => cuts[s].n / FPS), onTime = r.order.length === SHOTS.length + 2 && r.order.every((s, i) => s === SHOTS[i % SHOTS.length]) && r.secs.every((s, i) => Math.abs(s - want[i]) < 0.45);
+    say(onTime, `${at}: then every cut is on time, all the way round (no shot waits at its last picture for the next)`, `${r.order.join(' > ')}; ${r.secs.join(' ')} s for ${want.map((v) => v.toFixed(2)).join(' ')}`);
+    // two more cars, one soon after the other: the first of them is left before its shots are all there, and is fetched no further
+    const others = (await cars(p)).filter((n) => n !== 'Rossini GT'), shapeOf = async (name) => { await p.evaluate((t) => [...document.querySelectorAll('.mp-car')].find((e) => e.textContent.trim() === t).click(), name); await wait(p, 150); return p.evaluate(() => document.querySelector('.nx-film').dataset.filmCar); };
+    // (left once its first shot is on its way: its still stands first, Film.tsx CARD_MS, and this machine's page is slow after a tap)
+    const b = await shapeOf(others[0]); for (let k = 0; k < 150 && !rows.some((x) => x.name.startsWith(b + '-')); k++) await wait(p, 100); await wait(p, 1500); const c = await shapeOf(others[1]), left = Date.now(); await wait(p, 9000);
+    const ofB = rows.filter((x) => x.name.startsWith(b + '-')), ofC = rows.filter((x) => x.name.startsWith(c + '-'));
+    say(b !== c && ofB.length >= 1 && ofB.every((x) => x.from < left + 300) && ofB.some((x) => x.cut) && ofC.length >= 1, `${at}: a car left behind is fetched no further`, `${b}: ${ofB.map((x) => x.name.slice(b.length + 1, -5) + (x.cut ? ' (cut off)' : '')).join(', ')}; then ${c}: ${ofC.map((x) => x.name.slice(c.length + 1, -5)).join(', ')}`);
+    await ctx.close(); srv.close();
   }
   // EVERY SIZE: every car's every shot keeps the car clear of the logo, the route, the buttons and the words, and in the picture.
   // The cars of the strip, then each fitted body (the OC Vespera, the OC Halo) worn on the car it is made for
