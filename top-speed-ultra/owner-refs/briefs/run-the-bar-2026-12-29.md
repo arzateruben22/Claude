@@ -16,3 +16,12 @@ the carrying. There is always one more pad in sight. No menus, one thumb.
 
 **Rules that hold.** Cash is only earned, never sold, and never bet. The Rovente keeps its two tunes: fastest in Free Drive only, the race tune wherever a score counts. Nothing here is an advert or a timer you pay to skip.
 **Decided (owner, 2026-12-29: "Yes the bar game checks out"):** the first free update after version 1 is uploaded, not in version 1.
+
+## Where it stands (2026-12-29, 3:30 PM PT)
+
+First playable, on its own page only: https://claude.ai/artifact/6n8miP3c6FB2ybrb91mwQ5 (private to the owner). Code: branch `claude/run-the-bar-local` on the build machine, kept here as
+`run-the-bar/first-playable-2026-12-29.patch.gz` (`src/game/bar/`, `tests/bar-sim.mjs`, `tools/bar-preview/`). It is NOT in version 1.
+`tests/bar-sim.mjs` all pass: a robot unlocks all 18 in about 17 minutes, the first at 16 s, never more than about 2 minutes 15 s between two. Not tried on an iPhone.
+
+**Left:** the way in from Vega & Vinnie's (no loading screen) and from the menu; the game's own cash; the player's own character; the Rovente's one drive (two-tune rule); music; the pay against driving's (about 1,000 cash a minute
+early, 2,500 at the end: too much next to driving, and it would make the houses quick to buy).
