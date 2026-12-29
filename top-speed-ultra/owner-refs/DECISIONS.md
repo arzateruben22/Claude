@@ -2784,3 +2784,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Yes. Then: "Okay make the final updates So I can get the latest version to download and play and test, Include the chad
   and Rovente for me to play and Luna". An owner's own copy of the app (`npm run sync:owner` in ios-app; never uploaded;
   `npm run check` fails on it).
+- ~7:32 PM PT, from the iPhone app (picture: owner-refs/images/owner-phone-2026-12-28/ultra-280mph-app-7-32pm.png, the OC Halo
+  at 280 mph at sunset on Ultra): "Broooo ultra looks fucken amazing!!!!!!! And smart idea with trying for free for 3 minutes
+  omgggg. But It did get a little laggy when I hit this speed right here. Make sure night time looks just as goated and also
+  the police chase". So: the lag at top speed on Ultra (the trails are on screen there); night and Pursuit on Ultra to the
+  same standard as this sunset.
