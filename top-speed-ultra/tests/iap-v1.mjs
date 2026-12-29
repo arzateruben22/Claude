@@ -1,18 +1,19 @@
 // Version 1's real purchases on the iPhone (owner, 2026-12-28: "make sure all this is functional for players to buy items and
 // apply to their profile correctly"; owner-refs/briefs/iphone-v1-purchases-2026-12-28.md).
-//   npm run build:ios, then: node tests/iap-v1.mjs [dist/top-speed-ultra.html] [--only=static,buy,again,edge]
+//   npm run build:ios, then: node tests/iap-v1.mjs [dist/top-speed-ultra.html] [--only=static,buy,again,edge,sheet]
 // `static` reads the Swift plugin, the Xcode project, the scheme, the StoreKit file and the product guide against iap.ts and the
 // catalog. The rest drives the built app page with a stand-in for the plugin that keeps Apple's side here, outside the page:
 // what the Apple ID owns, what is finished, the sheet's answer, and an App Store that can't be reached. It is not StoreKit, and
 // no Swift is compiled: the real sheet, Ask to Buy and refunds need a Mac and a phone (ios-app/README.md step 7).
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const file = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(','), want = (g) => !only || only.includes(g);
+const shots = process.argv.find((a) => a.startsWith('--shots='))?.slice(8);
 const read = (...p) => readFileSync(path.join(ROOT, ...p), 'utf8');
 let passed = 0, failed = 0, dead = false;
 const check = async (name, fn) => {
@@ -74,7 +75,7 @@ if (want('static')) {
 
 // ------------------------------------------------------------------------------------------- the app page
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = want('buy') || want('again') || want('edge') ? await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' })) : null;
+const browser = want('buy') || want('again') || want('edge') || want('sheet') ? await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' })) : null;
 const PRICES = { [CAR]: '11,99 €', [ULTRA]: '10,99 €', [PACK]: '5,99 €' };       // (nothing like the US prices, so a US price on the screen is seen)
 const day = (d) => new Date(Date.now() - d * 864e5).toISOString();
 
@@ -241,6 +242,37 @@ if (want('edge')) {
     await N.store(); await N.sheet('founders-package'); assert.match(await N.pay(), /^The App Store can.t be reached right now\. Nothing was charged\.$/); await N.close(); assert.match(await N.restore(), /can.t be reached right now, so nothing was restored/); assert.deepEqual(await N.owned(), []);
   });
   await N.ctx.close();
+}
+// The Ultra sheet's own Restore (Apple asks for one wherever a non-consumable is sold, and the sheet sells Ultra): the same
+// PAYMENTS.restore() as the Store's "Restore Purchases", from Settings > Graphics, with nothing bought on this iPhone.
+if (want('sheet')) {
+  dead = false; const A = appleId(); A.charge(ULTRA); A.hidden = true;
+  const P = await phone(A, { settings: { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true }, disk: good }), { page } = P;
+  const sheet = page.locator('.u-sheet'), btn = sheet.locator('button.u-restore'), done = () => page.waitForFunction(() => !document.querySelector('.u-sheet button.u-restore') || document.querySelector('.u-sheet button.u-restore').textContent === 'Restore purchases');
+  await check('the Ultra sheet on a new iPhone: Apple\'s price, Buy and "Restore purchases" under it, a real button big enough for a finger, and no word about testing', async () => {
+    assert.deepEqual(await P.owned(), []);
+    await page.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = page.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await page.locator('.s-pick select').selectOption('graphics');
+    await page.locator('.seg[data-ultra="locked"] button').nth(1).click(); await sheet.waitFor(); await page.waitForFunction((p) => document.querySelector('.u-sheet .u-price b')?.textContent === p, PRICES[ULTRA], { timeout: 30000 });
+    const text = await sheet.innerText(); assert.match(text, /Paid with your Apple ID/); assert.doesNotMatch(text, /test|\$|sign in|email/i); assert.equal(await sheet.getByRole('button', { name: /^Buy/ }).count(), 1);
+    assert.equal(await btn.count(), 1); assert.equal(await btn.innerText(), 'Restore purchases'); assert.equal(await btn.isEnabled(), true);
+    const b = await btn.boundingBox(), v = page.viewportSize(); await btn.scrollIntoViewIfNeeded(); assert.ok(b.height >= 44 && b.width >= 44, `${b.width}x${b.height}`); assert.ok(b.x >= 0 && b.x + b.width <= v.width, JSON.stringify(b));
+    if (shots) { mkdirSync(shots, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); await btn.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'sheet.png') }); }
+    return `${Math.round(b.width)}x${Math.round(b.height)}`;
+  });
+  await check('Restore closed without signing in to the App Store: said so, nothing given, the sheet still sells', async () => {
+    A.cancelSync = true; await btn.click(); await done(); assert.match(await sheet.locator('.u-note').innerText(), /^Restore cancelled\. The items on this device stay as they were\.$/);
+    assert.deepEqual(await P.owned(), []); assert.equal(await sheet.getByRole('button', { name: /^Buy/ }).count(), 1); assert.equal(await sheet.locator('.store, input:not([type="range"])').count(), 0, 'no email sign-in in the app');
+  });
+  await check('the App Store out of reach: said so honestly, nothing given', async () => {
+    A.cancelSync = false; A.reach = false; await btn.click(); await done(); const t = await sheet.locator('.u-note').innerText(); assert.match(t, /^The App Store could not be reached\. The items on this device still work offline\.$/); assert.deepEqual(await P.owned(), []); A.reach = true;
+  });
+  await check('Restore from the sheet: Ultra is back from the Apple ID, drawn at once, and the sheet says owned with no Buy and no price', async () => {
+    const n = A.sheets; await btn.click(); await P.until(['graphics-ultra']); await page.waitForFunction(() => document.querySelector('.u-sheet')?.dataset.owned === 'true');
+    const text = await sheet.innerText(); assert.match(text, /Owned\./); assert.match(text, /Ultra graphics is yours\. Restored\./); assert.doesNotMatch(text, /Buy|Restore purchases|test/i); assert.ok(!text.includes(PRICES[ULTRA]), text);
+    assert.ok(A.calls.includes('sync'), A.calls.join()); assert.equal(A.sheets, n, 'no payment sheet'); await page.waitForFunction(() => !window.__game.switching && window.__game.settings.quality === 'ultra', null, { polling: 250 });
+    await sheet.getByRole('button', { name: 'Use Ultra' }).click(); await sheet.waitFor({ state: 'detached' }); assert.equal(await page.locator('.seg[data-ultra="locked"]').count(), 0, 'the lock is gone in Settings');
+  });
+  await check('no page errors (sheet)', () => assert.deepEqual(P.errors, [])); await P.ctx.close();
 }
 await browser?.close();
 console.log(`${passed}/${passed + failed} passed`);

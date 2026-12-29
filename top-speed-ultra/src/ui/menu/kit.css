@@ -125,6 +125,7 @@
 #nx .nx-film { position: absolute; inset: 0; overflow: hidden; background: #030308; opacity: 0; }
 #nx .nx-film[data-on] { opacity: 1; transition: opacity 0.5s linear; }
 #nx .nx-film[data-on="again"] { transition-duration: 0.22s; }
+#nx .nx-film[data-on="cut"] { transition: none; }
 /* (the still under it goes once the film is fully up, and is back the moment the film is taken away: by the film's own mark, not a render later) */
 #nx .nx-street:has(.nx-film[data-on]) .nx-scene { visibility: hidden; transition: visibility 0s 0.5s; }
 #nx .nx-street:has(.nx-film[data-on]) .nx-scene * { animation-play-state: paused !important; }

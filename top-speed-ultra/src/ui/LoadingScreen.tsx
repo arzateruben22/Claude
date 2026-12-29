@@ -6,6 +6,9 @@
 // measured progress (a step that cannot count its work) the route breathes and no number is shown.
 import { useEffect, useState } from 'react';
 import art from './assets/loading-oc.webp';
+// an upright phone shows the owner's car in the police lights instead of the map (owner, 2026-12-28, from the iPhone app:
+// "Still showing this ?" of the map; the picture is owner-refs/images/chatgpt-launch-2026-12-28/07-launch-screen/)
+import car from './assets/loading-car.webp';
 import { ART_W, ART_H, ROUTE } from './loadingRoute';
 import { OcLockup } from './Mark';
 
@@ -49,10 +52,12 @@ export function LoadingScreen({ text, progress, leaving, tuning = false }: { tex
   const p = progress === null ? null : Math.max(0, Math.min(1, progress));
   const pct = p === null ? null : Math.round(p * 100);
   const [hx, hy] = pointAt(p ?? 0);
+  const upright = vb === UPRIGHT_VB;
   const pan = vb === UPRIGHT_VB ? Math.max(0, Math.min(panMax, hx + 70 - UPRIGHT_MID)) : 0;
   return (
-    <div className={'overlay loading-screen' + (leaving ? ' leaving' : '')} aria-hidden={leaving ? true : undefined} data-progress={pct ?? ''} data-bench={tuning ? '1' : undefined}>
-      <svg className="ls-art" viewBox={vb} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <div className={'overlay loading-screen' + (upright ? ' car' : '') + (leaving ? ' leaving' : '')} aria-hidden={leaving ? true : undefined} data-progress={pct ?? ''} data-bench={tuning ? '1' : undefined}>
+      {upright && <img className="ls-car" src={car} alt="" draggable={false} />}
+      <svg className="ls-art" style={upright ? { display: 'none' } : undefined} viewBox={vb} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <filter id="ls-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
           <filter id="ls-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2" /></filter>

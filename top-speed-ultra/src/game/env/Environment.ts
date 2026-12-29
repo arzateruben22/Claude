@@ -775,10 +775,14 @@ export class Environment {
   }
 
   /** Can a car standing (dx, dz) metres from yours throw a shadow into the sun's map, whichever way the camera looks? The
-   *  map's box sits up to SHADOW_AHEAD of its half-width from your car; 34 m to spare: half a truck, and a road up a ramp. */
+   *  map's box sits up to SHADOW_AHEAD of its half-width from your car; 34 m to spare: half a truck, and a road up a ramp.
+   *  (2026-12-29) and by its depth, from its eye toward the sun to its far end: under a low sun the box lies almost flat along
+   *  the road, and every car for half a mile was drawn into it at sunset, past its ends. */
   castsNear = (dx: number, dz: number) => {
     const half = this.sun.shadow.camera.right, reach = half * (1 + SHADOW_AHEAD) + 34, a = this.snapX, b = this.snapY;
-    return Math.abs(dx * a.x + dz * a.z) < reach && Math.abs(dx * b.x + dz * b.z) < reach;
+    if (Math.abs(dx * a.x + dz * a.z) >= reach || Math.abs(dx * b.x + dz * b.z) >= reach) return false;
+    const cam = this.sun.shadow.camera, spare = reach - half, sunward = dx * this.lampDir.x + dz * this.lampDir.z;
+    return sunward < SUN_EYE - cam.near + spare && sunward > SUN_EYE - cam.far - spare;
   };
 
   // keep the sun's shadow box centred on the car (snapped to whole texels), the sky layers round the camera,
@@ -807,7 +811,7 @@ export class Environment {
     }
     const px = t.dot(ax), py = t.dot(ay);
     t.addScaledVector(ax, Math.round(px / texel) * texel - px).addScaledVector(ay, Math.round(py / texel) * texel - py);
-    s.position.copy(t).addScaledVector(this.lampDir, 120);
+    s.position.copy(t).addScaledVector(this.lampDir, SUN_EYE);
     s.target.updateMatrixWorld();
     const cp = camera.position;
     this.sky.position.set(cp.x, 0, cp.z);
@@ -976,6 +980,7 @@ export class Environment {
 // the sun's shadow box: how far ahead of the car it is centred, in half-widths, and how near a camera must be to count
 // as riding with the car (Environment.follow)
 export const SHADOW_AHEAD = 0.6, SHADOW_RIDE = 16;
+const SUN_EYE = 120;                       // m: the sun's shadow camera from the middle of its box
 const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
 // (freeway pass 5) the foothills in front of the far range: their radius and the most of the far crest's
 // height they reach as seen from the middle (of the ring's 4200 m), and their crest's colour (the far crest's 0.74, 0.79, 0.9)
