@@ -45,8 +45,10 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** how much of it: on the drive's side some of it as you leave the seat (a black cabin fills the picture there, the OC
  *  Hypercar's), and for as long as the door stands open beside it (its dark inside fills half the view, the Rossini GT's), the whole with the last of the way out */
 const EARLY = 0.68;
+/** by night so much more of it half way: a black cabin fills the picture as you turn, and it dipped under the seat's own (the Rossini GT's) */
+const TURN = 1;
 export const carLightAt = (progress: number, night: number, door = 0) => {
-  if (progress <= THRESHOLD) { const x = progress / THRESHOLD; return Math.max(EARLY * smooth(Math.max(x / 0.2, door / 0.6)), smooth((x - 0.3) / 0.6)); }
+  if (progress <= THRESHOLD) { const x = progress / THRESHOLD; return Math.max(EARLY * smooth(Math.max(x / 0.2, door / 0.6)), smooth((x - 0.3) / 0.6)) * (1 + TURN * night * Math.sin(x * Math.PI) ** 2); }
   const w = mix(WHOLE.day, WHOLE.night, night); return 1 - smooth(((progress - THRESHOLD) / (1 - THRESHOLD) - w) / (1 - w));
 };
 
