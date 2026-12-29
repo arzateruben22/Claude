@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 6:16 PM PT: LIVE, the menu film (main `1798510579-274a` with `film/`, V&V `1798510582-4579`)
+
+The owner approved the film's look at ~5:02 PM PT ("Looks good but just make it play immediately") and at ~6:07 PM asked for
+the home screen first. Joined: fb5e0ef0b (the film job's commit, before its review stage finished) on the 6:03 PM game, with
+`START_MS` 350 -> 0 in `src/ui/menu/Film.tsx` so the first picture is asked for the moment the menu is seen.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main ("menu up, film playing") and V&V; tap tour,
+  no page errors; main uploaded with its 40 film pictures, game.js / parts.js sha256 equal the local ones.
+- CHANGED CHECK, said plainly: `tools/three-file-page/check.mjs` failed the first run with "the film was asked for before
+  the menu was up". That fault was the film job's own first rule (load after the menu); the owner's "play immediately"
+  replaces it, so the check no longer counts an early ask as a fault. It still requires the film to play.
+- Reported by the film job on fb5e0ef0b with START_MS 350, not re-run: home-street 117 checks. NOT RUN with START_MS 0:
+  home-street (its "nothing asked before the menu" part will need the same change).
+- Not in this update: the film job's review repairs (still uncommitted in its worktree); fetching the first shot while the
+  game itself loads. The V&V link carries no `film/` folder: its menu shows the still street.
+- NOT RUN: the full suite, transitions.
+
 ## 2026-12-28, 6:03 PM PT: LIVE, the Garage in order of rarity (main `1798509822-d1e7`, V&V `1798509825-e269`)
 
 The owner, 4:50 PM PT: show the cars in order of rarity, the Rovente Ultra, the OC Vespera Epic. Commit bed52b08d joined
