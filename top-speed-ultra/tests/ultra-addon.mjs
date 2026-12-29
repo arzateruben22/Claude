@@ -23,7 +23,7 @@ async function load({ ios = false, env = {} } = {}) {
   if (!bundles.has(key)) {
     const names = { ultra: 'store/ultra', ents: 'store/entitlements', payments: 'store/payments', iap: 'store/iap', account: 'store/account', catalog: 'store/catalog', settings: 'game/settings', venues: 'game/venues', budget: 'game/render/budget', bar: 'onfoot/venues/sportsbar/ultra', bus: 'store/bus', cloud: 'ultra/cloud' };
     const r = await build({ stdin: { contents: Object.entries(names).map(([k, p]) => `export * as ${k} from './src/${p}';`).join('\n'), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
-      define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...env }), __IOS_APP__: String(ios) }, external: ['three'], loader: { '.webp': 'empty', '.png': 'empty', '.css': 'empty' } });
+      define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...env }), __IOS_APP__: String(ios), __OUR_TESTS__: 'true', __SAYS_TEST__: 'true' }, external: ['three'], loader: { '.webp': 'empty', '.png': 'empty', '.css': 'empty' } });
     bundles.set(key, r.outputFiles[0].text);
   }
   return import('data:text/javascript;base64,' + Buffer.from(bundles.get(key) + `\n// ${Math.random()}`).toString('base64'));
@@ -277,9 +277,9 @@ await check('a phone nothing is known about tries first; the check that found Ul
 });
 
 console.log('\nwords');
-await check('what is said where it is sold: no "yours for good", no distance to see, a test build says so in the app too, the price before the free try, and the Founder Edition by its price while one can be bought', async () => {
-  const sheet = readFileSync(root + 'src/ui/UltraSheet.tsx', 'utf8'), G = await device().open(), it = G.catalog.skuById(ADDON), said = [sheet, it.line, it.description, readFileSync(root + 'ios-app/store/products.md', 'utf8').split('**Ultra graphics**')[1].split('**Founders Package**')[0]].join('\n');
-  assert.doesNotMatch(said, /for good|stays yours|2\.4 km|longer view|further/i); assert.match(sheet, /one payment, no subscription/); assert.match(sheet, /!CONFIG\.live && 'Test mode \u00b7 nothing is charged', IOS_APP && 'Paid with your Apple ID'/);
+await check('what is said where it is sold: no "yours for good", no distance to see, only our own tests\' page speaks of a test, the app says who takes the payment, the price before the free try, and the Founder Edition by its price while one can be bought', async () => {
+  const sheet = readFileSync(root + 'src/ui/UltraSheet.tsx', 'utf8'), G = await device().open(), it = G.catalog.skuById(ADDON), said = [sheet, it.line, it.description, readFileSync(root + 'ios-app/store/products.md', 'utf8').split('## 2. Ultra graphics')[1].split('## 3. Founders Package')[0]].join('\n');
+  assert.doesNotMatch(said, /for good|stays yours|2\.4 km|longer view|further/i); assert.match(sheet, /one payment, no subscription/); assert.match(sheet, /IOS_APP \? 'Paid with your Apple ID' : 'Test mode \u00b7 nothing is charged'/); assert.doesNotMatch(sheet.replace(/.*DEMO_STORE.*\n/g, ''), /test mode|coming soon/i);
   assert.match(sheet, /founderSale && saleState\(car\)\.ok && ` The \$\{money\(car\.price_cents\)\} Founder Edition includes it\.`/); assert.doesNotMatch(sheet, /included free/i);
 });
 await check('store:check fails when a founder\'s flames or emblem is in the game with its line off, on with no file, or names no file', () => {
@@ -296,8 +296,8 @@ await check('store:check fails when a founder\'s flames or emblem is in the game
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 await check('what the owner types into App Store Connect, inside Apple\'s limits, at the catalogue\'s price', () => {
-  const doc = readFileSync(root + 'ios-app/store/products.md', 'utf8'), at = doc.indexOf('com.topspeedoc.ultra.ultra_graphics'); assert.ok(at > 0); assert.ok(doc.split('\n').some((l) => l.includes('com.topspeedoc.ultra.ultra_graphics') && l.includes('$9.99')));
-  const typed = [...doc.matchAll(/^- (Display name|Description) \((\d+)\): `([^`]+)`/gm)]; assert.ok(typed.some((m) => m[3] === 'Ultra graphics')); for (const [, f, n, t] of typed) { assert.equal(t.length, Number(n), t); assert.ok(t.length <= (f === 'Description' ? 45 : 30), t); }
+  const doc = readFileSync(root + 'ios-app/store/products.md', 'utf8'), at = doc.indexOf('com.topspeedoc.ultra.ultra_graphics'); assert.ok(at > 0); assert.ok(doc.split(/\n#+ /).some((l) => l.startsWith('2. Ultra graphics') && l.includes('com.topspeedoc.ultra.ultra_graphics') && l.includes('$9.99')));
+  const typed = [...doc.matchAll(/^\| (Display Name|Description) \| `([^`]+)` \((\d+) characters\) \|$/gm)].map((m) => [m[0], m[1], m[3], m[2]]); assert.equal(typed.length, 6); assert.ok(typed.some((m) => m[3] === 'Ultra graphics')); for (const [, f, n, t] of typed) { assert.equal(t.length, Number(n), t); assert.ok(t.length <= (f === 'Description' ? 45 : 30), t); }
 });
 console.log(`\n${passed}/${passed + failed} passed`);
 process.exit(failed ? 1 : 0);

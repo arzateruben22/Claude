@@ -15,7 +15,7 @@ import { STATIONS } from '../game/audio/Radio';
 import { ultraAllowed, ultraFit, tryRunning, tryLeft, tryUsed, testLock, setTestLock } from '../store/ultra';
 import { ultraPrice, Lock, clock } from './UltraSheet';
 import { DeviceTestAccess } from './DeviceTest';
-import { IOS_APP } from '../platform';
+import { DRIVE_TOOL, IOS_APP } from '../platform';
 import { ScreenSetting } from './ScreenSetting';
 import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
@@ -30,7 +30,7 @@ export const SET_SECTIONS: [string, string, string][] = [
   ['world', 'World', 'The sky over your drive.'],
   ['driving', 'Driving', 'Tune the feel of your next run.'],
   ['sound', 'Sound', 'The mix: radio, engine, road.'],
-  ...(ownerAllowed() ? [['testing', 'Testing', 'For test builds.'] as [string, string, string]] : []),
+  ...(ownerAllowed() ? [['testing', 'Testing', 'For your own copy.'] as [string, string, string]] : []),
 ];
 // The Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the code the game is
 // built on, with their licences. In every build since 2026-12-21 (it was the iPhone app's only): the owner took the map
@@ -130,7 +130,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
-            <div className="field">{inMenu ? <DeviceTestAccess /> : <label>Graphics</label>}
+            <div className="field">{inMenu && DRIVE_TOOL && ownerAllowed() ? <DeviceTestAccess /> : <label>Graphics</label>}
               {ultraAllowed()
                 ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
                 : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
@@ -198,16 +198,16 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
           {cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
-            <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
+            <Toggle label="Owner mode (all cars unlocked, your copy only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
-            {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
+            {settings.owner && <Toggle label="Proximity chat (early)" help="Text and push-to-talk voice with players near you in Free Drive. For now only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
-            <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
+            <Toggle label="Show Ultra locked" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price and the free try. Off, Ultra is open here." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
             {TEST_RIDE && canTestRide(settings.owner) && <div className="field">
               <button type="button" className="btn" id="ride-loop" onClick={onRide}>Ride the loop track</button>
-              <p className="fine">A test ride: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
+              <p className="fine">A ride to look at the loop: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
             </div>}
-            {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
+            {testBuild && <p className="fine" id="owner-test-note"><b>This is the owner’s copy: it turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}
         </div>

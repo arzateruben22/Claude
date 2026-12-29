@@ -32,7 +32,7 @@ function key(){return LOCAL_ULTRA+(identity()?'.'+identity():'');}
 export function context():Context {
   const client=authority();
   return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),crew:hasUltra('crew'),
-    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,preview:!client&&(CONFIG.preview||IOS_APP),...client?.policy()};
+    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,preview:!client&&(CONFIG.closed||IOS_APP),...client?.policy()};
 }
 let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
 // Settles when the current load does (either way). A drive event that lands while a wallet is still loading (a cloud

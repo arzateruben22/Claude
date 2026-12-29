@@ -8,7 +8,9 @@ import { figures, blurbFor, paintForEdition, carById, type CarDef } from '../../
 import { CAR_MILES } from '../../game/progress';
 import type { Settings } from '../../game/settings';
 import { DEFAULT_CHARACTER } from '../../game/settings';
-import { packOffer, packCarOwned, packTestOffered } from '../../game/castPack';
+import { packOffer, packCarOwned, packSwitch, packTestOffered } from '../../game/castPack';
+import { IOS_APP, SAYS_TEST } from '../../platform';
+import { CASE_WAYS } from '../../store/config';
 import { isPackId } from '../../onfoot/cast';
 import { HYPERCAR_WAYS } from '../../store/hypercar';
 import { HALO, TEMPESTA } from '../../ultra/rules';
@@ -78,9 +80,9 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const stats = <dl className="car-stats">{([[f.hp.toLocaleString(), 'hp'], [String(f.zeroSixty), '0–60 s'], [String(f.topMph), 'top mph'], [c.mass.toLocaleString(), 'kg']] as const).map(([v, l]) => <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
   const what = e.study ? 'Owner preview' : e.body === HALO_BODY ? 'A car that floats' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
-    : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? 'Pack car · TEST' : 'Pack car') : lead;
+    : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? SAYS_TEST ? 'Pack car · TEST' : 'Pack car · on loan' : 'Pack car') : lead;
   // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
-  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? 'After Hours Cases only: earned free or opened with gems' : '';
+  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? `After Hours Cases only: ${CASE_WAYS}` : '';
   const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
     : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
   const row = !(locked && only) && <div className="row gx-act">
@@ -110,18 +112,18 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           {stats}
           {lock}
           {row}
-          {/* the pack's car: how it opens; in a test build the same labelled TEST switch as the character picker's */}
+          {/* the pack's car: how it opens; on the owner's copy the same switch as the character picker's */}
           {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
             {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
             {packTestOffered() && !packCarOwned() && <>
-              <button type="button" className="gx-btn wide" id="garage-pack-test" onClick={() => { update(owned ? { packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) } : { packTest: true }); p.onPick(); }}>{owned ? 'TEST: lock the pack again' : 'TEST: try the pack'}</button>
-              <p className="fine">Test build only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
+              <button type="button" className="gx-btn wide" id="garage-pack-test" onClick={() => { update(owned ? { packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) } : { packTest: true }); p.onPick(); }}>{packSwitch(owned)}</button>
+              <p className="fine">Your own copy only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
             </>}
           </div>}
           {/* the miles bar, the Tempesta's cases line, or Founders' Road (progress.tsx) */}
           <div className="car-slot" data-slot="unlock" data-car={c.id}>{locked && !only && !pack && miles && <GxIco name="lock" size={15} />}{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
             : (!owned || glow) && (c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
-          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
+          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{IOS_APP ? 'Free by driving, or in the Store.' : HYPERCAR_WAYS}</p>}
           {fe ? <OnlyThisCar top={f.topMph} flames={settings.founderFlames} onFlames={(on) => update({ founderFlames: on })} onWake={wake} />
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}
         </>}

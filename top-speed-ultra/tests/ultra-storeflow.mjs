@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {promises} from './cases-wording.mjs';
 import {HALO_FLAG,nowRe} from './each-epic.mjs';
 const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
-  define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"',...HALO_FLAG},
+  // (the demo checkout, as npm run build:test has it: a player's page sells none of this)
+  define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"','__OUR_TESTS__':'true','__SAYS_TEST__':'true',...HALO_FLAG},
   loader:{'.webp':'dataurl','.glb':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
     import {Rewards} from './src/ultra/Rewards';

@@ -4,7 +4,7 @@
 //   filter.ts                          the owner's 1-10 filter, contact details out, length cap, send rate
 //   voice.ts                           push-to-talk voice, WebRTC between the tabs, HRTF at each car
 //   remoteCars.ts                      the other cars on the road, name tags and speech bubbles
-// The UI is src/ui/ProximityChat.tsx; both are one lazy chunk, loaded only when the owner turns "Proximity chat (test)"
+// The UI is src/ui/ProximityChat.tsx; both are one lazy chunk, loaded only when the owner turns "Proximity chat (early)"
 // on in an owner-test build and starts Free Drive. Nothing here runs, and no channel is opened, while it is off.
 //
 // Saved on this device: the filter strictness (localStorage tsu.chat.prefs) and reports (tsu.chat.reports, only when the
@@ -25,7 +25,7 @@ import { RemoteCars, Shown } from './remoteCars';
 // (the regression suite's "chat off costs nothing" check: this module has run only if this is set)
 (globalThis as { __tsuChatLoaded?: number }).__tsuChatLoaded = ((globalThis as { __tsuChatLoaded?: number }).__tsuChatLoaded ?? 0) + 1;
 
-export const LABEL = 'Test: only between tabs on this device. Nothing goes online.';
+export const LABEL = 'For now only between tabs on this device. Nothing goes online.';
 const PREFS = 'tsu.chat.prefs', REPORTS = 'tsu.chat.reports', HANDLE = 'tsu.chat.handle';
 const LOG_MAX = 40;
 const bubbleMs = (text: string) => Math.min(8000, 3000 + 60 * text.length);
@@ -215,13 +215,13 @@ export class ChatSession {
     this.say(on ? `${h} is blocked: you won't see or hear each other.` : `${h} is unblocked.`);
     this.sig = ''; this.tick();
   }
-  /** a report, kept on this device only (nothing is sent anywhere in this test) */
+  /** a report, kept on this device only (nothing is sent anywhere yet) */
   report(id: string): string {
     const h = this.others.get(id)?.p.handle ?? 'a player';
     const list = ls.get<unknown[]>(REPORTS, []);
     list.push({ at: new Date().toISOString(), handle: h, session: id, lines: this.theirLines.get(id) ?? [], where: 'Free Drive, proximity chat test' });
     ls.set(REPORTS, list.slice(-50));
-    this.say(`Report on ${h} saved on this device only. Nothing is sent anywhere in this test.`);
+    this.say(`Report on ${h} saved on this device only. Nothing is sent anywhere yet.`);
     return this.notice;
   }
   async voiceOn(on: boolean): Promise<boolean> {

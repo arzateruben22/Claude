@@ -51,12 +51,12 @@ try {
     for(const tab of ['Wallet','Pass','Cases']){
       await p.locator('.ur nav button').filter({hasText:tab}).evaluate(b=>b.click());
       await p.waitForFunction(tab=>document.querySelector('.ur nav [aria-current=page]')?.textContent===tab,tab);
-      assert.match((await p.locator('.ur').innerText()).toLowerCase(),/coming soon/);
+      // (nothing is sold here, so nothing is said about it: owner, 2026-12-28)
+      assert.doesNotMatch(await p.locator('.ur').innerText(),/coming soon|gem packs?|starter pack|premium|\$|test (mode|pack)|paid cases/i);
       if(tab==='Wallet'){
         assert.equal(await p.locator('.ur-wallet-hero h2 b').textContent(),'250');
-        assert.equal((await p.locator('.ur').innerText()).match(/coming soon/gi)?.length,1);
-        await p.locator('.ur-sizes summary').click();
-        assert.equal(await p.locator('.ur-sizes li').count(),9);
+        assert.match(await p.locator('.ur').innerText(),/Gems are earned by playing/);
+        assert.equal(await p.locator('.ur-sizes,.ur-deal,.ur-shop-title').count(),0);
         for(const width of [375,1440]){
           await p.setViewportSize({width,height:812});
           assert.ok(await p.locator('.ur-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -86,7 +86,7 @@ try {
       await p.evaluate(()=>window.setAuthority(null));
       await p.waitForFunction(()=>document.querySelectorAll('[data-offer]').length===0);
     }
-    console.log('PASS',native?'iPhone flags':'public web','accurate previews, pass badge, one-time 250 gems, Coming soon, spend earned gems');
+    console.log('PASS',native?'iPhone flags':'public web','accurate previews, pass badge, one-time 250 gems, no word of a shop, spend earned gems');
     await p.close();
   }
 }finally{await browser.close()}

@@ -40,3 +40,10 @@ Show a seat-view frame beside the picture at phone size in the proofs, straight 
 off the wheel, raised at the left of the windscreen, palm forward, fingers together and up, seen from the back; thick suit forearm
 with a white cuff; the right hand stays on the rim. This is the look for the push hand: skin, proportions, sleeve thickness and
 how short the arm reads. Our own watch, not the one drawn.
+
+## Luna's target (owner, via ChatGPT, 2026-12-28 ~4:45 PM PT)
+
+`owner-refs/images/chatgpt-launch-2026-12-28/06-luna-hands/` holds four pictures of a woman's hands from the driver's seat:
+`01-straight.png`, `02-turn-left.png`, `03-turn-right.png`, `04-open-push.png`. They are LUNA's target: slim hands, long dark-red
+almond nails, a thin gold bangle on the left wrist, bare slim forearms, thumbs wrapped over the rim, and for the push one open
+palm raised flat toward the windshield with the fingers together and up. Chad keeps the owner's earlier picture.

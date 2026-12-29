@@ -12,9 +12,11 @@ export function holdArm(p: Person, side: 'R' | 'L', k: number, q: THREE.Quaterni
   if (!arm || !fore || !hand || k <= 0) return;
   const body = p.options.body, a = p.rig.armAngle, s = side === 'R' ? 1 : -1;
   const heavy = clamp((body.fat - 0.55) / 0.45, 0, 1), out = (7 + 11 * heavy + 6 * clamp(body.muscle - 0.6, 0, 1)) * DEG, lower = a - out;
-  _t.setFromAxisAngle(ax.set(0, 0, 1), s * lower * 0.8).multiply(q.setFromAxisAngle(ax.set(1, 0, 0), (-14 - 26 * sip) * DEG)).multiply(q.setFromAxisAngle(ax.set(0, 1, 0), s * (turn + 10 * sip) * DEG));
+  // (arms of one's own, longer than everybody's (Chad, blocky/spec.ts `frame`): the elbow further back and bent more, or the glass is held out as if offered)
+  const own = p.group.userData.carry as { back: number; bend: number } | undefined;
+  _t.setFromAxisAngle(ax.set(0, 0, 1), s * lower * 0.8).multiply(q.setFromAxisAngle(ax.set(1, 0, 0), (-14 + (own ? own.back : 0) - 26 * sip) * DEG)).multiply(q.setFromAxisAngle(ax.set(0, 1, 0), s * (turn + 10 * sip) * DEG));
   arm.quaternion.slerp(_t, k);
-  _t.setFromAxisAngle(ax.set(Math.cos(a), -s * Math.sin(a), 0), (-80 - 52 * sip) * DEG);
+  _t.setFromAxisAngle(ax.set(Math.cos(a), -s * Math.sin(a), 0), (-80 - (own ? own.bend : 0) - 52 * sip) * DEG);
   fore.quaternion.slerp(_t, k);
   hand.quaternion.slerp(q.set(0, 0, 0, 1), k);
 }

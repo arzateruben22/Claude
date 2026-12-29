@@ -1,4 +1,4 @@
-# Jordy, Tyrone and Kate closer to the owner's pictures (2026-12-28, ~2:45 PM PT)
+# Jordy, Tyrone and Kate closer to the owner's pictures (2026-12-28, ~2:08 PM PT)
 
 Owner, on the four targets in `owner-refs/images/cast-targets-2026-12-28/` (a card `-A-card.png` and four views `-B-views.png` each):
 "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". So: Jordy (`mateo-reyes`), Tyrone (`marcus-bell`), Kate

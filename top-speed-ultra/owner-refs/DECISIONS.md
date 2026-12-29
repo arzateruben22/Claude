@@ -2674,11 +2674,57 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
   is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
   The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
-- ~2:45 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+- ~2:08 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
   Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
-- ~3:20 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+- ~2:14 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
   the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
-- ~3:28 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+- ~2:17 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
   (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
   helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
-- ~3:30 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- ~2:18 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
+  pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
+  some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
+- ~2:40 PM PT: "I'll get back to that later" (on the three open launch questions: the public support email, the name on the Apple
+  Developer account for the privacy policy, and the answer to Apple's loot box question). Left open; not asked again today unless
+  the app is otherwise ready to submit.
+- 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
+  on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
+- ~2:52 PM PT, on Kate's second look: "And will clothes fit accordingly?" Read as a requirement for every rebuilt character: all
+  wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
+- ~3:06 PM PT: "Yes" to "Should I rewrite that test (tests/kate-look.mjs) for her new look?". The old test checked the 21 Dec Kate
+  (long straight hair, gym set), which the owner's pictures of today replace. Helper 3 rewrites it for the new look, as strict.
+- ~3:40 PM PT, on a crop of Kate's outfit sheet showing the two Muse outfits (aurora_shift_set, high_tide_set;
+  `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
+  Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
+  any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
+- 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
+  have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
+- ~3:53 PM PT, a question, not yet a decision: "Idk should we keep the Roblox style on everyone except Chad and Luna so they feel
+  more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
+  unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
+  (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
+- ~3:57 PM PT: "Okay pause everything with the switch". Read as: pause all work on moving the free cast to the smooth style.
+  Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
+  look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
+  the menu film and the iPhone app are not part of this and continue.
+- ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
+  everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
+  rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
+- ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
+  the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
+- ~4:33 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
+  This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
+- ~4:45 PM PT: two zips from ChatGPT ("OC-Ultra-Part-1.zip", "OC-Ultra-Part-2.zip"), "Analyze and see what else chat can do".
+  Saved under `images/chatgpt-launch-2026-12-28/`: `06-luna-hands/` (a woman's hands at the wheel: straight, left, right, open
+  push; the target for LUNA's hands), `07-launch-screen/`, `08-store-frames/` (six App Store frames + Placement.txt),
+  `09-premium-characters/` (Idris, Sienna: ideas only, nothing decided or promised), `10-launch-posts.txt`.
+  The main chat's findings: the frame "Six cars to earn" is not true for version 1 (three cars are earned by driving); Sienna's
+  red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
+- ~4:43 PM PT, on Sienna's heels (idea only): "Make them Blue then fir the bottom". Her soles become blue, not red.
+- ~4:44 PM PT: "Or actually the same color as the coat". Sienna's soles: the cream of her fur coat (replaces blue).
+- 4:46 PM PT, on a phone screenshot of getting out as Chad (`images/owner-phone-2026-12-28/getout-chad-hand-4-46pm.png`): "Hand
+  need tone fixed and also it takes like 15 seconds to get off so wee need to update and that ultra graphics are still laggy
+  when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
+  (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
+  driving on the owner's phone.

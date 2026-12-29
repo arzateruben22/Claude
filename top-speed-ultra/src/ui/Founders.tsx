@@ -120,12 +120,12 @@ export function FoundersCollection({ on = null, owned, onPick, onLocked, title =
   );
 }
 
-/** the package's three other items, as tiles (our own line drawings) */
+/** the package's other items, as tiles (our own line drawings). The Founders roll is not named: the game has no such list, and
+ *  nothing is promised that a buyer would not find */
 export function FounderPerks({ got }: { got?: (id: string) => boolean }) {
   const P: { id: string; name: string; note: string; icon: JSX.Element }[] = [
     { id: 'badge-founder-26', name: "Founder '26 badge", note: 'On your profile and run cards', icon: <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M17 3.5l11 6.2v12.6L17 28.5 6 22.3V9.7z" /><path d="M17 7.4l7.6 4.3v8.6L17 24.6l-7.6-4.3v-8.6z" strokeOpacity="0.5" /><text x="17" y="19.6" textAnchor="middle" fontSize="8.4" fontWeight="800" fontStyle="italic" fill="currentColor" stroke="none">’26</text><path d="M8 27.5c3 2.4 6 3.2 9 3.2s6-0.8 9-3.2" strokeLinecap="round" /></svg> },
     { id: 'frame-founder-runcard', name: 'Founders run-card frame', note: 'A frame for your run cards', icon: <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M7 8.5h20l3 3v11l-3 3H7l-3-3v-11z" /><path d="M9.5 11.5h15l2 2v7l-2 2h-15l-2-2v-7z" strokeOpacity="0.5" /><path d="M13 17h8" strokeLinecap="round" /></svg> },
-    { id: 'roll-founders', name: 'Founders roll', note: 'Your name in the credits (optional)', icon: <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 8h16a3 3 0 0 1 3 3v15H12a3 3 0 0 1-3-3z" /><path d="M9 8a3 3 0 0 0-3 3v2h3M12 26a3 3 0 0 0 3-3v-1h13" /><path d="M14 13.5h9M14 17.5h9" strokeLinecap="round" strokeOpacity="0.6" /></svg> },
   ];
   return (<>
     <h5 className="fp-perks-h">Additional Founder perks</h5>
