@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-28, 5:33 PM PT: LIVE, the shorter Paused panel (main `1798507996-59f1`, V&V `1798507999-6c90`)
+
+The owner, 4:51 PM PT: take HD and the clock out of the Paused panel, and the unnecessary text. Helper 4's commit 2bd4c502d,
+cherry-picked: Graphics is Low retro / Ultra, the Clock row and both paragraphs are gone, the map credit is word for word in
+Settings > Credits (a Credits row in More), the Passport button is readable, time of day left Settings > World (the owner's
+copy keeps it under Testing). Also in this update: nothing else in the game code (the launch screen picture is app-only).
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and on V&V; the tap tour, no page errors;
+  the uploaded game.js and parts.js sha256 equal the local ones on both links.
+- Reported by helper 4, not re-run: regression modes + perf (Settings and graphics checks) 10/10, menu-map 19/19, sportsbar
+  vvsettings 7/7, ultra-addon 28/28; those three groups' panel checks were rewritten for the new panel.
+- RED, open: `ultra-addon-page` fails ("Restore purchases" not in the sheet, and checks after it). Helper 4 reports the
+  build before this change fails the same ones as far as its run got; not yet confirmed by the main chat.
+- NOT RUN: the full suite, transitions, anaheim-park. The top bar on foot still shows a weekday, a time and "Open till";
+  that goes with the fast day and night (helper 4, part B).
+
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
 - Joined: claude/chad-body-local 8eb176bf2 (round 1 e1b20558a, round 2 4c6540e0f, review's repair 8eb176bf2).
