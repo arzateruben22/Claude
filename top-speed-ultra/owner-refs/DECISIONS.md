@@ -2723,3 +2723,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
 - ~4:43 PM PT, on Sienna's heels (idea only): "Make them Blue then fir the bottom". Her soles become blue, not red.
 - ~4:44 PM PT: "Or actually the same color as the coat". Sienna's soles: the cream of her fur coat (replaces blue).
+- 4:46 PM PT, on a phone screenshot of getting out as Chad (`images/owner-phone-2026-12-28/getout-chad-hand-4-46pm.png`): "Hand
+  need tone fixed and also it takes like 15 seconds to get off so wee need to update and that ultra graphics are still laggy
+  when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
+  (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
+  driving on the owner's phone.
