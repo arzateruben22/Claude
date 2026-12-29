@@ -1,5 +1,19 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:39 PM PT: LIVE, the car loading screen on phones; Chad's arm corrected (main `1798515533-49c7`, V&V `1798515536-aa87`)
+
+- The loading screen on an upright phone is the owner's car in the police lights, the lockup and percent in the dark above
+  it (the owner, from the app, of the map: "Still showing this ?"). Wide screens keep the map. Looked at by the main chat at
+  390 x 844: reads well, nothing over the car.
+- Helper 5's 72aab1f7a replaces cd81630ae, which was live from 7:22 PM and failed wheel-hands test 13 ("Luna's and Chad's own
+  hands and arms are the approved ones to the last number"): the wrist skin is its own piece now. Reported by helper 5:
+  wheel-hands 20 of 20, not edited; its other tests re-running on 72aab1f7a when joined.
+- The owner's own copy of the app shows the Chad pack in the character picker (05746cb37).
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- From the owner's iPhone (their words and pictures): the app runs; Ultra "looks fucken amazing" at sunset; a little lag at
+  280 mph in the Halo; Apple's test sheet bought the OC Hypercar and it was still owned after a restart; owner mode opened Luna.
+- NOT RUN: any loading-screen test (the upright view no longer shows the route); the full suite.
+
 ## 2026-12-28, 7:22 PM PT: LIVE, Chad's getting-out hand and thicker arm (main `1798514526-1247`, V&V `1798514529-bc90`)
 
 The owner: "Hand need tone fixed", "Chads arms look skinny". Helper 5's cd81630ae joined on the 7:14 PM game: a full suit
