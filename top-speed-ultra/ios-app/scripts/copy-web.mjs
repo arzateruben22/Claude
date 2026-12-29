@@ -3,7 +3,7 @@
 //   node scripts/copy-web.mjs --no-build   copy the build that is already in ../dist (it must be the app build)
 // Then `npx cap sync ios` (or `npm run sync`, which does both) puts www/ into the Xcode project.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -27,7 +27,9 @@ if (!OWNER && html.includes('data-build="owner-test"')) problems.push('it carrie
 if (/fonts\.googleapis\.com/.test(html)) problems.push('it loads fonts from the network');
 if (problems.length) { console.error(`copy-web: ${built}: ${problems.join('; ')}`); process.exit(1); }
 mkdirSync(www, { recursive: true });
-copyFileSync(built, path.join(www, 'index.html'));
+// the owner's own copy: the page that opens from disk is never marked by the build, so the mark is put on here
+if (OWNER) writeFileSync(path.join(www, 'index.html'), html.includes('data-build="owner-test"') ? html : html.replace('<div id="root"', '<div id="root" data-build="owner-test"'));
+else copyFileSync(built, path.join(www, 'index.html'));
 console.log(`copy-web: www/index.html (${(statSync(path.join(www, 'index.html')).size / 1048576).toFixed(1)} MB)`);
 // the menu's film (../src/ui/menu/Film.tsx): its pictures ride in the app as files beside the page, not inside it, so the page
 // the app opens is no larger and starts no slower; the menu asks for them once it is up
