@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:58 PM PT: the "Restore purchases" red was the test on the wrong build; no product change (334119667)
+
+`tests/ultra-addon-page.mjs` reads the plain build, which since aaeeb9014 is the page with the web store closed (no Buy, no
+Restore, by design). It needs `npm run build:test`; it now says so and exits 1 at once on any other page. No check, wait or
+limit changed. New: a `sheet` group in `tests/iap-v1.mjs` (5 checks of the Ultra sheet's Restore on the iPhone app page).
+Reported by the workflow's builder and re-run by its independent check: ultra-addon-page 16/16 on the test build;
+iap-v1 33/33 on the iPhone build; builder only: ultra-addon 28/28, regression store,store-live 30/30, app-build 25/25.
+One unexplained flake: iap-v1's `buy` group failed once (nothing owned after the offline restart), then passed twice.
+Open, not looked into: in the app the Settings row can show "$9.99" while the sheet shows Apple's local price.
+Not run: apple-iap, public-build, no-test-words, real StoreKit (the owner's phone did a real test purchase and restart).
+
 ## 2026-12-28, 7:48 PM PT: LIVE, getting out of the car in under 3 seconds (main `1798516123-6825`, V&V `1798516126-6231`)
 
 The owner: "it takes like 15 seconds to get off", "Prioritize ... getting out under 3 seconds". Helper 6's 7e038ec88 joined on
