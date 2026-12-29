@@ -825,7 +825,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
         {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
       case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
-      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
+      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || game.current!.ownerMode || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
       // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
@@ -1454,7 +1454,7 @@ function Board({ runs, mode, highlight, title = true }: { runs: { score: number;
 // the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
 function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: (id: string) => void }) {
   const book = game.profile, owner = game.ownerMode, p = book.p;
-  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
+  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => owner || appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
   cars.sort((a, b) => Number(b.id === game.carId) - Number(a.id === game.carId));   // the car you drive stands first (the owner's picked Home, 2026-12-21)
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { strip.current?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }, [game.carId]);
