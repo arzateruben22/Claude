@@ -80,7 +80,8 @@ here, then read:
     who owns Remove Ads or has bought anything. No other pop-up ads. Test ads only until an ad network is connected
     and the owner says live. Apple's tracking prompt; non-personal ads for anyone who declines. Ads never give
     credits, XP, score or anything that changes how a car drives.
-  - Everything the game has today stays free, with one exception, the owner's (2026-12-21, "Let's also charge ultra as an add on. Like
+  - Car colours (owner, 2026-12-29): each car's own, plus two earned with cash from driving; every other colour comes with the Founders Package.
+  - Everything else the game has today stays free, with one exception, the owner's (2026-12-21, "Let's also charge ultra as an add on. Like
     only for that graphic mode"): the Ultra graphics mode is a one-time add-on ($9.99; free with the Founder Edition). Looks only, never power; Retro Low and all play stay
     free; pictures that show Ultra say it is sold separately (`owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`).
   - Purchases are 13+, paid cases included (owner, 2026-12-21); under 18 a parent or guardian must say yes. The Chad Pack keeps its own 18+.

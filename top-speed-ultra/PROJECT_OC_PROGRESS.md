@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-29, 2:59 PM PT: LIVE, the launch version (main `1798585155-2b9d`, V&V `1798585159-f0cc`)
+
+- **The streets** (`streets-open.ts`, `anaheim/Roadblocks.ts`): only Claudina and the block round Vega & Vinnie's are open (27 of 1,658 pieces); 17 roadblocks, "ROAD CLOSED / UNDER CONSTRUCTION", on the rest.
+  Two exits lead in (I-5 North and South) and the I-5's two ramps lead out. Diamond Boulevard, Harbor and the house are off the starts, map, Go to, activities, chases and goals. One switch, `STREETS_CLOSED`, opens it all.
+- **Colours**: every car has its own and two earned with 800 cash each; the rest are the Founders Package's (with its calipers). Marina Teal and the two venue paints are gone from the list.
+- **The OC Hypercar** is "???", and **the Chad Pack** ($12.99, 18+), Ultra ($9.99) and the Founders Package ($4.99) are the app's three sales.
+- Checks: new `tests/streets-closed.mjs` all pass (51 rams at the roadblocks, none through; ten minutes of traffic, none on a closed street; ways in and out); `mystery` 6 of 6 and `iap-v1` all pass on the app build
+  (iap-v1 before the streets and colours); regression "Paint tab repaints" passes with the purchase; tour of the live files, no page errors.
+- `anaheim-park --launch`: the whole park, walk and drive passes; its display gap limit (250 ms) was red at 3,133 and 400 ms with other jobs running. `progress.mjs` stops at a TypeScript import after 102 passes, as it did before.
+- `mystery` on the web page fails its "coming soon" lines by design (the web page keeps those words; the app hides them). NOT RUN: the full suite, the whole-town street tests with the new switch, anything on an iPhone.
+
 ## 2026-12-29, 2:17 PM PT: LIVE, three free colours a car (main `1798582616-d403`, V&V `1798582619-b1ad`)
 
 - The owner: "reduce the amount of color selections ... too many and some are similar". Each car's own six paints are three, far apart (`cars.ts` PAINTS; the hypercar three and
