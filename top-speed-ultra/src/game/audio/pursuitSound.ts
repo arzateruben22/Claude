@@ -64,6 +64,9 @@ export class PursuitSound {
   private answer: { src: AudioBufferSourceNode; gain: GainNode; end: number } | null = null;
   /** s until the driver has said it (0: nobody is) */
   get answering() { return this.answer ? Math.max(0, this.answer.end - this.ctx.currentTime) : 0; }
+  /** s until the shout, and the driver's answer if there is one, are over: Heat 5's song waits for it */
+  get shouting() { return Math.max(this.answering, this.shoutEnd - this.ctx.currentTime, 0); }
+  private shoutEnd = 0;
   private reply(at: number) {
     const clip = this.clips.get('heat5-' + this.driver); if (!clip) return;
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), R = this.over.rest, end = at + clip.duration;
@@ -188,7 +191,7 @@ export class PursuitSound {
     V.setTargetAtTime(0, t, 0.005); H.setTargetAtTime(0, t, 0.005);
     this.cut();
     const clip = this.clips.get(id), done = (secs: number) => {
-      this.talk = secs; this.clear(shout ? secs : 0); this.said.push({ id, clip: !!clip, secs, shout }); if (this.said.length > 40) this.said.shift();
+      this.talk = secs; this.clear(shout ? secs : 0); this.shoutEnd = shout ? t + secs : 0; this.said.push({ id, clip: !!clip, secs, shout }); if (this.said.length > 40) this.said.shift();
       return secs;
     };
     if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
@@ -221,7 +224,7 @@ export class PursuitSound {
     if (this.quiet || this.dead) return; this.quiet = true; this.talk = this.boomed = 0; const t = this.ctx.currentTime;
     for (const s of this.sirens) { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setTargetAtTime(0, t, 0.08); }
     for (const g of [this.rotor, this.roar, this.rush, this.rims, this.humG, this.voiceG, this.hiss, this.stat]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.06); }
-    this.cut(); this.hushAnswer(); this.clear(0);
+    this.cut(); this.hushAnswer(); this.shoutEnd = 0; this.clear(0);
   }
   /** the run is left: its voices stop, so a menu or Free Drive pays nothing for them */
   dispose() {

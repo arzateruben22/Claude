@@ -5702,7 +5702,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // Heat 5's own song (owner, 2026-12-29): it hits when the shout and the driver's line are over, and loops for as long as Heat 5 lasts
     this.heat5For = P.heat >= 5 ? this.heat5For + dt : 0;
     if (P.heat >= 4) this.soundtrack.prepareHot();
-    this.soundtrack.setHot(this.heat5For > 0.4 && !((this.audio.pursuit?.answering ?? 0) > 0.05));
+    this.soundtrack.setHot(this.heat5For > 0.4 && !((this.audio.pursuit?.shouting ?? 0) > 0.05));
     if (street) return;
     this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
