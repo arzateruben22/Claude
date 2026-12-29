@@ -223,10 +223,16 @@ export function jersey(): PBR {
 }
 
 // roadside ground: dry Southern California grass and dirt, tinted further by vertex colour
-export function ground(): PBR {
-  return once('ground', () => {
-    const n = 512, [c, g] = mk(n, n), img = g.createImageData(n, n), d = img.data, height = new Float32Array(n * n);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+const GROUND = 512;
+let groundPicture: { d: Uint8ClampedArray; height: Float32Array } | null = null;
+/** its picture worked out ahead, sixteen rows at a time (about 0.2 s of a phone's work in one piece), for what is built while you
+ *  drive (onfoot/engine/slices.ts); ground() uses it */
+export function* groundSteps(): Generator<void> {
+  if (memo.has('ground') || groundPicture) return;
+  const n = GROUND, d = new Uint8ClampedArray(n * n * 4), height = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) {
+    if (y % 16 === 15) yield;
+    for (let x = 0; x < n; x++) {
       const u = x / n, v = y / n;
       const f = tfbm(u * 5, v * 5, 5, 5, 41), blade = tnoise(x * 1.3, y * 0.35, n * 1.3, 42);
       const dirt = Math.min(1, Math.max(0, (0.46 - f) * 6));          // soft patches of bare earth
@@ -235,9 +241,18 @@ export function ground(): PBR {
       d[i] = (170 - dirt * 14) * l; d[i + 1] = (154 - dirt * 22) * l; d[i + 2] = (104 - dirt * 6) * l; d[i + 3] = 255;
       height[y * n + x] = blade * 0.7 + f * 0.3;
     }
-    g.putImageData(img, 0, 0);
+  }
+  groundPicture = { d, height };
+}
+export function ground(): PBR {
+  const made = once('ground', () => {
+    if (!groundPicture) for (const _ of groundSteps());
+    const n = GROUND, [c, g] = mk(n, n), img = g.createImageData(n, n), { d, height } = groundPicture!;
+    img.data.set(d); g.putImageData(img, 0, 0);
     return { map: tex(c, true), normalMap: normalMap(height, n, n, 3) };
   });
+  groundPicture = null;
+  return made;
 }
 
 // 2x2 twill carbon fibre with rounded tows; looks right under a clear coat

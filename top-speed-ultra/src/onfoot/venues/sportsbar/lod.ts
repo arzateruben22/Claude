@@ -6,12 +6,13 @@
 // one bake, whichever mode. Shadow maps, the AO pass and breakdown() all read the same draw range.
 import type * as THREE from 'three';
 import { Batch, Kit } from '../../engine/geom';
+import type { Steps } from '../../engine/slices';
 
 type Part = 'coarse' | 'fine';
 const parts = new WeakMap<Batch, { coarse: Batch | null; fine: Batch | null }>();
 
 /** the coarse (Low only) or fine (HD and Ultra only) part of a kit batch: a batch of its own, the same UV scale and
- *  baked occlusion, merged into the kit batch by finishLod */
+ *  baked occlusion, merged into the kit batch by finishLodSteps */
 export function lodPart(b: Batch, part: Part): Batch {
   let p = parts.get(b);
   if (!p) { p = { coarse: null, fine: null }; parts.set(b, p); }
@@ -24,15 +25,15 @@ export const lod = (b: Batch): [Batch, Batch] => [lodPart(b, 'coarse'), lodPart(
 
 export interface LodRange { lowStart: number; lowCount: number; hiStart: number; hiCount: number; shared: number }
 /** before kit.finish: every batch with parts rebuilt as coarse | shared | fine; returns each entry's ranges (vertices) */
-export function finishLod(kit: Kit): Map<string, LodRange> {
+export function* finishLodSteps(kit: Kit): Steps<Map<string, LodRange>> {
   const out = new Map<string, LodRange>();
   for (const e of kit.entries) {
     const p = parts.get(e.batch); if (!p) continue;
     const c = p.coarse?.vertices ?? 0, s = e.batch.vertices, f = p.fine?.vertices ?? 0;
     const nb = new Batch(e.batch.uvScale); nb.ao = e.batch.ao;
-    if (p.coarse) nb.add(p.coarse);
-    nb.add(e.batch);
-    if (p.fine) nb.add(p.fine);
+    if (p.coarse) yield* nb.addSteps(p.coarse);
+    yield* nb.addSteps(e.batch);
+    if (p.fine) yield* nb.addSteps(p.fine);
     parts.delete(e.batch);
     e.batch = nb;
     out.set(e.name, { lowStart: 0, lowCount: c + s, hiStart: c, hiCount: s + f, shared: s });

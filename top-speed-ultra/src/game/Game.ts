@@ -6942,7 +6942,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
    *  at a walking pace, and most of it once the picture stands still */
   private walkPace() {
     const frame = this.fps > 0 ? 1000 / this.fps : 17, v = Math.abs(this.phys.vx);
-    return this.venueState ? STILL : v > 6 ? clamp(frame * 0.2, 3, 30) : clamp(frame * 0.3, 6, 40);
+    // (Get out tapped before it was built: the eye all but stands at the open door and waits for this alone: more of a
+    // frame that is long anyway. At 60 a second STILL is most of one)
+    const c = this.crossing;
+    if (this.venueState) return c && c.progress > 0.2 && !c.ready ? clamp((frame - 17) * 5, STILL, 120) : clamp((frame - 17) * 2, STILL, 60);
+    return v > 6 ? clamp(frame * 0.2, 3, 30) : v > 1 ? clamp(frame * 0.3, 6, 40) : clamp(frame * 0.5, 8, 40);
   }
   private preloadWalk() {
     const {x,z} = this.phys;

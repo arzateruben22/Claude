@@ -219,9 +219,11 @@ export class Batch {
     }
   }
   /** merge another batch in, moved by (dx, dy, dz) and turned by rot round y */
-  add(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0) {
+  add(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0) { finish(this.addSteps(o, dx, dy, dz, rot)); }
+  *addSteps(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0): Steps {
     const c = Math.cos(rot), s = Math.sin(rot);
     for (let i = 0; i < o.pos.length; i += 3) {
+      if (i % 12288 === 12285) yield;
       const x = o.pos[i], y = o.pos[i + 1], z = o.pos[i + 2];
       this.pos.push(dx + x * c + z * s, dy + y, dz - x * s + z * c);
       const nx = o.nor[i], ny = o.nor[i + 1], nz = o.nor[i + 2];
