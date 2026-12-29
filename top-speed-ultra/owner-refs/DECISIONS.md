@@ -2715,3 +2715,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
 - ~4:33 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
   This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
+- ~4:45 PM PT: two zips from ChatGPT ("OC-Ultra-Part-1.zip", "OC-Ultra-Part-2.zip"), "Analyze and see what else chat can do".
+  Saved under `images/chatgpt-launch-2026-12-28/`: `06-luna-hands/` (a woman's hands at the wheel: straight, left, right, open
+  push; the target for LUNA's hands), `07-launch-screen/`, `08-store-frames/` (six App Store frames + Placement.txt),
+  `09-premium-characters/` (Idris, Sienna: ideas only, nothing decided or promised), `10-launch-posts.txt`.
+  The main chat's findings: the frame "Six cars to earn" is not true for version 1 (three cars are earned by driving); Sienna's
+  red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
