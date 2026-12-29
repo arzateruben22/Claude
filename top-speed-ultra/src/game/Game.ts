@@ -1714,7 +1714,7 @@ export class Game {
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group, this.roads.lampGroup);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
-    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
+    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.sunBox = this.env.castsNear; this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
@@ -3736,7 +3736,7 @@ export class Game {
       c.addPass(new RenderPass(this.scene, this.camera));
       if (q.ao) {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
-        configureOcclusion(this.gtao, this.renderer);
+        configureOcclusion(this.gtao, this.renderer, this.dev.phone);
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
@@ -3920,7 +3920,18 @@ export class Game {
     this.gov.lock30 = !!b && !b.skipped && !b.inconclusive && b.target === 30;
     this.gov.gentle = this.dev.phone;
     this.gov.reset(rungs, level, keep);
+    // (a phone, 2026-12-28) where this look settled on an earlier visit: it held the frame rate there
+    const was = this.dev.phone && !keep && this.govOn() ? this.display.settled : undefined;
+    if (was && was.ladder === this.ladderName(rungs) && was.level < rungs.length) { this.gov.recall(was.level); level = this.gov.level; }
     this.applyGov(level);
+  }
+  private ladderName(rungs: Rung[]) { return this.settings.quality + ': ' + rungs.map((r) => r.text).join(', '); }
+  // (a phone) keep the level the drive has held for a while: `settled` in the display's record
+  private noteSettled() {
+    const g = this.gov, d = this.display, was = d.settled, ladder = this.ladderName(g.rungs);
+    if (was?.ladder === ladder ? was.level === g.level : !g.level) return;
+    if (g.level) d.settled = { ladder, level: g.level }; else delete d.settled;
+    saveDisplay(d);
   }
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
@@ -3959,11 +3970,14 @@ export class Game {
   private seedDisplay() {
     let min = this.display.minMs;
     for (const r of this.benchPick?.rounds ?? []) if (r.ms > 0 && (!min || r.ms < min)) min = r.ms;
-    this.gov.seedDisplay(min, this.display.capMs);
+    // (a phone finds a cap out again each visit: Low Power Mode comes and goes, and verdicts kept before 2026-12-28 could be a
+    // slow chip's. `gentle` on it asks the steps one by one)
+    this.gov.seedDisplay(min, deviceClass().phone ? 0 : this.display.capMs);
     this.display.capMs = this.gov.capOk;                     // (the exact interval: saved rounded)
   }
   // once a frame, from the frame loop: this frame's interval and the last frame's own work (ms). Not while paused,
   // hidden, parked or walking a venue, or during the graphics check
+  private settleN = 0;
   private adapt(intervalMs: number) {
     const b = this.bench;
     if (b.on) { b.n++; b.sum += intervalMs; b.work += this.workMs; if (intervalMs > T60 * 1.5) b.slow++; }
@@ -3974,6 +3988,7 @@ export class Game {
     if ((g.minMean < 1000 && (!d.minMs || g.minMean < d.minMs - 0.5)) || g.capOk !== d.capMs) { d.minMs = Math.min(d.minMs || 1e9, g.minMean); d.capMs = g.capOk; saveDisplay(d); }
     if (!this.govFeed || !this.govOn() || this.paused || document.hidden || this.foot || this.venueState) { this.gov.restart(0.25); return; }
     this.gov.tick(intervalMs, this.workMs);
+    if (this.dev.phone && !g.probe && ++this.settleN >= 600) { this.settleN = 0; if (g.steady > 20) this.noteSettled(); }
   }
   // what the overlay and Settings show: the preset the player chose, "· auto" while the governor runs it
   govLabel(): string {

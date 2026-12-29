@@ -316,6 +316,13 @@ export class Traffic {
       const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(c.id === 'truck' ? lorryWheel : wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
+      // (into the sun's map: only the cars whose shadow it can hold; an instance count of the pass's own, put back after)
+      const set = this.meshes[this.meshes.length - 1], k = this.meshes.length - 1;
+      for (const im of [set.body, set.glass, set.wheels, set.trim]) if (im) {
+        const each = im === set.wheels ? c.wheels.length : 1; let full = 0;
+        im.onBeforeShadow = () => { full = im.count; im.count = Math.min(full, (this.castCount[k] ?? full) * each); };
+        im.onAfterShadow = () => { im.count = full; };
+      }
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
@@ -1152,6 +1159,12 @@ export class Traffic {
   private nearCount: number[] = [];
   private fullCount: number[] = [];
   private order: TrafficCar[] = [];
+  // (2026-12-28) and the ones that can throw a shadow into the sun's map, before the rest: that map holds some 60 m of
+  // road, and every car out to the end of the view was drawn into it again, outside it. `sunBox`: can a car here reach it?
+  // (Game: the map wherever it sits round your car, with a truck's length to spare). The picture is the same to the pixel
+  sunBox: ((dx: number, dz: number) => boolean) | null = null;
+  private readonly castCount: number[] = [];
+  private readonly loose: TrafficCar[] = [];
   /** The last render's cars in instance order within each class, including any intro ghost. */
   get renderOrder(): readonly TrafficCar[] { return this.order; }
   // the AO's normal pass: the instances to just the near ones (on), and back (off)
@@ -1177,11 +1190,14 @@ export class Traffic {
     if (hero) { hero.begin(this.lampNight.value); const was = this.heroWas; this.heroWas = this.heroIds; this.heroIds = was; was.clear(); }
     const order = this.order; order.length = 0;
     const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars, far2 = this.drawReach * this.drawReach;
-    let nNear = 0;
+    let nNear = 0, nCast = 0;
     if (near) {
+      const box = this.sunBox, casts = (c: TrafficCar) => !box || box(c.x - ORIGIN.x - near.x, c.z - ORIGIN.z - near.z), loose = this.loose; loose.length = 0;
       const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
-      for (const c of cars) if (isNear(c)) order.push(c);
-      nNear = order.length;
+      for (const c of cars) if (isNear(c)) { if (casts(c)) order.push(c); else loose.push(c); }
+      nCast = order.length;
+      for (const c of loose) order.push(c);
+      nNear = order.length; loose.length = 0;
       // Instanced batches span the whole district. Keep a generous margin
       // for shadow casters and interpolation, even when looking backwards.
       if (eye) eye.getWorldDirection(this.forward);
@@ -1189,12 +1205,13 @@ export class Traffic {
         if ((c.x-ORIGIN.x-near.x)**2 + (c.z-ORIGIN.z-near.z)**2 > far2) continue;
         if (eye && (c.x-ORIGIN.x-eye.position.x)*this.forward.x
           + (c.z-ORIGIN.z-eye.position.z)*this.forward.z < -70) continue;
-        order.push(c);
+        if (casts(c)) { order.push(c); nCast = order.length; } else loose.push(c);
       }
-    } else for (const c of cars) order.push(c);
+      for (const c of loose) order.push(c);
+    } else { for (const c of cars) order.push(c); nCast = order.length; }
     const ghost = this.ghost, rw = this.rewind;
-    if (ghost) order.push(ghost);
-    this.nearCount.length = this.meshes.length; this.nearCount.fill(0);
+    if (ghost) { order.push(ghost); nCast = order.length; }
+    this.nearCount.length = this.castCount.length = this.meshes.length; this.nearCount.fill(0); this.castCount.fill(0);
     for (let oi = 0; oi < order.length; oi++) {
       const c = order[oi];
       const cl = this.classes[c.cls], m = this.meshes[c.cls];
@@ -1232,6 +1249,7 @@ export class Traffic {
       }
       const i = drawn[c.cls]++;
       if (oi < nNear) this.nearCount[c.cls] = drawn[c.cls];
+      if (oi < nCast) this.castCount[c.cls] = drawn[c.cls];
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);
       const brake = c.acc < -0.9 || hazards ? this.brakeLevel : 1;

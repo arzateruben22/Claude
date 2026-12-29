@@ -747,6 +747,13 @@ export class Environment {
     return Math.max(Math.abs(v.dot(this.snapX)), Math.abs(v.dot(this.snapY))) - this.sun.shadow.camera.right;
   }
 
+  /** Can a car standing (dx, dz) metres from yours throw a shadow into the sun's map, whichever way the camera looks? The
+   *  map's box sits up to SHADOW_AHEAD of its half-width from your car; 34 m to spare: half a truck, and a road up a ramp. */
+  castsNear = (dx: number, dz: number) => {
+    const half = this.sun.shadow.camera.right, reach = half * (1 + SHADOW_AHEAD) + 34, a = this.snapX, b = this.snapY;
+    return Math.abs(dx * a.x + dz * a.z) < reach && Math.abs(dx * b.x + dz * b.z) < reach;
+  };
+
   // keep the sun's shadow box centred on the car (snapped to whole texels), the sky layers round the camera,
   // and the rain falling around you
   follow(target: THREE.Vector3, camera: THREE.Camera, time: number, dt = 0, carVel?: THREE.Vector3) {

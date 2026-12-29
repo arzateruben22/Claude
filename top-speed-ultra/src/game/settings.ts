@@ -238,17 +238,20 @@ export function saveBench(b: BenchPick): void {
 
 // What this device's display has shown the frame-time governor (SMOOTH), kept apart from the settings: the fastest
 // frames' mean it has drawn (ms; a display cap is ruled out by faster frames) and a cap a probe confirmed (ms, or 0)
-export interface DisplaySeen { minMs: number; capMs: number }
+// `settled` (a phone, 2026-12-28): how many steps down Adaptive quality held this look at, and which ladder it was, so the
+// next visit starts there and not with the seconds of missed frames that found it
+export interface DisplaySeen { minMs: number; capMs: number; settled?: { ladder: string; level: number } }
 const DISPLAY_KEY = 'tsu.display';
 export function loadDisplay(): DisplaySeen {
   try {
     const v = JSON.parse(localStorage.getItem(DISPLAY_KEY) || 'null') as Partial<DisplaySeen> | null;
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 1000 ? x : 0);
-    return { minMs: n(v?.minMs), capMs: n(v?.capMs) };
+    const s = v?.settled, settled = s && typeof s.ladder === 'string' && Number.isInteger(s.level) && s.level > 0 && s.level < 32 ? { ladder: s.ladder, level: s.level } : undefined;
+    return { minMs: n(v?.minMs), capMs: n(v?.capMs), ...(settled && { settled }) };
   } catch { return { minMs: 0, capMs: 0 }; }
 }
 export function saveDisplay(d: DisplaySeen): void {
-  try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ minMs: Math.round(d.minMs * 10) / 10, capMs: Math.round(d.capMs * 10) / 10 })); } catch { /* a convenience */ }
+  try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ minMs: Math.round(d.minMs * 10) / 10, capMs: Math.round(d.capMs * 10) / 10, ...(d.settled && { settled: d.settled }) })); } catch { /* a convenience */ }
 }
 
 // cars per kilometre per lane, the share of aggressive drivers, and how fast the traffic cruises (1 = as posted)
