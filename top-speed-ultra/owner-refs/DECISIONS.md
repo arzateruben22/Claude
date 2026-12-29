@@ -2878,3 +2878,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   acting like a bartender and have a fun drink pouring game, etc." (an idea and a question: a plan was sent back; nothing built yet)
 - **2026-12-29:** "Something funner than that, poll is barely acceptable" (about pool at Vega & Vinnie's). Pitched back: Vinnie's Night Jobs (he lends the Rovente for one timed getaway, paid in cash), Happy Hour Rush (a
   60-second first-person pouring and sliding game), Bouncer later. Waiting for a pick; nothing built.
+- **2026-12-29:** "Pool" (correcting "poll"), then a screen recording and "Think something like this, where it gets more progressive etc": a business that grows by carrying, serving, scooping cash and unlocking pads.
+  Written up as `owner-refs/briefs/run-the-bar-2026-12-29.md`; not built, waiting on whether it goes in version 1 or the first update.
