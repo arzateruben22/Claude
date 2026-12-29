@@ -30,6 +30,34 @@
   and after driving the Rovente and coming back.
 - NOT RUN: the full suite; menu-cars-hd; paint-chips; rovente-doors; the phone group; the private build with the OC Monarch
   (its place is by the code: no rank, appended last); a real phone.
+- **Checked by a second pass, 7:10 PM PT (after it was joined and live, on bed52b08d plus the repair below):**
+  - **One repair, a test only.** `tests/menu-cars-hd.mjs` waited for the OC Hypercar "at rest on the last car". By rarity
+    the last card of a player without the Founder Edition is the Rovente, so that wait could never come true (measured: the
+    showroom holds `rossini-scarlatta` there) and `swipe` and `handover` would have stopped after 300 s. It now waits for the
+    row's own last card. With it: `--only=swipe` 1 of 1, `--only=handover,own,body` 3 of 3. No limit was changed.
+  - **Case odds: the same bytes.** Against `claude/pursuit-one` as it was before the join (a55c9abca) nothing under
+    `src/ultra`, `src/store`, `server` or `ios-app/store` differs; `rules.ts` printed before and after gives the same table:
+    60 / 30 / 9 / 1 % (6000, 3000, 900, 100), Common 3 items, Rare 4, Epic 6 (the Tempesta and the OC Halo among them),
+    Ultra 3 (Aurora, Black Crown, High Tide); the OC Vespera `collection` with no tier, the Rovente in no list.
+  - **Looked at, 390 x 844 and 375 x 667,** the owner's own copy (with the OC Monarch: it is last) and a new player's page:
+    the row grey, grey, blue, purple x3, teal x2; the Rovente's frame, plate and header Ultra, the OC Vespera's Epic with
+    its two parts still Ultra; no plate, name or card cut off; the chosen car's small card in view on arrival, on every tap
+    and after driving the Rovente and coming back; no page errors.
+  - **No stale words:** nothing in `src/`, `ios-app/store/` or `owner-refs/launch/` calls the Rovente Epic or the Vespera
+    Ultra. The notes of 2026-12-27 that do (`control/garage-2026-12-27/design/`, DECISIONS) are dated records and carry the
+    change note. `cars.ts` now says which row goes by speed and which by rarity.
+  - **The iPhone app page** (`npm run build:ios`): the Store shows the same three (Founders Package $4.99, OC Hypercar
+    $9.99, Ultra graphics $9.99) and nothing new; its Garage has no Rovente, and its row is Folata, Rossini GT, Vela E, OC
+    Halo, Tempesta, OC Vespera, OC Hypercar. `tests/iap-v1.mjs` 28 of 28.
+  - **Run again, one at a time:** types clean; `npm run build`, `build:ios`, `build:public`, `build:test`; garage-routes
+    21/21; garage-access 21/21; suite progression "the Vehicles carousel" 2/2; suite `--only=store` 19/19; ultra-rarity
+    pass; `store:check` ok; halo-cases 12 pass, 1 skipped; tempesta-cases 14/15 (the same one, and the same on
+    `claude/pursuit-one`); `tests/no-test-words.mjs` on the app, the owner's and the public page 17/17; plain-words 2/2.
+  - **For the owner or the main chat, not changed:** in the iPhone app "What the badges mean" says Ultra is "Numbered, a
+    pack's car, or an Ultra case item", and the app has no pack car to show; an Epic OC Vespera is made from two Ultra
+    items; the menu's own row of cars still goes by speed.
+  - NOT RUN: the full suite; menu-cars-hd's other parts (shipped, shape, strip, repaint, taps, visit, memory); paint-chips;
+    rovente-doors; the phone group; a real phone.
 
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
