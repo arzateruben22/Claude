@@ -24,7 +24,9 @@ import { Shine, shineOf, LAMPS, type TileShine } from './Shine';
 
 import entrances from '../../data/anaheim/drive-entrances.json';
 import exits from '../../data/anaheim/drive-exits.json';
-export const ANAHEIM_EXITS: Record<number, number[]> = exits;
+import { exitClosed } from '../streets-open';
+/** the freeway exits onto the streets that are open */
+export const ANAHEIM_EXITS: Record<number, number[]> = Object.fromEntries(Object.entries(exits).filter(([id]) => !exitClosed(+id)));
 // A through ramp has an exit and an entrance on one freeway Path. After
 // leaving the district, that exit is behind us. Do not reopen its preview
 // or send the player straight back into town on the next physics tick.
@@ -306,7 +308,7 @@ export class District {
       const node = path.id % 2 === 0 ? link.from : link.to;
       let best = -2;
       for (const next of this.graph.nodes.get(node) ?? []) {
-        if (next === link || (next.from !== node && !next.twoWay)) continue;
+        if (next === link || next.closed || (next.from !== node && !next.twoWay)) continue;
         const p = next.path(next.from !== node), score = Math.cos(h - p.heading(0));
         if (score > best) { best = score; path = p; s = 0; }
       }
@@ -432,7 +434,7 @@ export class District {
         if (j === 2) g.moveTo(x,y); else g.lineTo(x,y);
       }
       g.lineWidth = (road.width > 4 ? 2.6 : 1.5) * dpr;
-      g.strokeStyle = current.label === road.label ? '#f5c518' : road.departure ? '#54e1ab' : '#abb2bc';
+      g.strokeStyle = road.closed ? 'rgba(171,178,188,0.28)' : current.label === road.label ? '#f5c518' : road.departure ? '#54e1ab' : '#abb2bc';
       g.stroke();
     }
   }

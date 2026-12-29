@@ -1,4 +1,5 @@
 import { courtNear, padRoom } from './LotSurface';
+import { roadblocks } from './Roadblocks';
 import { ROOMS_GLSL } from './Rooms';
 import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
 import { STEP_U } from '../CabinStep';
@@ -630,6 +631,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
   gates(b,graph,id);
+  roadblocks(b,graph,id);
   // (neon pass 3: after the blocks, so the people take the colour of the signs round them; pass 4: and after every sign
   // has its last name, or a person or a tree would be lit in the colour of a name that is no longer there)
   // (the names settle first, so a front takes one that stands nowhere near it)

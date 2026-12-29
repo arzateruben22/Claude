@@ -102,6 +102,7 @@ import { PerfOverlay } from './PerfOverlay';
 import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
+import { STREETS_CLOSED } from '../game/streets-open';
 import { STUDIO_NAME } from '../game/venues';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
@@ -176,12 +177,12 @@ const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
 declare const __START_VENUE__: string;
 const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
-const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || START_VENUE === 'lot57');
+const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || (START_VENUE === 'lot57' && !STREETS_CLOSED));
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
 const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' },
-  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }];
+  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }].filter((v) => !STREETS_CLOSED || v.name === BAR_NAME);
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
 const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and a desktop's road map away after this long without input (the sky camera stays)
 // keys that only drive (throttle, brake, steering, handbrake, look back, shifts): pressing them isn't asking for the HUD

@@ -1,6 +1,7 @@
 // Homes (owner 2026-10-21, the life half's first piece). Nine fictional homes in real OC neighbourhoods,
 // bought with credits earned by driving (never real money). Owning one gives a place to start from:
 // the nearest real exit to it. The one you live in is marked; "Start here" sets the menu's start to its exit.
+import { STREETS_CLOSED } from '../game/streets-open';
 import { useState } from 'react';
 import type { Game } from '../game/Game';
 import { HOMES, homeXZ, type Home } from '../game/homes';
@@ -40,7 +41,7 @@ export function Homes({ game, back, onClose, onStart, onMap }: Props) {
                     {!owned && <button className="btn primary" disabled={locked} onClick={() => act(() => book.buyHome(h.id), `${h.name} is yours`)}>Buy · {h.price.toLocaleString()}</button>}
                     {owned && !live && <button className="btn" onClick={() => act(() => { book.setHome(h.id); return null; }, `You live at ${h.name} now`)}>Live here</button>}
                     {owned && ex && <button className="btn" onClick={() => onStart(ex.exit.key)}>Start here</button>}
-                    <button className="btn ghost" onClick={() => onMap(h)}>On the map</button>
+                    {!(free && STREETS_CLOSED) && <button className="btn ghost" onClick={() => onMap(h)}>On the map</button>}
                     {owned && !free && <button className="btn ghost" onClick={() => act(() => book.sellHome(h.id), `${h.name} sold for ${Math.round(h.price * 0.6).toLocaleString()} cash`)}>Sell · {Math.round(h.price * 0.6).toLocaleString()}</button>}
                   </div>
                 </div>

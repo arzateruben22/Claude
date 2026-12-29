@@ -28,7 +28,7 @@ export class Shuttles {
           (graph.plantingEdge && Math.abs(graph.plantingEdge(x,z))<3)) continue;
       const {path,s,d}=graph.locate(x,z,h);
       const road=graph.links[Math.floor((-path.id-1)/2)];
-      if (road===graph.entry || road.departure || d<road.width || s<12 || s>path.len-STOP) continue;
+      if (road===graph.entry || road.closed || road.departure || d<road.width || s<12 || s>path.len-STOP) continue;
       // Stop with the side door beside the bench and the nose behind
       // the crosswalk, even at the two shelters right by the stop line.
       const stop = {path,road,x,z,s:Math.min(s-0.7,path.len-STOP-3.1)};

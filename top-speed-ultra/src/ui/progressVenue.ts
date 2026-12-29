@@ -112,7 +112,7 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
     panel.append(grid);
     // time and the next rung
     const secs = p.seconds, goal = rung < 2 ? REGULAR_SECS : LEGEND_SECS, left = st.spots.filter((x) => !x.found).length;
-    const next = rung >= 3 ? 'Local legend reached: the ' + v.legend.name + ' paint is yours' : rung < 2 ? `Regular: ${left ? `${left} more spot${left === 1 ? '' : 's'} and ` : ''}${fmtMin(Math.max(0, REGULAR_SECS - secs))} more here` : `Local legend: ${fmtMin(Math.max(0, LEGEND_SECS - secs))} more here`;
+    const next = rung >= 3 ? 'Local legend reached' : rung < 2 ? `Regular: ${left ? `${left} more spot${left === 1 ? '' : 's'} and ` : ''}${fmtMin(Math.max(0, REGULAR_SECS - secs))} more here` : `Local legend: ${fmtMin(Math.max(0, LEGEND_SECS - secs))} more here`;
     panel.append(mk('div', { marginBottom: '4px' }, `Active time here: ${fmtMin(secs)}${rung < 3 ? ` of ${fmtMin(goal)}` : ''}`));
     const bar = mk('div', { height: '5px', borderRadius: '3px', background: 'rgba(255,255,255,.12)', overflow: 'hidden', marginBottom: '6px' });
     bar.append(mk('div', { height: '100%', width: `${Math.min(100, (secs / goal) * 100)}%`, background: '#5eb8ff' }));

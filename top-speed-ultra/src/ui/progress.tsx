@@ -2,6 +2,7 @@
 // venue passport, Vega & Vinnie's membership and the after-run line. Each is a plain component the menu (or any panel)
 // can place with the game; they read game.progress and refresh once a second. Everything is earned by playing: no
 // prices on goals, no countdown on a purchase, and the copy says progress is saved on this device.
+import { STREETS_CLOSED } from '../game/streets-open';
 import { IOS_APP } from '../platform';
 import { useEffect, useState } from 'react';
 import type { Game, Result } from '../game/Game';
@@ -175,7 +176,7 @@ export function PassportCard({ game, venue }: { game: Game; venue: string }) {
       </div>
       <span className="pg-bar"><i style={{ width: `${Math.min(100, (p.seconds / goal) * 100)}%` }} /></span>
       <small>{mins(p.seconds)} active here{rung === 0 ? `. Visit to stamp First visit; Regular takes ${mins(REGULAR_SECS)} active here` : rung < 3 ? ` of ${mins(goal)} for ${LADDER[rung + 1]}` : ''}. Today's venue Road Points {t.points.toFixed(1)} / {VENUE_POINTS.perDay}{member && pr.hasAccess(venue) ? ` · marketer cash ${Math.floor(t.cash)} / ${MARKETER.perDay}` : ''}.</small>
-      <small className="pg-note">{v.note}. The crowd is simulated. {rung >= 2 ? `Badge: ${v.badge}. ` : ''}{rung >= 3 ? `Paint: ${v.legend.name}. ` : ''}{GOAL_COPY.saved}</small>
+      <small className="pg-note">{v.note}. The crowd is simulated. {rung >= 2 ? `Badge: ${v.badge}. ` : ''}{GOAL_COPY.saved}</small>
     </section>
   );
 }
@@ -215,7 +216,7 @@ export function ProgressStrip({ game }: { game: Game }) {
       <HypercarProgress game={game} />
       {(!HYPERCAR_MYSTERY || !!game.hypercarFrom) && <MilesLine game={game} />}
       <GoalsCard game={game} />
-      {PASSPORT.map((v) => <PassportCard key={v.id} game={game} venue={v.id} />)}
+      {PASSPORT.filter((v) => !STREETS_CLOSED || v.id === 'stoppage').map((v) => <PassportCard key={v.id} game={game} venue={v.id} />)}
     </div>
   );
 }

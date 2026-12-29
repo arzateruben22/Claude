@@ -1,3 +1,4 @@
+import { STREETS_CLOSED } from '../game/streets-open';
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import type {Game} from '../game/Game';
 import {IOS_APP} from '../platform';
@@ -49,7 +50,7 @@ const checkoutClosed=()=>IOS_APP?!authority():CONFIG.closed;
 const gems=(n:number)=>n.toLocaleString('en-US')+' gems'+(checkoutClosed()?'':' · ≈'+dollars(n));
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const dm=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
-const goalList=Object.keys(GOALS) as Goal[];
+const goalList=(Object.keys(GOALS) as Goal[]).filter(g=>!STREETS_CLOSED || g!=='lot57');
 /** what the Garage shows on a card or a car of its own */
 const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_vespera'||id===HALO.item;
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"

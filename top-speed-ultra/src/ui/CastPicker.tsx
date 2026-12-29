@@ -9,6 +9,7 @@
 // six as a locked pack: their cards, preview and turntable work, but they can be chosen only while the pack is unlocked
 // (src/game/castPack.ts): the store's entitlement, which nothing sells today, or in a test-mode build the switch
 // labelled TEST below, which is not a purchase and grants nothing in the store.
+import { STREETS_CLOSED } from '../game/streets-open';
 import { useEffect, useRef, useState } from 'react';
 import { CAST, castById, closestCharacter, CastId, CAST_PACK, CASE_CAST, isPackId } from '../onfoot/cast';
 import { iapPrice } from '../store/iap';
@@ -94,7 +95,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
     {/* where am I, and one way back (menus pass, owner 2026-12-21): the Wardrobe names its way back to the character */}
     {draft && <div className="crumb-bar"><button type="button" className="crumb-back" onClick={()=>preview?onClose():show(undefined)}><i aria-hidden="true">‹</i>{preview ? 'Back' : 'Character'}</button><span className="crumb-here">Wardrobe</span></div>}
     <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
-    {!draft && (SHOW_COMING_SOON || unlocked || offer.onSale ? <p className="fine">Six drivers to choose from, plus Chad{offer.onSale ? ', from the Chad Pack' : ', in a pack coming soon'}.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
+    {!draft && (SHOW_COMING_SOON || unlocked || offer.onSale ? <p className="fine">Six drivers to choose from, plus Chad{offer.onSale ? ', from the Chad Pack' : ', in a pack coming soon'}.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at {STREETS_CLOSED ? '' : 'Diamond Boulevard and '}Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at {STREETS_CLOSED ? '' : 'Diamond Boulevard and '}Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
       <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
         <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>

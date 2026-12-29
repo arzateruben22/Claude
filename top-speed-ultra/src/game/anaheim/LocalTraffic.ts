@@ -1,3 +1,4 @@
+import { rampOnly } from '../streets-open';
 import { travelLane as inLane, type Turnaround } from './Turnaround';
 import { isVenueRoad } from '../venue-names';
 import * as THREE from 'three';
@@ -77,7 +78,7 @@ export class LocalTraffic {
     const h = path.heading(path.len);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
-      if ((edge === street && !(this.uTurns && edge.twoWay)) || isVenueRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
+      if ((edge === street && !(this.uTurns && edge.twoWay)) || isVenueRoad(edge.label) || edge.closed || rampOnly(edge.id) || (edge.from !== node && !edge.twoWay)) continue;
       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
       if (Math.abs(angle) > 2.2 && !this.uTurns) continue; // no U-turn through opposing traffic
@@ -299,7 +300,7 @@ export class LocalTraffic {
     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
     }
-    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && !isVenueRoad(e.label));
+    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && !e.closed && !rampOnly(e.id) && e.path().len>47 && !isVenueRoad(e.label));
     const limit = Math.min(32,Math.round(density*6.5));
     // Leave the challenge's seeded traffic and patrol unchanged.
     const free=!this.target && !cars.some(c=>c.cop);
