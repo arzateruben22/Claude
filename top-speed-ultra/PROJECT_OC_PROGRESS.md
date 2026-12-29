@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:22 PM PT: LIVE, Chad's getting-out hand and thicker arm (main `1798514526-1247`, V&V `1798514529-bc90`)
+
+The owner: "Hand need tone fixed", "Chads arms look skinny". Helper 5's cd81630ae joined on the 7:14 PM game: a full suit
+sleeve out of the seat (28 % wider at the cuff, 70 % at the elbow), white cuff, skin under the watch, a warmer hand after the
+owner's pictures. Also in the build: the owner's own copy of the iPhone app (`npm run sync:owner`; owner mode on, every car
+in the Garage; never for upload, `npm run check` fails on it).
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- Reported by helper 5, not re-run: getout-arms --who=chad (OC Hypercar, Rovente, GT), hands-figure, getout-doors High day
+  (run alone), cabin-step --who=chad pass. Still running there when joined: Luna's and Mateo's arms, Chad on High,
+  chad-look, hands-cover, wheel-hands.
+- The owner's own copy: its first build on the Mac came up as a normal player (the build marks only the artifact page);
+  copy-web now puts the mark on the app's page (67b186a25). NOT TESTED by the main chat in a browser; the owner's phone is
+  the first test.
+- NOT in the links yet: the loading screen's car picture for upright phones (c2b5482c1, types only, not looked at).
+
 ## 2026-12-28, 7:14 PM PT: LIVE, the fast day and night; the compare picture slides (main `1798514068-9ab3`, V&V `1798514071-5f36`)
 
 The owner: "we'll just make it super fast paced day and night game", "Sounds good apply immediately!!", then ~6:44 PM PT
