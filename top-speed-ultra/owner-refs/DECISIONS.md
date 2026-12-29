@@ -2870,3 +2870,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   opened again when their buildings are redone).
 - **2026-12-29:** "Make each car only able to to earn 2 colors so a total of 3 colors and the rest is bought by the founders package and brake caliper colors etc." (each car: its own color plus
   2 to earn; every other color, and brake caliper colors, come with the Founders Package. Replaces "everything the game has today stays free" for car colors.)
+- **2026-12-29:** "Basically I just want Vega and vinnies accessible and the the very few streets surrounding it" (decided, wider than the message before it: at launch every city street is closed
+  except the few around Vega & Vinnie's; Harbor Blvd, Diamond Boulevard and the house with them. The freeways stay as they are.)
