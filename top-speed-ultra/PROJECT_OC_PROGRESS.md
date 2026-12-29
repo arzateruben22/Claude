@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-29, 1:04 AM PT: OPEN, getting out a second after stopping right beside a venue (helper 6; the owner: finish what is in flight)
+
+- Who meets it: mainly a player who picks Diamond Boulevard or Vega & Vinnie's as the start; nothing was built on a way in.
+- Measured by helper 6 on 36cebf17f, real picker start, Ultra, Vela E, one run each, no phone: Get out about 1 s after Park:
+  2.4 s (Lot 57), 5.5 s (V&V) unthrottled; 11.3 / 11.7 s at 4x. Single runs vary by about a second.
+- Where it goes: at 4x building the page (7.7 to 8.5 s), then its shaders (1.5 to 2.2 s). At V&V unthrottled 4.4 s pass between
+  the swap and walking; cause not found.
+- Tried, never measured: more of each frame for the build while parked, and the walk's code fetched behind the loading screen
+  (3 lines in Game.ts, ee2b3107e, history of claude/v117-helper-6). It could not touch V&V's 4.4 s.
+- The sure way, the owner's choice: build the walk behind the loading screen for those two starts, 2 to 5 s longer there
+  (helper 6's estimate).
+- Related: back in within about 2 s of stepping out at Lot 57, 3.4 to 4.5 s.
+
 ## 2026-12-29, 12:52 AM PT: LIVE, night and the night Pursuit on Ultra (main `1798534364-b889`, V&V `1798534368-2e08`)
 
 The owner: "Make sure night time looks just as goated and also the police chase"; then "Whatever you suggest, just hurry".
