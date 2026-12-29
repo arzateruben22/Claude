@@ -6,6 +6,7 @@
 // pool tables, three dartboards, the shuffleboard, the TV wall and the other screens (a still "SIMULATED" test card),
 // the restroom and kitchen doors and the pass, the jukebox and the water station. Every size is the plan's, and
 // every name and mark is ours. Built in local metres through the building frame.
+import { finish, type Steps } from '../../engine/slices';
 import * as THREE from 'three';
 import { Batch, Kit, P2, Emitter } from '../../engine/geom';
 import { Collider, seg, box, circ, poly } from '../../engine/collide';
@@ -54,7 +55,7 @@ export interface BarVenue {
   layout: Record<string, unknown>;
 }
 
-export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRing: P2[], hostOuterF: P2[]): BarVenue {
+export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, restRing: P2[], hostOuterF: P2[]): Steps<BarVenue> {
   const L = (u: number, v: number): P2 => F.fromFrame(u, v);
   const P3 = (u: number, v: number, y: number) => { const [x, z] = L(u, v); return [x, y, z]; };
   const rot = F.rot;
@@ -84,6 +85,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const restRoof = kit.get('host-roof', m.roofs, { uv: 8, cast: true });
   const restWin = kit.get('host-windows', m.window, { glow: false });
   const ceiling = kit.get('unit-ceiling', m.interior, { ao: false });
+  yield;
   const word = kit.get('unit-wordmark', m.wordmark, { glow: false, order: 3 });
   const wordN = kit.get('unit-wordmark-north', m.wordmark, { glow: false, order: 3 });   // the lot board: a mesh of its own, hidden with its wall in the overhead cut
   const blade = kit.get('unit-blade', m.blade, { glow: false });
@@ -114,6 +116,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fcyl(b, u, v, FL + 2.02, 0.1, 0.12, 0.17, 10, 0x34383c);                                              // the burner's grille
     fcyl(b, u, v, FL + 2.19, 0.06, 0.48, 0.16, 18, 0x5c6266);                                             // the reflector
   };
+  yield;
   /** a vertical panel facing the frame direction f, centred at (u, v, y), w x h, with atlas UVs */
   const fpanel = (b: Batch, u: number, v: number, y: number, w: number, h: number, f: P2, uv: UV, hex = 0xffffff) => { const [x, z] = L(u, v), [nx, nz] = F.dirToLocal(f[0], f[1]); b.panel(x, y, z, w, h, nx, nz, uv, hex); };
   /** a quad on the floor or a ramp, wound to face up whichever way the frame turns (the frame's (u, v) can mirror
@@ -224,6 +227,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       for (let t = 7; t < len - 5; t += 15) { const [hx, , hz] = Q(t, 0, -4.5); hvac.box(hx, UNIT.roof + 0.55, hz, 1.6, 1.1, 1.2, 0xb4b7b8, Math.atan2(-uz, ux)); hvac.box(hx, UNIT.roof + 1.14, hz, 0.9, 0.08, 0.9, 0x8d9091, Math.atan2(-uz, ux)); }
     }
   }
+  yield;
   // rooftop HVAC on our own unit (behind the parapet band, seen from the lot)
   for (const [u, v] of [[14, 9], [24, 6], [20, 12.5]] as P2[]) { fbox(hvac, u - 0.8, u + 0.8, v - 0.6, v + 0.6, UNIT.roof, UNIT.roof + 1.1, 0xb4b7b8); fbox(hvac, u - 0.45, u + 0.45, v - 0.45, v + 0.45, UNIT.roof + 1.1, UNIT.roof + 1.18, 0x8d9091); }
   steelLo.add(hvac); steelHi.add(hvac);
@@ -415,6 +419,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fbox(lamps, u - 0.2, u + 0.2, v - 0.05, v + 0.12, 3.5, 3.75, 0x2a2833);
     light(u + f[0] * 0.6, v + f[1] * 0.6, 3.4, 60, 1, 16, 1.6);
   }
+  yield;
   // the roof over our unit and the ceiling under it (both hidden in the overhead view)
   // Both roofs have the same material and casting rules. Keep the neighbours
   // first in the draw so the overhead cut can omit only our unit.
@@ -497,6 +502,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       }
     }
   }
+  yield;
   // the floor: polished concrete on the 0.15 m slab, the chalk centre circle in front of the big screen (on the
   // standing floor in front of the bar since 2026-12-08)
   floor.cap(ring(room.inner), FL, 0xffffff);
@@ -576,6 +582,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fcyl(lamps, u0 + 1.075, 1.55, 2.24, 0.15, 0.15, 0.012, 8, 0xffffff);
     ftube(steel, [u0 + 1.075, 1.55, 2.43], [u0 + 1.075, 1.55, CEIL], 0.006, 3, 0x111111);
   }
+  yield;
   for (const [cu, cv] of HIGHTOPS) {
     fcyl(oak, cu, cv, 1.12, 0.38, 0.38, 0.05, 14, OAK);
     fcyl(steel, cu, cv, FL, 0.04, 0.04, 0.97, 6, STEEL, false);
@@ -636,6 +643,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     meshes.push(table, lamp);
     light(cu, cv, 2.0, 14, 2, 6, 1.6);
   });
+  yield;
   // ---------------------------------------------------------------- darts, shuffleboard, jukebox, water, host stand
   fbox(oak, DARTS.u0, DARTS.u1, 15.75, 16.15, FL, FL + 2.3, OAK);                                  // the dart surround
   for (const u of DART_BOARDS) {
@@ -674,6 +682,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
       for (const k of DIGIT[n]) { const [x0, x1, yy0, yy1] = SEG[k]; fbox(marks, uc + yy0, uc + yy1, 1.45 + side * x0, 1.45 + side * x1, y0, y1, 0xf1e6cc); }
     }
   }
+  yield;
   fbox(paint, JUKEBOX[0] - 0.35, JUKEBOX[0] + 0.35, 0.7, 1.2, FL, FL + 1.45, 0x2a2238);          // the jukebox
   fbox(neon, JUKEBOX[0] - 0.3, JUKEBOX[0] + 0.3, 1.2, 1.22, FL + 0.6, FL + 1.3, HEX.coral);
   light(JUKEBOX[0], 1.6, 1.2, 3, 2, 4);
@@ -734,6 +743,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     stroke([[29.4, -0.3], [28.9, 0.1], [28.87, 0.22], [28.95, 0.3], [29.08, 0.3], [29.16, 0.2], [29.1, 0.08], [28.78, -0.08], [28.74, -0.2], [28.84, -0.3], [29.02, -0.3], [29.2, -0.2], [29.38, 0.0]], HEX.lime);
     light(UNIT.partyFace - 0.7, NV, 2.9, 5, 2, 5);
   }
+  yield;
   // the exit signs over the three doors (lit whenever the bar is dark too)
   {
     fpanel(exit, (MAIN_DOOR.u0 + MAIN_DOOR.u1) / 2, 0.5, 2.75, 0.42, 0.19, [0, 1], ATLAS.exit);
@@ -765,6 +775,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   // the steel batch's Low and HD/Ultra parts both (lod.ts)
   const pSteel = new Batch(steel.uvScale); pSteel.ao = steel.ao;
   const pWood = new Batch(patioWood.uvScale), pConc = new Batch(concrete.uvScale); pWood.ao = patioWood.ao; pConc.ao = concrete.ao;
+  yield;
   {
     const U0 = PATIO.out.u0, U1 = PATIO.out.u1, V0 = PATIO.out.v0, wallV = southWallV, [G0, G1] = PATIO.gate;
     const pr: P2[] = [[U0, V0], [U1, V0], [U1, wallV(U1)], [U0, wallV(U0)]];
@@ -948,6 +959,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // the patio door (the leaves are the door mesh below), its approach kept clear
     void PV1;
   }
+  yield;
   steelLo.add(pSteel); steelHi.add(pSteel);
   { const [wLo, wHi] = lod(patioWood), [cLo, cHi] = lod(concrete); wLo.add(pWood); wHi.add(pWood); cLo.add(pConc); cHi.add(pConc); }
 
@@ -1129,6 +1141,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
 
   // ---------------------------------------------------------------- the doors: a double door in the front, glass doors to the patio
   const doors: BarVenue['doors'] = [];
+  yield;
   const leafGeo = doorLeafGeometry(0.88, 2.28);
   const doorLeaves = new THREE.InstancedMesh(leafGeo, m.doorLeaf, 8);
   doorLeaves.name = 'door-leaves'; doorLeaves.frustumCulled = false; doorLeaves.castShadow = false;
@@ -1167,6 +1180,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     else if (c.k === 'circ') { const [x, z] = L(c.c[0], c.c[1]); col.push(circ(x, z, c.c[2], c.tag, !!c.tall)); }
     else col.push(poly(ring(c.p), c.tag, !!c.tall));
   }
+  yield;
   const seats: Seat[] = [];
   const outSlots: BarVenue['slots'] = allSlots().map((s) => {
     const [x, z] = L(s.at[0], s.at[1]), [sx, sz] = L(s.stand[0], s.stand[1]);
@@ -1197,6 +1211,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const walkRaised: P2[] = [[WALK.u0, -WALK.flush - 1.5], [WALK.u1, -WALK.flush - 1.5], [WALK.u1, sw0(WALK.u1) + 0.01], [WALK.u0, sw0(WALK.u0) + 0.01]];
   const rampLow: P2[] = [fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s0 - FRONT.ramp.flare), fd(FRONT.ramp.d1 + 0.01, FRONT.ramp.s1 + FRONT.ramp.flare), fd((FRONT.ramp.d0 + FRONT.ramp.d1) / 2, FRONT.ramp.s1 + FRONT.ramp.flare)];
   void hostOuterF;
+  yield;
   /** pose the door leaves: open 0..1 for each door; cut (overhead, that wall cut away) lowers the leaves to 0.9 m */
   // made once: poseDoors runs every frame in the overhead view
   const pm4 = new THREE.Matrix4(), pp = new THREE.Vector3(), psc = new THREE.Vector3();
@@ -1224,6 +1239,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     layout: { frontRing, patioPaint, walkRing, apronRing, interior, lane, rampLow },
   };
 }
+export const buildBarVenue = (...a: Parameters<typeof buildBarVenueSteps>) => finish(buildBarVenueSteps(...a));
 
 /** into the room through the front wall, and along the front wall (s) */
 const FRONT_S: P2 = [0.362, 0.932], FN_OUT: P2 = [-0.932, 0.362];

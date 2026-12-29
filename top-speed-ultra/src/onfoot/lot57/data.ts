@@ -4,6 +4,7 @@
 // heights, parking areas and land use come from the data; road widths, markings, lamps and trees are our defaults
 // where the data has none (PROJECT_OC_ON_FOOT.md, "The street world around it"). No names are drawn. The real
 // footprints and lot features inside our site (coords.ts SITE) are dropped and replaced by our own layout.
+import { finish, type Steps } from '../engine/slices';
 import { DUPONT_KERB } from '../venues/house/def';
 import sliceJson from '../../data/anaheim/slice.json';
 import { MAPPED_PARK, PLAZA_PALM } from '../schefller/plan';
@@ -83,7 +84,7 @@ const ROAD_W = (cls: string, sub: string, ow: boolean): number => {
 
 /** (drop: more real footprints and parking areas to leave out, by their centroid in local metres: the house's page
  *  builds its own shop and forecourt on its spot, a block east) */
-export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) => boolean = () => false): StreetWorld {
+export function* buildStreetsSteps(kit: Kit, mats: Mats, drop: (x: number, z: number) => boolean = () => false): Steps<StreetWorld> {
   const D = S.dict;
   const road = kit.get('roads', mats.asphalt, { uv: 6, ao: false }), walk = kit.get('sidewalks', mats.concrete, { uv: 4 });
   const mark = kit.get('markings', mats.marking, { ao: false }), grassB = kit.get('landuse-grass', mats.grass, { uv: 8, ao: false }), dirtB = kit.get('landuse-dirt', mats.dirt, { uv: 8, ao: false });
@@ -95,6 +96,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   const counts: Record<string, number> = { roads: 0, sidewalks: 0, crosswalks: 0, buildings: 0, buildingsDropped: 0, parking: 0, landuse: 0 };
   const roadLines: { pts: P2[]; w: number }[] = [];
   const frontage: typeof roadLines = [];
+  yield;
   let loop: P2[] | null = null;
 
   // ------------------------------------------------------------------ streets, sidewalks, crosswalks
@@ -139,6 +141,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   // Match the mapped pavement and the ends of its crossings to the new kerb. The
   // walk grid, walkers, poles and palms all use these same points.
   const nearest: P2 = [0, 0];
+  yield;
   const setBack = (point: P2) => {
     for (const {pts, w} of frontage) {
       const d = distToLine(point[0], point[1], pts, nearest), target = w / 2 + 1.06;
@@ -151,6 +154,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
     sw.forEach(setBack);
     walk.slab(sw, 2.0, 0, 0.15, 0xffffff, 0xd9d4ca);
   }
+  yield;
   for (const cw of crosswalks) { setBack(cw[0]); setBack(cw[cw.length - 1]); }
 
   // ------------------------------------------------------------------ crosswalk ladders: stripes on the carriageway only;
@@ -180,6 +184,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
 
   // ------------------------------------------------------------------ buildings (the real ones in our site dropped)
   const bc = [0xd8d2c4, 0xc9c2b4, 0xcbbd9e, 0xb4b8b6, 0xc7b393, 0xdedad2];
+  yield;
   // low business-park buildings as tilt-up flex space (painted panels, storefront glass, roll-up doors), not stucco
   const tiltB = kit.get('buildings-tilt', mats.tilt, { uv: 7.5, cast: true, glow: false }), glassB = kit.get('buildings-glass', mats.bldGlass, { uv: 4, glow: false });
   const litW = kit.get('buildings-lit-warm', mats.litWarm, { uv: 4, glow: false }), litC = kit.get('buildings-lit-cool', mats.litCool, { uv: 4, glow: false });
@@ -248,6 +253,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
     if (inBox(ring, NEAR) && cls !== 'roof') colliders.push(poly(ring, 'building', true));
     ours?.();
   });
+  yield;
   buildSchefller(kit, mats, colliders);
   road.cap(ballparkApron(MAPPED_PARK), 0.015, 0xffffff); // below the marked aisles
 
@@ -261,6 +267,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
     if (inSite(cx, cz) || drop(cx, cz)) continue;
     road.cap(ring, 0.02, 0xffffff, (a.hl ?? []).map(decode)); counts.parking++;
   }
+  yield;
   for (const a of S.landuse) {
     const cls = D.lu[a.c];
     if (!a.p) continue;
@@ -283,6 +290,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
 
   // ------------------------------------------------------------------ the stadium's light towers (plain, ours)
   const ip = S.infra_pts;
+  yield;
   for (let i = 0; i < ip.length; i += 3) {
     if (D.infra[ip[i]] !== 'tower:lighting') continue;
     const x = ip[i + 1] / 10 - ORIGIN.x, z = ip[i + 2] / 10 - ORIGIN.z;
@@ -295,6 +303,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   const lamps: { x: number; z: number; y: number }[] = [];
   const lampPoles = kit.get('lamp-poles', mats.steel, { cast: true }), heads = kit.get('lamp-heads', mats.lampHead, { glow: false });
   const onRoad = (x: number, z: number, pad: number) => roadLines.some(({ pts, w }) => distToLine(x, z, pts) < w / 2 + pad);
+  yield;
   const inBuilding = (x: number, z: number) => footprints.some((f) => pointInPoly(x, z, f));
   const palms: { x: number; z: number; h: number }[] = [];
   for (const sw of sidewalks) {
@@ -343,6 +352,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   counts.lamps = lamps.length;
   return { colliders, roads: roadLines, blockRing, sidewalks, crosswalks, lamps, palms, counts };
 }
+export const buildStreets = (...a: Parameters<typeof buildStreetsSteps>) => finish(buildStreetsSteps(...a));
 
 function distToLine(x: number, z: number, pts: P2[], nearest?: P2) {
   let best = Infinity;

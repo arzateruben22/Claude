@@ -10,6 +10,7 @@
 // paint shader (car-mats).
 //
 // Car frame: metres, x right, y up, the car faces -z, origin on the ground under the middle of the car.
+import { finish, type Steps } from '../onfoot/engine/slices';
 import * as THREE from 'three';
 import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -287,7 +288,15 @@ function makeBody(P: ShapeParams) {
     if (y <= ys ? ax > body.side(z, y0 + (y - y0) * (Ys - y0) / Math.max(1e-6, ys - y0)) : ax > Ws) return false;
     return ax >= Ws || y <= body.top(z, ax);
   };
+  // (both sides of the car ask for the same points, each a search of 30 steps: buildExtras keeps them while it runs)
+  let fronts: Map<number, Map<number, number>> | null = null;
   const frontAt = (ax: number, y: number) => {
+    if (!fronts) return searchFront(ax, y);
+    let row = fronts.get(ax); if (!row) fronts.set(ax, row = new Map());
+    let z = row.get(y); if (z === undefined) row.set(y, z = searchFront(ax, y));
+    return z;
+  };
+  const searchFront = (ax: number, y: number) => {
     let lo = P.fangs ? ZF : ZF - 0.02, hi = ZF + 0.9;   // (the Rovente's nose is closed at ZF: from ahead of it, all set into its face stood 2 cm off the paint)
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (holds(m, ax, y)) hi = m; else lo = m; }
     return P.fangs ? Math.max((lo + hi) / 2, ZF) : (lo + hi) / 2;
@@ -511,7 +520,9 @@ function makeBody(P: ShapeParams) {
     return [...right, ...left];
   }
 
-  function buildBody(kit: Kit, o: BodyOptions) {
+  const buildBody = (kit: Kit, o: BodyOptions) => finish(buildBodySteps(kit, o));
+  /** the same with places to leave it (onfoot/engine/slices.ts) */
+  function* buildBodySteps(kit: Kit, o: BodyOptions): Steps {
     const high = o.q === 'high';
     const nS = P.skinS ? P.skinS[high ? 0 : 1] : high ? 18 : 11, nT = P.skinT ? P.skinT[high ? 0 : 1] : high ? 44 : 26;
     const prevWarp = kit.warp;
@@ -549,6 +560,7 @@ function makeBody(P: ShapeParams) {
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
     const rows = zs.map((z) => sec(z, nS, nT));
+    yield;
     // (the Rovente: its nose's front face is part of the skin, rings drawn in from the first station, so the face's openings
     // are cut from one smooth piece)
     if (P.fangs) { const r0 = rows[0], yb = r0[0].y; for (const k of high ? [0.94, 0.8, 0.6, 0.35, 0.02] : [0.9, 0.55, 0.02]) rows.unshift(r0.map((q) => v3(q.x * k, yb + (q.y - yb) * k, q.z))); }
@@ -563,6 +575,7 @@ function makeBody(P: ShapeParams) {
         pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; uv[k * 2] = u; uv[k * 2 + 1] = p.z;
       }
     }
+    yield;
     const idx: number[] = [], cIdx: number[] = [], c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
     const glass = o.glass ?? true;
     // the hypercar's windscreen foot cut (below): its (s, t) on the glass's grid for a point (x, z), and the triangles
@@ -616,6 +629,7 @@ function makeBody(P: ShapeParams) {
         if (n === 1) { leaf([A, M, C]); leaf([M, B, C]); } else { const N = m[(k + 1) % 3]; leaf([M, B, N]); leaf([A, M, N]); leaf([A, N, C]); }
       }
     };
+    yield;
     // (the side glass's opening, 2026-12-27: the paint ends along one line just inside the glass's outline, under its black
     // border. Whole quads were left out before, so along the raked pillar the paint ran in steps 3 to 4 cm into the glass, past
     // the border, 1 to 2 cm wide there: a saw-tooth in the window. Where an edge of the skin's grid crosses the line, the end
@@ -658,7 +672,8 @@ function makeBody(P: ShapeParams) {
         uv[k * 2] += du; uv[k * 2 + 1] = pos[k * 3 + 2]; sgAt.set(k, 0);
       }
     }
-    for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
+    yield;
+    for (let i = 0; i < ni - 1; i++, i % 24 || (yield)) for (let j = 0; j < nj - 1; j++) {
       const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
       c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
       e1.subVectors(d, a); e2.subVectors(b, cc); n.crossVectors(e2, e1).normalize();
@@ -730,6 +745,7 @@ function makeBody(P: ShapeParams) {
       }
       (carbon || low ? cIdx : idx).push(ia, ib, ic, ib, id, ic);
     }
+    yield;
     const mkSkin = (ix: number[]) => {
       const skin = new THREE.BufferGeometry();
       const pAll = new Float32Array(pos.length + xPos.length); pAll.set(pos); pAll.set(xPos, pos.length);
@@ -755,6 +771,7 @@ function makeBody(P: ShapeParams) {
       xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
       return skin;
     };
+    yield;
     {
       // normals from the whole skin (so the carbon roof's edge shades like the paint round it)
       const all = mkSkin([...idx, ...cIdx]);
@@ -784,6 +801,7 @@ function makeBody(P: ShapeParams) {
       s.closePath();
       return s;
     };
+    yield;
     const intakeF = roundPoly(P.noseIntake, 0.04);
     const M = P.rearMesh;
     const meshR = M ? roundRect(M.w, M.h, 0.04, 0, M.cy) : null;
@@ -804,6 +822,7 @@ function makeBody(P: ShapeParams) {
 
     // arch lips (the skin's edge turned in) and the wheel-well liners
     const hyperWell = P.noseStyle === 'hyper';
+    yield;
     for (const A of ARCHES) {
       if (!keep(v3(0.9, 0.6, A.z))) continue;
       for (const sd of [1, -1]) {
@@ -869,9 +888,12 @@ function makeBody(P: ShapeParams) {
       }
     }
 
+    yield;
     if (glass) buildGlass(kit, keep);
-    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high, o.wipers ?? true);
+    yield;
+    if (o.extras ?? true) yield* buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high, o.wipers ?? true);
     kit.warp = prevWarp;
+    yield;
     if (o.mirrors ?? true) for (const sd of [1, -1] as const) mirrorParts(kit, sd, true);
   }
 
@@ -1056,7 +1078,8 @@ function makeBody(P: ShapeParams) {
   }
 
   // ---------------------------------------------------------------------------------------------- lamps, grilles, aero
-  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true, wipers = true) {
+  function* buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true, wipers = true): Steps {
+    fronts = new Map();
     const HEAD = P.head;
     const hyper = P.noseStyle === 'hyper', racy = P.noseStyle === 'corsa' || hyper;   // carbon frames and trims
     // (the hypercar's carbon, judge round 2: one weave scale on every part, box-mapped 0.4 m a UV unit, so its 5 cm map
@@ -1085,6 +1108,7 @@ function makeBody(P: ShapeParams) {
       g.setAttribute('across', new THREE.BufferAttribute(ac, 3));
       kit.add(key, g);
     };
+    yield;
     // the Rovente's headlamps (headBlocks, the owner's sheet): on each fender pod's front a dark rounded housing laid on the
     // skin (gloss black, a fan of rings from its centre to its outline, so it follows the curve), two warm-white blocks
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
@@ -1097,6 +1121,7 @@ function makeBody(P: ShapeParams) {
       for (let c = 0; c < q.count; c++) q.setXYZ(c, 0, 0.05, 0.999);
       kit.add('rubber', g, null, 0.24);
     }
+    yield;
     if (P.fangs) {
       if (keep(v3(0, 0.3, ZF))) kit.rigid(() => faceFoot(kit, (ax, y) => { const q = frontSkin(ax, Math.max(y, 0.086), 0); warp(q); return q.z; }, body.side, v3(0, ARCHES[0].yc, ARCHES[0].z), ARCHES[0].z - ARCHES[0].cut, high));
       if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
@@ -1116,14 +1141,15 @@ function makeBody(P: ShapeParams) {
       if (H.tilt) { const c = Math.cos(H.tilt), s = Math.sin(H.tilt); for (const o of outline) { const dx = o[0] - cx, dy = o[1] - cy; o[0] = cx + dx * c - dy * s; o[1] = cy + dx * s + dy * c; } }
       const at = (ax: number, y: number, o: number, n?: V3) => frontSkin(sd * ax, y, o, n);
       const rows: V3[][] = [];
-      for (let j = 0; j <= NR; j++) { const f = j / NR; rows.push(outline.map(([x, y]) => at(cx + (x - cx) * f, cy + (y - cy) * f, off))); }
+      for (let j = 0; j <= NR; j++) { yield; const f = j / NR; rows.push(outline.map(([x, y]) => at(cx + (x - cx) * f, cy + (y - cy) * f, off))); }
       const nC = v3(0, 0, -1); at(cx, cy, 0, nC);
       const facing = (g: THREE.BufferGeometry, k: number) => { const n = g.attributes.normal as THREE.BufferAttribute; return n.getX(k) * nC.x + n.getY(k) * nC.y + n.getZ(k) * nC.z; };
       let hg = gridGeo(rows, { closeU: true });
       if (facing(hg, (NR + 1) * (NO + 1) - 3) < 0) hg = gridGeo(rows, { closeU: true, flip: true });
       kit.add('trim', hg, null, 0.05);
       // the blocks: slanted parallelograms (their tops `slant` further out), 3 mm over the housing, mapped 0..1 on the lamp's map
-      H.blocks.forEach(([bx, by, bw, bh], b) => {
+      for (const [b, [bx, by, bw, bh]] of H.blocks.entries()) {
+        yield;
         const br: V3[][] = [], nu = high ? 12 : 6;
         for (let i = 0; i <= 2; i++) {
           const v = i / 2, r: V3[] = [];
@@ -1136,14 +1162,15 @@ function makeBody(P: ShapeParams) {
         for (let i = 0; i <= 2; i++) for (let k = 0; k <= nu; k++) uv.setXY(i * (nu + 1) + k, k / nu, i / 2);
         kit.add('lamp', g);
         if (sd > 0 && b === 0) { const c = at(bx, by, off + 0.003); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
-      });
+      }
       // (cars pass 2, the Folata's and the Tempesta's own lamps) dots: round lit lenses [|x|, y, r], a fan of rings, the
       // lamp map's core at the centre and its edge at the rim; strokes: lit ribbons along a polyline in the front view,
       // w[0] wide at its first point to w[1] at its last (mitred at the bends), the map's core band along the middle and
       // its edges at the sides. Both 3 mm over the housing; PlayerCar's beams start from the first of them when there are
       // no blocks.
       const lit = off + 0.003;
-      (H.dots ?? []).forEach(([dx, dy, dr], b) => {
+      for (const [b, [dx, dy, dr]] of (H.dots ?? []).entries()) {
+        yield;
         const nu = high ? 32 : 18, nr = 3, dRows: V3[][] = [];
         for (let i = 0; i <= nr; i++) { const f = i / nr, r: V3[] = []; for (let k = 0; k < nu; k++) { const a = (k / nu) * Math.PI * 2; r.push(at(dx + dr * f * Math.cos(a), dy + dr * f * Math.sin(a), lit)); } dRows.push(r); }
         let g = gridGeo(dRows, { closeU: true });
@@ -1152,8 +1179,9 @@ function makeBody(P: ShapeParams) {
         for (let i = 0; i <= nr; i++) for (let k = 0; k <= nu; k++) uv.setXY(i * (nu + 1) + k, k / nu, 0.5 - 0.48 * (i / nr));
         kit.add('lamp', g);
         if (sd > 0 && b === 0 && !H.blocks.length) { const c = at(dx, dy, lit); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
-      });
-      (H.strokes ?? []).forEach((st, b) => {
+      }
+      for (const [b, st] of (H.strokes ?? []).entries()) {
+        yield;
         // the path resampled every 1 cm (2 cm on phone), keeping its corners; each point's mitred normal in the front view
         const seg = high ? 0.01 : 0.02, pts: [number, number][] = [], corner: boolean[] = [];
         for (let i = 0; i < st.p.length - 1; i++) {
@@ -1165,6 +1193,7 @@ function makeBody(P: ShapeParams) {
         const L = cum[cum.length - 1], A: V3[] = [], B: V3[] = [];
         const dir = (i: number, j: number) => { const x = pts[j][0] - pts[i][0], y = pts[j][1] - pts[i][1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
         for (let i = 0; i < pts.length; i++) {
+          if (i % 8 === 0) yield;
           const din = dir(Math.max(0, i - 1), Math.max(1, i)), dout = dir(Math.min(i, pts.length - 2), Math.min(i + 1, pts.length - 1));
           let nx = -(din[1] + dout[1]), ny = din[0] + dout[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
           const miter = corner[i] ? 1 / Math.max(0.35, nx * -dout[1] + ny * dout[0]) : 1;
@@ -1177,7 +1206,7 @@ function makeBody(P: ShapeParams) {
         for (let i = 0; i < pts.length; i++) { uv.setXY(i, cum[i] / L, 0); uv.setXY(pts.length + i, cum[i] / L, 1); }
         kit.add('lamp', g);
         if (sd > 0 && b === 0 && !H.blocks.length && !H.dots?.length) { const m = pts[Math.floor(pts.length / 2)], c = at(m[0], m[1], lit); beamAt.set(c.x, c.y, c.z - 0.03); beamAt.z += vShift(beamAt.x, beamAt.z); }
-      });
+      }
       // the turn signal: an amber line just inside the housing's lower edge, under the lower block
       const sp: V3[] = [], sn: V3[] = [];
       for (let k = 0; k <= 10; k++) { const n = v3(0, 0, -1), ax = cx - hw * 0.62 + hw * 1.24 * (k / 10), p = at(ax - H.lean * 0.1, cy - hh + 0.024, off + 0.002, n); sp.push(p); sn.push(n); }
@@ -1295,6 +1324,7 @@ function makeBody(P: ShapeParams) {
       for (let i = 0; i <= 6; i++) for (let j = 0; j <= 16; j++) uvA.setXY(i * 17 + j, j / 16, 1 - i / 6);
       kit.add('lamp', g);
     }
+    yield;
     // (the hypercar's blades have no field round them: the dark below them is the corner intakes and the carbon
     // lower nose, so nothing is laid over the paint there)
     // the Vela's light bar: a thin lit line across the nose between the headlamps, set in a gloss-black channel
@@ -1312,6 +1342,7 @@ function makeBody(P: ShapeParams) {
       for (let k = 0; k < bu.count; k++) bu.setXY(k, 0.5, 1 - 17 / 128);
       kit.add('lamp', bar);
     }
+    yield;
     // front intake: frame, tunnel, honeycomb, dark back
     if (!P.fangs && keep(v3(0, 0.25, ZF))) {
       const pts = intakeF.getPoints(6);
@@ -1475,6 +1506,7 @@ function makeBody(P: ShapeParams) {
         kit.add('carbon', g, null, CU(0.06));
       }
     }
+    yield;
     // corner intakes: an opening in each front corner under the lamp, with a frame that wraps the skin's cut edge,
     // a mesh set 20 mm back and a dark plenum behind it
     if (P.cornerIntake && keep(v3(0.6, 0.3, ZF + 0.1))) for (const sd of [1, -1] as const) {
@@ -1536,11 +1568,13 @@ function makeBody(P: ShapeParams) {
       kit.add('grille', hc);
       kit.add('dark', gridGeo(grid(-0.07), { flip: fl }), null, 0.2);
     }
+    yield;
     // the bonnet's centre vent and the front fenders' louvres (Corsa)
     // (the free cars' round 2, audit item 9: its blades in carbon, not the gloss black trim: from the hood camera the
     // vent fills the view's lower half, and its black blades over the black well drew as a dark slab on Retro and, on
     // Ultra, mirrored the sky in wavy blue-black stripes; carbon's lighter weave bands them as slats over the well)
     if (P.bonnetVent && keep(v3(0, 0.7, -1.8))) topVent(kit, -0.34, 0.34, ZF + 0.5, ZF + 0.84, 6, 'carbon', 1, 'carbon');
+    yield;
     // the hypercar: one sunken, black louvred section down the bonnet's centre (2026-11-23 judge: the two panels either
     // side of a painted spine, its crease and the small carbon fin at the cowl read from the seat as a red X and a spike,
     // and from outside as stuck-on decals; the references have one bold black vented centre), its satin slats dark
@@ -1551,13 +1585,16 @@ function makeBody(P: ShapeParams) {
       // (a pair: the hypercar's since Sunday pass A, in its satin wells, carbon slats and taper)
       else for (const sd of [-1, 1]) topVent(kit, sd > 0 ? V.x[0] : -V.x[1], sd > 0 ? V.x[1] : -V.x[0], V.z[0], V.z[1], V.n, 'carbon', V.taper ?? 1, hyper ? 'slat' : 'trim');
     }
+    yield;
     // the hypercar: louvred vents on the front fenders' humps (quads, mirrored)
     if (P.ventsQ && keep(v3(0.5, 0.7, -1.5))) for (const Q of P.ventsQ) for (const sd of [-1, 1] as const) topVentQ(kit, Q, sd, 9, 'carbon', hyper ? 'slat' : 'trim');
+    yield;
     if (P.fenderVents && keep(v3(0.7, 0.8, -1.2))) for (const sd of [-1, 1]) {
       const a = 0.56, b = Math.min(0.79, body.shoulder(AXLE.zF).Ws - ROLL - 0.02);
       topVent(kit, sd > 0 ? a : -b, sd > 0 ? b : -a, AXLE.zF - 0.02, AXLE.zF + 0.3, 7);
     }
 
+    yield;
     // rear: lamps, mesh, exhausts, diffuser, wordmark
     if (P.tailStyle === 'rovente') {
       if (keep(v3(0, 0.5, ZR))) roventeTail(kit, P, tailSec, high, ledStrip);
@@ -1935,6 +1972,7 @@ function makeBody(P: ShapeParams) {
       // the centre brake light (Corsa: a rain light in the diffuser, as on a race car)
       if (P.tailStyle === 'corsa') { const rl = bar(0.07, 0.03, YSILL + 0.1, ZR - 0.05); kit.add('tail', rl); }
     }
+    yield;
     // side skirts: a carbon blade along each sill between the arches, flaring out at its foot (a dark band under
     // the paint, so the body reads lower and thinner from the side)
     if (keep(v3(0.9, 0.15, 0))) for (const sd of [1, -1]) {
@@ -1970,6 +2008,7 @@ function makeBody(P: ShapeParams) {
         ledStrip(lu, () => v3(sd, 0, 0), P.face || P.fangs ? 0.016 : 0.008, 0.002);
       }
     }
+    yield;
     // side intakes: an opening at the end of the scallop, with a gloss frame, honeycomb and a dark plenum
     if (INTAKE && keep(v3(0.9, 0.5, 0.7))) for (const sd of [1, -1]) {
       const I = INTAKE, nz = 10, ny = 8;
@@ -1985,6 +2024,7 @@ function makeBody(P: ShapeParams) {
       kit.add('dark', gridGeo([ring(0.001, 0), ring(-0.09, 0)], { flip: sd < 0 }), null, 0.2);
       kit.add(racy ? 'carbon' : 'trim', gridGeo([ring(0.003, 0.016), ring(0.003, 0)], { flip: sd < 0 }), null, 0.06);
     }
+    yield;
     // a side intake shaped as a quad (the hypercar's deep intake under the haunch, at the end of the scoop): laid
     // on the skin rather than cut through it (a diagonal cut would step along the skin's quads), a dark plenum
     // in a slim carbon frame
@@ -2026,6 +2066,7 @@ function makeBody(P: ShapeParams) {
         ledStrip(lp, () => v3(sd, 0, 0), 0.01, 0.001);
       }
     }
+    yield;
     // the Scarlatta's flank (pass 3, with flank() above): the channel's floor dark from behind the front wheel to its
     // rear wall, laid on the skin as the quad intake is: gloss carbon, a honeycomb mesh over its deep rear part (the
     // intake, its rear wall with it), a comb of gold-lit gills leaning back along that part, each as tall as the
@@ -2048,6 +2089,7 @@ function makeBody(P: ShapeParams) {
       const pin: V3[] = []; for (let k = 0; k <= 60; k++) pin.push(conf(0.02 + 0.95 * (k / 60), 1.04, 0.004));
       ledStrip(pin, () => v3(sd, 0, 0), 0.007, 0.001);
     }
+    yield;
     // engine-cover louvres between the haunches: dark well, gloss blades
     if (LOUVRE && keep(v3(0, 1.0, 1.3))) {
       const L = LOUVRE, well: V3[][] = [];
@@ -2095,6 +2137,7 @@ function makeBody(P: ShapeParams) {
         }
       }
     }
+    yield;
     // the roof scoop (Corsa): a carbon periscope on the roof's crown, its mouth facing forward over the windscreen
     if (P.scoop && keep(v3(0, 1.3, 0.4))) {
       const z0 = 0.18, z1 = 0.8, rowsS: V3[][] = [], nA = 14;
@@ -2136,6 +2179,7 @@ function makeBody(P: ShapeParams) {
       const lip = gridGeo([r0, r0.map((p) => v3(p.x * 0.88, r0[0].y + (p.y - r0[0].y) * 0.85, p.z + 0.03))], { flip: true });
       kit.add('carbon', lip, null, CU(0.06));
     }
+    yield;
     // the rear wing (Corsa): an inverted, cambered main plane with a gurney flap, end plates and swan-neck mounts
     // that hang it from above (the underside, which does the work, stays clean)
     if (P.wing && keep(v3(0, 1.2, ZR - 0.2))) {
@@ -2197,6 +2241,7 @@ function makeBody(P: ShapeParams) {
         const foot = new RoundedBoxGeometry(sl ? 0.026 : 0.04, 0.02, sl ? 0.16 : 0.1, 2, 0.006); foot.translate(x, yb + 0.006, zb + 0.01); kit.add('trim', foot);
       }
     }
+    yield;
     // the hypercar's twin fins: thin blades standing on the rear deck either side of the spine, rising toward the
     // back and dropping off over the tail
     if (P.fins && keep(v3(0.5, 1.0, 1.4))) for (const sd of [-1, 1]) {
@@ -2209,11 +2254,13 @@ function makeBody(P: ShapeParams) {
       }
       kit.add('paint', gridGeo(rowsF, { flip: true }), null, 1);
     }
+    yield;
     // the hypercar's rear deck under the wing (M1b): a louvred vent either side of the spine
     if (P.deckVents && keep(v3(0.3, 0.8, 1.9))) for (const sd of [-1, 1]) {
       const V = P.deckVents;
       topVent(kit, sd > 0 ? V.x[0] : -V.x[1], sd > 0 ? V.x[1] : -V.x[0], V.z[0], V.z[1], V.n);
     }
+    yield;
     // (Sunday's cars pass B, the owner 2026-12-03: "all the intricate details of a usual exotic hypercar") the Rovente's
     // engine cover: a vent either side of the black spine's middle (P.deckMesh), the dark hex mesh of its flank's intake
     // laid 3 mm over the deck between z[0] and z[1], from x[0] off the centre out to the spine's edge less x[1], in a metal
@@ -2240,18 +2287,21 @@ function makeBody(P: ShapeParams) {
       { const fu = fg.attributes.uv as THREE.BufferAttribute, fx = DECK_FRAME_U * 0.15; for (let k = 0; k < fu.count; k++) fu.setXY(k, fx, 0); }
       kit.add('grilleMesh', fg);
     }
+    yield;
     // (before M1b: arched ribs across each opening beside the spine)
     if (P.deckRibs && keep(v3(0.5, 0.9, 1.4))) for (const sd of [-1, 1]) for (const z of P.deckRibs.z) {
       const [x0, x1] = P.deckRibs.x, path: V3[] = [];
       for (let k = 0; k <= 10; k++) { const t = k / 10, x = x0 + (x1 - x0) * t; path.push(v3(sd * x, body.top(z, x) - 0.004 + 0.045 * Math.sin(Math.PI * t) ** 0.7, z)); }
       kit.add('chrome', tubeGeo(path, () => 0.007, 8, { rb: () => 0.012 }), null, 0.1);
     }
+    yield;
     // the glass roof's frit is part of the panel; flush handles get a satin strip in the slot
     if (P.handles === 'flush' && keep(v3(0.9, 0.8, 0))) for (const sd of [1, -1]) {
       const z1 = P.door[2][0] - 0.12, z0 = z1 - 0.2, y = P.door[2][1] - 0.13 + 0.013, rowsH: V3[][] = [];
       for (let k = 0; k <= 6; k++) { const z = z0 + 0.01 + (z1 - z0 - 0.02) * (k / 6); rowsH.push([v3(sd * (body.side(z, y - 0.006) + 0.0012), y - 0.006, z), v3(sd * (body.side(z, y + 0.006) + 0.0012), y + 0.006, z)]); }
       kit.add('chrome', gridGeo(rowsH, { flip: sd > 0 }), null, 0.05);
     }
+    yield;
     // wipers parked along the base of the windscreen (not on the hypercar: its narrow screen's wiper would park under
     // the cowl, out of sight, and isn't modelled; the two standard ones reached past its glass and lay across the
     // driver's view of the road as two dark bars)
@@ -2262,6 +2312,7 @@ function makeBody(P: ShapeParams) {
       const blade = path.map((p) => p.clone().add(v3(0, -0.008, -0.012)));
       kit.add('rubber', tubeGeo(blade, () => 0.004, 5, { rb: () => 0.006 }), null, 0.1);
     }
+    yield;
     // badges: the R (or the V) on the nose, the wordmark on the tail (the hypercar's OC sits on the silver just above
     // the bonnet's leading edge, the black lower nose below it)
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
@@ -2290,10 +2341,12 @@ function makeBody(P: ShapeParams) {
       disc.applyQuaternion(q); disc.translate(0, y + 0.0025, z);
       kit.add('badge', disc);
     }
+    yield;
     if (!hyper && keep(v3(0, 0.86, ZR))) {
       const yw = P.tailStyle === 'brio' ? 0.5 : P.tailStyle === 'vela' ? body.shoulder(ZR).Ys - ends(ZR)[1] - 0.165 : body.shoulder(ZR).Ys - ends(ZR)[1] - 0.03;
       const w = new THREE.PlaneGeometry(0.36, 0.045); w.translate(0, P.tailStyle === 'gt' || P.tailStyle === 'corsa' ? Math.min(yw, 0.885) : yw, ZR + 0.003); kit.add('word', w);
     }
+    fronts = null;
   }
 
   // ---------------------------------------------------------------------------------------------- a cabin seen through the glass
@@ -2359,7 +2412,7 @@ function makeBody(P: ShapeParams) {
   const thrusters = P.thrusters ? [-1, 1].map((sd) => v3(sd * P.thrusters!.x, P.thrusters!.y, ZR - 0.01)) : [];
   return {
     thrusters, beamAt, eye, P, ZF, ZR, YSILL, AXLE, ARCHES, body, frontSkin, WS, wsXZ, wsPoint, SG, sgZY, sgPoint, RG, rgPoint, RF, rfPoint, MIRROR, mirrorGlassPlacement,
-    mirrorParts, shutLines, buildBody, cabinSilhouette, windscreenRows, sideGlassRows, roofRows, warp,
+    mirrorParts, shutLines, buildBody, buildBodySteps, cabinSilhouette, windscreenRows, sideGlassRows, roofRows, warp,
   };
 }
 

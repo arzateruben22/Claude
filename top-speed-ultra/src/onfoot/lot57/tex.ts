@@ -2,7 +2,7 @@
 // panels, turf), our own sign and the trucks' livery, the chalkboard menu, the local leaderboard screen, the reader
 // board under the sign, and small sprites. Lot 57, Two Lane Tacos and Night Shift Noodles are ours (fictional).
 import * as THREE from 'three';
-import { ownTexture, repaint } from '../../game/render/own-pixels';
+import { ownTexture, repaint, specks, type Painter } from '../../game/render/own-pixels';
 import { canvasTex, rand } from './geom';
 import { blue, citrus, diamond, gold, nameplate, pursuitCard } from './hall-art';
 
@@ -26,18 +26,15 @@ function condensed(g: CanvasRenderingContext2D, text: string, x: number, y: numb
 }
 function grain(g: CanvasRenderingContext2D, w: number, h: number, n: number, seed: number, alpha: number, light = false) {
   const r = rand(seed);
-  for (let i = 0; i < n; i++) {
-    const a = r() * alpha;
-    g.fillStyle = light ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
-    const s = 1 + r() * 2.2;
-    g.fillRect(r() * w, r() * h, s, s);
-  }
+  specks(g, w, h, light ? [255, 255, 255] : [0, 0, 0], (put) => {
+    for (let i = 0; i < n; i++) { const a = r() * alpha, s = 1 + r() * 2.2, x = r() * w; put(x, r() * h, s, a); }
+  });
 }
 
 // ------------------------------------------------------------------ surfaces (512 px, repeating)
-export const asphaltTex = () => canvasTex(512, 512, (g, w, h) => {
+export const asphaltTex = () => canvasTex(512, 512, function* (g, w, h) {
   g.fillStyle = '#4a4a4b'; g.fillRect(0, 0, w, h);
-  grain(g, w, h, 26000, 3, 0.35); grain(g, w, h, 9000, 4, 0.12, true);
+  grain(g, w, h, 26000, 3, 0.35); yield; grain(g, w, h, 9000, 4, 0.12, true);
   const r = rand(5);
   for (let i = 0; i < 6; i++) {            // a few sealed cracks
     g.strokeStyle = 'rgba(15,15,16,0.55)'; g.lineWidth = 1.5 + r() * 2; g.beginPath();
@@ -77,13 +74,14 @@ export const paverTex = () => canvasTex(512, 512, (g, w, h) => {
   for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(50,36,24,0.12)'; g.lineWidth = 1.5; g.beginPath(); g.arc(r() * w, r() * h, 5 + r() * 3, 0, 7); g.stroke(); }
 }, { repeat: true, stand: 0x9a8872 });
 
-export const tiltupTex = () => canvasTex(512, 512, (g, w, h) => {
+export const tiltupTex = () => canvasTex(512, 512, function* (g, w, h) {
   // painted tilt-up concrete: soft mottling and roller marks, one panel joint per repeat (the Shed maps 6.5 m to a
   // repeat: one panel), a faint weep stain under each joint. White, so the vertex colour paints it.
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
   const r = rand(21);
   for (let i = 0; i < 110; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.04})`; g.beginPath(); g.ellipse(r() * w, r() * h, 30 + r() * 90, 20 + r() * 60, 0, 0, 7); g.fill(); }
   for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${r() * 0.05})`; g.fillRect(r() * w, 0, 6 + r() * 14, h); }
+  yield;
   grain(g, w, h, 9000, 22, 0.07);
   g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(0, 0, 5, h);
   g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(5, 0, 2, h);
@@ -92,7 +90,7 @@ export const tiltupTex = () => canvasTex(512, 512, (g, w, h) => {
 }, { repeat: true });
 
 /** wood boards with grain (white-ish, tinted by vertex colour): 6 boards per repeat */
-export const woodTex = () => canvasTex(512, 512, (g, w, h) => {
+export const woodTex = () => canvasTex(512, 512, function* (g, w, h) {
   const r = rand(61), n = 6, bh = h / n;
   for (let b = 0; b < n; b++) {
     const k = 0.84 + r() * 0.16;
@@ -106,6 +104,7 @@ export const woodTex = () => canvasTex(512, 512, (g, w, h) => {
     for (let i = 0; i < 2; i++) { g.fillStyle = 'rgba(60,32,16,0.18)'; g.beginPath(); g.ellipse(r() * w, b * bh + bh / 2, 6 + r() * 6, 3, 0, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(25,14,8,0.55)'; g.fillRect(0, b * bh, w, 3);
     const end = r() * w; g.fillRect(end, b * bh, 2, bh);
+    yield;
   }
 }, { repeat: true });
 
@@ -145,10 +144,11 @@ export const blobTex = () => canvasTex(64, 64, (g, w) => {
   g.fillStyle = gr; g.fillRect(0, 0, w, w);
 }, { srgb: false });
 
-export const turfTex = () => canvasTex(512, 512, (g, w, h) => {
+export const turfTex = () => canvasTex(512, 512, function* (g, w, h) {
   g.fillStyle = '#4f7d33'; g.fillRect(0, 0, w, h);
   const r = rand(31);
   for (let i = 0; i < 30000; i++) {
+    if (i % 2500 === 2499) yield;
     const x = r() * w, y = r() * h, l = 2 + r() * 5, k = r();
     g.strokeStyle = k < 0.5 ? 'rgba(40,70,25,0.45)' : k < 0.85 ? 'rgba(110,150,70,0.4)' : 'rgba(150,170,90,0.35)';
     g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y - l); g.stroke();
@@ -211,7 +211,7 @@ export const ATLAS = {
 export interface BoardRow { name: string; value: string }
 
 export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: string }) {
-  return canvasTex(1024, 1024, (g) => {
+  return canvasTex(1024, 1024, function* (g) {
     // The top of the cabinet doubles as the panel above the taps and the sign over the door.
     g.fillStyle = blue; g.fillRect(0, 0, 512, 352);
     diamond(g, 256, 80, 131);
@@ -247,6 +247,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     condensed(g, 'Driving tonight? Everything on the right is alcohol-free.', 256, 298, 480, 21, 600);
     g.restore();
 
+    yield;
     // --- the screen: the game's own local leaderboard, labelled as the game does
     g.fillStyle = '#0b1416'; g.fillRect(0, 352, 512, 288);
     g.fillStyle = PAL.cream; g.font = `700 26px ${SANS}`; g.textAlign = 'left'; g.fillText(board.title, 24, 396);
@@ -259,6 +260,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
       g.textAlign = 'right'; g.fillText(r.value, 488, 476 + i * 30);
     });
 
+    yield;
     // --- truck 1: Two Lane Tacos (signal red, cream lettering, two lane lines)
     g.fillStyle = PAL.red; g.fillRect(512, 352, 512, 250);
     g.fillStyle = PAL.cream; g.fillRect(512, 352 + 196, 512, 10);
@@ -268,6 +270,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     g.fillStyle = PAL.cream; condensed(g, 'TWO LANE TACOS', 768, 352 + 128, 460, 92, 800);
     g.fillStyle = '#2a0f0a'; g.font = `600 20px ${SANS}`; g.textAlign = 'center'; g.fillText('birria · asada · al pastor · aguas frescas', 768, 352 + 236);
 
+    yield;
     // --- truck 2: Night Shift Noodles (night teal, cream lettering, a crescent)
     g.fillStyle = PAL.teal; g.fillRect(512, 602, 512, 250);
     g.fillStyle = PAL.cream; g.beginPath(); g.arc(578, 602 + 92, 40, 0, 7); g.fill();
@@ -276,6 +279,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     condensed(g, 'NOODLES', 800, 602 + 178, 360, 74, 700);
     g.fillStyle = '#e8b45a'; g.font = `600 20px ${SANS}`; g.textAlign = 'center'; g.fillText('garlic noodles · dumplings · late', 768, 602 + 230);
 
+    yield;
     // --- the trucks' window menus
     const menu = (x: number, title: string, items: string[], bg: string, fg: string) => {
       g.fillStyle = bg; g.fillRect(x, 640, 256, 340);
@@ -286,6 +290,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     menu(0, 'TWO LANE TACOS', ['Birria tacos (3)', 'Asada tacos (3)', 'Quesabirria', 'Elote cup', 'Agua fresca', 'Horchata'], '#f1e3c2', '#5a1d12');
     menu(256, 'NIGHT SHIFT', ['Garlic noodles', 'Chili crisp noodles', 'Pork dumplings (6)', 'Veg dumplings (6)', 'Yuzu soda', 'Iced jasmine tea'], '#11282d', PAL.cream);
 
+    yield;
     // Original Free Drive and Pursuit scenes, and the patio A-frame.
     pursuitCard(g, 512, false); pursuitCard(g, 703, true);
     g.fillStyle = blue; g.fillRect(896, 852, 128, 166);
@@ -326,9 +331,10 @@ export const MURAL = {
   sun: { u0: 424 / 600, v0: 322 / 500, u1: 1, v1: 1 },
 };
 
-export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
+export const muralTex = () => canvasTex(600, 500, function* (g, w, h) {
   citrus(g);
   grain(g, w, 180, 9200, 42, 0.11);
+  yield;
   // A SoCal dusk over the freeway, originally on the yard wall.
   g.save(); g.translate(0, 180); g.scale(0.64, 0.64);
   g.beginPath(); g.rect(0, 0, w, h); g.clip();
@@ -370,6 +376,7 @@ export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
   // our name, stencil-painted across the top
   g.fillStyle = gold; condensed(g, nameplate, w / 2, 96, 385, 85);
   g.font = `700 22px ${SANS}`; g.textAlign = 'center'; g.fillStyle = PAL.cream; g.fillText('TAPROOM · YARD · TRUCKS', w / 2, 128);
+  yield;
   // paint on concrete: grain, a few chips, the panel joint showing through
   grain(g, w, h, 18000, 93, 0.12); grain(g, w, h, 5000, 94, 0.08, true);
   const r = rand(95);
@@ -382,10 +389,11 @@ export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
  * vertex colour tints it). Every block has its own tone, some were patched and repainted a shade off, the joints are
  * struck and shadowed, and the paint shows roller laps and a few chips: a wall that has been painted more than once.
  */
-export const blockTex = (size = 512) => canvasTex(size, size, (g, w, h) => {
+export const blockTex = (size = 512) => canvasTex(size, size, function* (g, w, h) {
   g.fillStyle = '#bdb6aa'; g.fillRect(0, 0, w, h);
   const r = rand(101), bw = w / 8, bh = h / 16, j = Math.max(2, size / 220);
   for (let row = 0; row < 16; row++) for (let c = -1; c < 8; c++) {
+    if (c < 0 && row % 4 === 3) yield;
     const x = c * bw + (row % 2) * bw / 2, y = row * bh, v = r();
     // most blocks the house white, a few patched in a warmer or cooler white
     const base = v < 0.08 ? [246, 238, 222] : v < 0.14 ? [236, 238, 236] : [250, 247, 240];
@@ -451,11 +459,12 @@ export const storefrontLitTex = () => canvasTex(256, 256, (g, w, h) => {
 
 // ------------------------------------------------------------------ normal maps (Ultra), from painted height fields
 /** a height field painted in code (white high, black low) to a tangent-space normal map; strength scales the slopes */
-export const normalTex = (size: number, paintHeight: (g: CanvasRenderingContext2D, w: number, h: number) => void, strength = 2) => canvasTex(size, size, (g) => {
-  paintHeight(g, size, size);
+export const normalTex = (size: number, paintHeight: Painter, strength = 2) => canvasTex(size, size, function* (g) {
+  const s = paintHeight(g, size, size); if (s) yield* s; yield;
   const src = g.getImageData(0, 0, size, size).data, out = g.createImageData(size, size), d = out.data;
   const H = (x: number, y: number) => src[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (!x && y % 64 === 63) yield;
     // u runs with x; v runs against y (the canvas is flipped onto the texture)
     const du = (H(x + 1, y) - H(x - 1, y)) * strength, dv = -(H(x, y + 1) - H(x, y - 1)) * strength;
     const l = Math.hypot(du, dv, 1), i = (y * size + x) * 4;

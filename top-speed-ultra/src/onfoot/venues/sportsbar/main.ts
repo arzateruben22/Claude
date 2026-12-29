@@ -25,7 +25,7 @@ import { STEP_U } from '../../../game/CabinStep';
 import { NightCity } from '../../engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../../../game/lotNeon';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
-import { lotVisitors } from '../../engine/lot-visitors';
+import { lotVisitorsSteps } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
 import { LookTip } from '../../engine/look-tip';
@@ -47,28 +47,28 @@ import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
-import { ColliderSet, exportColliders, isTall, circ, box } from '../../engine/collide';
+import { ColliderSet, exportColliders, isTall, circ, box, moveTo } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
 import { Hud, doneLoading } from '../../engine/hud';
 import { paintLoadScreen, loadStep, setLoadBase } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
-import { yourCar, yourCarId } from '../../engine/lot';
+import { yourCar, yourCarSteps, yourCarId } from '../../engine/lot';
 import { parkedLampsAt } from '../../lot57/lot';
 import { ParkedCars, lightParkedPlayer } from './parked';
 import * as C from '../../engine/clock';
 import { gameNow, runGameClock } from '../../../game/gameClock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
-import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
+import { buildStreetsSteps, lightStreams, TOP, project as projectOn } from '../../engine/streets';
 import { LastCall } from '../../engine/lastcall';
 import { OverheadCamera, OverheadBlend } from '../../engine/overhead';
 import { decodeGame, loadSite, NO_PEOPLE, ALLOC, streetWidth } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
-import { buildBarVenue } from './venue';
-import { buildBarLot, standInGeometry, markSightStalls } from './lot';
-import { buildOutside, OUTSIDE } from './outside';
+import { buildBarVenueSteps } from './venue';
+import { buildBarLotSteps, standInGeometry, markSightStalls } from './lot';
+import { buildOutsideSteps, OUTSIDE } from './outside';
 import { LotFolk } from './lotfolk';
 import { finishLod, applyLod } from './lod';
 import { batchRetroRoom, ROOM_TAPS } from './retro-room';
@@ -85,6 +85,8 @@ import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furnitu
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
+import { run } from '../../engine/slices';
+import { paintLater } from '../../../game/render/own-pixels';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { glassLight } from '../../../ui/chatGlass';
 import { BarLife } from './life';
@@ -126,6 +128,7 @@ async function main(page: Embed, options: MountOptions) {
   // A cancelled visit must never continue on a fresh Park's host or settings.
   const embed = options.html ? page : null;
   const track = <T>(f: () => T) => embed ? embed.track(f) : f();
+  const turn = () => page.turn(), ahead = !!embed?.ahead;
   const q = optionsToParams(options, options.html ? '' : location.search);
   const entitlement = ultraEntitlement();
   let ultraUnlocked = entitlement.unlocked;
@@ -175,7 +178,7 @@ async function main(page: Embed, options: MountOptions) {
     si++;
     // A hidden lot has no progress card to repaint. Keep yielding between
     // work chunks, reserving the extra paint only for direct landings.
-    await page.buildFrame();
+    await turn();
     if (!embed?.crossing) await page.buildFrame();
   };
   const t0 = performance.now();
@@ -187,10 +190,11 @@ async function main(page: Embed, options: MountOptions) {
   const G = (lx: number, lz: number) => { const [x, z] = F.toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
   const toL = (gx: number, gz: number) => F.toLocal(gx, gz);
   await stage();
-  const mats = makeBarMats();
+  const [mats, paint] = paintLater(() => makeBarMats());
+  await run(paint, turn);
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
-  const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140, streetWidth });
+  const streets = await run(buildStreetsSteps(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140, streetWidth }), turn);
   streets.near.group.userData.group = 'near streets'; streets.far.group.userData.group = 'far streets';
   scene.add(streets.near.group, streets.far.group);
   cullFarStreets(streets.far.group, camera);
@@ -201,29 +205,29 @@ async function main(page: Embed, options: MountOptions) {
   await stage();
   const kit = new Kit();
   const room = def.rooms[0];
-  const venue = buildBarVenue(kit, mats, F, room, site.restRing, site.unitOuter);
+  const venue = await run(buildBarVenueSteps(kit, mats, F, room, site.restRing, site.unitOuter), turn);
   await stage();
-  const lot = buildBarLot(kit, mats, F, slice, site.lot, def.parking.stalls, site.yourStall);
+  const lot = await run(buildBarLotSteps(kit, mats, F, slice, site.lot, def.parking.stalls, site.yourStall), turn);
   const arrival = embed?.lotArrival;
-  if (arrival) {
-    const pose = driverDoor(arrival, F.origin);
-    site.yourStall = {...site.yourStall, ...pose.stall};
-    lot.door = pose.door;
-    lot.spawn = pose.spawn;
-  }
+  // (built while you still drive here: your car stands in its own bay till you have parked, placeCar below)
+  const pose = arrival && !ahead ? driverDoor(arrival, F.origin) : undefined;
+  site.yourStall = {...site.yourStall, ...(pose ? pose.stall : null)};
+  lot.door = {...(pose ? pose.door : lot.door)};
+  lot.spawn = {...(pose ? pose.spawn : lot.spawn)};
   // nothing taller than a sedan parks between where you get out and the board on the courtyard wall
-  const sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
+  let sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
   // Vega & Vinnie's outside from the owner's photos (outside.ts): the pylon, the street edge, the centre walkway, the substation's wall
-  const outside = buildOutside(kit, mats, F, def.parking.stalls, slice as never, site.lotBed);
+  const outside = await run(buildOutsideSteps(kit, mats, F, def.parking.stalls, slice as never, site.lotBed), turn);
   await stage();
   const world = new THREE.Group(); world.name = 'world'; world.userData.group = 'venue'; scene.add(world);
   // (2026-11-23) detail by mode at no extra draw call (lod.ts): the split batches drawn coarse at Low, fine at HD and
   // Ultra; and the few HD-and-Ultra-only batches (names ending '@hi': the heaters' flicker flames, the mesh chair backs)
   const lodRanges = finishLod(kit);
-  const worldMeshes = kit.finish(world, kit.emitters, true);
+  await turn();
+  const worldMeshes = await run(kit.steps(world, kit.emitters, true), turn);
   // Keep world positions and tiled UVs at full precision. The baked light
   // and vertex tints fit in half floats, including highlights above one.
-  for (const { geometry } of worldMeshes) packVenueBatch(geometry, false);
+  for (const { geometry } of worldMeshes) { packVenueBatch(geometry, false); await turn(); }
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
   // (v120) the map's own lane through the lot (aisle 415) lies 8 mm over the lot's asphalt and has a light value only at its
   // bends: it hid the lamps' pools. At HD and Ultra it goes under the asphalt; Low keeps it as it was.
@@ -247,7 +251,7 @@ async function main(page: Embed, options: MountOptions) {
   const nightCity = new NightCity(F.toLocal(0, 0) as [number, number], reduced, embed?.far); world.add(nightCity.group);
   // the pool tables sit outside the kit (Ultra's pool spots need them as their own meshes), so they missed its bake
   // and read black at night on Low, which has no pool spots: bake the same night light into them now
-  for (const p of venue.pool) { p.batch.bake(kit.emitters); p.table.geometry.dispose(); p.table.geometry = p.batch.build(); }
+  for (const p of venue.pool) { p.batch.bake(kit.emitters); p.table.geometry.dispose(); p.table.geometry = p.batch.build(); await turn(); }
   const ground = new THREE.Mesh(groundPlane(), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   const byName = (n: string) => worldMeshes.find((m) => m.name === n) ?? null;
@@ -255,6 +259,7 @@ async function main(page: Embed, options: MountOptions) {
   const barLook = new BarLook(renderer, scene, mats, F);
   building.push(barLook);
   const sound = new BarAudio();                                             // S4: the sound (audio.ts), attached below
+  await turn();
   barLook.bind([...worldMeshes, ...venue.pool.map((p) => p.table)] as THREE.Mesh[]);
   const cubeAt = (() => { const c = L(15, 7.5); return new THREE.Vector3(c[0], 1.6, c[1]); })();
   barLook.roomBox(F, site.unitInner, UNIT.floor, UNIT.ceiling, cubeAt);       // S4's fourth pass: Ultra's box-projected reflections
@@ -284,6 +289,7 @@ async function main(page: Embed, options: MountOptions) {
   const roof = byName('host-roof')!, ceiling = byName('unit-ceiling')!;
   // our 10 street trees, in up to 4 instanced meshes (the game's own palms and shade trees, as Lot 57 plants them)
   let treeGroup = plantTrees(def.trees, quality); scene.add(treeGroup);
+  await turn();
   // parked cars and your car
   const carQuality = (qq: Quality) => PRESET[qq].cars;
   /** every texture an object's materials use */
@@ -329,17 +335,20 @@ async function main(page: Embed, options: MountOptions) {
   // at their far level ('lod', about 1,250 triangles), so no car is a dark stand-in at any quality; every car has
   // five-spoke rims up close and a soft contact shadow, and the lamps ride with the trim (the bar's own parked.ts)
   const farCars = (qq: Quality): true | 'lod' => (qq !== 'low' ? true : 'lod');
-  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality), arrival);
+  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality), arrival, true);
+  await run(parked.steps(), turn);
   parked.group.userData.group = 'parked'; scene.add(parked.group);
   const instancesInView = venueInstances(scene, camera, (pack) => { pack(parked.group); pack(treeGroup); });
   let parkedFill: [number, number] = [0, 0];
+  await turn();
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors, embed?.doorCard);
+  let mine = await run(yourCarSteps(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors, embed?.doorCard), turn);
   lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
-  const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
-  building.push(parked, visitors);
+  await turn();
+  const visitors = arrival && await run(lotVisitorsSteps(arrival, F.origin, scene, 'bar'), turn);
+  building.push(parked); if (visitors) building.push(visitors);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
   const standinMat = mats.standin.clone(); standinMat.color.setHex(paintHex);
@@ -359,13 +368,18 @@ async function main(page: Embed, options: MountOptions) {
   const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.apron, venue.region.interior];
   // A local arrival can be at the Claudina curb. Keep a path beside
   // the parked car to the court drives, with the existing solid borders.
-  if (arrival && arrival.x > -6603) {
-    const east = Math.max(arrival.x + 3, -6597);
-    const north = Math.min(arrival.z - 3, -9398), south = Math.max(arrival.z + 3, -9360);
-    rings.push([toL(-6604, north), toL(east, north), toL(east, south), toL(-6604, south)]);
-  }
+  const curbRing = (a: { x: number; z: number }): P2[] | null => {
+    if (a.x <= -6603) return null;
+    const east = Math.max(a.x + 3, -6597);
+    const north = Math.min(a.z - 3, -9398), south = Math.max(a.z + 3, -9360);
+    return [toL(-6604, north), toL(east, north), toL(east, south), toL(-6604, south)];
+  };
+  const curb = arrival && !ahead ? curbRing(arrival) : null;
+  if (curb) rings.push(curb);
   let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
   for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
+  // (not parked yet: room for that kerb, wherever along it you will stop)
+  if (ahead) for (const [gx, gz] of [[-6550, -9415], [-6550, -9275]]) { const [x, z] = toL(gx, gz); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
   const grid = new WalkGrid(Math.floor(bx0 - 3), Math.floor(bz0 - 3), Math.ceil(bx1 + 3), Math.ceil(bz1 + 3));
   for (const r of rings) grid.fillPoly(grid.region, r);
   for (const c of venue.region.cut) grid.fillPoly(grid.region, c, 0);            // the lane and the flap: staff only
@@ -727,7 +741,7 @@ async function main(page: Embed, options: MountOptions) {
     if (qq === 'low' && barLook.retroOn) retroRoom = batchRetroRoom(world);
     if (!firstReflection) barLook.bake(cubeAt, night);
     sound.setQuality(qq);
-    compileVenue(renderer, scene, camera);
+    if (!embed?.crossing || embed.crossing.presented) compileVenue(renderer, scene, camera);   // (unseen: warmLot compiles it, a few programs at a time)
   };
   /** the point the parked cars' near set is taken round: the overhead's target, or the camera (one object, reused) */
   const _near = { x: 0, z: 0 };
@@ -1108,20 +1122,21 @@ async function main(page: Embed, options: MountOptions) {
   // parked tick, the avatar's materials get what its first frame gives them, and one compile over the scene follows.
   let folkTicks = 0;
   const folkAhead = () => {
-    if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
+    if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); more.unshift(folkAhead); return; }
     const p = person;
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
   };
-  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
+  const more: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now, !!warmup?.done)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
-      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
+      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), more);
+      const drives = embed.rolling();
+      if (!embed.crossing.drew(now)) { if (!drives) env.skyStep(); warmup.step(drives ? embed.share : embed.crossing.held ? 14 : embed.crossing.door < 1 ? 4 : 12, embed.crossing.held, drives); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
       lastT = now;
       return;
     }
@@ -1277,18 +1292,25 @@ async function main(page: Embed, options: MountOptions) {
   const lifeClock = { day: 0, hour: 0, live: false, open: false, night: 0, share: 0 };
   await stage();
   // (in the game the games' pointer listeners on window are tracked, so they come off with the venue)
-  track(() => life.attach({ scene, camera, F, def, venue, mats, grid, set, player, hud, barHud, person: () => person, view: () => view, quality: () => quality, reduced: () => reduced,
+  const attach = life.attachSteps({ scene, camera, F, def, venue, mats, grid, set, player, hud, barHud, person: () => person, view: () => view, quality: () => quality, reduced: () => reduced,
     voiceGain: () => sound.ctx?.state === 'running' ? sound.mix.room : 0,
     you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
-    renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
+    renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) });
+  while (!track(() => attach.next()).done) await turn();
   // Low: a guest who has just come wears the look in their first frame (catchUp dressed them after it: that one frame drew
   // them in the physically based material, whose program Low has no other use for)
   life.crowd.restyle = (o) => barLook.wear(o);
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
+  await turn();
+  life.crowd.paintFirst();
+  await turn();
+  await run(paintLater(() => barLook.relieve(quality))[1], turn);
+  await turn();
   applyQuality(quality, false);
+  await turn();
   // (2026-12-21) Chad's "Fan Club" (fans.ts): the button shows only when you play Chad
   const fans = track(() => new BarFans({
     life, player, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person, view: () => view,
@@ -2077,6 +2099,27 @@ async function main(page: Embed, options: MountOptions) {
   if (embed) { embed.listen(canvas, 'webglcontextlost', onLost); embed.listen(canvas, 'webglcontextrestored', onRestored); }
   else { canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored); }
   ctxInfo = () => ({ lost: ctxLost, restored: ctxRestored, isLost: renderer.getContext().isContextLost() });
+  // you have parked (Embed.place): your car, its door and you at the place you stopped at, the people who are in the lot now
+  const placeCar = () => {
+    const now = embed?.lotArrival; if (!now || embed.crossing?.presented) return;
+    const p = driverDoor(now, F.origin), stall = Object.assign(site.yourStall, p.stall);
+    Object.assign(lot.door, p.door); Object.assign(lot.spawn, p.spawn);
+    for (const o of [mine.group, standin]) { o.position.set(stall.x, 0, stall.z - 0.15); o.rotation.y = stall.face; o.updateMatrixWorld(true); }
+    moveTo(ownCollider, box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', false, false));
+    sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
+    const kerb = curbRing(now); if (kerb) { rings.push(kerb); grid.fillPoly(grid.region, kerb); }
+    lotFolk.keepClear(lot.spawn);
+    set.rebuild(); grid.computeFree(set); refreshDynamic();
+    // (set() goes to the running clock: the drive's own time of day back after it. The clock has run on while you drove in)
+    if (live) clock = C.liveClock();
+    if (embed.weather) { env.set('live', embed.weather, true); env.setVenueTime(simDate, driveSky); }
+    if (live) { followClock(); placeLine(); }
+    visitors?.at(now);
+    carDoor.prime(true);
+    player.place(lot.spawn.x, lot.spawn.z); aimStart();
+    parked.update(player.x, player.z, true);
+  };
+  if (embed) { embed.onPlace = placeCar; if (ahead && !embed.ahead) placeCar(); }
   hud.show();
   loadStep(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);

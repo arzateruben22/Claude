@@ -20,14 +20,39 @@ export function ownCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRende
 /** paint on a canvas of this size, take its pixels and hand the canvas back; null where the browser refuses it or the painting left
  *  nothing. `solid`: every corner is painted, so a hole in one means the canvas was emptied half way (a hole reads 0; a painted corner
  *  need not read 255: with Safari's protection against fingerprinting on, what is read back is a few levels off, a corner's alpha too) */
-export function ownPixels(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void, solid = false): ImageData | null {
+export function ownPixels(w: number, h: number, paint: Painter, solid = false): ImageData | null {
   const [c, g] = ownCanvas(w, h);
   try {
     if (!g) return null;
-    paint(g, w, h);
+    through(paint(g, w, h));
     const d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer);
     return (solid ? [0, w - 1, p.length - w, p.length - 1].every((i) => d.data[i * 4 + 3] > 127) : p.some((v) => v !== 0)) ? d : null;
   } finally { c.width = c.height = 0; }
+}
+
+/** thousands of small squares of one colour laid over a painting, each as fillRect lays it (its edges by how much of the pixel it
+ *  covers), worked out on the pixels themselves: a fillStyle and a fillRect for each took half the time of painting a ground
+ *  (2026-12-28). `each` gives the next one: put(x, y, size, alpha), in the painting's own units, within `w` x `h` of them */
+export function specks(g: CanvasRenderingContext2D, w: number, h: number, rgb: readonly [number, number, number], each: (put: (x: number, y: number, s: number, a: number) => void) => void) {
+  const m = g.getTransform?.();
+  if (!PAGE || !m || !(m.a > 0) || m.b || m.c || m.a !== m.d) {
+    each((x, y, s, a) => { g.fillStyle = `rgba(${rgb},${a})`; g.fillRect(x, y, s, s); });
+    return;
+  }
+  const k = m.a, W = Math.min(g.canvas.width, Math.round(m.e + w * k)), H = Math.min(g.canvas.height, Math.round(m.f + h * k)), X = Math.max(0, Math.round(m.e)), Y = Math.max(0, Math.round(m.f));
+  if (W <= X || H <= Y) return;
+  const img = g.getImageData(X, Y, W - X, H - Y), d = img.data, n = W - X, rows = H - Y, [R, G, B] = rgb;
+  each((x, y, s, a) => {
+    const x0 = m.e + x * k - X, y0 = m.f + y * k - Y, x1 = x0 + s * k, y1 = y0 + s * k, al = Math.round(a * 255) / 255;
+    for (let j = Math.max(0, Math.floor(y0)); j < y1 && j < rows; j++) {
+      const cy = al * (Math.min(y1, j + 1) - Math.max(y0, j));
+      for (let i = Math.max(0, Math.floor(x0)); i < x1 && i < n; i++) {
+        const c = cy * (Math.min(x1, i + 1) - Math.max(x0, i)), q = (j * n + i) * 4;
+        d[q] = d[q] + (R - d[q]) * c + 0.5 | 0; d[q + 1] = d[q + 1] + (G - d[q + 1]) * c + 0.5 | 0; d[q + 2] = d[q + 2] + (B - d[q + 2]) * c + 0.5 | 0;
+      }
+    }
+  });
+  g.putImageData(img, X, Y);
 }
 
 /** do it now, or as soon as it can be done: again after a quarter of a second, a half, one ... 8 s at most between two tries */
@@ -91,17 +116,39 @@ const drawn = (image: HTMLCanvasElement | ImageData) => { const t = new THREE.Te
 /** a texture of a painting. While the browser refuses the canvas it is one clear texel, white: a wall keeps its material's own colour, a
  *  cut-out is not there, nothing is black; the picture comes as soon as it can. `stand`: that texel's colour where white would glare
  *  (the asphalt by day) */
-export function ownTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void, stand = 0xffffff) {
-  if (!PAGE) { const [c, g] = ownCanvas(w, h); paint(g!, w, h); return drawn(c); }
+export function ownTexture(w: number, h: number, paint: Painter, stand = 0xffffff) {
+  if (!PAGE) { const [c, g] = ownCanvas(w, h); through(paint(g!, w, h)); return drawn(c); }
   const first = none(255), t = drawn(first); first.data.set([stand >> 16, stand >> 8 & 255, stand & 255]);
-  untilDone(() => t.image !== first || repaint(t, w, h, paint));
+  const now = () => untilDone(() => t.image !== first || repaint(t, w, h, paint));
+  if (later) later.push(function* () {
+    // (in pieces: the same canvas, the same strokes, read back at the end. A canvas refused or emptied: whole, as soon as it can be)
+    const [c, g] = ownCanvas(w, h);
+    try {
+      if (g) { const s = paint(g, w, h); if (s) yield* s; yield; const d = g.getImageData(0, 0, w, h); if (new Uint32Array(d.data.buffer).some((v) => v !== 0)) give(t, d); }
+    } finally { c.width = c.height = 0; }
+    if (t.image === first) now();
+  }); else now();
   return t;
 }
+/** a painter; one that takes long is a generator and yields where it can be left for a while */
+export type Painter = (g: CanvasRenderingContext2D, w: number, h: number) => void | Generator<void>;
+const through = (s: void | Generator<void>) => { if (s) for (const _ of s); };
+let later: (() => Generator<void>)[] | null = null;
+/** make() now, and the pictures of the textures it makes in pieces afterwards (what is given back with it): until then each is its one
+ *  plain texel. For what is built out of sight while you drive (onfoot/engine/slices.ts) */
+export function paintLater<T>(make: () => T): [T, Generator<void>] {
+  const was = later, jobs: (() => Generator<void>)[] = later = [];
+  try { return [make(), (function* () { for (const j of jobs) { yield* j(); yield; } })()]; } finally { later = was; }
+}
 /** paint it again; false where the canvas is refused, and it stays as it is */
-export function repaint(t: THREE.Texture, w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
-  const d = ownPixels(w, h, paint), was = t.image as ImageData; if (!d) return false;
-  if (was.width !== w || was.height !== h) t.dispose();   // (another size: the graphics card's copy is made anew)
-  t.image = d; t.needsUpdate = true; return true;
+export function repaint(t: THREE.Texture, w: number, h: number, paint: Painter) {
+  const d = ownPixels(w, h, paint); if (!d) return false;
+  give(t, d); return true;
+}
+function give(t: THREE.Texture, d: ImageData) {
+  const was = t.image as ImageData;
+  if (was.width !== d.width || was.height !== d.height) t.dispose();   // (another size: the graphics card's copy is made anew)
+  t.image = d; t.needsUpdate = true;
 }
 /** a painted canvas as a texture: its pixels, and the canvas is handed back. Refused or empty: one clear texel, white or `blank`, until
  *  ownMade, which the painting is made in, has it */

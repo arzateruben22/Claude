@@ -50,10 +50,15 @@ export class LotFolk {
     for (const s of stalls) {
       if (s.mine) continue;
       const sg = s.face === 0 ? 1 : -1, x = s.x, z = s.z + sg * (STALL_D / 2 + 0.75);
-      if (!grid.inRegion(x, z) || avoid.some((a) => Math.hypot(a.x - x, a.z - z) < 5)) continue;
-      this.spots.push({ x, z, stallZ: s.z, face: s.face === 0 ? Math.PI : 0 });
+      if (!grid.inRegion(x, z)) continue;
+      this.every.push({ x, z, stallZ: s.z, face: s.face === 0 ? Math.PI : 0 });
     }
+    this.spots = this.clearOf(avoid);
   }
+  private every: { x: number; z: number; stallZ: number; face: number }[] = [];
+  private clearOf(avoid: { x: number; z: number }[]) { return this.every.filter(({ x, z }) => !avoid.some((a) => Math.hypot(a.x - x, a.z - z) < 5)); }
+  /** where you get out, once you have parked: nobody stands within 5 m of it */
+  keepClear(p: { x: number; z: number }) { this.spots = this.clearOf([p]); this.reseed(); }
   get count() { return this.folk.length; }
   /** the mode: how many and at which body quality (rebuilds the bodies) */
   setQuality(q: Quality) {

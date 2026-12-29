@@ -1,12 +1,15 @@
 // The city clock stays paused, so only this lot's pedestrians advance.
+import { finish } from './slices';
 import type * as THREE from 'three';
 import { visitor, type LotArrival } from '../../game/anaheim/VenueLots';
 import { seededGuest, guestOf } from '../guests/guest';
 import { buildPerson } from '../people';
 
-export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene, venue: 'bar' | 'lot' = 'lot') {
+export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene, venue: 'bar' | 'lot' = 'lot') { return finish(lotVisitorsSteps(a, [ox, oz], scene, venue)); }
+/** the same, one of them at a time (slices.ts) */
+export function* lotVisitorsSteps(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene, venue: 'bar' | 'lot' = 'lot') {
   const time = () => a.time + a.elapsed;
-  const people = Array.from({length: a.count}, (_, i) => {
+  const guest = (i: number) => {
     const v = visitor(a.site, i, time());
     // (2026-12-21: their own person, in the skin and the shirt they were seen in from the car)
     const options = seededGuest(3211 + i * 71, venue, {skin: v.skin, top: v.shirt}), who = guestOf(options)!;
@@ -15,7 +18,10 @@ export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], 
     body.group.traverse(m => { m.castShadow = false; });
     scene.add(body.group);
     return {body, skin: who.skin, shirt: who.top.color};
-  });
+  };
+  const people: ReturnType<typeof guest>[] = [];
+  for (let i = 0; i < a.count; i++) { yield; people.push(guest(i)); }
+  yield;
   let greeting = 2.5;
   const advance = (dt: number, player?: {x: number; z: number}, greet?: () => void) => {
     a.elapsed += dt; greeting -= dt;
@@ -34,6 +40,13 @@ export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], 
   advance(0);
   return {
     advance,
+    /** you have parked: the people who are in the lot now (built while you were still driving here) */
+    at(now: LotArrival) {
+      a = now;
+      while (people.length > a.count) { const {body} = people.pop()!; scene.remove(body.group); body.dispose(); }
+      while (people.length < a.count) people.push(guest(people.length));
+      advance(0);
+    },
     /** how far a point is from the nearest one's body (the camera's near plane keeps clear of them) */
     clearance(x: number, z: number) { let d = Infinity; for (const {body: {group: {position: p}}} of people) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - 0.4); return d; },
     /** where they are (page coordinates), written after `out`'s first `k` entries: returns the new count */
