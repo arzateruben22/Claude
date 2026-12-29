@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:48 PM PT: LIVE, getting out of the car in under 3 seconds (main `1798516123-6825`, V&V `1798516126-6231`)
+
+The owner: "it takes like 15 seconds to get off", "Prioritize ... getting out under 3 seconds". Helper 6's 7e038ec88 joined on
+the 7:39 PM game: the place is built while you drive toward it, not at the tap.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- Reported by helper 6, not re-run (processor time, drawing skipped, no real phone, one run per cell, real built page, Ultra,
+  Vela E, about 45 s drive in): tap to walking at Lot 57 17.8 s -> 1.7 s, at V&V 14.2 s -> 1.6 s; at 4x slower 21.1 -> 2.0 s and
+  12.9 -> 2.7 s; back in 1.5 to 2.1 s. Passed there: transitions; getout-doors High day at Lot 57 and V&V; no-new-programs
+  Ultra, luna, walk+venues (0 made).
+- THE COST, shipped knowingly at the owner's priority: hitches on the approach. Worst frame 62 -> 107 ms (Lot 57), 34 -> 71 ms
+  (V&V) unthrottled; 78 -> 318 ms and 105 -> 382 ms at 4x slower. The main chat's "no visible stutter" is NOT met on a slow phone.
+- NOT FIXED: starting beside a venue and tapping out at once still waits (11 to 15 s in an earlier build).
+- NOT TESTED on this build: anaheim-park, cabin-step, venue-step-memory, getout-abort, getout-settings, house-journey, Low and
+  High timings, the GT, Halo and OC Hypercar; getout-doors with the clock at 19:30 and no-new-programs Retro were still running.
+- Still red from 7:14 PM: getout-doors High from 6:48 PM, the ground at the swap (helper 7 on it).
+
 ## 2026-12-28, 7:39 PM PT: LIVE, the car loading screen on phones; Chad's arm corrected (main `1798515533-49c7`, V&V `1798515536-aa87`)
 
 - The loading screen on an upright phone is the owner's car in the police lights, the lockup and percent in the dark above
