@@ -79,7 +79,7 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
     row.addEventListener('click', () => { (host.querySelector<HTMLElement>('#tonightSheet [data-close]'))?.click(); open = true; place(); render(); close?.focus(); });
   } else if (pauseGo) {
     row = document.createElement('button'); row.type = 'button'; row.className = 'go'; row.dataset.passportRow = ''; row.setAttribute('aria-haspopup', 'dialog');
-    Object.assign(row.style, { background: 'transparent', border: '2px solid currentColor', marginBottom: '8px' });
+    Object.assign(row.style, { background: 'transparent', color: 'var(--cream, #f3e6c4)', border: '2px solid currentColor', marginBottom: '8px' });
     row.innerHTML = '<span class="rt"><span></span> <small style="opacity:.75;font-weight:500"></small></span>';
     rowText = row.querySelector('.rt > span'); rowSub = row.querySelector('.rt > small');
     pauseGo.before(row);

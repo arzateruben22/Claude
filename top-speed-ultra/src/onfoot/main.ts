@@ -614,7 +614,6 @@ async function main(page: Embed, o: MountOptions) {
     refreshDynamic();
     updatePlace(true);
     hud.setCrowd(level);
-    hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
       const path = lastCall.walk(lot.door.x, lot.door.z, inVenue(player.x,player.z) && player.indoors ? backWalk : undefined);
       showPath(path);
@@ -858,7 +857,6 @@ async function main(page: Embed, o: MountOptions) {
   hud.onView = (v) => setView(v);
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
-  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
