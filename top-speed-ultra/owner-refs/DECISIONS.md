@@ -2732,3 +2732,10 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   rarity and make rovente ultra and the vespera epic instead". The Garage's row of cars is ordered by rarity; the Rovente's
   tier becomes Ultra and the OC Vespera's becomes Epic. Open, checked before it ships: whether a car's tier also sets its
   odds in After Hours Cases (the odds table never moves without the owner's word).
+- 4:51 PM PT, on a screenshot of the Paused panel (`images/owner-phone-2026-12-28/paused-panel-4-51pm.png`): "And remove any
+  unnecessary information here like HD should be taken out and we'll take out the option for a clock, we'll just make it super
+  fast paced day and night game - think the whole day and night should passs within an hour or what do you think ?"
+  Decided by the owner: the HD choice leaves the panel (Low retro and Ultra stay); the clock setting leaves; day and night run
+  by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
+  hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
+  Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
