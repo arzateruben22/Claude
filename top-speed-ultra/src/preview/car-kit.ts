@@ -4,6 +4,7 @@
 // ambient-occlusion term that patched materials apply to their image-based (indirect) light.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { finish, type Steps } from '../onfoot/engine/slices';
 
 export type V3 = THREE.Vector3;
 export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -264,7 +265,9 @@ export class Kit {
   // file every part again in another kit (one that files its keys elsewhere, or a leaf that does not open)
   pour(to: Kit) { for (const [key, l] of this.parts) for (const p of l) to.add(key, p.g); return to; }
   // merge each key into one mesh with its material; keys without a material are skipped
-  build(mats: Record<string, THREE.Material | undefined>, parent: THREE.Object3D, o: { shadow?: (key: string) => boolean; receive?: boolean } = {}) {
+  build(mats: Record<string, THREE.Material | undefined>, parent: THREE.Object3D, o: { shadow?: (key: string) => boolean; receive?: boolean } = {}) { return finish(this.buildSteps(mats, parent, o)); }
+  /** the same with places to leave it (onfoot/engine/slices.ts) */
+  *buildSteps(mats: Record<string, THREE.Material | undefined>, parent: THREE.Object3D, o: { shadow?: (key: string) => boolean; receive?: boolean } = {}): Steps<Record<string, THREE.Mesh>> {
     const out: Record<string, THREE.Mesh> = {};
     for (const [key, parts] of this.parts) {
       const mat = mats[key];
@@ -272,7 +275,8 @@ export class Kit {
       if (parts.some((p) => p.g.attributes.seam)) for (const { g } of parts) if (!g.attributes.seam) g.setAttribute('seam', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
       const geo = mergeGeometries(parts.map((p) => p.g), false);
       if (!geo) throw new Error('merge failed for ' + key);
-      bakeAO(geo, this.ao);
+      yield;
+      yield* aoSteps(geo, this.ao);
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.name = key;
@@ -280,6 +284,7 @@ export class Kit {
       mesh.receiveShadow = o.receive ?? true;
       parent.add(mesh);
       out[key] = mesh;
+      yield;
     }
     return out;
   }
@@ -317,11 +322,13 @@ export function smoothNormals(g: THREE.BufferGeometry, weight: (p: THREE.Vector3
   return nb.size;
 }
 // per-vertex ambient occlusion from a heuristic of position and normal (1 = open)
-export function bakeAO(g: THREE.BufferGeometry, fn: AOFn | null) {
+export const bakeAO = (g: THREE.BufferGeometry, fn: AOFn | null) => finish(aoSteps(g, fn));
+function* aoSteps(g: THREE.BufferGeometry, fn: AOFn | null): Steps<THREE.BufferGeometry> {
   const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count);
   const P = new THREE.Vector3(), N = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     if (!fn) { a[i] = 1; continue; }
+    if (i % 4096 === 4095) yield;
     P.set(p.getX(i), p.getY(i), p.getZ(i)); N.set(n.getX(i), n.getY(i), n.getZ(i));
     a[i] = clamp(fn(P, N), 0, 1);
   }
