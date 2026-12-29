@@ -17,11 +17,14 @@ the carrying. There is always one more pad in sight. No menus, one thumb.
 **Rules that hold.** Cash is only earned, never sold, and never bet. The Rovente keeps its two tunes: fastest in Free Drive only, the race tune wherever a score counts. Nothing here is an advert or a timer you pay to skip.
 **Decided (owner, 2026-12-29: "Yes the bar game checks out"):** the first free update after version 1 is uploaded, not in version 1.
 
-## Where it stands (2026-12-29, 3:30 PM PT)
+## Where it stands (2026-12-29)
 
-First playable, on its own page only: https://claude.ai/artifact/6n8miP3c6FB2ybrb91mwQ5 (private to the owner). Code: branch `claude/run-the-bar-local` on the build machine, kept here as
-`run-the-bar/first-playable-2026-12-29.patch.gz` (`src/game/bar/`, `tests/bar-sim.mjs`, `tools/bar-preview/`). It is NOT in version 1.
-`tests/bar-sim.mjs` all pass: a robot unlocks all 18 in about 17 minutes, the first at 16 s, never more than about 2 minutes 15 s between two. Not tried on an iPhone.
+Built and joined to the game on `claude/run-the-bar-local` (kept here as `run-the-bar/run-the-bar-2026-12-29.patch.gz`; apply with `git am`). **NOT in version 1: merge only once version 1 is uploaded to Apple.**
+Alone on a page, private to the owner: https://claude.ai/artifact/6n8miP3c6FB2ybrb91mwQ5.
 
-**Left:** the way in from Vega & Vinnie's (no loading screen) and from the menu; the game's own cash; the player's own character; the Rovente's one drive (two-tune rule); music; the pay against driving's (about 1,000 cash a minute
-early, 2,500 at the end: too much next to driving, and it would make the houses quick to buy).
+- **Ways in:** Menu > More > Run the Bar; Vega & Vinnie's > Tonight > Run the bar (nothing loads; what is under it rests).
+- **The pay** (owner: a house "should take a relatively long time but not an exaggerated amount either"): the bar's till pays for the unlocks; 3 % of it goes home as the game's cash. A robot takes home 564 in the
+  17 minutes to the Rovente, then 84 a minute: 4.4 hours of the bar alone for the first house (22,000). Nobody playing for 45 s: nothing goes home.
+- **The Rovente:** 2,500 of the till for the first drive, 10,000 for each after. Lent for one drive, from the menu; Restart is your own car; the pack's two-tune rule holds. Owners of the Rovente don't get the pad.
+- **Checks:** `tests/bar-sim.mjs` and `tests/bar-game.mjs <page> menu|venue`. Not run: an iPhone, the full suite, the memory test over many visits.
+- **Left:** an iPhone's frame rate; music of its own on the menu (the menu's plays now); the venue asks 1,200 cash after the first free visit, the menu's way in asks nothing.
