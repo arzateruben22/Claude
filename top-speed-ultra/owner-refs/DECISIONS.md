@@ -2866,3 +2866,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Chad and the Rovente are now in version 1's public material.
 - **2026-12-29:** "Should we also block off driving in streets ? Until the next big major update to include live servers for Vega and vinnies etc" (a question; recommended keeping the streets
   and Vega & Vinnie's open: they need no server, picture 5 shows them, and Chad is seen on foot there. Open until the owner says otherwise).
+- **2026-12-29:** "Okay let's block off harbor blvd and diamond boulevard as I want to make updates to the buildings but I don't have enough usage for that" (decided: both roads closed at launch,
+  opened again when their buildings are redone).
