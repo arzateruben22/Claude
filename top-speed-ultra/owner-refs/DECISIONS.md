@@ -2728,3 +2728,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
   (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
   driving on the owner's phone.
+- 4:51 PM PT, on two Garage screenshots (`images/owner-phone-2026-12-28/garage-*.png`): "Also let's display these in order of
+  rarity and make rovente ultra and the vespera epic instead". The Garage's row of cars is ordered by rarity; the Rovente's
+  tier becomes Ultra and the OC Vespera's becomes Epic. Open, checked before it ships: whether a car's tier also sets its
+  odds in After Hours Cases (the odds table never moves without the owner's word).
