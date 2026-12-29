@@ -1,6 +1,18 @@
 # Project OC: progress log
 
 <<<<<<< HEAD
+## 2026-12-28, 6:03 PM PT: LIVE, the Garage in order of rarity (main `1798509822-d1e7`, V&V `1798509825-e269`)
+
+The owner, 4:50 PM PT: show the cars in order of rarity, the Rovente Ultra, the OC Vespera Epic. Commit bed52b08d joined
+on the 5:33 PM game. Case odds, catalog and cosmetics untouched: a car's Garage tier (`src/ui/garage/badges.ts`) feeds
+nothing in the cases; neither car is a case item.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors; uploaded
+  game.js and parts.js sha256 equal the local ones; the before/after sheet looked at.
+- Reported by the garage job, not re-run: garage-routes, garage-access, progression garage, store, tempesta-cases,
+  halo-cases groups (its logs in the scratchpad; see its own entry below). Its review stage was still running at the join.
+- NOT RUN: the full suite, transitions.
+
 ## 2026-12-28, 5:33 PM PT: LIVE, the shorter Paused panel (main `1798507996-59f1`, V&V `1798507999-6c90`)
 
 The owner, 4:51 PM PT: take HD and the clock out of the Paused panel, and the unnecessary text. Helper 4's commit 2bd4c502d,
