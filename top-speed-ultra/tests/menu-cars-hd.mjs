@@ -363,7 +363,7 @@ try {
     return { d: difference(a, b, ...x), edge: sharpness(b, ...x).edge / sharpness(a, ...x).edge, w: u.w, kb: u.kb };
   };
   await check('own', 'repainted cars: every card has a sharp car from the first frame, its own picture as soon as it is made, the cars next to the middle one first', async () => {
-    const paints = { 'rossini-brio': 0x2fa99a, 'vela-e': 0x6a3fcf, 'rossini-corsa': 0xff6a13, 'rossini-scarlatta': 0x7a4a22 };
+    const paints = { 'rossini-brio': 0xa80d10, 'vela-e': 0x2a6fdc, 'rossini-corsa': 0xa80d10, 'rossini-scarlatta': 0xe6dcc6 };
     const { ctx, page, errors } = await open({ 'tsu.settings': { v: 9, paints } });
     try {
       const at0 = await strip(page);
@@ -422,7 +422,7 @@ try {
         out.push(`${what}: ${film.length} frames, ${wrong} nearer the factory paint, never closer to it than ${pct(nearest)} (from the old look or the new at most ${pct(far)}), ${mix} frames of fade`);
         if (wrong || difference(was, factory, ...a) < 0.02 || difference(now, factory, ...a) < 0.02) bad.push(out.at(-1));
       };
-      await pick('Laguna Blue to Bianco', { name: 'Bianco' });
+      await pick('Laguna Blue to Nero', { name: 'Nero' });
       await liveUp(page); await standsIn(page);
       await pick('the other wheels on it', { wheel: true });
       expect(!bad.length, bad.join('; '));
@@ -430,26 +430,26 @@ try {
       return out.join('; ');
     } finally { await ctx.close(); }
   });
-  await check('taps', 'Paint & Wheels: six paints tapped 100 ms apart: only the one the player ends on is made, no car built for the others', async () => {
+  await check('taps', 'Paint & Wheels: six taps on the paints 100 ms apart: only the one the player ends on is made, no car built for the others', async () => {
     const { ctx, page, errors } = await open();
     try {
       await openGarage(page); await liveUp(page); await page.evaluate(() => window.__game.liveSeen.clear()); await paintTab(page); await liveUp(page); await until(page, () => window.__game.showroomQueue === 0); await page.waitForTimeout(800);
       const r = await page.evaluate(async () => {
         const g = window.__game, build = g.buildStage, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let built = 0, most = 0; g.buildStage = function (...a) { built++; return build.apply(this, a); };
-        for (const n of ['Sunset Orange', 'Laguna Blue', 'Canyon Bronze', 'Bianco', 'Nero', 'Sunset Orange']) { [...document.querySelectorAll('.paint-chip')].find((c) => c.querySelector('b').textContent === n).click(); await wait(100); }
+        for (const n of ['Laguna Blue', 'Nero', 'Rossini Red', 'Laguna Blue', 'Nero', 'Laguna Blue']) { [...document.querySelectorAll('.paint-chip')].find((c) => c.querySelector('b').textContent === n).click(); await wait(100); }
         const after = g.showroomQueue, t0 = performance.now();
         while (performance.now() - t0 < 4000 || g.showroomQueue || g.rv.dirty) { most = Math.max(most, g.showroomQueue); await wait(50); if (performance.now() - t0 > 240000) break; }
         delete g.buildStage; const i = document.querySelector('.paint-stage .car-under');
         return { after, most, built, own: i.dataset.own, on: document.querySelector('.paint-chip.on b').textContent };
       });
-      expect(r.after <= 1 && r.most <= 1 && r.built <= 1 && r.own === '1' && r.on === 'Sunset Orange', JSON.stringify(r));
+      expect(r.after <= 1 && r.most <= 1 && r.built <= 1 && r.own === '1' && r.on === 'Laguna Blue', JSON.stringify(r));
       expect(!errors.length, errors.slice(0, 3).join(' | '));
       return `${r.after} picture waiting after the last tap, at most ${r.most} from then on, ${r.built} cars built; the card has the picture of ${r.on}`;
     } finally { await ctx.close(); }
   });
   // the same state in both builds: every car in the garage rested on until it is up, its live car where the build draws one
   await check('visit', 'a whole look round the garage, resting on every car, in their first paints and all repainted: canvas memory under the old build\'s; the decoded pictures and the graphics memory counted', async () => {
-    const all = { 'rossini-gt': 0x1d4f9c, 'rossini-brio': 0x2fa99a, 'vela-e': 0x6a3fcf, 'rossini-corsa': 0xff6a13, 'rossini-scarlatta': 0x7a4a22, 'oc-hyper': 0x9cc8ff }, notes = [];
+    const all = { 'rossini-gt': 0x1d4f9c, 'rossini-brio': 0xa80d10, 'vela-e': 0x2a6fdc, 'rossini-corsa': 0xa80d10, 'rossini-scarlatta': 0xe6dcc6, 'oc-hyper': 0x9cc8ff }, notes = [];
     for (const [what, storage] of [['first', {}], ['repainted', { 'tsu.settings': { v: 9, paints: all } }]]) {
       const { ctx, page, errors } = await open(storage, { gpu: true });
       try {
