@@ -2873,3 +2873,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** "Basically I just want Vega and vinnies accessible and the the very few streets surrounding it" (decided, wider than the message before it: at launch every city street is closed
   except the few around Vega & Vinnie's; Harbor Blvd, Diamond Boulevard and the house with them. The freeways stay as they are.)
 - **2026-12-29:** "Can we put like roadblocks and say under construction?" (decided: striped roadblocks with a "ROAD CLOSED / UNDER CONSTRUCTION" sign across every closed street)
+- **2026-12-29:** "Separately how can we make Vega and feel more fun or engaging for offline play in the meantime while the next update launches? Maybe a way to earn cash ? And the cash is what's
+  gonna buy the houses etc ? And in the meantime cash can let you buy credits to use the rovente for one time use ? It should feel immersive, like either playing 1v1 with a bot against pool, or
+  acting like a bartender and have a fun drink pouring game, etc." (an idea and a question: a plan was sent back; nothing built yet)
