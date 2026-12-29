@@ -120,6 +120,30 @@
 #nx .nx-glow.b { --g: rgba(255, 63, 208, 0.42); width: 46%; height: 58%; left: -10%; top: 6%; animation-duration: 7s; animation-delay: -3s; }
 #nx .nx-rain { position: absolute; inset: -60% 0 0; background-image: var(--rain); background-size: 200px 240px; opacity: 0.5; animation: nx-rain 0.62s linear infinite; }
 #nx .nx-rain.far { background-size: 120px 144px; opacity: 0.28; animation-name: nx-rain-far; animation-duration: 0.74s; }
+/* the street as a film (Film.tsx): it lies over the still and comes up once its first shot is decoded; a shot is one picture, 1.64
+   to 1, with the paint's colour behind it. The frame fills the hero, the car's place in it (about 77% across) kept in view */
+#nx .nx-film { position: absolute; inset: 0; overflow: hidden; background: #030308; opacity: 0; }
+#nx .nx-film[data-on] { opacity: 1; transition: opacity 0.5s linear; }
+#nx .nx-film[data-on="again"] { transition-duration: 0.22s; }
+/* (the still under it goes once the film is fully up, and is back the moment the film is taken away: by the film's own mark, not a render later) */
+#nx .nx-street:has(.nx-film[data-on]) .nx-scene { visibility: hidden; transition: visibility 0s 0.5s; }
+#nx .nx-street:has(.nx-film[data-on]) .nx-scene * { animation-play-state: paused !important; }
+#nx .nx-frame { --fw: max(100cqw, 164cqh); position: absolute; top: 50%; left: clamp(100cqw - var(--fw), 50cqw - 0.77 * var(--fw), 0px); width: var(--fw); aspect-ratio: 1.64; transform: translateY(-50%); }
+#nx .nx-frame > *, #nx .nx-clip { position: absolute; inset: 0; width: 100%; height: 100%; }
+#nx .nx-clip { display: block; }
+/* a hero taller than it is wide (a phone on its side, a computer): the frame only as large as leaves the whole car in it, from the top down, its foot gone into the dark */
+@container (max-aspect-ratio: 1/1) {
+  #nx .nx-frame { --fw: min(164cqh, 160cqw); top: 0; transform: none; overflow: hidden; }
+  #nx .nx-frame::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(0deg, #030308 4%, transparent); }
+}
+/* a low hero (the smallest phones): between the buttons above and the words below there is room for the car and no more, and the shot from
+   behind, whose car stands highest in its picture (a wing), sits a little lower */
+@container (max-height: 199px) { #nx .nx-film[data-shot="rear"] .nx-frame { margin-top: 8px; } }
+/* a long name (the OC Hypercar's) reaches under the car's front wheel in the shot from beside it: there the picture stands a little
+   higher (its last 8 px are in the dark foot), and on the narrowest phones the two shots from beside it grow from the left edge instead */
+#nx .nx-film[data-wide][data-shot="wheel"] .nx-frame { margin-top: -8px; }
+@container (max-width: 359px) and (min-aspect-ratio: 1/1) { #nx .nx-film[data-wide]:is([data-shot="wheel"], [data-shot="by"]) .nx-frame { --fw: 110cqw; left: 0; margin-top: 0; } }
+#nx .nx-street:has(.nx-film[data-on])::after { background: linear-gradient(180deg, rgba(3, 3, 8, 0.72) 0%, rgba(3, 3, 8, 0.52) 14%, rgba(3, 3, 8, 0.12) 26%, transparent 34%), radial-gradient(62% 44% at 4% 86%, rgba(3, 3, 8, 0.8) 0%, rgba(3, 3, 8, 0.58) 52%, transparent 100%), linear-gradient(0deg, #030308 0%, rgba(3, 3, 8, 0.8) 10%, rgba(3, 3, 8, 0.3) 22%, transparent 34%); }
 @keyframes nx-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 240px, 0); } }
 @keyframes nx-rain-far { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 144px, 0); } }
 @keyframes nx-lane { 0%, 100% { transform: translateX(calc(-50% - 1.2px)); } 50% { transform: translateX(calc(-50% + 1.4px)); } }

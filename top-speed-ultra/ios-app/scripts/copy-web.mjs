@@ -3,7 +3,7 @@
 //   node scripts/copy-web.mjs --no-build   copy the build that is already in ../dist (it must be the app build)
 // Then `npx cap sync ios` (or `npm run sync`, which does both) puts www/ into the Xcode project.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -26,3 +26,9 @@ if (problems.length) { console.error(`copy-web: ${built}: ${problems.join('; ')}
 mkdirSync(www, { recursive: true });
 copyFileSync(built, path.join(www, 'index.html'));
 console.log(`copy-web: www/index.html (${(statSync(path.join(www, 'index.html')).size / 1048576).toFixed(1)} MB)`);
+// the menu's film (../src/ui/menu/Film.tsx): its pictures ride in the app as files beside the page, not inside it, so the page
+// the app opens is no larger and starts no slower; the menu asks for them once it is up
+const film = path.join(GAME, 'dist', 'film'), shots = existsSync(film) ? readdirSync(film).filter((f) => f.endsWith('.webp')) : [];
+rmSync(path.join(www, 'film'), { recursive: true, force: true });
+if (shots.length) { mkdirSync(path.join(www, 'film')); for (const f of shots) copyFileSync(path.join(film, f), path.join(www, 'film', f)); }
+console.log(`copy-web: www/film/ ${shots.length} pictures (${(shots.reduce((n, f) => n + statSync(path.join(film, f)).size, 0) / 1048576).toFixed(1)} MB)`);
