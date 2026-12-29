@@ -11,6 +11,7 @@ import { fbm2, clamp, lerp, smoothstep } from '../util';
 import { FilmFog, FilmSky } from './FilmSky';
 import { FilmHills } from './FilmHills';
 
+import { beforeTone, newTone, skyTone } from './skyTone';
 import { GameDate, gameNow, gameSun, clockLabel } from '../gameClock';
 
 export type TimeOfDay = 'live' | 'sunrise' | 'day' | 'sunset' | 'night';
@@ -302,7 +303,7 @@ export class Environment {
     if (on) {
       const s = this.film = new FilmSky(this.renderer, this.venue);
       this.scene.add(s.mesh); this.envSkies.add(s.map); s.map.scale.setScalar(150);
-      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms, this.venue); this.mountains.add(this.hills.mesh);
+      this.hills = new FilmHills(this.renderer, this.ridge, (s.map.material as THREE.ShaderMaterial).uniforms, this.venue); this.mountains.add(this.hills.mesh);
       this.scene.fog = new FilmFog(f.color.clone(), f.near, f.far);
     } else {
       const s = this.film!; s.release(); s.mesh.removeFromParent(); s.map.removeFromParent();
@@ -581,7 +582,12 @@ export class Environment {
     // exposure set for the outside: under cloud the camera opens up a little, as a real one would, so the sky
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
-    if (this.film) this.applyFilm(this.film);
+    // (the running clock) the owner's colours for the hour, on the sky you see
+    const T = this.tone, L = this.toneLight, su = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    T.k = this.runs && (this.nightLights || this.asDrive) ? (1 - overcast) * smoothstep(0.4, 0.9, c.sun) * (1 - 0.55 * this.cityAmount * (1 - day)) : 0;
+    if (T.k > 0) { skyTone(c.alt, Math.sin(c.az) > 0, T); const e = this.renderer.toneMappingExposure; beforeTone(T.top, e, L.top); beforeTone(T.mid, e, L.mid); beforeTone(T.low, e, L.low, this.film ? 0.8 : 1.2); }
+    L.k = su.skyK.value = T.k; su.skyTop.value.copy(L.top); su.skyMid.value.copy(L.mid); su.skyLow.value.copy(L.low);
+    if (this.film) { this.applyFilm(this.film); this.film.tone(L); }
     this.sun.intensity *= handover;
     // (the running clock) the lamp itself, and so the shadows, turn a quarter of a degree at a time, about a texel of the map: turned by
     // less on every frame, the map's grid slid under every hard edge and they crawled
@@ -590,6 +596,8 @@ export class Environment {
   }
 
   // (the Ultra leap) over the light set above, by how much of the day is the film sky's: after dark nothing here applies
+  /** the owner's sky at this hour as it looks on the screen (Retro's sky takes it so), and the light that gives it through the tone map */
+  readonly tone = newTone(); private readonly toneLight = newTone();
   private runs = false; private readonly lampDir = new THREE.Vector3(0, 1, 0);
   private trueSun = new THREE.Vector3(0, 1, 0);
   private filmHaze = new THREE.Color();
@@ -989,10 +997,11 @@ const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output
 function tameSky(sky: Sky, gain: number) {
   const m = sky.material as THREE.ShaderMaterial;
+  m.uniforms.skyTop = { value: new THREE.Color() }; m.uniforms.skyMid = { value: new THREE.Color() }; m.uniforms.skyLow = { value: new THREE.Color() }; m.uniforms.skyK = { value: 0 };   // (skyTone.ts; the one that lights the scene keeps 0)
   m.uniforms.skyGain = { value: gain }; m.uniforms.skySat = { value: 1 }; m.uniforms.skyGlow = { value: new THREE.Color(0, 0, 0) };
   // (skySat, freeway pass 1: the visible sky's colour lifted on a clear day; the sky that lights the scene keeps 1)
   // (skyGlow, freeway pass 4: the glow over the city low in the visible sky at night, fading out by 24 degrees up;
   // the sky that lights the scene keeps none)
-  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\nuniform vec3 skyGlow;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( retColor * skyGain + skyGlow * ( 1.0 - smoothstep( 0.0, 0.4, direction.y ) ), 1.0 );');
+  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\nuniform vec3 skyGlow;\nuniform vec3 skyTop;\nuniform vec3 skyMid;\nuniform vec3 skyLow;\nuniform float skyK;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( mix( retColor * skyGain + skyGlow * ( 1.0 - smoothstep( 0.0, 0.4, direction.y ) ), mix( mix( skyTop, skyMid, exp( - max( direction.y - 0.05, 0.0 ) * 6.0 ) ), skyLow, exp( - max( direction.y - 0.05, 0.0 ) * 17.0 ) ), skyK ), 1.0 );');
   m.needsUpdate = true;
 }
