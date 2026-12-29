@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-29, 12:36 AM PT: helper 6's full table for the live get-out (30d01ed37), and a hitch in the OC Halo that is live
+
+Reported by helper 6 (processor time, day, one run per cell, quiet machine, no phone):
+- Tap to walking after a 35 s drive in, 4 cars x 3 looks x 2 venues x 2 speeds: all 48 under 3 s (worst Ultra at 4x, OC Hypercar
+  at V&V, 2.98 s); under 2 s unthrottled. Back in 1.3 to 2.3 s.
+- LIVE FAULT, from 30d01ed37: the OC Halo, one long frame on the way in to a venue, 160 to 187 ms unthrottled and 726 to 794 ms
+  at 4x on High and Ultra (old build 25 to 31 ms): the parked Halo was built in one piece. A fix is built, not pushed
+  (83 / 54 ms; 242 / 195 ms at 4x), in tests.
+- Other cars' worst approach frame: 38 to 70 ms unthrottled, 135 to 304 ms at 4x.
+- The slow back in at Lot 57 (4.5 s) only within about 2 s of stepping out; after 8 s on foot 1.7 s.
+- On 30d01ed37: PASS getout-abort, getout-settings, house-journey, venue-step-memory --roundtrip. RED as on the base:
+  anaheim-park's 250 ms display gap (2.7 / 2.6 / 3.5 s getting out).
+
 ## 2026-12-28, 10:50 PM PT: two pieces NOT taken live (the hands join; helper 7's dusk repair)
 
 - Chad's and Luna's hands at the wheel (d45cfcd85) joined in the v127 tree with the live game, by the main chat: types clean,
