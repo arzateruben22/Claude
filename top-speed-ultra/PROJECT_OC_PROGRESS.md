@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-28, 4:00 PM PT: Kate back to the block style (owner); both links updated
+
+- The owner: "put everyone except [Chad and Luna] back to the block style". The three joins of helper 3's smooth Kate were
+  reverted (git revert of the merges); src/ and tests/ are byte for byte f654a9389's again, tests/kate-look.mjs is the old one.
+  The smooth Kate stays on `claude/v117-helper-3` (e01b0284a, card retake 41b8caeca), the smooth Leila on
+  `claude/v117-helper-4` (449aaeb00); neither is joined. To bring one back, merge its branch again (the reverts must be
+  reverted first for Kate).
+- Live: main 1798502402-dc6c, V&V 1798502404-9185. game.js and parts.js are byte for byte the 3:30 PM files (same sha256).
+- Run by me: types clean; both builds; three-file check exit 0 (main, V&V); tap tour, no page errors.
+- Running: Chad's and Luna's hands only (wf_b9461aa5-e37, worktree hands-fable); the menu film (wf_35d667a0-430);
+  Chad's skeleton review (wf_c45d8bf5-b9e). Helper 7's dusk repair cc1ccf19d: late dusk good (Recorder F), sunset and night pending.
+
 ## 2026-12-28, 3:42 PM PT: Kate rebuilt to the owner's pictures; both links updated
 
 - Joined: helper 3's 95dc39f14 (Kate's own head, hair, body and paint; all 15 outfits re-cut to her; her seat sleeves and band).
