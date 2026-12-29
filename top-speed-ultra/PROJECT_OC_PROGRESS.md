@@ -1,5 +1,27 @@
 # Project OC: progress log
 
+## 2026-12-29, 1:37 AM PT: LIVE, dusk getting in and out, and the Vespera's hitch (main `1798537039-f460`, V&V `1798537043-cc6c`)
+
+f7df7b8bb (one light on both sides of the door, late afternoon to dark) and 36cebf17f (the Vespera's body built in steps) joined
+on the 12:52 AM game. The last update of the night: the owner, "Okay just finish up any task already".
+
+- By the main chat, on the joined build: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page
+  errors; transitions PASS on Retro Low; on Ultra with the clock running, 1 FAIL of 1 on the dusk build without the Vespera,
+  then 6 of 6 PASS on this build (a copy of the test with logging).
+- Dusk, by Recorder F, not re-run (24 getout-doors runs, each case twice on both): 13 checks newly green, 3 newly red. Ground at
+  the swap at session start 49 to 52 % over -> 27 to 29 (limit 30); 7:30 PM darkest frame and V&V swap change now inside.
+  **RED, no limit changed**, near-black share, V&V at session start, High: GT back 0.525 (0.48); Vela E out 0.337 / 0.356 (0.32),
+  back 0.523 / 0.524 (0.46): the road by the door a few levels darker. Red before too: Vela E High, 7:30 PM, Lot 57 out 0.574 (0.47).
+- Vespera, by helper 6, not re-run: worst approach frame, Ultra, processor time, one run each: Lot 57 159 -> 58 ms, V&V 143 -> 52;
+  at 4x 685 -> 191 and 656 -> 187, still a hitch there.
+- OPEN: High, 7:30 PM, Lot 57, driving on after getting back in: one frame of about 1 second in all eight runs, before and after
+  this change, never on Ultra; busy machine, not traced.
+- FOUND, the transitions red "the Autopilot takes the wheel": the test, not the night or dusk work. It puts the ring in the car's
+  lane, and its own practice driver then changes lanes for traffic and drives past it (end "passed"), or its run ends before the
+  ring. Forced on the 12:12 AM build, before both: 3 of the first 12 starting moments fail. Test left as it is; a fix would hold
+  the driver in the ring's lane with the lane clear.
+- Not run: the regression suite; the Rovente and the Halo at dusk; an iPhone.
+
 ## 2026-12-29, 1:04 AM PT: OPEN, getting out a second after stopping right beside a venue (helper 6; the owner: finish what is in flight)
 
 - Who meets it: mainly a player who picks Diamond Boulevard or Vega & Vinnie's as the start; nothing was built on a way in.
