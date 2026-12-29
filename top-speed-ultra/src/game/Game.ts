@@ -5047,7 +5047,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // column. Leave it clear even on the frame before the HUD fades in.
     // Fit the mirror to the right of it, clear of the 156 px button rail.
     const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
-    let w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+    // (owner, 2026-12-28, at the wheel on a phone: "don't make the cam as long ... It just can block the field of view when traffic is
+    // closer": upright it is a third narrower and shorter now, 132 px at most, was 200)
+    let w = Math.round(portrait ? Math.min(132, sx * 0.34) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
     let h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];
