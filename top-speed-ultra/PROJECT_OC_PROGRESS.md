@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## 2026-12-29, 2:17 PM PT: LIVE, three free colours a car (main `1798582616-d403`, V&V `1798582619-b1ad`)
+
+- The owner: "reduce the amount of color selections ... too many and some are similar". Each car's own six paints are three, far apart (`cars.ts` PAINTS; the hypercar three and
+  the Founder's silver); the three earned ones, the Founders Collection's five and Aurora stay, so 12 a car (13 on a Founder Edition), 73 in all. A saved paint that is gone
+  falls back to the car's own.
+- Checks: paint-chips read all 73 within its limits, but failed its old count ("at least 80"), now exactly 73 (that edit not re-run); menu-cars-hd taps and repaint 2 of 2;
+  regression launch "Paint tab repaints" and scarlatta "original five" pass, the lists in them changed to the new colours; tour of the live files, no page errors.
+  NOT RUN: the full suite, the stages test (its two cars are now the hypercar and the Vela E), anything on an iPhone.
+- In work, not merged: `claude/live-store-local` (a production server and the rest of the store).
+
 ## 2026-12-29, 12:50 PM PT: LIVE, Heat 5's own song and the street lamps in one piece (main `1798577423-6ec8`, V&V `1798577426-d5c5`)
 
 - **Heat 5's song** (the owner: "the edm take was goated"): `tools/heat5-music.py` cuts the approved take to its 40 bars (150 a minute, 64.000 s); `Score.ts` starts it
