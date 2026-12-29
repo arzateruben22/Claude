@@ -277,7 +277,10 @@ function traced([v, a, b, off]: Tr): { p: V3; off: number } {
  *  and the lowest it goes, behind the ear). The parting: `part` degrees round to his left one strand is left out from the hairline to the crown. `w`: a
  *  strand's half-width; `rise`: how high it stands for its width */
 interface Comb { front: number; temple: number; slope: number; edge: [number, number]; part: number; w: number; rise: number }
-const COMBED: Comb = { front: 27, temple: 4, slope: 0.16, edge: [205, 168], part: 28, w: 6.4, rise: 0.45 };
+// (the round's repair, the same day: 35 finer and flatter strands for 27 of w 6.4 standing 0.45, which read as ribs, not as combed hair; each ends on the
+//  line itself and goes under the hair's shape over its last step, at its full width, so the ends make one even line and not a row of teeth; the temples'
+//  strands start as wide as the front's; the parting's scalp a thinner and far darker band, which had read as an orange stripe)
+const COMBED: Comb = { front: 35, temple: 5, slope: 0.16, edge: [205, 168], part: 28, w: 5.1, rise: 0.3 };
 /** how wide the hair's outer shape is at a height and a depth */
 const hullX = (y: number, z: number) => { const zf = at(S.hull, y, 2), zb = at(S.hull, y, 3); return at(S.hull, y, 1) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z - (zf + zb) / 2) / ((zf - zb) / 2), S.hairSquare)), 1 / S.hairSquare); };
 /** where the temple's edge of the hair is (z), and the front hairline's height */
@@ -290,6 +293,15 @@ function combed(c: Comb): Lock[] {
   const run = (root: V3, skip = 0): V3[] => {
     const g: V3[] = []; let h = onHull(root);
     for (let k = 0; k < 64; k++) {
+      // (it ends on the line itself, not a step past it: the ends of all of them make one even line)
+      if (k && h.p[1] < edge(h.p[2]) && g.length) {
+        const a = g[g.length - 1]; let lo = 0, hi = 1;
+        for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2, q = onHull([lerp(a[0], h.p[0], m), lerp(a[1], h.p[1], m), lerp(a[2], h.p[2], m)]).p; if (q[1] < edge(q[2])) hi = m; else lo = m; }
+        // (a short last step would make the curve through the points hook at its end: the point before moves there instead)
+        const end = onHull([lerp(a[0], h.p[0], lo), lerp(a[1], h.p[1], lo), lerp(a[2], h.p[2], lo)]).p;
+        if (lo < 0.5 && g.length > 2) g[g.length - 1] = end; else g.push(end);
+        break;
+      }
       if (k >= skip) g.push(h.p);
       if (k && h.p[1] < edge(h.p[2])) break;
       const l0 = Math.hypot(...h.n) || 1, n: V3 = [h.n[0] / l0, h.n[1] / l0, h.n[2] / l0];
@@ -299,14 +311,14 @@ function combed(c: Comb): Lock[] {
     }
     return g;
   };
-  const lay = (g: V3[], front: boolean, i: number) => { if (g.length > 2) out.push({ w: c.w * (0.94 + 0.03 * ((i * 7) % 5)), off: i % 2 ? 1.1 : 0, p: [], g, front, tip: 0.5 }); };
+  const lay = (g: V3[], front: boolean, i: number) => { if (g.length > 2) out.push({ w: c.w * (0.94 + 0.03 * ((i * 7) % 5)), off: i % 2 ? 0.7 : 0, p: [], g, front, tip: 1 }); };
   // the front hairline, from his right temple round to his left; the angle its ends are at
   const reach = Math.atan2(hullX(HAIRLINE, TEMPLE_Z), TEMPLE_Z - C0[2]), parted = Math.round((0.5 + (c.part * Math.PI) / 180 / (2 * reach)) * (c.front - 1));
   for (let i = 0; i < c.front; i++) {
     const a = lerp(-reach, reach, i / (c.front - 1));
     const root: V3 = [Math.sin(a) * 200, C0[1] + 0.125 * 200, C0[2] + Math.cos(a) * 200];
     lay(run(root, i === parted ? PART : 0), i !== parted, i);
-    if (i === parted) out.push({ w: 2.1, off: -0.2, p: [], g: run(root).slice(0, PART + 2), front: true, tip: 0.2, scalp: true });
+    if (i === parted) out.push({ w: 1.7, off: -0.2, p: [], g: run(root).slice(0, PART + 2), front: true, tip: 0.2, scalp: true });
   }
   for (const sd of [1, -1]) for (let i = 0; i < c.temple; i++) { const y = lerp(HAIRLINE - 8, c.edge[0] + 4, c.temple > 1 ? i / (c.temple - 1) : 0); lay(run([sd * hullX(y, TEMPLE_Z), y, TEMPLE_Z]), false, c.front + i); }
   return out;
@@ -351,11 +363,12 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
     const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = k.g ? k.off ?? 0 : (k.off ?? 4) * COMB.off[0] - COMB.off[1];
     // (a point's own lift off the hair, where the picture's lock flicked up, is combed down with the rest; where it tucks in, it still does)
+    // (a combed strand goes under over its last step, whatever its length: so all of them go under on one line)
     const own = (s: number) => { const o = crv(O, s)[0]; return o > 0 ? o * COMB.off[0] / 0.85 : o; };
-    const mid = (s: number) => onHull(crv(P, s), off + own(s) - (front ? COMB.tuck[0] : COMB.tuck[1]) * (1 - smooth(0, k.g ? Math.min(0.16, 40 / len) : 0.16, s)) - (k.g ? COMB.tuck[2] * smooth(1 - Math.min(0.3, 26 / len), 1, s) : k.tip === undefined ? COMB.tuck[2] * smooth(0.6, 1, s) : 0));
+    const mid = (s: number) => onHull(crv(P, s), off + own(s) - (front ? COMB.tuck[0] : COMB.tuck[1]) * (1 - smooth(0, k.g ? Math.min(0.16, 40 / len) : 0.16, s)) - (k.g ? COMB.tuck[2] * smooth(1 - 1 / n, 1, s) : k.tip === undefined ? COMB.tuck[2] * smooth(0.6, 1, s) : 0));
     // (a combed strand: as it is, blunt where it ends over the fade; far: every other one, wider)
-    if (k.scalp) { if (lod < 2) lock(n, mid, k.w, k.tip ?? 0.2, 0.9, q + 1, 1, 0, 0.1, mix(rgb(t.skin), dark, 0.7)); }
-    else if (k.g) lock(n, mid, k.w * (lod === 2 ? 1.9 : 1), k.tip ?? 0.5, front ? 0.95 : 0.6, q + 1, k.lit ?? 1, 0, S.comb?.rise);
+    if (k.scalp) { if (lod < 2) lock(n, mid, k.w, k.tip ?? 0.2, 0.9, q + 1, 1, 0, 0.1, mix(rgb(t.skin), dark, 0.9)); }
+    else if (k.g) lock(n, mid, k.w * (lod === 2 ? 1.9 : 1), k.tip ?? 0.5, 0.95, q + 1, k.lit ?? 1, 0, S.comb?.rise);
     // (a traced lock, near and mid: two finer strands side by side; far: one)
     else if (lod === 2) lock(n, mid, k.w * 1.75 * COMB.wide, k.tip ?? 0.1, front ? 0.55 : 0.3, q + 1, k.lit ?? 1);
     else for (const side of [-1, 1]) lock(n, mid, k.w * 1.72 * COMB.wide * COMB.strand, k.tip ?? 0.1, front ? 0.55 : 0.3, q + 1 + (side > 0 ? 0.5 : 0), k.lit ?? 1, side);

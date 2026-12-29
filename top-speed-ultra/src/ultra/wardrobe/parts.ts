@@ -29,7 +29,7 @@ function evenly(f: number, flat: number) {
 export class Kit {
   readonly H: number; readonly fz: number; readonly near: boolean; readonly far: boolean; readonly lean: boolean;
   /** `heavy`: the head is a sculpted one (Chad's), which takes most of the middle distance's triangles: the trims there are cut plainer */
-  constructor(readonly m: MeshBuild, readonly y: Layout, readonly lod: number, readonly angle: number, heavy = false) {
+  constructor(readonly m: MeshBuild, readonly y: Layout, readonly lod: number, readonly angle: number, readonly heavy = false) {
     this.lean = heavy && lod === 1;
     this.H = y.H; this.fz = y.td / 2; this.near = lod === 0; this.far = lod === 2;
   }
