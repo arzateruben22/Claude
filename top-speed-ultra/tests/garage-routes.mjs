@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HALO_FLAG } from './each-epic.mjs';
-const HALO = HALO_FLAG.__HALO__ === 'true';   // (its card stands beside the car it drives as: the Rossini GT, for this player)
+const HALO = HALO_FLAG.__HALO__ === 'true';   // (its card is the first of the Epics, after the Vela E)
 
 const asked = process.argv[2] ?? process.env.GAME_HTML ?? 'dist/top-speed-ultra.html', game = /^https?:/.test(asked) ? asked : pathToFileURL(path.resolve(asked)).href, out = path.resolve(process.argv[3] ?? 'tests/out/garage-routes');
 mkdirSync(out, { recursive: true });
@@ -76,9 +76,10 @@ try {
     for (const id of ['vela-e', 'rossini-corsa', 'oc-hyper']) { await tab(p, 'race'); await p.locator(`.mp-car[data-car="${id}"]`).evaluate((b) => b.click()); await garage(p, { card: id }, `the locked ${id}`); }
     await tab(p, 'race'); await tab(p, 'garage'); await garage(p, { card: 'rossini-gt' }, 'the tab bar after that');
   });
-  await check('the OC Vespera is a car in the rotation, beside the Tempesta, and no Ultra collection button or page is left', async () => {
+  // (owner, 2026-12-28: "let's display these in order of rarity": Common, Rare, Epic, Ultra, each rank in the order it had)
+  await check('the row goes by rarity, the rarest last; the OC Vespera is a car in the rotation, beside the Tempesta, and no Ultra collection button or page is left', async () => {
     const r = await p.evaluate(() => ({ ids: [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car), rail: [...document.querySelectorAll('.car-rail [role="tab"]')].map((c) => c.dataset.tabCar), studio: !!document.querySelector('.oc-studio-go, .oc-studio'), words: /Ultra collection/i.test(document.querySelector('.panel.garage').textContent) }));
-    is(r.ids, ['rossini-brio', 'rossini-gt', ...(HALO ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper'], 'the cards'); is(r.rail, r.ids, 'the rail');
+    is(r.ids, ['rossini-brio', 'rossini-gt', 'vela-e', ...(HALO ? ['oc_halo'] : []), 'rossini-corsa', 'oc_vespera', 'oc-hyper', 'rossini-scarlatta'], 'the cards'); is(r.rail, r.ids, 'the rail');
     expect(!r.studio && !r.words, 'the Ultra collection is still there');
     await press(p, 'Paint & Wheels'); await p.waitForTimeout(300); expect(!(await p.evaluate(() => /Ultra collection/i.test(document.querySelector('.panel.garage').textContent))), 'the Ultra collection is on Paint & Wheels');
     await press(p, 'Cars');
@@ -86,9 +87,10 @@ try {
   });
   await check('the rail, a swipe and the arrow keys move the cards; the header names the card once its own name has gone', async () => {
     await p.locator('[data-tab-car="oc_vespera"]').click(); await garage(p, { card: 'oc_vespera' }, 'a tap on the rail');
-    await p.keyboard.press('ArrowRight'); await garage(p, { card: 'rossini-scarlatta' }, 'the right arrow'); await p.keyboard.press('Home'); await garage(p, { card: 'rossini-brio' }, 'Home');
+    await p.keyboard.press('ArrowRight'); await garage(p, { card: 'oc-hyper' }, 'the right arrow');   // (by rarity since 2026-12-28: the next Epic, this player's standard OC Hypercar)
+    await p.keyboard.press('Home'); await garage(p, { card: 'rossini-brio' }, 'Home');
     await p.evaluate(() => { const t = document.querySelector('.car-track'); t.scrollBy({ left: 260, behavior: 'instant' }); }); await p.waitForTimeout(900); await garage(p, { card: 'rossini-gt' }, 'a swipe');
-    await p.touchscreen.tap(389, 330); await garage(p, { card: HALO ? 'oc_halo' : 'vela-e' }, 'a tap on the neighbour\'s edge');
+    await p.touchscreen.tap(389, 330); await garage(p, { card: 'vela-e' }, 'a tap on the neighbour\'s edge');   // (the Rare car comes before the Epic OC Halo now)
     const scroll = (y) => p.evaluate((y) => document.querySelector('.sheet-scroll').scrollTo({ top: y, behavior: 'instant' }), y);
     await p.locator('[data-tab-car="oc_vespera"]').click(); await p.waitForTimeout(900);
     const head = () => p.evaluate(() => [document.querySelector('#gx-head').dataset.passed, document.querySelector('.gx-mini-head b').textContent, document.querySelector('.gx-mini-head span').textContent]);
@@ -163,7 +165,8 @@ try {
     const chips = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.gx-tray [role="radio"]')].map((b) => [b.dataset.colour.replace(/^paint-\d+$/, b.querySelector('b').innerText.replace(/\s+/g, ' ')), b.getAttribute('aria-label').split(', ')[1]])));
     await press(p, 'Cars'); await p.waitForTimeout(300);
     const cars = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.car-track > .gcell.car')].map((c) => [c.dataset.car, [c.querySelector('.gx-tab b').textContent, [...c.classList].find((x) => /^r-/.test(x)).slice(2), !!c.querySelector('.gx-tab img').naturalWidth].join()])));
-    is(cars, { 'rossini-brio': 'Common,common,true', 'rossini-gt': 'Common,common,true', ...(HALO ? { oc_halo: 'Epic,epic,true' } : {}), 'vela-e': 'Rare,rare,true', 'rossini-corsa': 'Epic,epic,true', oc_vespera: 'Ultra,ultra,true', 'rossini-scarlatta': 'Epic,epic,true', 'oc-hyper': 'Epic,epic,true' }, 'the cars');
+    // (owner, 2026-12-28: "make rovente ultra and the vespera epic instead")
+    is(cars, { 'rossini-brio': 'Common,common,true', 'rossini-gt': 'Common,common,true', 'vela-e': 'Rare,rare,true', ...(HALO ? { oc_halo: 'Epic,epic,true' } : {}), 'rossini-corsa': 'Epic,epic,true', oc_vespera: 'Epic,epic,true', 'oc-hyper': 'Epic,epic,true', 'rossini-scarlatta': 'Ultra,ultra,true' }, 'the cars');
     is([chips['Rossini Red'], chips['Marina Teal'], chips['paint-founders-solar-flare'], chips.aurora_wrap], ['Common', 'Rare', 'Epic', 'Ultra'], 'the colours');
     await p.locator('.centred .gx-tab').evaluate((b) => b.click()); const g = await p.evaluate(() => document.querySelector('#gx-guide').textContent); expect(['Common', 'Rare', 'Epic', 'Ultra'].every((x) => g.includes(x)) && !/odds|chance|%|guarantee/i.test(g), g);
     await p.screenshot({ path: path.join(out, 'badges.jpg'), type: 'jpeg', quality: 80 }); await press(p, 'Done'); expect(!(await p.locator('#gx-guide').count()), 'the guide stayed');
