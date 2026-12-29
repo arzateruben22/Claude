@@ -1,17 +1,25 @@
 // The Ultra graphics add-on in the real page (owner-refs/briefs/ultra-graphics-addon-2026-12-21.md): the locked routes at a
 // real boot, Settings, the one sheet, the free try and its end, buying with the test card, all in place with no loading
 // screen, and one seeded drive that comes out the same number for number in Retro Low and in Ultra.
+//   npm run build:test, then:
 //   node tests/ultra-addon-page.mjs [game.html] [--only=flow,wide,cant,founder,loss,trace] [--shots=control/ui/ultra-addon-2026-12-21]
 //   node tests/ultra-addon-page.mjs [game.html] --capture=<dir>     the two pictures the sheet compares (one place, both looks)
 // Software rendering: slow, so the waits are long. Pictures are at 390x844 and 844x390.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist/top-speed-ultra.html'));
+// These checks try Ultra, buy it with the demo checkout and read "Test mode" and "Restore purchases" on the sheet: that is the page
+// of `npm run build:test` only. `npm run build` makes the owner's copy, which sells nothing (owner, 2026-12-28): its sheet has no Buy,
+// no sign-in and so no Restore, and every check from the sheet on would fail for that reason alone. Said here, once, and not run.
+if (!arg('capture') && !readFileSync(GAME, 'utf8').includes('data-checkout="demo"')) {
+  console.error(`FAIL  ${path.basename(GAME)} is not our tests' page (it has no demo checkout, so its Ultra sheet has no Buy and no Restore).\n      Run: npm run build:test   (the sheet's Restore in the iPhone app's page: npm run build:ios, then node tests/iap-v1.mjs --only=sheet)`);
+  process.exit(1);
+}
 const only = arg('only')?.split(','), OUT = path.resolve(arg('shots') ?? path.join(ROOT, 'tests/out/ultra-addon')), T = 420000;
 mkdirSync(OUT, { recursive: true });
 let passed = 0, failed = 0, dead = false, live = null;
