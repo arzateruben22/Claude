@@ -2739,3 +2739,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
   hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
   Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
+- ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
+  HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
