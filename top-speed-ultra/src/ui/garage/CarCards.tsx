@@ -1,6 +1,7 @@
 // The Garage's cars (owner, 2026-12-27): a rail with every car's small card in one row, and under it the cards themselves, one
-// centred, a swipe apart. The rail is the tab list, the cards its panels; a tap, a swipe or the arrow keys move both. The OC
-// Vespera stands beside the Tempesta it is a body for, and every car keeps its own facts and its own Drive.
+// centred, a swipe apart. The rail is the tab list, the cards its panels; a tap, a swipe or the arrow keys move both. The row
+// goes by rarity, the rarest last (badges.ts byRank), and within a rank by speed, a body right after the car it is for: the OC
+// Vespera stands beside the Tempesta. Every car keeps its own facts and its own Drive.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Game, CarLook } from '../../game/Game';
@@ -24,7 +25,7 @@ import type { Study } from '../../ultra/hoverStudy';
 import { HypercarProgress, CarGate, TempestaGate } from '../progress';
 import { RoadRings } from '../menu/Home';
 import { CarPicture, CarView } from '../CarPicture';
-import { BODY_RANK, carRank, rankName, wrapRank } from './badges';
+import { BODY_RANK, byRank, carRank, rankName, wrapRank } from './badges';
 import { Frame, useFoil } from './Frame';
 import { FounderPlate, OnlyThisCar } from './Founder';
 import { CHANGED, VesperaFacts, wearUltra } from './Vespera';
@@ -37,17 +38,17 @@ import { GxIco } from './icons';
 export interface Entry { id: string; name: string; car: CarDef; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
   const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
-  return cars.flatMap((car): Entry[] => {
+  return byRank(cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
     const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
-    // (the OC Halo stands beside the car it drives as for this player, so the row still goes by speed)
+    // (the OC Halo is listed after the car it drives as for this player, the place it has among the cards of its own rank)
     if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
       return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
-  }).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
+  })).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
 }
 
 // what a card needs from the Garage around it

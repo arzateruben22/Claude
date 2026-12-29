@@ -2755,3 +2755,13 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.
 - 5:51 PM PT: the game's public support address is ocultrasupport@gmail.com ("OC Ultra Support"), made by the owner for the
   App Store listing, the privacy policy and all inquiries. In the launch papers now.
+  - Checked, 5:30 PM PT: no. Neither car is a case item. The cases' pool (`src/ultra/rules.ts` POOL) holds two things that
+    drive, the Tempesta and the OC Halo, both Epic; the OC Vespera is a `collection` item with no tier, granted for holding
+    Aurora and Black Crown (those two stay Ultra case items), and the Rovente is in no ledger list at all: it comes only
+    with the Chad Pack. The two badges live in `src/ui/garage/badges.ts`, which only the Garage reads. So the change moved
+    no chance, no odds line and no price: 60 / 30 / 9 / 1 % and every pool as before.
+  - Done as asked: the Garage's row and cards go Common, Rare, Epic, Ultra, the rarest last, and within a tier the order
+    they had (by speed; a body after its car). "What the badges mean" now says Epic "Collections, pack colours, Founders'
+    Road, and Epic case items" and Ultra "Numbered, a pack's car, or an Ultra case item" (it said "Packs, ..." and "... or
+    made from Ultra items", which the two new badges would have made untrue). Not changed, for the owner to say: the menu's
+    own row of cars on the Race page still goes by speed with the car you drive first.

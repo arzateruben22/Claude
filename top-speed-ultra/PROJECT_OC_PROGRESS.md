@@ -1,5 +1,6 @@
 # Project OC: progress log
 
+<<<<<<< HEAD
 ## 2026-12-28, 5:33 PM PT: LIVE, the shorter Paused panel (main `1798507996-59f1`, V&V `1798507999-6c90`)
 
 The owner, 4:51 PM PT: take HD and the clock out of the Paused panel, and the unnecessary text. Helper 4's commit 2bd4c502d,
@@ -15,6 +16,38 @@ copy keeps it under Testing). Also in this update: nothing else in the game code
   build before this change fails the same ones as far as its run got; not yet confirmed by the main chat.
 - NOT RUN: the full suite, transitions, anaheim-park. The top bar on foot still shows a weekday, a time and "Open till";
   that goes with the fast day and night (helper 4, part B).
+=======
+## 2026-12-28, 5:45 PM PT: the Garage in order of rarity; the Rovente Ultra, the OC Vespera Epic (owner) · `claude/garage-rarity-local`, not joined, not live
+
+- The owner, 4:51 PM PT, on two Garage screenshots: "let's display these in order of rarity and make rovente ultra and the
+  vespera epic instead" (`owner-refs/DECISIONS.md`, `owner-refs/images/owner-phone-2026-12-28/garage-*.png`).
+- **Case odds, checked first: nothing moved.** Neither car is a case item (`src/ultra/rules.ts` POOL: the Tempesta and the OC
+  Halo are the only things that drive in it, both Epic; the Vespera is a `collection` item with no tier; the Rovente is in no
+  list). Both badges are `src/ui/garage/badges.ts`, read by the Garage only. `rules.ts`, `catalog.json` and `cosmetics.json`
+  are untouched: 60 / 30 / 9 / 1 %.
+- **Badges:** a pack's car is Ultra, the OC Vespera Epic (frame, badge plate, small card, header, the words for a screen
+  reader). "What the badges mean": Epic "Collections, pack colours, Founders' Road, and Epic case items", Ultra "Numbered, a
+  pack's car, or an Ultra case item".
+- **Order** (`badges.ts` `byRank`, used by `CarCards.tsx` `entriesOf`, so the small cards and the big ones are one list): Common,
+  Rare, Epic, Ultra; within a rank as before. A new player: Folata, Rossini GT (Common) · Vela E (Rare) · OC Halo, Tempesta,
+  OC Vespera, OC Hypercar (Epic) · Rovente (Ultra). With the Founder Edition the OC Hypercar is Ultra and comes after the
+  Rovente. The owner's study (OC Monarch, no rank) stays last in the private build. The menu's row of cars is unchanged.
+- **Run by me, one at a time, on this tree:** types clean; `npm run build`; `npm run build:test`; `tests/garage-routes.mjs`
+  21/21; `tests/garage-access.mjs` 21/21; suite `--only=progression --check="garage: the Vehicles carousel"` 2/2; suite
+  `--only=store` 19/19; `tests/ultra-rarity.mjs` pass; `npm run store:check` ok (26 skus, server copy in sync);
+  `tests/halo-cases.mjs` (switch on) 12 pass, 1 skipped; `tests/tempesta-cases.mjs` 14/15.
+- **The one failure is older than this work:** tempesta-cases "no direct purchase path" looks for a sentence in
+  `src/game/profile.ts` that aaeeb9014 replaced with `CASE_WAYS`; it fails the same way on a tree without this change. Not
+  repaired here.
+- **Tests changed, to the owner's new order and tiers only:** `garage-routes.mjs` (the row's order; the right arrow from the
+  Vespera is the OC Hypercar; the GT's neighbour is the Vela E; Vespera "Epic", Rovente "Ultra"), `regression.mjs` (the
+  carousel's order), `garage-access.mjs` (the card after the Vela E is read from the row, it was named as the Tempesta).
+- **Looked at, 390 x 844:** the row, the Rovente's and the Vespera's cards and the guide, before and after
+  (`control/garage-rarity-2026-12-28/before-top-after-bottom-390x844.jpg`); the chosen car's small card is in view on arrival
+  and after driving the Rovente and coming back.
+- NOT RUN: the full suite; menu-cars-hd; paint-chips; rovente-doors; the phone group; the private build with the OC Monarch
+  (its place is by the code: no rank, appended last); a real phone.
+>>>>>>> claude/garage-rarity-local
 
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 

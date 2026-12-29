@@ -613,9 +613,14 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
 - **The Garage** (`src/ui/garage/`, 2026-12-27; the decided design is `control/garage-2026-12-27/design/direction.md`). One
   collector's card (`Frame.tsx`) for every car, body and colour, on one of four stocks; foil means it is yours.
   - `badges.ts` is the one badge rule: a case item wears the tier of the cases' own table (`ultra/rules.ts`), everything
-    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines.
-  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: `garageCars`, each
-    Ultra body right after its donor (`oc_vespera` after `rossini-corsa`), the owner's studies last in the private build.
+    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines. Two are the owner's own
+    calls (2026-12-28): a pack's car (the Rovente) is Ultra and the OC Vespera is Epic. Neither is a case item, so these are
+    the Garage's badge only: `rules.ts` (POOL, ODDS, prices) and `Rarity.tsx` do not read `badges.ts`.
+  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: by rarity, the
+    lowest rank first and the rarest last (`badges.ts` `byRank`, owner 2026-12-28), and within a rank as before:
+    `garageCars` (by speed), each body right after its donor (`oc_vespera` after `rossini-corsa`). The owner's studies, which
+    have no rank, stay last in the private build. The menu's row of cars (`App.tsx` `MenuCars`) is not this list: it still
+    goes by speed, the car you drive first.
     One live car, on the card in the middle; the others are pictures. A card's Drive drives what the card shows.
   - `Paint.tsx` and `colors.ts`: `coloursOf()` lists a car's paints, the Founders finishes and the wraps with whose they are
     and how they open. A colour that isn't yours is only tried on (component state); nothing is written.
