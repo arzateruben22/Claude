@@ -2853,3 +2853,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   pictures approved; the App Store page is English only for version 1, the Spanish listing and pictures stay unused; the purchases question answered in chat).
 - **2026-12-29:** "Okay let's also reduce the amount of color selections, I feel like it's too many and some are similar. Also what about the oc hypercar 333 founders edition that was like $20 or 25".
 - **2026-12-29:** "And what do I need to do again to make the other items purchasable?" (answered in chat: Apple setup for the three; the server for the rest).
+- **2026-12-29:** "I want everything live and up for sale from the very first launch" (changes the Dec 28 plan of three items in version 1: the launch now waits for the
+  server and every paid item: the numbered Founder Edition, gems, Starter, Club, Ultra Pass, paid cases, the Chad pack. The standing rules stay: real gems only once the
+  server ledger and cloud save are live; case odds never move; test mode until the owner says live).
