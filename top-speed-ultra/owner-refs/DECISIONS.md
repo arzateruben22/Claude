@@ -2768,3 +2768,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~6:07 PM PT, after trying the 6:03 PM links: "Okay it's slightly faster but still a little slow, getting in the car works
   quick though and ultra doesn't seem to be lagging. Prioritize the new Home Screen asap!!" (The get-out and Ultra fixes were
   not on the links yet when they tried.) The menu film goes first.
+- ~6:15 PM PT: a fourth zip from ChatGPT ("OC-Ultra-Launch-Extras.zip") with "Speed it up!!!!!". Saved under
+  `images/chatgpt-launch-2026-12-28/`: `13-exit-hands/` (a hand flat on the door sill, man and woman, day and night: the
+  target for the getting-out hands), `14-sky/` (eight times of day from the seat, with hex colours for sky, horizon and
+  road: the target for the fast day and night), `15-social/` (five square post pictures); and
+  `launch/store-listing-es-MX.txt` (the Spanish listing, not yet checked against the English one).
