@@ -2858,3 +2858,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   server ledger and cloud save are live; case odds never move; test mode until the owner says live).
 - **2026-12-29:** (quoting the three things still to be built: a live server, the app selling the rest, signed-in players earning gems) "Then fucken build it!!!" (the go-ahead: in work on `claude/live-store-local`).
 - **2026-12-29:** "ETA?"
+- **2026-12-29:** "That's pretty dumb to re-release the OC hypercar edition so what's the next best approach ? Make it say coming soon and black it out and just make the rovente purchasable only ?" (asked for a recommendation; answered in chat, waiting for their yes).
