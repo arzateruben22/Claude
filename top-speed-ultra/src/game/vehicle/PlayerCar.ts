@@ -29,7 +29,8 @@ import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
 import type { ArmStep } from '../../preview/hands-step';
 import type { CabinStep } from '../CabinStep';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
-import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
+import { buildBlockyArms, armLookOf, BLOCKY_HANDS, type BlockyArmsOptions } from '../../onfoot/blocky/arms';
+import { buildPictureArms, usesPicture } from '../../onfoot/blocky/picture-arms';
 import { CUTS } from '../../onfoot/blocky/cast-hands';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
 import { Kit, mat } from '../../preview/car-kit';
@@ -599,7 +600,7 @@ export class PlayerCar {
     // (2026-12-07, the owner: "yes make the hands blocky": the character's blocky arms, its sheet's sleeves, watch and
     // rings, closed round the same rim; BLOCKY_HANDS = false puts the realistic arms back)
     this.arms = BLOCKY_HANDS
-      ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
+      ? ((o: BlockyArmsOptions) => (usesPicture(o.look, o.quality) ? buildPictureArms(o) : buildBlockyArms(o)))({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
           rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : rimFor(this.custom) ?? 'shared',
           near: NEAR[this.custom && NEAR[this.custom] !== undefined ? this.custom : c.car],
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
