@@ -17,7 +17,6 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { basis, clamp, curve, Kit, latheGeo, mat, tubeGeo, type V3 } from '../preview/car-kit';
 import { cut, facing, gridGeo, loop, mirrored, net, Raster, rim, spline, two, type CutLine, type Field, type P2, type Pt } from './surf';
 import { tone, plateUV, type Cell } from './halo-mats';
-import { type Steps } from '../onfoot/engine/slices';
 import { POD, podFrame, podRim } from './halo-parts';
 import { EYE, WHEEL_AT, WHEEL_TILT } from '../preview/spec';
 
@@ -230,17 +229,12 @@ function faces(k: Kit, high: boolean) {
 /** how far the door's card stands in from its skin at a height: the leaf's edges are closed out to it */
 export const cardIn = (y: number) => .095 - .035 * T.MathUtils.smoothstep(y, .5, .8);
 const inward = (d: number) => (_p: V3, n: V3) => v(-n.x, -n.y, -n.z * .4).normalize().multiplyScalar(d);
-/** the boxes' own detail, set again after every pause: a car of the other detail may have been built in it */
-export const boxes = (high: boolean) => { boxSeg = high ? 2 : 1; };
-export function* shellSteps(high: boolean): Steps<Shell> {
-  const rest = function* (): Steps { yield; boxes(high); };
-  boxes(high);
+export function buildShell(high: boolean): Shell {
+  boxSeg = high ? 2 : 1;
   const K = skin(high), body = new Kit(), leaf = { [-1]: new Kit(), 1: new Kit() } as Record<-1 | 1, Kit>, panel = { [-1]: null, 1: null } as Shell['panel'];
   const gap = high ? .0045 : .006;
-  yield* rest();
   let g: T.BufferGeometry | null = gridGeo(mirrored(K.rows));
   g = cut(g, (p) => (p.y > .7 && p.z > CZ0 && p.z < CZ1 ? p.y + .012 - canY(p.x, p.z) : 1)).outside;
-  yield* rest();
   // --- the bright line parts the silver from the dark hull
   // (a band is two single cuts, each an exact line whatever the grid's size)
   const LW = .0115, low = cut(g, (p) => p.y - lineY(p.z) + LW), high1 = cut(low.outside, (p) => p.y - lineY(p.z) - LW), hull = low.inside;
@@ -257,19 +251,13 @@ export function* shellSteps(high: boolean): Steps<Shell> {
   const seam = (s: T.BufferGeometry, d: Field) => { const q = s.attributes.position, p = v(0, 0, 0); return s.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: q.count }, (_, i) => Math.max(0, 1 - Math.max(0, d(p.fromBufferAttribute(q as T.BufferAttribute, i))) / .8)), 1)); };
   // (a panel's own turned-in edge, `d` deep: its first few millimetres are a dark seal, `seam` 2 at the edge down to 1, or the silver in the gap broke its line into dashes)
   const seal = (e: T.BufferGeometry | null, d: number) => e?.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: e.attributes.position.count }, (_, i) => (i % 2 ? 2 - d / .8 : 2)), 1)) ?? null;
-  yield* rest();
   const hood = lift(high1.outside, hoodF);
-  yield* rest();
   const lid = lift(hood.rest, lidF);
-  yield* rest();
   for (const [p, f] of [[hood, hoodF], [lid, lidF]] as const) { if (p.panel) body.add('paint', seam(p.panel, (q) => -gap - f(q))); body.add('paint', seal(rim(p.line, inward(.012)), .012)!); }
-  yield* rest();
   const door = lift(lid.rest, doorSkin);
-  yield* rest();
   // (the champagne line along the shoulder is in the paint itself: halo-mats.ts CHAMPAGNE)
   if (door.rest) body.add('paint', seam(door.rest, (p) => Math.min(hoodF(p), lidF(p), doorSkin(p))));
   for (const s of SIDES) {
-    yield* rest();
     const mine = cut(door.panel, (p) => -p.x * s).inside; panel[s] = mine;
     if (mine) leaf[s].add('paint', seam(mine.clone(), (p) => -gap - doorSkin(p)));
     const r = seal(rim(only(door.line, (p) => p.x * s > 0), inward(.034)), .034); if (r) leaf[s].add('paint', r);
@@ -281,7 +269,6 @@ export function* shellSteps(high: boolean): Steps<Shell> {
   }
   // --- the canopy
   const nz = high ? 78 : 33, nt = high ? 48 : 22;
-  yield* rest();
   const can = gridGeo(lin(nz).map((t) => { const z = CZ0 + (CZ1 - CZ0) * t; return lin(nt).map((q) => canPt(Math.PI * (1 - q), z)); }));
   const foot = (p: V3) => K.top.at(Math.abs(p.x), p.z);
   const glass = cut(can, (p) => p.y - Math.max(CB + .004, foot(p) - .018)).outside;
@@ -292,42 +279,36 @@ export function* shellSteps(high: boolean): Steps<Shell> {
     [(p) => p.z - zB(canS(p)) - .014, .019, (p) => canS(p) - CANT], [(p) => p.z - .74 + .12 * (canS(p) - 1) ** 2, .012, (p) => CANT - canS(p)],
   ];
   // (each line is two exact cuts of the whole pane, then trimmed to where it runs)
-  const split = function* (geo: T.BufferGeometry | null, k: Kit): Steps {
-    yield* rest();
+  const split = (geo: T.BufferGeometry | null, k: Kit) => {
     const hem = cut(geo, (p) => p.y - foot(p) - .03), bead = cut(hem.inside, (p) => p.y - foot(p) - .0055); cell(k, 'black', bead.outside);
     // (a bright bead where the glass meets the silver)
     cell(k, 'bright', push(bead.inside, .0035)); cell(k, 'bright', rim(bead.line, (_p, n) => n.clone().multiplyScalar(.0035)));
     let open = [hem.outside];
     for (const [f, w, where] of LINES) {
-      yield* rest();
       const next: (T.BufferGeometry | null)[] = [];
       for (const o of open) { const a = cut(o, (p) => f(p) - w), b = cut(a.inside, (p) => f(p) + w), c = cut(b.outside, where); cell(k, 'black', c.inside); next.push(a.outside, b.inside, c.outside); }
       open = next.filter(Boolean);
     }
-    yield* rest();
     // (the roof between the header and the back glass is the darker pane)
     for (const o of open) { const r = cut(o, (p) => (canS(p) > CANT && p.z > zA(canS(p)) - .008 && p.z < .74 ? -1 : 1)); if (r.inside) k.add('smoke', r.inside); if (r.outside) k.add('glass', r.outside); }
   };
   const dc = cut(glass, doorGlass), dl = cut(dc.inside, (p) => doorGlass(p) + gap * .8);
-  yield* split(dc.outside, body);
+  split(dc.outside, body);
   cell(body, 'matt', rim(dc.line, (_p, n) => n.clone().multiplyScalar(-.026)));
   for (const s of SIDES) {
-    yield* split(cut(dl.inside, (p) => -p.x * s).inside, leaf[s]);
+    split(cut(dl.inside, (p) => -p.x * s).inside, leaf[s]);
     // (the pane's cut edge: 9 mm of glass, its green-grey seen when the door is open)
     cell(leaf[s], 'glassEdge', rim(only(dl.line, (p) => p.x * s > 0), (_p, n) => n.clone().multiplyScalar(-.009)));
   }
   // the seal round the glass's foot, on the skin
-  yield* rest();
   faces(body, high);
-  yield* rest();
-  yield* under(body, K, hull, high, rest);
-  yield* rest();
+  under(body, K, hull, high);
   trims(leaf, K, high);
   return { body, leaf, panel };
 }
 
 // ------------------------------------------------------------------------------------------------ what a floating car shows
-function* under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean, rest: () => Steps): Steps {
+function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
   let h = hull;
   // the plate's recess in the hull's tail
   const pr = cut(h, (p) => (p.z < 1.9 ? 1 : Math.hypot(Math.max(0, Math.abs(p.x) - .185), Math.max(0, Math.abs(p.y - PLATE.y) - .032)) - .02));
@@ -338,7 +319,6 @@ function* under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean, r
   for (const s of SIDES) cell(k, 'bright', rbox(.05, .006, .012, .002, 1), mat(s * .11, PLATE.y + .049, PLATE.z + .004, PLATE.tilt));
   // the four wells
   for (const L of LIFT) {
-    yield* rest();
     const e1 = v(0, 0, 1), e2 = L.dir.clone().cross(e1).normalize(), rel = v(0, 0, 0);
     const c = cut(h, (p) => { rel.copy(p).sub(L.at); if (p.y > .36 || Math.abs(rel.z) > .4 || p.x * L.s < .2) return 1; return Math.hypot(rel.dot(e1), rel.dot(e2)) - L.r; });
     h = c.outside;
@@ -360,7 +340,6 @@ function* under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean, r
       cell(k, 'steel', two(gridGeo(rows)), M);
     }
   }
-  yield* rest();
   cell(k, 'hull', h);
   // the keel's own line: a shallow raised spine and a hatch either side of it, so the belly is a finished panel
   cell(k, 'graphite', pipe([[0, Kc(-1.95) + .004, -1.86], [0, .184, -1.5], [0, .182, 0], [0, .184, 1.5], [0, Kc(1.95) + .006, 1.86]], (t) => .03 * Math.sin(Math.PI * clamp(t, .02, .98)) ** .4, high ? 40 : 10, high ? 10 : 6, .006, v(1, 0, 0)));

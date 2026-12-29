@@ -5,7 +5,7 @@ import { IOS_APP } from '../platform';
 import { onUltra, refreshUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
 import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
-import { buildHalo, haloSteps, DONOR as HALO_DONOR, DOOR_REAR, HALO as HALO_BODY, HOVER } from './halo';
+import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO as HALO_BODY, HOVER } from './halo';
 import { HALO } from './rules';
 import { haloCar,haloFitted,haloOn } from './haloDrive';
 import type { CarDoor } from '../preview/car-doors';
@@ -48,8 +48,6 @@ export interface BodyRow {
   /** its own doorway's rear edge at the belt, z in the car's frame, where that is not the donor's (CabinStep.doorRear) */
   doorRear?:number;
   build(high:boolean,drive?:boolean,parked?:boolean):CoachBody;
-  /** the same with places to leave it, for the walk that is built while you drive */
-  steps?(high:boolean,drive?:boolean,parked?:boolean):Generator<void,CoachBody>;
   /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
   driver?():Promise<typeof import('./halo-driver')>;
 }
@@ -60,7 +58,7 @@ export type Worn = CustomerStyle|Body;
 export const BODIES:Partial<Record<Body,BodyRow>>={
   [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
-    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,sill:[-.885,.393],wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,steps:haloSteps,driver:()=>import('./halo-driver')} satisfies BodyRow,
+    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,sill:[-.885,.393],wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
@@ -134,9 +132,9 @@ export function replaceExterior(g:T.Group,next:T.Group){
 }
 /** the fitted body as the walking pages park it, without building the donor under it (null: none fitted). Its door
  *  is the body's own (g.userData.coachDoor, read by car-doors.ts addCarDoor) */
-export function* parkedCoachSteps(id:CarId,q:Quality){
+export function parkedCoach(id:CarId,q:Quality){
   const row=bodyRow(fitted(id)); if(!row)return null;
-  const g=new T.Group(),A=shapeFor(id).axle,v=row.steps?yield* row.steps(q==='high',false,true):row.build(q==='high',false,true),p=row.patch;
+  const g=new T.Group(),A=shapeFor(id).axle,v=row.build(q==='high',false,true),p=row.patch;
   if(p)g.add(contactPatch(p[0],p[1],[[-A.trackF,A.zF],[A.trackF,A.zF],[-A.trackR,A.zR],[A.trackR,A.zR]],p[2]));
   g.add(v.group);
   g.userData.materials={};g.userData.plateAt=v.group.userData.plateAt;g.userData.coachDoor=v.door;

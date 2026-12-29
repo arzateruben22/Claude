@@ -19,7 +19,7 @@ import { LIQUID, LIQUID_DAY, liquidDay } from '../../preview/car-mats';
 import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { carDoorKind, parkedBody, parkedCoachSteps } from '../../ultra/atelier';
+import { carDoorKind, parkedBody, parkedCoach } from '../../ultra/atelier';
 import { addCarDoor, compactParts, trimSideGlass, type DoorKind } from '../../preview/car-doors';
 import { halfMap } from '../../preview/car-tex';
 import { STEP_U } from '../../game/CabinStep';
@@ -479,7 +479,7 @@ export function* yourCarSteps(stall: Stall, car: CarId, paint: number | undefine
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const coach = yield* parkedCoachSteps(car, quality);
+  const coach = parkedCoach(car, quality);
   yield;
   const g = coach ?? (yield* buildCarSteps({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true }));
   yield;

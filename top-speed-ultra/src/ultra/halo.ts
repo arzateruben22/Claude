@@ -10,11 +10,10 @@ import { Kit, clamp, sstep, type V3 } from '../preview/car-kit';
 import { STEP_PATCH } from '../game/CabinStep';
 import type { CarDoor } from '../preview/car-doors';
 import { stepGround } from '../preview/step-ground';
-import { bodySide, bodyTop, bodyUnder, shellSteps, boxes, canY, DONOR, DOOR_REAR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
+import { bodySide, bodyTop, bodyUnder, buildShell, canY, DONOR, DOOR_REAR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
 import { buildCabin, doorCard, YOKE, yoke } from './halo-cabin';
 import { facing, gridGeo } from './surf';
 import { haloMats, LAMP, LEVELS, mirrorMaterial, poolMaterial, tone, type Cell, type Level } from './halo-mats';
-import { finish } from '../onfoot/engine/slices';
 import { MIRROR_LAYER } from '../game/anaheim/Mirror';
 
 export { DONOR, DOOR_REAR, HALO, HOVER, ROOM, SEAT };
@@ -56,17 +55,13 @@ const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - .012 && Math.abs(p.
 
 /** drive: the drive scene's body (the yoke a part of its own, turned by the driver). parked: the walking pages' (settled
  *  on its skids, every lamp off). Both keep the driver's door a leaf of its own; the showroom's opens both */
-export const buildHalo = (high: boolean, drive = false, parked = false) => finish(haloSteps(high, drive, parked));
-/** the same with places to leave it (onfoot/engine/slices.ts): the walk's own Halo is built while you drive up in the other */
-export function* haloSteps(high: boolean, drive = false, parked = false) {
+export function buildHalo(high: boolean, drive = false, parked = false) {
   const M = haloMats(high), group = new T.Group(), frame = new T.Group(); group.name = HALO; frame.name = 'halo-frame'; group.add(frame);
   group.userData.ownGround = true; group.userData.plateAt = [PLATE.y, PLATE.z + .0015, PLATE.tilt];
-  yield;
-  const sh = yield* shellSteps(high); for (const s of SIDES) doorCard(s, sh, high);
+  const sh = buildShell(high); for (const s of SIDES) doorCard(s, sh, high);
   const to: Record<string, { cell: Cell } | { key: string }> = high ? {} : { smoke: { key: 'glass' }, tailSlow: { key: 'tail' }, brake: { cell: 'rubyDark' } };
   const k = new Bin(to), leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
-  k.ao = cabinShade; yield; sh.body.pour(k); yield; boxes(high); buildCabin(k, high);
-  yield; boxes(high);
+  k.ao = cabinShade; sh.body.pour(k); buildCabin(k, high);
   for (const s of SIDES) { leaf[s].ao = shade; sh.leaf[s].pour(leaf[s]); }
   if (!drive) yoke(k, high, YOKE());
   const live = drive || parked ? [-1] as const : SIDES;
@@ -77,7 +72,7 @@ export function* haloSteps(high: boolean, drive = false, parked = false) {
   const own = Object.fromEntries(Object.entries(M.lights).map(([n, m]) => [n, m.clone()])) as Record<keyof typeof M.lights, T.MeshBasicMaterial>;
   if (parked) for (const m of Object.values(own)) m.userData.parked = true;
   const mats: Record<string, T.Material> = { paint: M.paint, trim: M.trim, print: M.print, glass: M.glass, smoke: M.smoke, ...own, sigL: own.sig, sigR: own.sig };
-  const cast = (id: string) => id === 'paint' || id === 'trim', built = yield* k.buildSteps(mats, frame, { shadow: cast });
+  const cast = (id: string) => id === 'paint' || id === 'trim', built = k.build(mats, frame, { shadow: cast });
   for (const n of Object.keys(own).concat('sigL', 'sigR', 'glass', 'smoke')) if (built[n]) built[n].receiveShadow = false;
   for (const n of ['slow', 'head', 'tailSlow', 'brake', 'reverse']) if (built[n]) built[n].renderOrder = 1;
   for (const n of ['sigL', 'sigR', 'reverse']) if (built[n]) built[n].visible = false;
