@@ -2765,3 +2765,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
     Road, and Epic case items" and Ultra "Numbered, a pack's car, or an Ultra case item" (it said "Packs, ..." and "... or
     made from Ultra items", which the two new badges would have made untrue). Not changed, for the owner to say: the menu's
     own row of cars on the Race page still goes by speed with the car you drive first.
+- ~6:07 PM PT, after trying the 6:03 PM links: "Okay it's slightly faster but still a little slow, getting in the car works
+  quick though and ultra doesn't seem to be lagging. Prioritize the new Home Screen asap!!" (The get-out and Ultra fixes were
+  not on the links yet when they tried.) The menu film goes first.
