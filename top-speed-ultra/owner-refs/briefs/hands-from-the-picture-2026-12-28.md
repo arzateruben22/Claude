@@ -130,3 +130,38 @@ The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block s
   almond nails and a gold bangle; her figure wears lace sleeves, pale nails and rings, and this build keeps the figure's.
   The plain silver watch of `12-chad-hands` against the diamond watch: the diamond watch is kept.
 
+## Repair round after the review (2026-12-28, ~10:30 PM PT, `claude/hands-fable-local`)
+
+A review of the build above found twelve things, worst first. What this round did with each:
+
+1. **Retro Low had none of it** (the look most players are on): now it has. `usesPicture` no longer asks for High; the
+   picture mesh and the open hand are on the arms' own bones on every look, and the Retro style keeps the picture as a
+   picture (`retroKeepMap`; in seven steps of light, with the style's outline).
+2. **Luna's push hand was Chad's, re-toned:** hers is now cut from her own picture (`06-luna-hands/04-open-push.png`): a
+   slim hand, 92 mm across. The picture's long dark-red nails are repainted in her figure's pale polish and two rings are
+   painted in (the nails' length and shape are the picture's).
+3. **The Rovente's push hand stood over the speed readout:** it goes left of it and higher (`PUSH_NEAR`). Its sleeve is still
+   a dark block in the lower left corner.
+4. **The push hand darker and more orange than the wheel hand, glowing at night:** the open hand's bounce light is greyer and
+   it takes less of the night's fill. Measured in the frames (sRGB): by day Chad's open hand 180/120/88 against his wheel
+   hand 193/138/105 (157/99/70 before), Luna's 200/138/100 against 201/133/94; at night 125/67/45 against 130/69/49.
+5. **Focus (the look at the watch) showed the old fingered hand:** the picture's closed hand stays, lifted off the rim toward
+   the eyes with the watch up (10 cm; 3 cm in the Rovente and the OC Hypercar, where the wheel is near). It is the hand as it
+   holds the rim, held in the air: it does not open or turn.
+6. **Chad's watch buried:** the cuff sits 11 mm further up the left arm, the watch 1.5 mm higher off the wrist, the open
+   hand's wrist lower under it; the dial is a deep blue-black with bright hour bars and hands (the paved dial was one white
+   speckled dot at a phone's size). The bezel and the bracelet keep the diamonds.
+7. **Sunset:** the bounce is stronger (0.42 to 0.5) and greyer, and Luna's lace takes it too. The wheel hand at sunset is still 129/71/50 against 193/138/105 by day: dark and orange.
+9. **Two ghost hands as the push starts:** the open hand takes the closed hand's dots over the first 7 % of the move
+   (`PUSH_TURN`; it was 35 %). Not looked at frame by frame.
+11. **Cost:** Chad's arms are 25,060 triangles built (22,926 in the block style; 25,736 before this round).
+
+Not done: 8 (at full lock the forearms are long, corner to corner), 10 (the Rovente's rim: Chad covers 72 % of the band and
+Luna 52 %; `tests/picture-hands.mjs` asks 80 and that test still fails; no limit was changed), 12 (a pale wedge in the Halo's
+push frame). Chad's black sleeves have no shape at sunset. The wave and the hand on the knee are still the hand with fingers.
+
+The owner's to decide, unchanged: Luna's own target has bare forearms, dark-red nails and a gold bangle; the plain silver
+watch of `12-chad-hands` against the diamond watch.
+
+Sheets: `control/hands-picture-2026-12-28/chad-and-luna/` (`chad.jpg`, `luna.jpg`, and `retro-low.jpg`, `focus-and-rovente.jpg`).
+

@@ -49,8 +49,9 @@ One browser and one build at a time on a shared machine: a shoot of ten pictures
   broad light put back, so it looks like the picture by day and does not glow at night.
 - In the game a hand that leaves the wheel (gear, wave, watch, push, getting out) gives way to the hand with fingers over the first
   third of the move, in a fine dot pattern, and takes over again as that one comes back.
-- Only on High and Ultra, on the shared rim, with bare hands. Retro Low, the other rims (the Rovente's, the thin one, the OC Halo's)
-  and gloves keep the hands they had.
+- Chad and Luna only, with bare hands, on every look (Retro Low too since 2026-12-29: the Retro style keeps the picture as a
+  picture, `retroKeepMap`, in seven steps of light) and on every rim. Gloves keep the hands they had. On the Rovente's rim Chad's
+  hand covers 72 % of the rim's band and Luna's 52 % (`tests/picture-hands.mjs`, "every other rim", asks 80 and fails).
 
 ## drivers.json
 
@@ -99,9 +100,11 @@ Before the others, know:
 other drivers' entries in `drivers.json` are kept so a hand can be made again, and `make.py` writes `index.ts` from what is in
 `picture/`. Their arms are built by `src/onfoot/blocky/picture-arms.ts`; everybody else's by `arms.ts`, untouched.
 
-- `open.py <chad|luna> <work>`: the open push hand, cut from `owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png`:
-  laid straight, the wrist drawn on under the watch's line, toned to that driver's wheel hands (Luna: her nails and rings
-  painted in), meshed as a rounded closed hand. Writes `picture/<id>-open.ts` and `.jpg`, and `<work>/<id>-open-look.jpg` to look at.
+- `open.py <chad|luna> <work>`: the open push hand, cut from the owner's picture of that driver's own
+  (`owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png` for Chad, `06-luna-hands/04-open-push.png` for Luna; `CFG`
+  has each one's picture, wrist, fingertip and palm): laid straight, the wrist drawn on under the watch's line, toned to that
+  driver's wheel hands (Luna: the picture's dark-red nails repainted in her figure's pale polish, `polish`, and two rings
+  painted in; its pink and blue light evened out, `even`), meshed as a rounded closed hand. Writes `picture/<id>-open.ts` and `.jpg`, and `<work>/<id>-open-look.jpg` to look at.
 - `frames.mjs <game> <out> <id> <frames> [car] [body]`: phone frames from the seat (390 x 844), e.g.
   `day-rest,day-l35,day-r35,day-push,sunset-rest,night-rest`. Cars and rims: `rossini-scarlatta` (the Rovente's),
   `rossini-corsa oc_vespera` (thin), `rossini-gt oc_halo` (the Halo's grips). It runs the game on until the sky has settled.

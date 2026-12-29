@@ -1,5 +1,42 @@
 # Project OC: progress log
 
+## 2026-12-28, ~10:30 PM PT: Chad's and Luna's hands, the repair round after the review (`claude/hands-fable-local`, not joined, not live)
+
+The review of the 6:45 PM build found twelve things; the brief's last section (`owner-refs/briefs/hands-from-the-picture-2026-12-28.md`)
+goes through them one by one. Merged `claude/pursuit-one` at 4c26bff76 first (one conflict, this file; both sides kept).
+
+- Built: Retro Low has the picture hands and the open push hand too (`usesPicture` no longer asks for High; the Retro style keeps
+  the picture, `retroKeepMap`). Luna's open hand is cut from her own picture (`06-luna-hands/04-open-push.png`), her figure's pale
+  polish and two rings painted in. Chad's watch: a deep blue-black dial with bright bars and hands, the left cuff 11 mm further up the
+  arm, the watch 1.5 mm higher, the open hand's wrist lower under it. Focus (the look at the watch) keeps the picture's closed hand,
+  lifted off the rim. The push hand left of the speed readout in the Rovente and the OC Hypercar (`PUSH_NEAR`). The open hand takes
+  over in the first 7 % of a push (35 before). The bounce light greyer and stronger (0.5), on Luna's lace too.
+- Looked at, every frame, 390 x 844, from the seat, the Rossini GT unless said: Chad and Luna on High at rest, 35 degrees left and
+  right, push, Focus, sunset, night; the same on Retro Low without the right turn; Chad in the Rovente at rest, push and Focus.
+  Sheets: `control/hands-picture-2026-12-28/chad-and-luna/chad.jpg`, `luna.jpg`, `retro-low.jpg`, `focus-and-rovente.jpg`.
+- Measured in those frames (mean of the skin's pixels, sRGB): by day Chad's open hand 180/120/88 against his wheel hand 193/138/105
+  (157/99/70 in the review), Luna's 200/138/100 against 201/133/94; at night Chad's 125/67/45 against 130/69/49, Luna's 128/71/43
+  against 135/63/38. At sunset the wheel hand is 129/71/50 (193/138/105 by day): still dark and orange.
+- Ran, one at a time, on the merged tree: type check and `npm run build` pass. `tests/picture-hands.mjs` 5 of 6: "every other rim"
+  FAILS as before (Chad covers 72 % of the Rovente rim's band, the limit is 80; Luna 52 %, which the test does not reach because it
+  stops at Chad; no limit changed). In that file the test "the Low look keeps the hands it had" was rewritten to "Retro Low has
+  them too", and the first test now expects the picture on Low: what they ask for changed with the build, and no limit did.
+  `tests/wheel-hands.mjs` 20 of 20. `tests/cockpit-reach.mjs` 2 of 2. `tests/cockpit-visibility.mjs` passes (1440 poses, 5 lenses).
+  `tests/hands-cover.mjs` passes (0 cuts in a drive, Retro and Ultra). `npm test -- --only=abilities` 25 of 25.
+  `tools/hands-picture/others-unchanged.mjs` against a clean extract of `claude/pursuit-one` 4c26bff76: 260 builds of 13 drivers'
+  block arms, 0 differ. Chad's arms are 25,060 triangles as built (22,926 in the block style; 25,736 in the 6:45 PM build).
+- A slip: a waiting job of this session thought stopped ran a second build and frame run beside `hands-cover` for about six
+  minutes at ~10:13 PM PT, two heavy jobs at once. The sheets were made before it; the abilities group built after it.
+- NOT RUN: the full suite; `tests/transitions.mjs`, `tests/anaheim-park.mjs`; the thin rim and the OC Halo this round (their sheets
+  `chad-rims.jpg` and `luna-rims.jpg` are the 6:45 PM build's); the OC Hypercar; Ultra's own frames; gloves and short sleeves;
+  getting out of the car; the push's first frames one by one; a real phone.
+- Still unlike the owner's picture: the hands are smaller in the view than in the picture's close crop; at full lock the forearms
+  run long from corner to corner; at sunset the skin is dark and orange and Chad's sleeves a black shape; in the Rovente the push
+  hand's sleeve is a dark block in the corner and the hand's edge crosses the body's line; in Focus the hand is the rim's grip held
+  in the air and the dial flares white; the wave and the hand on the knee are the old hand with fingers; Luna's push hand has
+  the picture's long nails in her figure's pale polish (her target's are dark red); Chad's watch is the diamond one, the
+  picture's is plain steel.
+
 ## 2026-12-28, ~6:45 PM PT: Chad's and Luna's hands only; the open push hand out of the picture (`claude/hands-fable-local`, not joined, not live)
 
 The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block style and make sure Chad and Lunas hands look good now".
