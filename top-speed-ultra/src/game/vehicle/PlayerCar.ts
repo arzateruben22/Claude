@@ -683,6 +683,25 @@ export class PlayerCar {
     if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);
     this.away = h; if (this.sitter) this.sitter.group.visible = this.outside && !h;
   }
+  // THE CABIN FROM BEHIND (2026-12-29, the owner's 280 mph on Ultra: the OC Hypercar's cabin was drawn whole two and three times a
+  // frame, 140 draw calls, under a body that hides it). What the chase view can see of it is its glass, the headliner, the head
+  // rests and the windows' black borders: measured part by part with the car two and a half times its size on the screen, from
+  // straight behind to half a radian round. The rest is left out there (Game.ts, from behind only), save what casts a shadow: a
+  // low sun through the glass reaches the road behind the car, and with the arms or the dash gone it drew two bright lines there.
+  private static readonly SEEN_FROM_BEHIND: Partial<Record<CarId, Set<string>>> = { 'oc-hyper': new Set(['alc', 'head', 'frit']) };
+  private buried: { of: unknown; arms: unknown; list: THREE.Object3D[] } | null = null;
+  setFromBehind(on: boolean) {
+    const b = this.buried;
+    if (b && (!on || b.of !== this.interior || b.arms !== this.arms)) { for (const o of b.list) o.layers.enable(0); this.buried = null; }
+    if (!on || this.buried || !this.interior) return;
+    const keep = PlayerCar.SEEN_FROM_BEHIND[this.cfg?.car ?? 'rossini-gt']; if (!keep) return;
+    const list: THREE.Object3D[] = [], add = (o: THREE.Object3D) => { if (o.layers.isEnabled(0) && !o.castShadow) { o.layers.disable(0); list.push(o); } };
+    this.interior.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m && !(m as THREE.Material).transparent && !keep.has(o.name)) add(o); });
+    this.arms?.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) add(o); });
+    this.buried = { of: this.interior, arms: this.arms, list };
+  }
+  /** (tests) how many of the cabin's parts are left out now */
+  get buriedParts() { return this.buried?.list.length ?? 0; }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
   private stripsDown = 0;
   dimStrips(k: number) {
