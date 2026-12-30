@@ -16,3 +16,4 @@
 .store .store-chad .sc-chad { object-position: 50% 14%; }
 /* the Store's buttons: the width of their card (owner, 2026-12-29: "organize it") */
 html .overlay.store :is(.store-act, .store-account .row) > .btn:not(#_) { width: 100%; margin-left: 0; margin-right: 0; }
+.cast-myst .cast-card.locked img { filter: none; }   /* (Luna in the dark: her picture is dark already) */

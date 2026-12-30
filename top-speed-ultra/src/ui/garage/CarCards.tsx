@@ -25,7 +25,7 @@ import { DONOR, VESPERA } from '../../ultra/vespera';
 import { reduced } from '../../ultra/pearl';
 import type { Study } from '../../ultra/hoverStudy';
 import { isMystery, MYSTERY_NAME } from '../../game/mystery';
-import { MysteryCar } from '../MysteryCar';
+import { MysteryCar, type Shape } from '../MysteryCar';
 import { HypercarProgress, CarGate, TempestaGate } from '../progress';
 import { RoadRings } from '../menu/Home';
 import { CarPicture, CarView } from '../CarPicture';
@@ -39,20 +39,22 @@ import { wornLook } from './colors';
 import { GxIco } from './icons';
 
 /** one card: a car, a body for one (its car is what drives), or an owner's study */
-export interface Entry { id: string; name: string; car: CarDef; mystery?: boolean; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
+export interface Entry { id: string; name: string; car: CarDef; mystery?: Shape; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
+/** a car of ours that can't be had in this version: a black shape, "???" and Locked (owner, 2026-12-29: "have the OC halo and vespera be blacked out as well too") */
+const shut = (car: CarDef, id: string, rank: Rank | null, of: Shape): Entry => ({ id, name: MYSTERY_NAME, car, rank, yours: false, driving: false, state: 'Locked', mystery: of });
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
   const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
   return byRank(cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
     const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
-    if (isMystery(car, yours)) return [{ ...own, name: MYSTERY_NAME, state: 'Locked', rank: 'ultra', mystery: true }];
+    if (isMystery(car, yours)) return [{ ...own, name: MYSTERY_NAME, state: 'Locked', rank: 'ultra', mystery: 'hyper' }];
     // (the OC Halo is listed after the car it drives as for this player, the place it has among the cards of its own rank)
     if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
-      if (!have && !GEMS_ON) return [own];
+      if (!have && !GEMS_ON) return [own, shut(car, HALO.item, wrapRank(HALO.item), 'halo')];
       return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
-    if (!have && !GEMS_ON) return [own];
+    if (!have && !GEMS_ON) return [own, shut(car, VESPERA, BODY_RANK, 'vespera')];
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
   })).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
@@ -143,7 +145,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
 /** the mystery car (game/mystery.ts): a black shape, "???" and Locked, and not a word about what it is or when */
 function MysteryCard({ e, away, onBadge }: { e: Entry; away: number; onBadge: () => void }) {
   return <Frame rank={e.rank} yours={false} foiling={false} beside={away > 0} onBadge={onBadge}>
-    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" /></div>
+    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" of={e.mystery} /></div>
       <div className="carhead"><b>{MYSTERY_NAME}</b><span className="chip">Locked</span></div></div>
     <i className="gx-rule" aria-hidden="true" />
     <div className="car-info"><dl className="car-stats">{['hp', '0–60 s', 'top mph', 'kg'].map((l) => <div key={l}><dd>?</dd><dt>{l}</dt></div>)}</dl>
@@ -233,7 +235,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     <div className="gx-rail" ref={rail} role="tablist" aria-label="Your cars">
       {entries.map((e, i) => <button key={e.id} type="button" role="tab" id={`gx-tab-${e.id}`} aria-controls={`gx-card-${e.id}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} data-tab-car={e.id}
         className={`r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${i === at ? ' on' : ''}`} aria-label={`${e.name}${e.rank ? `, ${rankName(e.rank)}` : ''}: ${e.state.toLowerCase()}`} onClick={() => go(i)}>
-        <span>{e.mystery ? <MysteryCar className="gx-mini" /> : e.study ? <b>{e.name.slice(3)}</b> : <CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" />}</span>
+        <span>{e.mystery ? <MysteryCar className="gx-mini" of={e.mystery} /> : e.study ? <b>{e.name.slice(3)}</b> : <CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" />}</span>
         {e.driving && <i className="gx-tick"><GxIco name="check" size={12} w={2.8} /></i>}
       </button>)}
     </div>

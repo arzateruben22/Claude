@@ -2,7 +2,7 @@
 
 ## Dec 29, 4:44 PM PT: version 1's last changes (app only; the links are still live162)
 
-- Gems, cases, Style Credits, Rewards, Wardrobe, Luna, OC Halo and OC Vespera are hidden (`GEMS_ON`, off; `window.__gemsOpen = true` opens them for tests). The Rewards tab is a Store tab. The Tempesta is earned at 600 miles.
+- Gems, cases, Style Credits, Rewards, Wardrobe are hidden; Luna, the OC Halo and the OC Vespera are "???" and Locked (`GEMS_ON`, off; `window.__gemsOpen = true` opens them for tests). The Rewards tab is a Store tab. The Tempesta is earned at 600 miles.
 - Block hands on foot for the six block drivers. New "???" picture. Store and Settings tidied; Ultra Realism is under Graphics.
 - Not run: the full regression suite, an iPhone. Tests that open Rewards or the Wardrobe need the flag.
 - The App Store pictures 03, 05 and 06 still show the old tabs and hands: redo before the listing is submitted.

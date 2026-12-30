@@ -36,6 +36,7 @@ import kate from './assets/cast/kate-morgan.webp';
 import chad from './assets/cast/chad.webp';
 import chadaline from './assets/cast/chadaline.webp';
 import luna from './assets/cast/luna.webp';
+import shadow from './assets/cast/mystery-luna.webp';
 
 export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-tran': danny, 'marcus-bell': marcus, 'leila-farahani': leila, 'jas-cruz': jas, 'kate-morgan': kate, chad, chadaline, luna };
 
@@ -119,6 +120,8 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
           </button>
         ))}
       </div>
+{/* (owner, 2026-12-29) Luna until she can be had: her hair and its flowers in the dark, "???" and Locked. A picture, not a choice */}
+      {!GEMS_ON && LUNA.on && !caseUnlocked(LUNA.character) && <div className="cast-grid cast-myst"><div className="cast-card locked" role="img" aria-label="Mystery driver: locked"><img src={shadow} alt="" width={160} height={200} /><b aria-hidden="true">???</b><small aria-hidden="true">Locked</small></div></div>}
 {GEMS_ON && LUNA.on && <section className={'cast-case' + (caseUnlocked(LUNA.character) ? ' open' : '')} aria-label="After Hours character">
         <header><b>After Hours</b><Rarity id={LUNA.item} /></header>
         <div className="cast-grid" role="radiogroup" aria-label="After Hours character">

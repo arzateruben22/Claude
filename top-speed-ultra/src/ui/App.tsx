@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, laz
 import { TEST_RIDE } from '../game/testRide';
 import { AURORA, bodyName, bodyRow } from '../ultra/atelier';
 import { VESPERA } from '../ultra/vespera';
+import { ownsUltra } from '../ultra/bridge';
 import { GaragePanel } from './garage/Garage';
 import { land } from './garage/landing';
 import garageMap from './assets/loading-oc.webp';
@@ -1491,6 +1492,12 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
           </button>
         );
       })}
+      {/* (owner, 2026-12-29) the OC Vespera and the OC Halo: only their headlights in the dark, until they can be had */}
+      {!GEMS_ON && ([[VESPERA, 'vespera'], [HALO.item, 'halo']] as const).filter(([id]) => !ownsUltra(id) && (id !== HALO.item || HALO.on)).map(([id, of]) => (
+        <button key={id} type="button" role="radio" aria-checked={false} data-car={id} className="mp-car locked" aria-label="Mystery car: locked. Opens the garage" onClick={() => onLocked(id)}>
+          <i className="sw" aria-hidden="true" style={{ background: '#000' }} /><b>{MYSTERY_NAME}</b><small aria-hidden="true"><Ico name="lock" />Locked</small>
+          <span className="mp-car-img" aria-hidden="true"><MysteryCar of={of} /></span>
+        </button>))}
     </div>
   );
 }

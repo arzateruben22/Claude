@@ -2904,3 +2904,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "ETA ?", "Quick!!!"
 - "Let's make an America's Most Wanted  heat level where minimum speed is 225 mph and you can't break anymore ..." In full in `owner-refs/briefs/most-wanted/BRIEF.md`. For the update after version 1; it doesn't hold up the upload.
 - "That heat level is after a minute on heat 5". In the same brief.
+- "Let's also have the OC halo and vespera be blacked out as well too, but ig doesn't heck the same cool background as the OC hypercar", then "Oh yea maybe just show Their headlights out only, like the light is only thing showing and not the silhouette of the car". Both are "???" and Locked, only their headlights lit in the dark (`tools/mystery-lights.py`), on the front page and in the Garage.
+- "Do that for Luna as well too and just show the hair with flowers on the hair and that's it had that wavy texture". A "???" driver on the Driver page, a picture and not a choice (`tools/mystery-luna.py`).
+- "Can a different Claude account keep making updates and pushing? Just in case I run out" Yes, from this branch; the two live links belong to this account, so another one needs its own.
