@@ -11,7 +11,7 @@ import './mystery.css';
 export type Shape = 'hyper' | 'halo' | 'vespera';
 const SHAPES: Record<Shape, string> = { hyper: shape, halo, vespera };
 
-/** `fire`: a burst of flame off its tires every ten seconds (the big pictures of the hypercar; not the garage's little row) */
+/** `fire`: a burst of flame off its tires after seven seconds, then every ten (the big pictures of the hypercar; not the garage's little row) */
 export function MysteryCar({ className = '', of = 'hyper', fire = false }: { className?: string; of?: Shape; fire?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), burn = fire && of === 'hyper';
   useEffect(() => (burn && ref.current ? tireFire(ref.current) : undefined), [burn]);

@@ -1,8 +1,8 @@
-// Fire off the mystery car's tires, ten seconds after you look at it and every ten after that (owner, 2026-12-29: "flames that coming out every 10 seconds from the tires", "like a smooth
-// trail, super artistic and beautiful", then "thicker flames", "like real thick heavy fire"): from each tire a heavy body of fire runs out along the
+// Fire off the mystery car's tires, seven seconds after you look at it and every ten after that (owner, 2026-12-29: "flames that coming out every 10 seconds from the tires", "like a smooth
+// trail, super artistic and beautiful", then "thicker flames", "like real thick heavy fire", then "a little less big", "more motion"): from each tire a heavy body of fire runs out along the
 // turntable. Each pixel's heat is how deep it lies in the fire's shape, torn by two layers of noise rolling upward, and its colour is that heat's.
 // A small canvas over the picture (the same 16:9 and object-fit), worked out only while it burns and only while it is on screen.
-const W = 384, H = 216, K = W / 960, EVERY = 10000, FIRST = 10000, LONG = 3400, N = 256;
+const W = 384, H = 216, K = W / 960, EVERY = 10000, FIRST = 7000, SIZE = 0.8, LONG = 3400, N = 256;
 type P = readonly [number, number];
 /** each fire's path (a cubic, in the picture's own 960 x 540), how thick it is and how tall it stands there, and how late it catches (ms) */
 const TRAILS: { p: readonly [P, P, P, P]; thick: number; tall: number; late: number }[] = [
@@ -11,9 +11,9 @@ const TRAILS: { p: readonly [P, P, P, P]; thick: number; tall: number; late: num
   { p: [[766, 366], [836, 392], [912, 356], [916, 262]], thick: 34, tall: 96, late: 50 },         // the far rear one, from behind the bumper
 ];
 const ease = (k: number) => { const q = Math.min(1, Math.max(0, k)); return q * q * (3 - 2 * q); };
-interface Field { at: Uint32Array; u: Float32Array; q: Float32Array; low: Float32Array }
+interface Field { at: Uint32Array; u: Float32Array; low: Float32Array; deep: Float32Array }
 let fields: Field[] | null = null, noise: Float32Array | null = null, heat: Uint32Array | null = null, sum: Float32Array | null = null;
-/** made once, at the first burst: the noise (it repeats, edge to edge), the colours, and for each fire which pixels it can reach, how deep, and how far along */
+/** made once, at the first burst: the noise (it repeats, edge to edge), the colours, and for each fire which pixels it can reach, how deep each lies, and how far along */
 function make() {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const n = new Float32Array(N * N); let total = 0;
   for (let c = 8, a = 1; c <= 128; c *= 2, a *= 0.56) {
@@ -25,13 +25,13 @@ function make() {
   const stop: [number, number, number, number, number][] = [[0, 60, 4, 0, 0], [0.12, 120, 12, 2, 70], [0.3, 206, 38, 4, 185], [0.5, 250, 98, 10, 240], [0.7, 255, 158, 32, 252], [0.87, 255, 208, 92, 255], [1, 255, 240, 186, 255]];
   heat = Uint32Array.from({ length: 256 }, (_, i) => { const v = i / 255, k = Math.min(stop.length - 2, stop.findIndex((_s, j) => j === stop.length - 1 || v <= stop[j + 1][0])), a = stop[k], b = stop[k + 1], f = (v - a[0]) / (b[0] - a[0]), m = (j: 1 | 2 | 3 | 4) => Math.round(a[j] + (b[j] - a[j]) * f); return ((m(4) << 24) | (m(3) << 16) | (m(2) << 8) | m(1)) >>> 0; });
   fields = TRAILS.map(({ p: [a, b, c, d], thick, tall }) => {
-    const pts = Array.from({ length: 121 }, (_, i) => { const u = i / 120, v = 1 - u, f = (j: 0 | 1) => (v * v * v * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * c[j] + u * u * u * d[j]) * K, w = 0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.3 * u * u; return { u, x: f(0), y: f(1), r: thick * K * w, h: tall * K * w }; });
-    const A: number[] = [], U: number[] = [], Q: number[] = [], L: number[] = [];
+    const pts = Array.from({ length: 121 }, (_, i) => { const u = i / 120, v = 1 - u, f = (j: 0 | 1) => (v * v * v * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * c[j] + u * u * u * d[j]) * K, w = 0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.3 * u * u; return { u, x: f(0), y: f(1), r: thick * SIZE * K * w, h: tall * SIZE * K * w }; });
+    const deep = new Float32Array(W * H).fill(9), A: number[] = [], U: number[] = [], L: number[] = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let q = 9, u = 0, low = 0; for (const o of pts) { const dy = o.y - y, dx = (x - o.x - Math.max(0, dy) * 0.22) / o.r, e = dy / (dy > 0 ? o.h : o.r * 0.62), k = dx * dx + e * e; if (k < q) { q = k; u = o.u; low = Math.max(0, dy) / o.h; } }
-      q = Math.sqrt(q); if (q < 1.25) { A.push(y * W + x); U.push(u); Q.push(q); L.push(low); }
+      q = Math.sqrt(q); deep[y * W + x] = q; if (q < 1.7) { A.push(y * W + x); U.push(u); L.push(low); }
     }
-    return { at: Uint32Array.from(A), u: Float32Array.from(U), q: Float32Array.from(Q), low: Float32Array.from(L) };
+    return { at: Uint32Array.from(A), u: Float32Array.from(U), low: Float32Array.from(L), deep };
   });
   sum = new Float32Array(W * H);
 }
@@ -40,13 +40,16 @@ export function drawFire(g: CanvasRenderingContext2D, img: ImageData, ms: number
   if (ms > LONG) { g.clearRect(0, 0, W, H); return false; } if (!fields) make();
   const n = noise!, S = sum!, C = heat!, px = new Uint32Array(img.data.buffer), t = ms / 1000; S.fill(0);
   fields!.forEach((f, i) => {
-    const m = ms - TRAILS[i].late, head = 1.25 * ease(m / 1000), tail = 1.3 * ease((m - 1500) / 1700) - 0.12, r1 = (t * 118) | 0, r2 = (t * 205) | 0, slide = (t * 46) | 0; if (m <= 0) return;
+    const m = ms - TRAILS[i].late, head = 1.25 * ease(m / 1000), tail = 1.3 * ease((m - 1500) / 1700) - 0.12, r1 = (t * 165) | 0, r2 = (t * 300) | 0, slide = (t * 74) | 0; if (m <= 0) return;
     for (let j = 0; j < f.at.length; j++) {
       const u = f.u[j], on = Math.min(1, (head - u) * 5) * Math.min(1, (u - tail) * 4.5); if (on <= 0) continue;
       const a = f.at[j], x = a % W, y = (a / W) | 0;
       // (the big rolls bend the small ones, so it boils instead of sliding)
       const big = n[(((y * 2 + r1) & 255) << 8) | ((x * 2 - slide + i * 71) & 255)], small = n[(((y * 5 + r2 + ((big * 60) | 0)) & 255) << 8) | ((x * 5 - slide * 2 + ((big * 44) | 0)) & 255)];
-      const v = (1.08 - f.q[j] + ((big - 0.5) * 1.75 + (small - 0.5) * 1.05) * (0.4 + 0.85 * f.low[j])) * 1.3 * on * (1 - 0.3 * u); if (v > S[a]) S[a] = v;
+      // (it whips from side to side, more the higher it stands, and tongues of it leap and drop)
+      const low = f.low[j], sway = Math.round((Math.sin(t * 8.5 - u * 11 + i * 2) * 5 + Math.sin(t * 14 + u * 17) * 2.5) * Math.min(1.3, low)), xs = x - sway, q = xs < 0 || xs >= W ? 9 : f.deep[a - sway];
+      const leap = (n[((y + ((t * 92) | 0)) & 255) << 8 | ((x * 2 + sway * 2 - slide + i * 90) & 255)] - 0.5) * 1.7 * Math.min(1, low);
+      const v = (1.08 - q + leap + ((big - 0.5) * 1.75 + (small - 0.5) * 1.05) * (0.4 + 0.85 * low)) * 1.3 * on * (1 - 0.3 * u); if (v > S[a]) S[a] = v;
     }
   });
   for (let a = 0; a < px.length; a++) { const v = S[a]; px[a] = v <= 0 ? 0 : C[v >= 1 ? 255 : (v * 255) | 0]; }
