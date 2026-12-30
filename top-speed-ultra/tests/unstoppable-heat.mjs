@@ -34,10 +34,10 @@ await check('the brakes and the handbrake do nothing; before it they work', () =
   const was = slow(false), now = slow(true); expect(was < 190, `the brakes before it: ${f1(was)} mph`); expect(now > 215, `braking slows you to ${f1(now)} mph`); return `two seconds of full brake from 225 mph: ${f1(was)} mph at Heat 5, ${f1(now)} here`;
 });
 await check('no spikes in it: those on the road and on their way are gone, and none come, not even for hiding in the far left; at Heat 5 they do', () => {
-  const lay = (on) => { let seen = 0, n0 = -1, was = 0, flat = 0; for (const seed of [3, 8, 21]) { S.startRun(M, g, { heat: 5, seed, v: 88 }); const X = g.chase, p = g.phys; n0 = -1;
+  const lay = (on) => { let seen = 0, n0 = -1, was = 0, flat = 0; for (const seed of [3, 8, 21]) { S.startRun(M, g, { heat: 5, seed, v: 88 }); const X = g.chase; n0 = -1;
     for (let i = 0; i < 45 / DT; i++) { g.over = false; g.pur.bust = 0; X.bar.lost = 0; if (!on) X.bar.held = 0;
       if (on && n0 < 0 && (X.strips.list.some((k) => k.live && !k.passed) || i * DT > 25)) { was += X.strips.list.filter((k) => k.live && !k.passed).length; X.goSix(); n0 = X.strips.laid; }
-      p.d = 0.5 * p.path.laneWidth + p.path.edgeL; g.traffic.cars.length = 0; S.step(g); if (on && n0 >= 0) { seen += X.strips.list.some((k) => k.live) ? 1 : 0; if (X.tyres.flat > 0) flat++; } }
+      g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(0), Math.max(80, g.phys.vx)); g.traffic.cars.length = 0; S.step(g); if (on && n0 >= 0) { seen += X.strips.list.some((k) => k.live) ? 1 : 0; if (X.tyres.flat > 0) flat++; } }
     if (on) { expect(n0 >= 0, 'it never began'); expect(X.strips.laid === n0, `seed ${seed}: ${X.strips.laid - n0} laid in it`); } else seen += X.strips.laid; } return { seen, was, flat }; };
   const five = lay(false), six = lay(true); expect(five.seen > 0, 'none at Heat 5: the check sees nothing'); expect(six.was > 0, 'none lay on the road as it began'); expect(!six.seen && !six.flat, `${six.seen} steps with one on the road, ${six.flat} on a flat`); return `hiding in the far left: ${five.seen} at Heat 5; ${six.was} on the road as it began, all gone, none after`;
 });
