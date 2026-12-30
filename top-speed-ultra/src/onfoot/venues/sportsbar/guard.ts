@@ -21,6 +21,8 @@ import { staffGuest } from '../../guests/guest';
 import type { Frame } from '../../engine/frame';
 import { withFillRim } from './look';
 import { GUARD_AT, GUARD_MAIN } from './layout';
+import walletArt from './wallet.webp';
+import bubbleArt from './bubble.webp';
 import { VV_SHUT } from './blackout';
 import { hash32, mulberry } from '../../engine/sim/rng';
 
@@ -253,8 +255,9 @@ export class IdCard {
   }
   /** the wallet comes out, and there is nothing in it (owner, 2026-12-29); done() once you put it away */
   wallet(line: string, done: () => void) {
-    const slot = '<i></i><i></i><i></i>';
-    this.body.innerHTML = `<div class="wal" role="img" aria-label="Your wallet, open and empty"><div class="wal-l"><b>${slot}</b></div><div class="wal-r"><b>${slot}</b><em></em></div><svg class="wal-moth" viewBox="0 0 40 30" aria-hidden="true"><path d="M20 15C14 2 3 3 2 9s8 9 18 6zM20 15C26 2 37 3 38 9s-8 9-18 6zM20 15c-6 2-11 7-8 10s7-2 8-10zM20 15c6 2 11 7 8 10s-7-2-8-10z" fill="#d8cdb8"/><path d="M20 10v11" stroke="#6d6250" stroke-width="2.4" stroke-linecap="round"/></svg></div><p class="wal-say">${esc(line)}</p>`;
+    // (ChatGPT's wallet and bubble, the owner's zip of 2026-12-29: owner-refs/images/vv-heat6-2026-12-29)
+    this.body.innerHTML = `<div class="wal"><img src="${walletArt}" width="760" height="444" alt="Your wallet, open and empty. A moth flies out."></div><p class="wal-say" style="background-image:url(${bubbleArt})"><span></span></p>`;
+    this.body.querySelector('.wal-say span')!.textContent = line;
     document.getElementById('idTitle')!.textContent = 'Your wallet'; this.el.classList.add('empty');
     this.back = document.activeElement as HTMLElement | null; this.el.classList.add('on'); this.open = true;
     this.give.disabled = false; this.give.textContent = 'Put it away'; (this.el.querySelector('[data-close]') as HTMLElement).hidden = true; this.onGive = () => this.close(true); this.onClose = done; this.give.focus();

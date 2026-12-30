@@ -77,10 +77,10 @@ export class RoofCheetah {
           // (a small smile that goes up further on one side, a line of teeth just showing there)
           float rise = max( q.x + 0.012, 0.0 ), lip = 0.027 + 3.2 * q.x * q.x + 4.2 * rise * rise, gap = 0.0062 * smoothstep( - 0.03, 0.03, q.x ) * smoothstep( 0.066, 0.05, q.x ), front = head * step( 0.13, q.z ) * step( - 0.046, q.x ) * step( q.x, 0.064 );
           float mouth = front * max( 1.0 - smoothstep( 0.0014, 0.0034, abs( q.y - lip ) ), 1.0 - smoothstep( 0.0012, 0.0028, abs( q.y - lip + gap ) ) ), teeth = front * step( q.y, lip ) * step( lip - gap, q.y ) * step( 0.004, gap ), tooth = abs( fract( q.x * 92.0 ) - 0.5 );
-          pelt = mix( pelt, vec3( 0.012 ), max( max( sp, tear ), nose ) ); pelt = mix( pelt, mix( vec3( 1.6, 1.55, 1.4 ), vec3( 0.05 ), smoothstep( 0.4, 0.47, tooth ) ), teeth ); pelt = mix( pelt, vec3( 0.012 ), mouth );
+          pelt = mix( mix( pelt, vec3( 0.34, 0.24, 0.17 ), 0.55 ), vec3( 0.012 ), max( max( sp * 0.3, tear * 0.55 ), nose ) ); pelt = mix( pelt, mix( vec3( 1.6, 1.55, 1.4 ), vec3( 0.05 ), smoothstep( 0.4, 0.47, tooth ) ), teeth ); pelt = mix( pelt, vec3( 0.012 ), mouth );
           pelt = mix( pelt, q.z > 0.012 && length( vec2( x - 0.087, q.y - 0.16 ) ) < 0.021 ? vec3( 0.55, 0.38, 0.24 ) : mix( vec3( 0.02 ), vec3( 0.8, 0.5, 0.2 ), smoothstep( 0.172, 0.15, q.y ) ), ear );
           float lit = 0.17 + 0.3 * clamp( 0.45 - cn.y * 0.55 + cn.x * 0.25, 0.0, 1.0 ) * max( 0.0, dot( cn, cv ) ) * ( body > 0.5 ? 0.6 : 1.0 );
-          outgoingLight = pelt * vec3( 1.0, 0.9, 0.86 ) * lit * uCatLit + edge * pow( e, 4.0 ) * 0.5;` : 'outgoingLight += edge * pow( e, 5.0 ) * 0.6;'}
+          outgoingLight = pelt * vec3( 1.0, 0.9, 0.86 ) * lit * uCatLit + edge * pow( e, 6.0 ) * 0.3;` : 'outgoingLight += edge * pow( e, 6.0 ) * 0.42;'}
           #include <opaque_fragment>`);
       };
       m.customProgramCacheKey = () => 'roof-cheetah' + (fur ? 1 : 0); return m; };
@@ -93,7 +93,7 @@ export class RoofCheetah {
     const skull = join([...as(3, [limb([[0, -0.24, -0.02], [0, -0.1, -0.008], [0, 0.02, 0.01]], [0.085, 0.078, 0.075])]),
       ...as(0, [ball(0, 0.083, 0.03, 0.115, 0.1, 0.118), ball(0, 0.112, 0.092, 0.05, 0.042, 0.055), ball(0, 0.052, 0.125, 0.056, 0.05, 0.085), ball(0, 0.014, 0.12, 0.045, 0.034, 0.068), ...[-1, 1].flatMap((k) => [ball(k * 0.029, 0.046, 0.168, 0.037, 0.032, 0.035), ball(k * 0.068, 0.04, 0.07, 0.048, 0.048, 0.056)])]),
       ...as(1, [-1, 1].map((k) => ball(k * 0.089, 0.163, 0.004, 0.034, 0.034, 0.018))), ...as(2, [ball(0, 0.079, 0.199, 0.021, 0.014, 0.014)])]);
-    const whiskers = new THREE.Mesh(join([-1, 1].flatMap((k) => [-1, 0, 1].map((i) => new THREE.PlaneGeometry(0.13, 0.0022).translate(0.065, 0, 0).rotateZ(i * 0.16 - 0.08).rotateY(k > 0 ? 0.35 : Math.PI - 0.35).translate(k * 0.045, 0.045 + i * 0.008, 0.185)))), new THREE.MeshBasicMaterial({ color: 0x2c2822, side: THREE.DoubleSide, fog: false }));
+    const whiskers = new THREE.Mesh(join([-1, 1].flatMap((k) => [-1, 0, 1].map((i) => new THREE.PlaneGeometry(0.13, 0.0022).translate(0.065, 0, 0).rotateZ(i * 0.16 - 0.08).rotateY(k > 0 ? 0.35 : Math.PI - 0.35).translate(k * 0.045, 0.045 + i * 0.008, 0.185)))), new THREE.MeshBasicMaterial({ color: 0x15131a, side: THREE.DoubleSide, fog: false }));
     const lens = (k: number) => { const s = new THREE.Shape(); s.moveTo(-0.043, 0.022); s.lineTo(0.043, 0.022); s.quadraticCurveTo(0.045, -0.024, 0.008, -0.027); s.quadraticCurveTo(-0.04, -0.027, -0.043, 0.022); const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.003, bevelSegments: 2 }); if (k < 0) g.scale(-1, 1, 1); return g.rotateY(k * 0.3).translate(k * 0.052, 0.1, 0.158); };
     const bar = [new THREE.BoxGeometry(0.03, 0.01, 0.012).translate(0, 0.114, 0.17), ...[-1, 1].map((k) => new THREE.BoxGeometry(0.008, 0.012, 0.16).translate(k * 0.112, 0.117, 0.075))];
     const glasses = new THREE.Mesh(join([lens(-1), lens(1), ...bar]), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
@@ -122,7 +122,7 @@ export class RoofCheetah {
   /** (Low draws in a few flat tones: the haze would be a disc with an edge) */
   set haze(k: number) { (this.halo.material as THREE.SpriteMaterial).opacity = k; }
   /** how much of him the light finds: little while he walks, a bit more of the face once he looks at you */
-  private readonly lit = { value: 0.08 };
+  private readonly lit = { value: 0.015 };
   private hop = false;
   /** where to look for him */
   get chest() { return this.v.copy(this.group.position).setY(this.group.position.y + 1.3 * TALL); }
@@ -154,7 +154,7 @@ export class RoofCheetah {
     const w = this.stride, k = Math.min(1, this.hold), calm = reduced ? 0.3 : 1;
     this.legs[0].rotation.x = Math.sin(w) * 0.42 * k; this.legs[1].rotation.x = -Math.sin(w) * 0.42 * k; this.body.position.y = Math.abs(Math.cos(w)) * 0.022 * k; this.body.rotation.z = Math.sin(w) * 0.022 * k;
     this.skirt.rotation.y = Math.sin(w) * 0.05 * k; this.tail.rotation.set(0.1 * Math.sin(this.t * 1.1) * calm, 0.42 * Math.sin(this.t * 0.9) * calm, 0);
-    this.lit.value += ((this.staring ? 0.17 : 0.08) - this.lit.value) * Math.min(1, dt * 1.5);
+    this.lit.value += ((this.staring ? 0.045 : 0.015) - this.lit.value) * Math.min(1, dt * 1.5);
     const pulse = this.staring ? 0.95 : 0.3 + 0.12 * Math.sin(this.t * 1.7); this.glint.opacity += (pulse - this.glint.opacity) * Math.min(1, dt * 3);
   }
   /** the lens's angle for the view, closed in on him */

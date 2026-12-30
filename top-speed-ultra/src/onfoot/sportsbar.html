@@ -379,19 +379,13 @@
   #idCard .idage { color: rgba(255, 255, 255, 0.75); font-weight: 500; }
   #idCard .idnote { margin: 10px 0 2px; text-align: center; font-size: calc(12px * var(--ts)); color: #F1D9A0; }
   /* (2026-12-29) the empty wallet */
-  #idCard .wal { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 178px; margin: 6px 0 0; border-radius: 16px; background: linear-gradient(90deg, #17120f, #2b211b 48%, #0c0908 50%, #2b211b 52%, #17120f); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.07); animation: walopen 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
-  @keyframes walopen { from { transform: scaleX(0.2) translateY(20px); opacity: 0; } }
-  #idCard .wal > div { position: relative; padding: 14px 14px; }
-  #idCard .wal::after { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(216, 178, 122, 0.34); border-radius: 11px; pointer-events: none; }
-  #idCard .wal b { display: grid; gap: 10px; }
-  #idCard .wal b i { display: block; height: 40px; border-radius: 6px; background: linear-gradient(#0b0807 0 7px, #33271f 8px, #261d17); box-shadow: inset 0 6px 8px -4px #000; }
-  #idCard .wal em { display: none; }
-  #idCard .wal-moth { position: absolute; left: 46%; top: 30%; width: 34px; animation: moth 3.4s ease-in-out infinite alternate; }
-  @keyframes moth { 0% { transform: translate(0, 30px) rotate(-14deg) scaleX(0.6); } 30% { transform: translate(-46px, -14px) rotate(12deg) scaleX(1); } 60% { transform: translate(24px, -46px) rotate(-10deg) scaleX(0.55); } 100% { transform: translate(78px, -74px) rotate(18deg) scaleX(1); } }
-  #idCard .wal-say { position: relative; margin: 26px 6px 16px; padding: 14px 16px; border-radius: 22px; background: #fff; border: 3px solid #0c0b10; color: #0c0b10; font: 800 calc(19px * var(--ts))/1.25 var(--sans); text-align: center; animation: walsay 0.35s 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-  #idCard .wal-say::before { content: ""; position: absolute; left: 42px; top: -14px; width: 22px; height: 22px; background: #fff; border: solid #0c0b10; border-width: 3px 0 0 3px; transform: rotate(45deg) skew(12deg, 12deg); }
-  @keyframes walsay { from { transform: scale(0.5); opacity: 0; } }
-  body.rm #idCard .wal, body.rm #idCard .wal-say, body.rm #idCard .wal-moth { animation: none; }
+  #idCard .wal { margin: 4px 0 0; animation: walin 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+  #idCard .wal img { display: block; width: 100%; height: auto; }
+  #idCard .wal-say { display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 600 / 393; margin: 0 auto 8px; padding: 4% 13% 17%; background: center / 100% 100% no-repeat; color: #0c0b10; font: 800 calc(19px * var(--ts))/1.22 var(--sans); text-align: center; transform-origin: 12% 100%; animation: walsay 0.35s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  @keyframes walin { from { transform: translateY(26px); opacity: 0; } }
+  @keyframes walsay { from { transform: scale(0.2); opacity: 0; } }
+  @media (max-height: 560px) { #idCard .wal { width: 46%; float: left; } #idCard .wal-say { width: 46%; float: right; } #idCard .wal-say + * { clear: both; } }
+  body.rm #idCard .wal, body.rm #idCard .wal-say { animation: none; }
   #idCard .idbtns button[hidden] { display: none; }
   #idCard .idbtns { display: flex; gap: 8px; }
   #idCard .idbtns button { flex: 1; }
