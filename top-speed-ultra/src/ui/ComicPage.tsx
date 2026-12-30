@@ -9,6 +9,10 @@ import wide from './assets/heat/comic-landscape.webp';
 import bubble from './assets/heat/shout-bubble.webp';
 import './comicPage.css';
 
+// the drivers as they look here: one brow up, wide eyes, calm all the same (owner, 2026-12-29; made by tools/comic-faces.py)
+const FACES = import.meta.glob('./assets/heat/faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const comicFace = (id: string) => FACES[`./assets/heat/faces/${id}.webp`] ?? '';
+
 export interface Comic { shot: HTMLCanvasElement; secs: number }
 
 // the pictures, read and ready before the page is wanted (Heat 5 has begun): nothing is decoded as the frame freezes

@@ -25,7 +25,7 @@ import { Game, Result, CORNER_PX, type Graphics3D } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { pursuitResult } from './pursuitResult';
-import { ComicPage, warmComic, type Comic } from './ComicPage';
+import { ComicPage, comicFace, warmComic, type Comic } from './ComicPage';
 import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
 import { ActivityChooser, ActivityHUD, type ActivityHandle } from './Activities';
@@ -123,7 +123,7 @@ const ProximityChat = lazy(() => import('./ProximityChat'));
 if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
 // the face on the comic page: the character being played, or the one nearest the old look
-const driverFace = (s: Settings) => PORTRAITS[playableCharacter(s)?.id ?? closestCharacter(s.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, s.skin))])];
+const driverFace = (s: Settings) => comicFace(playableCharacter(s)?.id ?? closestCharacter(s.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, s.skin))]));
 const FASTEST = 'The heat rises fast, to Heat 5 in about a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',

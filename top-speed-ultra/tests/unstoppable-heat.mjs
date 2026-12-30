@@ -44,6 +44,11 @@ await check('its words: the voice line is the owner\'s; no player reads "Heat 6"
   expect(/data-six', pu\.six/.test(src('src/ui/HUD.tsx')) && /\.hud-heat\[data-six\] > :is\(b, \.heat-pips\) \{ display: none !important/.test(src('src/ui/styles.css')), 'the icon stays');
 });
 
+await check('every driver has a face for the page', () => {
+  const ids = [...src('src/ui/CastPicker.tsx').match(/PORTRAITS: Record<CastId, string> = \{([^}]*)\}/)[1].matchAll(/'([a-z-]+)':|\b(chad|chadaline|luna)\b/g)].map((m) => m[1] ?? m[2]); expect(ids.length === 9, ids.join());
+  for (const id of ids) expect(readFileSync(join(root, `src/ui/assets/heat/faces/${id}.webp`)).length > 3000, id); return ids.join(', ');
+});
+
 // ---- the aircraft
 const air = await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { HeatSix, FLEET, COME, LEAVE } from './src/game/pursuit/show/heatSix';` }, bundle: true, write: false, format: 'esm', logLevel: 'error' });
 const A = await import(`data:text/javascript;base64,${Buffer.from(air.outputFiles[0].text).toString('base64')}`);

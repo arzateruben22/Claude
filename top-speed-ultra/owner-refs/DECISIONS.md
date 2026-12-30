@@ -2940,3 +2940,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the cheetah) "Make him darker or more blacked out". All but black now: the outline and the glasses.
 - "Get rid of heat 6 remember cause it's the new unstoppable heat level". The level is named Unstoppable Heat everywhere a player looks; no "Heat 6", so ChatGPT's HEAT 6 lettering is not used.
 - "Give me the prompt for the other Claude accountz, include getting dine as quickly as possible." (Unstoppable Heat, given in chat.)
+- (Unstoppable Heat's comic page, the drivers) "Make their facial expressions like suspended, shocked, but calm stlll 🤨😳". One brow up, wide eyes, a small calm mouth, a little colour in the cheeks, for all nine (`tools/comic-faces.py`); only on the comic page.
