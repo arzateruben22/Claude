@@ -23,7 +23,7 @@ const shots = path.join(studio, "shots");
 fs.mkdirSync(shots, { recursive: true });
 
 globalThis.window = globalThis;
-require(path.join(studio, "work.js"));
+require(path.join(dist, "work.js")); // the built one: a public copy lists other sites
 require(path.join(studio, "links.js"));
 const { STUDIO, STUDIO_LINKS: links } = globalThis;
 

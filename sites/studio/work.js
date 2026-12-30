@@ -18,8 +18,7 @@ window.STUDIO = {
   behind: [
     "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, ". It can ", { say: "hold a card", id: "timetable", screen: "visit" }, ", ", { say: "take a deposit", id: "walk-in", screen: "visit" },
     ", ", { say: "charge", id: "timetable", screen: "checkout" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
-    ". It sells ", { say: "gift cards", id: "lane-board", screen: "people-gifts" }, " and ", { say: "monthly plans", id: "route", screen: "people-members" },
-    " if you do. It ", { say: "remembers every client", id: "timetable", screen: "client" },
+    ". It sells ", { say: "gift cards", id: "timetable", screen: "people-gifts" }, " and monthly plans if you do. It ", { say: "remembers every client", id: "timetable", screen: "client" },
     ", and you run it from ", { say: "your phone", id: "timetable", screen: "calendar" }, "."
   ],
 
@@ -117,7 +116,17 @@ window.STUDIO = {
       light: "#A8E6FF", ground: "#0B0D10", strip: 30, mid: 390, slice: 40, band: 330,
       pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Open a sample client’s visits"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
 
-    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
+    { id: "last-rinse", style: "Last Rinse", trade: "carcare", client: "Last Rinse Mobile Detail", short: "Last Rinse", status: "sample", off: true, stands: true, // the car wash on the public copy
+      note: "Last Rinse, sample car wash", asks: "How much if you come to me?", at: "10:10",
+      leads: "Scroll and a muddy coupe is washed, buffed and driven into the sunset.",
+      both: "Ask for a time on the left. It lands on the right",
+      try: "Scroll slowly to wash the car",
+      built: ["A film you scroll, with the prices at the end", "Four packages with their prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
+      palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
+      light: "#A8E6FF", ground: "#0B0D10", strip: 30, mid: 390, slice: 40, band: 330,
+      pages: [["site", "work/last-rinse/index.html"], ["client", "work/last-rinse/account.html", "Open a sample client’s visits"], ["owner", "work/last-rinse/owner.html", "Check out the car you’re at"]] },
+
+    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
       leads: "The coast from above, alive. Pick a day and the van drives there.",
       both: "Book a day on the left. It lands on the right",
@@ -127,7 +136,7 @@ window.STUDIO = {
       light: "#5FA0DA", ground: "#E1EBD3", strip: 317, mid: 38, slice: 216, band: 90,
       pages: [["site", "work/route/index.html"], ["client", "work/route/account.html", "Open a sample client’s bookings"], ["owner", "work/route/owner.html", "Check out the car at this stop"]] },
 
-    { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample",
+    { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Paint Code, sample shop", asks: "What does my paint need?", at: "10:10",
       leads: "A car in your color under a lamp, half corrected. The light shows the difference.",
       both: "Book the bay on the left. It lands on the right",
@@ -137,7 +146,7 @@ window.STUDIO = {
       light: "#E4574E", ground: "#C9CAC6", strip: 142, mid: 170, slice: 452, band: 150,
       pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Open a sample car’s record"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
 
-    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
+    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Lane Board, sample shop", asks: "How long is the line?", at: "11:40",
       leads: "The lot from above. The cars are the line, the bays are the prices.",
       both: "Pay ahead on the left. It lands on the right",

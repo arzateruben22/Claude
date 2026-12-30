@@ -63,6 +63,9 @@ hot-cold          hot-cold
 pressure-map      pressure-map
 LIST
 
+# The car wash as a made-up shop, for the public copy.
+node "$sites/md-cleaning/tools/sample.mjs" "$out/work/md-cleaning" "$out/work/last-rinse"
+
 # Taqueria Los Güeros lives at the root of the repo, one level higher than the
 # others, so its path to the shared backend is shortened on the way in.
 g="$out/work/los-gueros"
