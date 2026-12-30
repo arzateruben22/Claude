@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Dec 29, 6:01 PM PT: LIVE, live164, Vega & Vinnie's blacked out on both links (main `1798596045-1e7a`, V&V `1798596048-a615`)
+
+- Nobody gets in: the ID check at both doors, an empty wallet and "Shoot, I left it at Diamond Boulevard." (ChatGPT's wallet and bubble). Always night there; dark mirror glass, stone, ropes, a lounge patio with black chairs, muffled bass, a younger night-life crowd. A blacked-out cheetah in a long coat walks the roof, and stares back after 5 seconds. The hypercar's new picture and place too.
+- Checked: types, crowd-variety core 15/15, venue-exit-unit 3/3, both doors, the cheetah on Low and High, the whole game (park, get out with no membership, the cheetah), the live tour: no page errors. NOT RUN: the full regression suite, the other venue tests, an iPhone. `tests/progress.mjs` does not start under plain Node (an import it cannot resolve), so it checked nothing.
+- NOT in version 1: the code is on `claude/pensive-edison-jhgjmf` until version 1 is uploaded, then it joins `claude/pursuit-one`.
+
 ## Dec 29, 5:24 PM PT: version 1, the "???" hypercar's new picture and place (app; the links are still live163)
 
 - The three "???" cars go winged lights, light bar, hypercar; the hypercar's picture is black from behind with an aura and its rear lights lit (`tools/mystery-aura.py`; approved). Last in the garage too.
