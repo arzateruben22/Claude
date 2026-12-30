@@ -16,10 +16,9 @@ window.STUDIO = {
      site's owner page, and its picture is shots/behind-<n>-390.webp and -834.webp. A screen that is not in the console yet has no
      picture, and then its phrase is a plain word. */
   behind: [
-    "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, " or ", { say: "orders", id: "tray-and-tongs", screen: "orders" },
-    ". It can ", { say: "hold a card", id: "the-room", screen: "visit" }, ", ", { say: "take a deposit", id: "walk-in", screen: "visit" },
+    "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, ". It can ", { say: "hold a card", id: "timetable", screen: "visit" }, ", ", { say: "take a deposit", id: "walk-in", screen: "visit" },
     ", ", { say: "charge", id: "timetable", screen: "checkout" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
-    ". It sells ", { say: "gift cards", id: "stationery", screen: "people-gifts" }, " and ", { say: "monthly plans", id: "route", screen: "people-members" },
+    ". It sells ", { say: "gift cards", id: "lane-board", screen: "people-gifts" }, " and ", { say: "monthly plans", id: "route", screen: "people-members" },
     " if you do. It ", { say: "remembers every client", id: "timetable", screen: "client" },
     ", and you run it from ", { say: "your phone", id: "timetable", screen: "calendar" }, "."
   ],
@@ -108,6 +107,16 @@ window.STUDIO = {
       light: "#F7EA9A", ground: "#F7EA9A", strip: 32, mid: 36, slice: 4, band: 25,
       pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check out the first car"]] },
 
+    { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
+      note: "Curbside, MD Cleaning preview", asks: "How much if you come to me?", at: "10:10",
+      leads: "Scroll and a muddy coupe is washed, buffed and driven into the sunset.",
+      both: "Ask for a time on the left. It lands on the right",
+      try: "Scroll slowly to wash the car",
+      built: ["A film you scroll, with the prices at the end", "Four packages at the flyer’s prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
+      palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
+      light: "#A8E6FF", ground: "#0B0D10", strip: 30, mid: 390, slice: 40, band: 330,
+      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Open a sample client’s visits"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
+
     { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
       note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
       leads: "The coast from above, alive. Pick a day and the van drives there.",
@@ -138,16 +147,6 @@ window.STUDIO = {
       light: "#3FC9C0", ground: "#3FC9C0", strip: 219, mid: 274, slice: 548, band: 28,
       pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "Open a sample member’s plan"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
 
-    { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
-      note: "Curbside, MD Cleaning preview", asks: "How much if you come to me?", at: "10:10",
-      leads: "His own photo of a McLaren, half washed. Drag to finish it.",
-      both: "Ask for a time on the left. It lands on the right",
-      try: "Drag across the photo to wash it",
-      built: ["Four packages at his flyer’s prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
-      palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
-      light: "#A8E6FF", ground: "#0B0D10", strip: 262, mid: 330, slice: 48, band: 190,
-      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Open a sample client’s visits"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
-
     { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample", off: true, // not one of the three for its trade
       note: "Now Serving, sample deli", asks: "When would mine be ready?", at: "11:50",
       leads: "The deli counter’s red number, and your place in the same line.",
@@ -158,7 +157,7 @@ window.STUDIO = {
       light: "#EE4B41", ground: "#F6F7F4", strip: 190, mid: 180, slice: 24, band: 145,
       pages: [["site", "work/now-serving/index.html"], ["client", "work/now-serving/account.html", "Order first, then watch it here"], ["owner", "work/now-serving/owner.html", "Start the next number"]] },
 
-    { id: "the-room", style: "The Room", trade: "restaurants", client: "Damson", short: "Damson", status: "sample",
+    { id: "the-room", style: "The Room", trade: "restaurants", client: "Damson", short: "Damson", status: "sample", off: true, // archived for now, December 30, 2026
       note: "The Room, sample restaurant", asks: "Can I get a table tonight?", at: "17:05",
       leads: "The dining room from above, a lamp lit on every table you can still have.",
       both: "Take a table on the left. It lands on the right",
@@ -168,7 +167,7 @@ window.STUDIO = {
       light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 34, slice: 668, band: 78,
       pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Open a sample guest’s tables"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
 
-    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample",
+    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Tray & Tongs, sample bakery", asks: "What is still in the case?", at: "10:40",
       leads: "The bakery case, count for count. Take a concha and it leaves the pan.",
       both: "Order on the left. It lands on the right",
@@ -178,7 +177,7 @@ window.STUDIO = {
       light: "#F2A9B8", ground: "#F2A9B8", strip: 274, mid: 250, slice: 28, band: 336,
       pages: [["site", "work/tray-and-tongs/index.html"], ["client", "work/tray-and-tongs/account.html", "Open a sample customer’s orders"], ["owner", "work/tray-and-tongs/owner.html", "Start the next order"]] },
 
-    { id: "over-the-coals", style: "Over the Coals", trade: "restaurants", client: "Pinquito Barbecue Co.", short: "Pinquito", status: "sample",
+    { id: "over-the-coals", style: "Over the Coals", trade: "restaurants", client: "Pinquito Barbecue Co.", short: "Pinquito", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Over the Coals, sample caterer", asks: "How much food for 40 people?", at: "11:30",
       leads: "Say how many people. The pit fills and the price changes with it.",
       both: "Ask for a date on the left. It lands on the right",
@@ -188,7 +187,7 @@ window.STUDIO = {
       light: "#EFA92F", ground: "#EFA92F", strip: 296, mid: 392, slice: 484, band: 330,
       pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Open a sample customer’s jobs"], ["owner", "work/over-the-coals/owner.html", "Open a day with a party on it", "calendar"]] },
 
-    { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview",
+    { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview", off: true, // archived for now, December 30, 2026
       note: "Con Todo, Los Güeros preview", asks: "What do you have?", at: "12:10",
       leads: "The whole menu on one screen. Pick the meat, then what it goes in.",
       both: "Order on the left. It lands on the right",
@@ -198,7 +197,7 @@ window.STUDIO = {
       light: "#C3D640", ground: "#C3D640", strip: 44, mid: 42, slice: 44, band: 45,
       pages: [["site", "work/los-gueros/index.html"], ["client", "work/los-gueros/account.html", "Order first, then watch it here"], ["owner", "work/los-gueros/owner.html", "Start the next order"]] },
 
-    { id: "cat-eye", style: "Cat Eye", trade: "spas", client: "Slow Magnet", short: "Slow Magnet", status: "sample",
+    { id: "cat-eye", style: "Cat Eye", trade: "spas", client: "Slow Magnet", short: "Slow Magnet", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Cat Eye, sample nail studio", asks: "What does my set cost?", at: "11:20",
       leads: "Your set on your own skin tone. The price and the time change as you build it.",
       both: "Book a set on the left. It lands on the right",
@@ -208,7 +207,7 @@ window.STUDIO = {
       light: "#6FE3CF", ground: "#7B4730", strip: 250, mid: 300, slice: 125, band: 230,
       pages: [["site", "work/cat-eye/index.html"], ["client", "work/cat-eye/account.html", "See a sample client’s sets"], ["owner", "work/cat-eye/owner.html", "Check in the next set"]] },
 
-    { id: "stationery", style: "Stationery", trade: "spas", client: "Marchbank", short: "Marchbank", status: "sample",
+    { id: "stationery", style: "Stationery", trade: "spas", client: "Marchbank", short: "Marchbank", status: "sample", off: true, // archived for now, December 30, 2026
       note: "Stationery, sample spa", asks: "Can I send a gift today?", at: "11:20",
       leads: "A gift card you write on, in an envelope lined with the room’s wallpaper.",
       both: "Book or send on the left. It lands on the right",
@@ -218,7 +217,7 @@ window.STUDIO = {
       light: "#CBBFE8", ground: "#CBBFE8", strip: 198, mid: 284, slice: 658, band: 230,
       pages: [["site", "work/stationery/index.html"], ["client", "work/stationery/account.html", "Open a sample guest’s visits"], ["owner", "work/stationery/owner.html", "Check in the next one"]] },
 
-    { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample",
+    { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample", off: true, // archived for now, December 30, 2026
       note: "The Hour, sample spa", asks: "What fits in 30 minutes?", at: "11:20",
       leads: "The hour as a dish. Say how long you have and it fills with your facial.",
       try: "Tap 45 and watch the dish fill",

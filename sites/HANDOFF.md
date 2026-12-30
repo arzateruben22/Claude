@@ -1,4 +1,6 @@
-# Where this stands, 23 December 2026
+# Where this stands, 30 December 2026
+
+**Newest first.** The owner asked on December 30 to archive the spas and the restaurants: they are `off: true` in `studio/work.js`, with their files kept. The showcase is barbers and car care. The car washes are to be revised "in the same style as the reference video" (a film you scroll: dirty car, a wall of water, closer, swirl marks buffed out, sunset, prices). MD Cleaning Solutions (`md-cleaning/`) is the first one done that way, with the black Mercedes coupe the owner sent; it is on the private link only. Halide, Skylark and Marea are still as they were. The public copy (`studio/` on `main`, GitHub Pages) still has the twelve sites of the table below: ask before changing it.
 
 For the next Claude. Read `CLAUDE.md` here first; this only says what is true today. All work is on the branch `claude/loving-darwin-3co2wp`, which goes on from `claude/modest-rubin-jigqrj`. `main` does not have it.
 

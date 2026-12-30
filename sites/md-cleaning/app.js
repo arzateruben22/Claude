@@ -114,18 +114,48 @@
       }))));
   }
 
-  function startWash() {
-    const figure = $(".car"), caption = $("figcaption", figure), says = $("[data-wash-says]"), again = $("[data-again]");
-    const photo = $("img", figure), dirty = says.textContent;
-    const gone = function () { figure.hidden = true; };
-    if (photo.complete && !photo.naturalWidth) return gone();
-    photo.addEventListener("error", gone);
-    const wash = window.Grime.wash(figure, { on: function (isClean) {
-      caption.hidden = false;
-      says.textContent = isClean ? "Clean." : dirty;
-      again.hidden = !isClean;
-    } });
-    again.addEventListener("click", function () { wash.again(); $(".car-slide").focus({ preventScroll: true, focusVisible: false }); });
+  /* The film, and the words over it. data-beat is four points of its length: in from, in, out from, out. */
+  function startFilm() {
+    const section = $(".film"), stage = $(".stage", section), board = $(".board", section), top = $(".top");
+    const lines = $$(".line", section).map(function (el) { return { el: el, beat: el.dataset.beat.split(" ").map(Number) }; });
+    const between = function (x, a, b) { return b <= a ? (x >= a ? 1 : 0) : Math.min(1, Math.max(0, (x - a) / (b - a))); };
+    const beside = matchMedia("(min-width: 1024px) and (min-height: 40rem)");
+    const say = function (p) {
+      lines.forEach(function (line) {
+        const [a, b, c, d] = line.beat, on = between(p, a, b), off = between(p, c, d), shown = on * (1 - off);
+        line.el.style.opacity = shown;
+        line.el.style.translate = "0 " + ((1 - on) * 1.5 - off * 1.5) + "rem";
+        line.el.style.visibility = shown > 0.01 ? "visible" : "hidden";
+      });
+      const slide = beside.matches ? between(p, 0.9, 0.975) : 1;
+      board.style.setProperty("--in", 1 - Math.pow(1 - slide, 3));
+      board.style.visibility = slide > 0 ? "visible" : "hidden";
+      top.classList.toggle("is-beside", beside.matches && slide > 0.2);
+      section.style.setProperty("--p", p);
+    };
+    const side = function () { section.dataset.panel = beside.matches ? Math.min(0.5, board.offsetWidth / innerWidth) : 0; };
+    side();
+    const film = window.Film.start(section, { on: say });
+    const over = function () {
+      const under = top.offsetHeight, onFilm = stage.getBoundingClientRect().bottom > under;
+      top.classList.toggle("is-over", onFilm && (beside.matches || board.getBoundingClientRect().top > under));
+    };
+    over();
+    addEventListener("scroll", over, { passive: true });
+    addEventListener("resize", function () { side(); over(); });
+    if (!film) return;
+    const heading = $("#prices-h");
+    heading.tabIndex = -1;
+    const go = function (event) {
+      if (!beside.matches) return;            // on a phone the prices follow the film, and the link finds them itself
+      if (event) event.preventDefault();
+      film.to(1);
+      film.jump();
+      // it can be focused once the film has drawn it onto the screen
+      if (event) requestAnimationFrame(function () { requestAnimationFrame(function () { heading.focus({ preventScroll: true }); }); });
+    };
+    $$('a[href="#prices"]').forEach(function (a) { a.addEventListener("click", go); });
+    if (location.hash === "#prices") go();
   }
 
   // ------------------------------------------------------------------ what was chosen
@@ -882,7 +912,7 @@
   paintMode();
   paintPrices();
   addZip();
-  startWash();
+  startFilm();
   core.on("catalog", function () {
     paintPrices();
     if (!sheet.open) return;

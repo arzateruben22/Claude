@@ -19,8 +19,7 @@
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
 <script defer src="../core/kit/move.js"></script>
-<script defer src="../core/kit/gl.js"></script>
-<script defer src="grime.js"></script>
+<script defer src="film.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -42,32 +41,53 @@
 </header>
 
 <main id="top">
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="hero-t">
-      <h1 id="hero-h">Mobile detailing, from <span data-from>$50</span>.</h1>
-      <p>We come to you in LA and Orange County.</p>
-    </div>
-    <figure class="car">
-      <div class="car-view">
-        <img src="img/mclaren-1600.webp" srcset="img/mclaren-960.webp 960w, img/mclaren-1600.webp 1600w" sizes="(min-width: 1024px) 59vw, 100vw" width="1600" height="1199" draggable="false" fetchpriority="high" alt="A pale gray McLaren with one door up, clean, parked beside a black sedan. A hose lies on the ground.">
-        <canvas aria-hidden="true" hidden></canvas>
+  <section class="film" id="film" aria-label="A car, washed as you scroll">
+    <div class="stage">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1)" srcset="img/film/still-half-tall.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="img/film/still-half.webp">
+        <source media="(max-aspect-ratio: 1/1)" srcset="img/film/still-tall.webp">
+        <img class="still" src="img/film/still.webp" width="1600" height="900" fetchpriority="high" alt="A black coupe in a dark detailing bay under long white lights.">
+      </picture>
+      <canvas aria-hidden="true"></canvas>
+      <div class="lines">
+        <div class="line" data-beat="0 0 .07 .095">
+          <h1>Leave it <em>dirty.</em></h1>
+          <p>Mobile detailing in LA and Orange County, from <span data-from>$50</span>. <a href="#prices">See the prices</a></p>
+        </div>
+        <div class="line is-right" data-beat=".105 .13 .32 .35">
+          <p class="big">Scroll to <em>wash it.</em></p>
+          <p>Spot-free water. Rims, wheels and wheel wells too.</p>
+        </div>
+        <div class="line" data-beat=".385 .41 .50 .53">
+          <p class="big">Look <em>closer.</em></p>
+          <p>Old wash marks show under a light.</p>
+        </div>
+        <div class="line is-right" data-beat=".585 .61 .75 .78">
+          <p class="big">Buffed. <em>Waxed.</em></p>
+          <p>In the Exterior and the Complete Detail.</p>
+        </div>
+        <div class="line" data-beat=".85 .90 2 3">
+          <p class="big">Walk out <em>to this.</em></p>
+          <p>We come to you. You pick the day.</p>
+        </div>
       </div>
-      <input class="car-slide" type="range" min="0" max="100" step="5" value="34" aria-label="Wash the car" disabled>
-      <figcaption hidden><span data-wash-says>Drag to wash it. The dirt is drawn on.</span><button type="button" data-again hidden>Make it dirty again</button></figcaption>
-    </figure>
-  </section>
-
-  <section class="board" id="prices" aria-label="Prices">
-    <ul class="rows">
-      <li><a class="row" data-pick="wash" href="sms:+19169454843"><span class="row-n">Wash, wheels, vacuum</span><span class="row-d">Spot-free water, Armor All inside</span><b class="row-p">$50</b></a></li>
-      <li><a class="row" data-pick="interior" href="sms:+19169454843"><span class="row-n">Interior Detail</span><span class="row-d">Plus carpet and seat shampoo</span><b class="row-p">$150</b></a></li>
-      <li><a class="row" data-pick="exterior" href="sms:+19169454843"><span class="row-n">Exterior Detail</span><span class="row-d">Plus wax and buff</span><b class="row-p">$200</b></a></li>
-      <li><a class="row" data-pick="complete" href="sms:+19169454843"><span class="row-n">Complete Detail</span><span class="row-d">Plus the shampoo and the wax</span><b class="row-p">$300</b></a></li>
-    </ul>
-    <div class="board-end">
-      <p>Know what you want? <a data-tel href="tel:+19169454843">Call</a> or <a data-sms data-number="text " href="sms:+19169454843">text (916) 945-4843</a></p>
-      <p>Tell us where the car is parked when you book.</p>
+      <div class="ticks" aria-hidden="true"><i></i></div>
     </div>
+    <div class="film-run"></div>
+    <section class="board" id="prices" aria-labelledby="prices-h">
+      <h2 id="prices-h">Pick a package</h2>
+      <ul class="rows">
+        <li><a class="row" data-pick="wash" href="sms:+19169454843"><span class="row-n">Wash, wheels, vacuum</span><span class="row-d">Spot-free water, Armor All inside</span><b class="row-p">$50</b></a></li>
+        <li><a class="row" data-pick="interior" href="sms:+19169454843"><span class="row-n">Interior Detail</span><span class="row-d">Plus carpet and seat shampoo</span><b class="row-p">$150</b></a></li>
+        <li><a class="row" data-pick="exterior" href="sms:+19169454843"><span class="row-n">Exterior Detail</span><span class="row-d">Plus wax and buff</span><b class="row-p">$200</b></a></li>
+        <li><a class="row" data-pick="complete" href="sms:+19169454843"><span class="row-n">Complete Detail</span><span class="row-d">Plus the shampoo and the wax</span><b class="row-p">$300</b></a></li>
+      </ul>
+      <div class="board-end">
+        <p>Tell us where the car is parked when you book.</p>
+        <p>Rather talk? <a data-tel href="tel:+19169454843">Call</a> or <a data-sms data-number="text " href="sms:+19169454843">text (916) 945-4843</a></p>
+      </div>
+    </section>
   </section>
 
   <section class="part" aria-labelledby="same-h">
@@ -94,7 +114,13 @@
     </div>
   </section>
 
-  <p class="more">More cars on Instagram: <a data-ig href="https://www.instagram.com/MD_Cleaning_Solutions/" target="_blank" rel="noopener">@MD_<wbr>Cleaning_<wbr>Solutions</a></p>
+  <section class="part more" aria-labelledby="more-h">
+    <div>
+      <h2 id="more-h">More cars on Instagram</h2>
+      <p><a data-ig href="https://www.instagram.com/MD_Cleaning_Solutions/" target="_blank" rel="noopener">@MD_<wbr>Cleaning_<wbr>Solutions</a></p>
+    </div>
+    <img src="img/mclaren-1600.webp" srcset="img/mclaren-960.webp 960w, img/mclaren-1600.webp 1600w" sizes="(min-width: 1024px) 58vw, 100vw" width="1600" height="1199" loading="lazy" alt="A pale gray McLaren with one door up, clean.">
+  </section>
 </main>
 
 <footer class="foot">
@@ -103,6 +129,7 @@
     <p>Mobile car detailing, Los Angeles and Orange County</p>
     <p class="foot-l"><a data-tel data-number href="tel:+19169454843">(916) 945-4843</a> <a data-ig href="https://www.instagram.com/MD_Cleaning_Solutions/" target="_blank" rel="noopener">@MD_<wbr>Cleaning_<wbr>Solutions</a></p>
     <p>Requested before? <a href="account.html">See your visits</a></p>
+    <p>The car and the bay in the film are an illustration, not a customer’s car.</p>
     <p data-preview>Preview site. Not listed in search. <a class="own" data-demo href="owner.html">Owner</a></p>
   </div>
 </footer>

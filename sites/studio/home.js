@@ -21,6 +21,8 @@
 
   /* The bar says which trade is on the screen. */
   const bar = $(".trades"), shelves = $$(".shelf");
+  // inside another page nothing can open in a tab of its own
+  if ((() => { try { return window.top !== window; } catch (err) { return true; } })()) $$(".alone").forEach((e) => e.remove());
   let now = null;
   function mark() {
     const line = bar.getBoundingClientRect().bottom + innerHeight * 0.3;

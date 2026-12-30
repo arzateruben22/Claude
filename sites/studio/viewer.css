@@ -40,7 +40,7 @@
 .turn{padding:0 .75rem!important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.32em;text-decoration-color:var(--edge);white-space:nowrap}
 .bar .back{grid-column:-3}
 .bar .next{grid-column:-2}
-.bar .set,.bar .send{display:none}
+.bar .set,.bar .send,.bar .full{display:none}
 .bar :focus-visible{outline-offset:-4px}
 
 .sheet{grid-row:1;position:relative;z-index:4;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0 0 2rem;border:0;background:#000;color:var(--text);overflow:auto;overscroll-behavior:contain}
@@ -89,7 +89,8 @@
 .bar .set{display:flex;align-items:center;gap:1.5rem;padding:0 1.25rem}
 .bar .set[hidden]+.set{border:0}
 .set+.set{border-left:1px solid #34323b}
-.set .word{white-space:nowrap}
+.set .word,.bar .full{white-space:nowrap}
+.bar .full:not([hidden]){display:inline-flex;align-items:center;min-height:2.75rem;padding-right:.5rem}
 .bar .send{display:inline-flex;min-height:2.75rem;padding:0 1.25rem;background:var(--light)}
 .bar :focus-visible{outline-offset:2px}
 .bar .name:focus-visible{outline-offset:-2px}
@@ -113,7 +114,7 @@
 .viewer{--side:2rem}
 [data-sheet=all] .sheet{justify-self:stretch;width:100%;border:0;--side:2.5rem;display:flex;flex-direction:column;padding-bottom:0}
 [data-sheet=all] .stage{visibility:hidden}
-[data-sheet=all] .set,[data-sheet=all] .bar .send{display:none}
+[data-sheet=all] .set,[data-sheet=all] .bar .send,[data-sheet=all] .bar .full:not([hidden]){display:none}
 [data-sheet=all] .big{font-size:2.75rem}
 [data-sheet=all] .head{padding-top:1.25rem}
 .all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 24rem;min-height:16rem;max-height:36rem;margin-top:1.75rem}

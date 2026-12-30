@@ -13,7 +13,13 @@ Run it: serve the repo from any web server and open `sites/md-cleaning/`. No bui
 
 **Where to change things.** Prices, names, phone, hours, deposit, ZIPs: `shop.js`, and the same prices in `index.html`
 (`node sites/core/tools/check-static.mjs sites/md-cleaning` compares the two). The look: the top of `style.css`; the customer's
-page: `account.css`; the dirt and the squeegee: `grime.js`.
+page: `account.css`; the film: `film.js` (`BEATS` is what happens when; the words over it are in `index.html`, `data-beat`).
+
+**The film.** Scrolling washes one car: mud, a wall of water, closer, wash marks buffed out, a bead on the wax, the door up at
+sunset with the prices beside it. One WebGL2 shader draws it from the stills in `img/film/`. The car is from a picture the
+studio's owner supplied; the bay, the mud and the paint close-up were made for it in `tools/`: `enlarge.cjs`, `cut.py`, `cam.py`, `bay.py`, `macro.py`, `swirl.py`, `pack.py`, in that order; their paths are those of the session that ran them. It is an illustration, and the
+footer says so. Without WebGL2 or script, or with less motion asked for, one still and the first words stand there instead.
+On a phone the prices come up after the film; from 1024 px they slide in beside the car.
 
 **What is sample.** Hours (Monday to Saturday, 9 to 5), the $25 deposit and its terms, how full the days are, and `minutes`,
 which only keeps times from overlapping. All of it is marked where it shows, or never shown. When the business confirms, put the
@@ -23,8 +29,8 @@ real ones in `shop.js` and delete the `sample` block. Set `lengths: true` once `
 to finish. Someone remembered on this phone: the same 6 with nothing to type. Change the package: 1. Call or text: 1.
 
 **Photos to take** (landscape, 1600 px or wider, no filter, plates out of sight)
-- The first screen: one clean car, whole side, daylight, the van behind it if possible. Replaces `img/mclaren-960.webp` and
-  `img/mclaren-1600.webp`, whose use is still to be confirmed (question 11).
+- One clean car, whole side, daylight, the van behind it if possible. Replaces `img/mclaren-960.webp` and
+  `img/mclaren-1600.webp` by the Instagram link, whose use is still to be confirmed (question 11).
 - Three before and after pairs, same spot and same light: seats, carpet, paint. Add them on the owner's page as before and after
   with the same caption and share them; the section then appears on the first page by itself.
 - The logo as a file with a clear background, to replace `img/md-logo-white.png`.
