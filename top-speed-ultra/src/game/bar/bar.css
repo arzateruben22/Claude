@@ -25,3 +25,5 @@
 .bg-thumb{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);pointer-events:none}
 .bg-thumb i{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.85)}
 @media (prefers-reduced-motion:reduce){.bg-say,.bg-hint{transition:none}}
+.bg-built{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.12);pointer-events:none}
+.bg-built i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3d9a,#ffc93c);transition:width .6s}

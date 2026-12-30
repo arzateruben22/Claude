@@ -14,13 +14,15 @@ const cash = () => p.evaluate(() => Math.floor(window.__game.profile.p.credits))
 // a hand on it: put you by the mat with cash on it, as if you had walked there
 const serve = () => p.evaluate(() => { const h = window.__game.bar, c = h.bar.counters[0]; c.cash = 1000; h.bar.you.x = c.def.mat[0]; h.bar.you.z = c.def.mat[1]; h.run(0.5, () => ({ x: 0.01, z: 0 })); return h.bar.took; });
 if (part === 'menu') {
+  ok((await p.textContent('[data-menu-cash]')).replace(/\D/g, '') === String(await cash()), 'the menu says how much cash you have', await p.textContent('[data-menu-cash]')); await shot('home');
   const more = async () => { await p.evaluate(() => [...document.querySelectorAll('button')].find((q) => /^\s*More\s*$/.test(q.textContent))?.click()); await p.waitForSelector('[data-bar-open]'); };
   await more(); await shot('more'); const was = await cash(); await p.evaluate(() => document.querySelector('[data-bar-open]').click()); await p.waitForSelector('.bar-game'); await p.waitForTimeout(1500);
   const drawn = await p.evaluate(async () => { const n = window.__game.frames; await new Promise((r) => setTimeout(r, 1200)); return window.__game.frames - n; }); ok(drawn === 0, 'the menu under it rests', `${drawn} frames`);
+  ok(await p.evaluate(() => window.__game.menuMusic.state) !== 'playing', 'the menu music stops for the bar\'s'); await p.mouse.click(200, 700); await p.waitForFunction(() => window.__game.bar.music.state === 'playing', null, { timeout: 20000 }).then(() => ok(true, 'the bar\'s songs play'), () => ok(false, 'the bar\'s songs play'));
   ok(await serve() === 30, 'three in a hundred goes home'); await shot('open'); ok((await p.textContent('.bg-home')).includes('30'), 'and it says so');
   // the last prize, won here
   await p.evaluate(() => { const q = window.__game.bar.bar; q.save.rides = 1; q.save.won = 1; }); await p.waitForSelector('.bg-drive:not([hidden])');
-  await p.click('.bg-exit'); await p.waitForFunction(() => !document.querySelector('.bar-game')); ok(await cash() - was === 30, 'Leave banks the cash'); ok((await save())?.till >= 1000, 'the till is kept', (await save())?.till);
+  await p.click('.bg-exit'); await p.waitForFunction(() => !document.querySelector('.bar-game')); ok(await cash() - was === 30, 'Leave banks the cash'); ok((await p.textContent('[data-menu-cash]')).replace(/\D/g, '') === String(await cash()), 'and the menu counts it'); ok((await save())?.till >= 1000, 'the till is kept', (await save())?.till);
   await more(); at('more again'); await shot('more2'); await p.waitForSelector('[data-bar-ride]'); await p.evaluate(() => document.querySelector('[data-bar-open]').click()); await p.waitForSelector('.bg-drive:not([hidden])'); await shot('ride');
   const own = await p.evaluate(() => window.__game.profile.p.car); await p.click('.bg-drive'); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
   ok(await p.evaluate(() => window.__game.carId) === 'rossini-scarlatta' && await p.evaluate(() => window.__game.driving) === 'rossini-scarlatta', 'the drive is in the Rovente'); await p.waitForTimeout(1500); await shot('drive');
@@ -33,7 +35,8 @@ if (part === 'menu') {
   await p.evaluate(() => document.getElementById('tonight').click()); await p.waitForSelector('#tonightSheet.on'); await shot('tonight'); const was = await cash();
   const t = await p.evaluate(async () => { const t0 = performance.now(); document.getElementById('tonightBar').click(); const up = !!document.querySelector('.bar-game'); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return { up, ms: Math.round(performance.now() - t0), load: !!document.querySelector('.loadbar,.loading-screen') }; });
   ok(t.up && !t.load, 'it opens where you stand, nothing loads', `${t.ms} ms to its first picture`); await p.waitForTimeout(1000); await serve(); await shot('open');
-  await p.click('.bg-exit'); await p.waitForFunction(() => !document.querySelector('.bar-game')); ok(await cash() - was === 30, 'the cash is banked'); await p.waitForTimeout(800);
+  // (measured across Leave itself: the venue's own rewards, a passport stamp's cash, come in on their own clock)
+  const paid = await p.evaluate(() => { const c = () => window.__game.profile.p.credits, a = c(); document.querySelector('.bg-exit').click(); return [Math.round(c() - a), !document.querySelector('.bar-game')]; }), all = await cash() - was; ok(paid[0] === 30 && paid[1], 'the cash is banked', `${paid[0]} at Leave, ${all} since the sheet`); await p.waitForTimeout(800);
   const f = await p.evaluate(() => window.__onfoot.passport()); ok(!!f && !!await p.$('#onfoot-host'), 'you are back in the room'); await shot('back');
 }
 ok(!errs.length, 'no page errors', errs.slice(0, 3).join(' | ')); await b.close(); process.exit(bad ? 1 : 0);

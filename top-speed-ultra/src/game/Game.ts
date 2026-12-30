@@ -2636,13 +2636,14 @@ export class Game {
     s.rides--; try { localStorage.setItem(BAR_KEY, JSON.stringify(s)); } catch { return false; }
     this.loan = { id: ROVENTE_CAR, used: false }; return true;
   }
-  openBar(onDrive?: () => void) {
+  openBar(onDrive?: () => void, onClosed?: () => void) {
     if (this.bar || this.starting || (!this.attract && !this.venueState)) return;
+    if (this.attract) this.menuMusic.stop(0.5);               // (the bar has its own songs)
     let owed = 0; const bank = () => { if (owed) { this.profile.reward(0, owed); owed = 0; } };
     this.bar = openBar(document.body, {
       pay: (n) => { owed += n; }, load: () => this.barSave(), keep: (s) => { bank(); try { localStorage.setItem(BAR_KEY, JSON.stringify(s)); } catch { /* a convenience */ } },
-      onClose: () => { bank(); this.bar = null; this.last = performance.now(); this.publish(); }, onDrive: this.attract ? onDrive : undefined, ownsRide: this.ownsRovente,
-      sound: () => this.settings.master, reduced: REDUCED_MOTION, me: barLook(this.settings.character, this.settings.skin), dpr: Math.min(this.dev.phone ? 1.75 : 2, devicePixelRatio),
+      onClose: () => { bank(); this.bar = null; if (this.attract) this.menuTouch(); this.last = performance.now(); this.publish(); onClosed?.(); }, onDrive: this.attract ? onDrive : undefined, ownsRide: this.ownsRovente,
+      sound: () => this.settings.master, music: () => this.settings.master * this.settings.pursuitMusic, reduced: REDUCED_MOTION, me: barLook(this.settings.character, this.settings.skin), dpr: Math.min(this.dev.phone ? 1.75 : 2, devicePixelRatio),
     });
   }
   private askBar = () => this.openBar();

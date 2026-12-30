@@ -208,6 +208,8 @@ export class BarAudio {
   }
 
   /** once a frame: the listener on the camera, the beds' levels and places, the frame's events */
+  /** Run the bar is over the room, with songs of its own: silent till it closes */
+  rest(on: boolean) { const c = this.ctx; if (c && c.state !== 'closed' && on === (c.state === 'running')) void (on ? c.suspend() : c.resume()); }
   update(dt: number) {
     const ctx = this.ctx, h = this.h;
     if (!h) return;
