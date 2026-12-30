@@ -487,6 +487,7 @@ export class Game {
     this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play();
   };
   private heat5For = 0;                       // s since Heat 5 came
+  private hotLow = false;                     // a heat song is on, low, under a shouted line
   private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
@@ -2214,7 +2215,7 @@ export class Game {
     this.audio.applyVolumes();
     // Pursuit's music: fetched and decoded behind the loading screen (never in Free Drive, never at volume 0)
     this.menuMusic.stop(0.6);
-    this.soundtrack.stop(); this.scoreHot = false; this.heat5For = 0; this.endComic(); this.soundtrack.setVolume(this.settings.pursuitMusic);
+    this.soundtrack.stop(); if (this.hotLow) { this.hotLow = false; this.soundtrack.duck(1); } this.scoreHot = false; this.heat5For = 0; this.endComic(); this.soundtrack.setVolume(this.settings.pursuitMusic);
     if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false; this.endCard = false;
     releasePictures();                 // (the menu's pictures, about 3 MB each decoded: the way back asks for them again)
@@ -5755,7 +5756,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.heat5For = P.heat >= 5 ? this.heat5For + dt : 0;
     if (P.heat >= 4) this.soundtrack.prepareHot();
     if (X.bar.held > 25) { this.soundtrack.prepareHot(1); this.audio.prepareSix(); }
-    this.soundtrack.setHot(this.heat5For > 0.4 && !((this.audio.pursuit?.shouting ?? 0) > 0.05), X.six ? 1 : 0);      // (Heat 6's comes in when its voice is done)
+    const shout = (this.audio.pursuit?.shouting ?? 0) > 0.05, hold = shout && this.soundtrack.hot;
+    // (Heat 6's comes in when its voice is done; Heat 5's stays on under that voice, low, so the chase's two are not decoded for three seconds)
+    this.soundtrack.setHot(this.heat5For > 0.4 && (!shout || hold), X.six && !hold ? 1 : 0);
+    if (hold !== this.hotLow) { this.hotLow = hold; this.soundtrack.duck(hold ? 0.4 : 1); }
     if (street) return;
     this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already

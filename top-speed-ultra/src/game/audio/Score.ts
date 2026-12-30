@@ -68,7 +68,7 @@ export class Score {
 
   /** quieter under something else (the Golden Ribbon's own music): `k` 0..1 of the volume */
   private under = 1;
-  duck(k: number) { this.under = k; const ctx = this.engine.context; if (ctx && this.out) this.out.gain.setTargetAtTime(this.vol * k, ctx.currentTime, k < 1 ? 0.35 : 0.9); }
+  duck(k: number) { if (k === this.under) return; this.under = k; const ctx = this.engine.context; if (ctx && this.out) this.out.gain.setTargetAtTime(this.vol * k, ctx.currentTime, k < 1 ? 0.35 : 0.9); }
 
   /** a Pursuit run is starting: fetch and decode the two tracks (once), unless the Music volume is 0 */
   prepare() {
@@ -189,7 +189,8 @@ export class Score {
 
   /** Heat 5's song over the other two: they are gone in a third of a second as it hits; leaving Heat 5 it fades over FADE_S */
   private heat(dt: number) {
-    const ctx = this.engine.context, to = this.hot && this.hotSrc ? 1 : 0; if (!ctx || this.h === to) return;
+    const ctx = this.engine.context, to = this.hot && this.hotSrc ? 1 : 0; if (!ctx) return;
+    if (this.h === to) { if (to) this.letGo(); return; }           // (back on before the two had begun to rise: they go again)
     if (!to && this.bare) { this.again(ctx); return; }              // (the heat song plays on until the two are back)
     this.h = to ? Math.min(1, this.h + dt / 0.35) : Math.max(0, this.h - dt / FADE_S);
     for (let i = 0; i < 2; i++) { const g = this.gains[i]?.gain; if (g) { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); } }
