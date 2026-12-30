@@ -2932,3 +2932,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (Heat 6 voice) "And heat voice A sounded the best but let's make the voice deeper and slightly faster". Voice A (natural), pitched down, about a tenth faster.
 - (the cheetah) "Make him slightly darker on the rooftop so he looks more mysterious".
 - (Heat 6 voice) "Less deeper , and faster maybe 2 seconds instead. And more energy and dramatic".
+- (Heat 6 voice) "Dramatic 2 was the best but slightly deeper, with a hint of a perfect radio type like voice." Final: `owner-refs/audio/heat6-2026-12-29/voice-final.mp3`.
+- (the cheetah) "Like grin and more of a smile / smirk but subtle".
+- (the cheetah) "And make his figure more blacked out still, like it's kind of hard seeing his face".
+- (ChatGPT's zip `OC-Ultra-Vega-Vinnies-Heat-6.zip`, sent with no words: the eight pictures asked for.)
