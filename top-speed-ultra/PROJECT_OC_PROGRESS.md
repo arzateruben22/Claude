@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## live168: sodas and mocktails (2026-12-29, 7:08 PM PT). The build for Apple
+- No alcohol a player can reach: the bar game serves sodas, soda bottles and mocktails (same prices and play); Vega & Vinnie's signs say COLD SODA, MOCKTAILS, ICE COLD SODA; guests hold root beer floats; "Zero-proof lager" is now "Ginger soda". Lot 57's taproom still has its beer list: its road is closed in version 1 (not walked to check).
+- Checked on this phone build: shell 20/20; purchases, buy group 13/13; bar game from the menu 13/13; types clean. Purchases static, sheet, again and edge groups 20/20 on the build just before (live167).
+- The owner saw a black screen when starting from Xcode, then it worked. The same build starts in WebKitGTK here (first drawing at about 4 s, menu at 22 s in software). Cause not proven; probably the slow first start. No code changed for it.
+- RED, still open: Vega & Vinnie's at night in chat-glass (no speech bubbles seen, and in 3rd person the reply box didn't open). NOT RUN: chat-glass again, the full regression suite.
+
 ## Dec 29, 6:55 PM PT: LIVE, live167, the launch build, on both links and in the app (main `1798599324-d6b6`, V&V `1798599328-cbf3`; `claude/pursuit-one` `61a81b9f1`)
 
 - Unstoppable Heat (second account's branch `claude/eager-bohr-7gj2b3`, merged; conflicts in Game.ts, HUD.tsx and DECISIONS.md): the owner's trailer voice, the comic page up until the drive goes on. Talk boxes smaller, one line on the screen at a time. The rooftop cheetah zooms once a visit. The hypercar's fire comes after ten seconds of looking.
