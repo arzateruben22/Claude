@@ -57,7 +57,8 @@ export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[]
     if (!have && !GEMS_ON) return [own, shut(car, VESPERA, BODY_RANK, 'vespera')];
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
-  })).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
+  })).sort((a, b) => Number(a.mystery === 'hyper') - Number(b.mystery === 'hyper'))      // (the mystery hypercar stands last of all)
+    .concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
 }
 
 // what a card needs from the Garage around it

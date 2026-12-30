@@ -2912,3 +2912,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "ETA for all this ??", "Give me the latest update and what does oh include again ?" Told them what version 1 includes; the two live links get version 1's changes now (live163), Heat 6 and the bar game come after the upload.
 - "What does version 1 have again ?" Answered with a correction: for sale are the Chad Pack ($12.99, with the Rovente), Ultra graphics ($9.99) and the Founders Package ($4.99); the OC Hypercar is not.
 - "Give me the demand to download and try again" Sent the Mac command and the upload steps.
+- (home screen of version 1 on their iPhone) "Switch the order so the hyper car should be 3rd and make the silhouette look more prestige and "aura", aura in the sense of how lit is and cool. If not the silhouette then any other best fit hype option". The three "???" cars: the winged lights, the bar of light, then the hypercar.
+- "And make Vega and vinnies blocked out as well too ..." In full in `owner-refs/briefs/vv-blacked-out/BRIEF.md`. For the first update; asked whether players can still go inside.
+- "Make it where you have to give an ID and and you show ur wallet but it's empty and a bubble pops out saying like "shoot, I left it at diamond boulevard"". The door of Vega & Vinnie's: nobody gets in for now. In the same brief.
+- (the new "???" hypercar) "Love the hypercar looks as well too holy fuck!!!" Approved: that look stays.
+- "ETA for all this ??", "Give me the ChatGPT prompt as well too". Sent: six pictures (the comic page upright and on its side, an empty shout bubble, the HEAT 6 burst, Vega & Vinnie's front and patio).

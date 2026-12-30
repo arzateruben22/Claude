@@ -1462,42 +1462,45 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
   cars.sort((a, b) => Number(b.id === game.carId) - Number(a.id === game.carId));   // the car you drive stands first (the owner's picked Home, 2026-12-21)
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { strip.current?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }, [game.carId]);
+  type Shown = (typeof cars)[number]; const dark = (c: Shown) => isMystery(c, owner || p.vehicles.includes(c.id));      // (the hypercar as a "???": the last of the three, owner, 2026-12-29)
+  const one = (c: Shown, i: number) => {
+    const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
+    const miles = (CAR_MILES as Record<string, number>)[c.id];
+    const tl = GEMS_ON && c.id === TEMPESTA.car ? tempestaLine() : null;
+    const myst = isMystery(c, owned);
+    const lock = owned ? null : myst ? 'Locked' : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
+    // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
+    // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
+    const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : myst ? MYSTERY_NAME : c.name;
+    const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
+    return (
+      <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
+        aria-label={owned ? name : myst ? 'Mystery car: locked. Opens the garage' : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
+        onClick={() => {
+          if (!owned) { onLocked(c.id); return; }
+          if (on) return;
+          if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
+          game.applyCarChoice(); onPick();
+        }}>
+        <i className="sw" aria-hidden="true" style={{ background: myst ? '#000' : chipCss(hex) }} />
+        <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
+        {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
+        {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
+            repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
+        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
+      </button>
+    );
+  };
   return (
     <div className="mp-cars" ref={strip} role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
-      {cars.map((c, i) => {
-        const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
-        const miles = (CAR_MILES as Record<string, number>)[c.id];
-        const tl = GEMS_ON && c.id === TEMPESTA.car ? tempestaLine() : null;
-        const myst = isMystery(c, owned);
-        const lock = owned ? null : myst ? 'Locked' : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
-        // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
-        // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
-        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : myst ? MYSTERY_NAME : c.name;
-        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
-        return (
-          <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? name : myst ? 'Mystery car: locked. Opens the garage' : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
-            onClick={() => {
-              if (!owned) { onLocked(c.id); return; }
-              if (on) return;
-              if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
-              game.applyCarChoice(); onPick();
-            }}>
-            <i className="sw" aria-hidden="true" style={{ background: myst ? '#000' : chipCss(hex) }} />
-            <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
-            {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
-            {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
-                repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
-            <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
-          </button>
-        );
-      })}
+      {cars.filter((c) => !dark(c)).map(one)}
       {/* (owner, 2026-12-29) the OC Vespera and the OC Halo: only their headlights in the dark, until they can be had */}
       {!GEMS_ON && ([[VESPERA, 'vespera'], [HALO.item, 'halo']] as const).filter(([id]) => !ownsUltra(id) && (id !== HALO.item || HALO.on)).map(([id, of]) => (
         <button key={id} type="button" role="radio" aria-checked={false} data-car={id} className="mp-car locked" aria-label="Mystery car: locked. Opens the garage" onClick={() => onLocked(id)}>
           <i className="sw" aria-hidden="true" style={{ background: '#000' }} /><b>{MYSTERY_NAME}</b><small aria-hidden="true"><Ico name="lock" />Locked</small>
           <span className="mp-car-img" aria-hidden="true"><MysteryCar of={of} /></span>
         </button>))}
+      {cars.filter(dark).map(one)}
     </div>
   );
 }

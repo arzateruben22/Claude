@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## Dec 29, 5:24 PM PT: version 1, the "???" hypercar's new picture and place (app; the links are still live163)
+
+- The three "???" cars go winged lights, light bar, hypercar; the hypercar's picture is black from behind with an aura and its rear lights lit (`tools/mystery-aura.py`; approved). Last in the garage too.
+- Checked on the app build: mystery 6/6, shell 20/20, types, the front page and garage at 393 wide. App Store pictures 03, 05, 06 retaken (`9a7722eff`). NOT RUN: the full suite.
+
 ## Dec 29, 5:12 PM PT: LIVE, live163, version 1's last changes on both links (main `1798593156-e489`, V&V `1798593160-806f`)
 
 - The same code as the App Store copy: no gems, cases, Rewards or Wardrobe; "???" for the OC Hypercar, Halo, Vespera and Luna; Store and Settings tidied. No film changed.

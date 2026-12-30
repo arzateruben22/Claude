@@ -1,4 +1,4 @@
-/* the "???" car: a black shape side-on, aurora smoke behind it (tools/mystery-car.py) */
+/* the "???" car: black, from behind, an aura burning off it (tools/mystery-aura.py) */
 .myst { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
 .myst > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #nx .mp-car.locked .mp-car-img > .myst { opacity: 1; filter: none; }
