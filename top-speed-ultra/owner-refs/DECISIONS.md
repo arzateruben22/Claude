@@ -2892,3 +2892,15 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   come in the first update after it.
 - **2026-12-29, 4:11 PM PT:** made the public repository `schflrr/oc-ultra-site` for the website, and "let's add a business name as Scheffler Woods": the name on the privacy, support and terms pages.
 - **2026-12-29, about 4:25 PM PT:** made `oc-ultra-site` again in the main GitHub account (the `schflrr` one is not used). The app's Privacy and Support links go to https://arzateruben22.github.io/oc-ultra-site/.
+- **2026-12-29, about 4:20 PM PT, playing version 1 on the phone** (Driver page and Wardrobe pictures): "Two things, I thought Luna wasn't gonna be in the store and I thought only Chad was gonna have hands". Luna is hidden with GEMS_ON (`src/platform.ts`), and
+  everyone made of blocks has block hands on foot and in the Driver page. Then: "And shouldn't we take off gems all entirely ? And wardrobe as well too since we're not implementing any of that ?" Yes: gems, cases, Style Credits,
+  the Rewards tab and the Wardrobe come out of version 1, and return with the server.
+
+## 2026-12-29, evening: the last changes before version 1 goes to Apple
+
+- "And make the car display Icon look more goated; maybe turned sideways like the rest and it has like smoke coming out or like an aurora ?" The "???" car: side-on black shape, aurora and smoke (`tools/mystery-car.py`).
+- (Store screenshot) "Also this look too clustered so organize it quick!!" The app's Store: one line, the three items, then what you own, Restore Purchases and the terms. No empty "Your items" box.
+- (Settings screenshots) "If we can also put the ultra realism setting with graphics and also if we can make the menu selection more compressed or organized or like it's within the own games main menu" Ultra Realism is under Graphics. A phone's sections are the game's own buttons, three across, in place of the phone's pop-up list.
+- "ETA ?", "Quick!!!"
+- "Let's make an America's Most Wanted  heat level where minimum speed is 225 mph and you can't break anymore ..." In full in `owner-refs/briefs/most-wanted/BRIEF.md`. For the update after version 1; it doesn't hold up the upload.
+- "That heat level is after a minute on heat 5". In the same brief.

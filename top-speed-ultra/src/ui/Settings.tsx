@@ -122,13 +122,6 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
         <nav className="s-rail" aria-label="Settings sections">
           {SET_SECTIONS.map(([k, t]) => <button key={k} type="button" className={'s-tab' + (sec === k ? ' on' : '')} aria-current={sec === k ? 'true' : undefined} onClick={() => setSec(k)}>{t}</button>)}
         </nav>
-        <label className="s-pick">
-          <span className="sr">Category</span>
-          <select value={cur[0]} onChange={(e) => setSec(e.target.value)} aria-label="Settings category">
-            {SET_SECTIONS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </select>
-          <svg viewBox="0 0 14 8" width="14" height="8" aria-hidden="true"><path d="M1 1l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </label>
         <div className="s-main" key={cur[0]}>
           <h3 className="s-title">{cur[1]}</h3>
           <p className="s-tag">{cur[2]}</p>
@@ -145,6 +138,18 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             {game?.hypercarEdition === 'founder' && <Toggle label="Founder flames" help="The OC Hypercar Founder Edition's fire past 150 mph, hotter the faster you go. Looks only: it changes nothing about how the car drives." value={settings.founderFlames} onChange={(v) => update({ founderFlames: v })} />}
             <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
             <Toggle label="Show frame rate" help="A small counter on screen while you drive." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
+            {/* (owner, 2026-12-29: "put the ultra realism setting with graphics"; it was under Driving) */}
+            <div className="card ultra-real">
+              <h4 className="sect">Ultra Realism</h4>
+              {game?.ultraOpen ? <>
+                <Toggle label="Speed effects" help="The world closes in at speed." value={settings.ultra} onChange={(v) => update({ ultra: v })} />
+                {settings.ultra && <div className="sub">
+                  <Toggle label="Tunnel vision" help="150+ mph" value={settings.ultraTunnel} onChange={(v) => update({ ultraTunnel: v })} />
+                  <Toggle label="Camera shake" help="At high speed" value={settings.ultraShake} onChange={(v) => update({ ultraShake: v })} />
+                  <Toggle label="Muffled sound" help="At high speed" value={settings.ultraMuffle} onChange={(v) => update({ ultraMuffle: v })} />
+                </div>}
+              </> : <p className="help locked">Opens at level 5 (you're level {game ? levelOf(game.profile.p.xp) : 1}).</p>}
+            </div>
             <Disclosure label="Performance details" id="perf-details">
               {g === 'ultra' && <p className="help" id="adaptive-how">If the drive stops running smoothly, the game turns effects down for a while, then back up.{game?.dev.phone && ' On a phone it runs a little lighter.'}{' '}<GovNow game={game} /></p>}
               <Toggle label="Show performance" help="How smoothly the game is running, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
@@ -174,17 +179,6 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 
           {cur[0] === 'driving' && <section className="sgroup" id="set-driving">
             <Handling value={settings.handling} onChange={(h) => update({ handling: h })} />
-            <div className="card ultra-real">
-              <h4 className="sect">Ultra Realism</h4>
-              {game?.ultraOpen ? <>
-                <Toggle label="Speed effects" help="The world closes in at speed." value={settings.ultra} onChange={(v) => update({ ultra: v })} />
-                {settings.ultra && <div className="sub">
-                  <Toggle label="Tunnel vision" help="150+ mph" value={settings.ultraTunnel} onChange={(v) => update({ ultraTunnel: v })} />
-                  <Toggle label="Camera shake" help="At high speed" value={settings.ultraShake} onChange={(v) => update({ ultraShake: v })} />
-                  <Toggle label="Muffled sound" help="At high speed" value={settings.ultraMuffle} onChange={(v) => update({ ultraMuffle: v })} />
-                </div>}
-              </> : <p className="help locked">Opens at level 5 (you're level {game ? levelOf(game.profile.p.xp) : 1}).</p>}
-            </div>
             {!coarse && <p className="fine keys">Keyboard: W/S or arrows to drive, A/D to steer, Space or Right Shift handbrake, Q/E shift for a moment (then automatic takes over), C view, N map, F use a Pursuit pickup, B radio, V look back, R reset, P pause.{hop && ' OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop).'} A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake.</p>}
             {coarse && hop && <p className="fine keys">OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.</p>}
             {coarse && <p className="fine" id="gear-note">The car is automatic. Tap the gear on the speed readout for the paddles (− and +): they hold a gear for a moment, then automatic takes over.</p>}

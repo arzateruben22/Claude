@@ -154,12 +154,10 @@ const centreCar = async (page, id) => {
   await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, id, { timeout: 30000, polling: 100 });
 };
 const menuCastLine = async (page) => { await openMore(page); const t = await page.locator('.mp-more .cast-pick-btn').textContent(); await openMore(page); return t ?? ''; };
-// Settings shows one category at a time: the rail's tab on a desktop, the dropdown on a phone
+// Settings shows one category at a time: its tab (a rail on a desktop, a grid of buttons on a phone)
 const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing', 'credits'];
 async function settingsSection(page, key) {
-  const phone = await page.evaluate(() => getComputedStyle(document.querySelector('.s-pick')).display !== 'none');
-  if (phone) await page.locator('.s-pick select').selectOption(key);
-  else await page.locator('.s-rail .s-tab').nth(SET_KEYS.indexOf(key)).click();
+  await page.locator('.s-rail .s-tab').nth(SET_KEYS.indexOf(key)).click();
   await page.waitForSelector('#set-' + key);
 }
 // THRUST is the jump only (2026-11-16): player-facing copy (the text on screen and every aria-label and title) that
@@ -3105,9 +3103,10 @@ await group('modes', async (use) => {
     const noGear = await game(page, () => ({ gearbox: [...document.querySelectorAll('.panel.settings label, .panel.settings h3, .panel.settings h4, .panel.settings .seg')].some((e) => /Gearbox|Transmission|Manual/i.test(e.textContent + (e.getAttribute('aria-label') || ''))), keys: document.querySelector('.panel.settings .keys')?.textContent ?? '' }));
     expect(!noGear.gearbox, 'the Driving tab still has a Gearbox section');
     expect(/automatic takes over/i.test(noGear.keys) || /Q\/E shift/.test(noGear.keys), `the keys line: ${noGear.keys}`);
+    await settingsSection(page, 'graphics');   // (Ultra Realism sits with Graphics since 2026-12-29)
     const real = await game(page, () => { const u = [...document.querySelectorAll('.card.ultra-real')].map((c) => c.innerText.replace(/\s+/g, ' ')); return u[0] ?? ''; });
     expect(/Ultra Realism/i.test(real), `ultra realism card: ${real}`);
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-driving-1280.png') });
+    await page.screenshot({ path: path.join(OUT, 'menu-settings-driving-1280.png') }); await settingsSection(page, 'driving');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     return `tabs ${tabs.join(' / ')}; one .sgroup at a time; Compare handling closed, then ${open.lines} lines`;
   });

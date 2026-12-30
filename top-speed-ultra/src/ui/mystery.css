@@ -1,11 +1,11 @@
-/* the "???" car: a black shape with a rim of light behind it */
+/* the "???" car: a black shape side-on, aurora smoke behind it (tools/mystery-car.py) */
 .myst { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
-.myst > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.myst > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #nx .mp-car.locked .mp-car-img > .myst { opacity: 1; filter: none; }
-#nx .mp-car .mp-car-img .myst > img { object-fit: contain; }
+#nx .mp-car .mp-car-img .myst > img { object-fit: cover; }
 #gx#gx .myst.gx-mini { display: block; filter: none; }
-#gx#gx .car-stage .myst { position: absolute; inset: 30px 0 2px; width: auto; height: auto; }
-#gx#gx .myst > img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: contain; object-position: 50% 50%; }
+#gx#gx .car-stage .myst { position: absolute; inset: 0; width: auto; height: auto; }
+#gx#gx .myst > img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: cover; object-position: 50% 60%; }
 /* the miles card that stands where Founders' Road stood */
 #nx .pgx.nextcar .pg-meters { padding-left: 0; }
 #nx .pgx.nextcar .pg-meter .pg-bar { position: static; width: 100%; height: 6px; clip-path: none; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
@@ -14,3 +14,5 @@
 .store .store-chad .sc-pic { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 6px; height: 168px; }
 .store .store-chad .sc-pic img { display: block; width: 100%; height: 168px; object-fit: cover; border-radius: 6px; background: #04050c; }
 .store .store-chad .sc-chad { object-position: 50% 14%; }
+/* the Store's buttons: the width of their card (owner, 2026-12-29: "organize it") */
+html .overlay.store :is(.store-act, .store-account .row) > .btn:not(#_) { width: 100%; margin-left: 0; margin-right: 0; }

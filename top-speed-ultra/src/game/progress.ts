@@ -1,3 +1,4 @@
+import { GEMS_ON } from '../platform';
 // Progress: the miles that open the cars, Road Points and the free OC Hypercar (Founders' Road), the cash a drive earns,
 // the venue passport, and the daily goals. Pure logic: no imports at run time, so a plain `node` test can load it
 // (tests/progress.mjs). The game feeds it (Game.simulate, the venue poll) and reads it (the garage, the widgets).
@@ -25,7 +26,9 @@ export const ACTIVE = { minMph: 40, inputSecs: 30 };
  *  miles ladder on 2026-12-21 (owner, 2026-12-17: "make the tempesta only unlock-able by loot now instead of miles"):
  *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), with no guarantee. A save that already had it,
  *  by miles (150, the old gate) or bought with credits before 2026-11-19, keeps it (`tempesta.legacy`). */
-export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300 };
+/** (while the cases rest, platform.ts GEMS_ON, the Tempesta is earned by miles again: a car nobody can get would leave the Rovente's race tune,
+ *  which is level with it, past every car you can earn) */
+export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300, ...(GEMS_ON ? {} : { 'rossini-corsa': 600 }) };
 export const MILE_CARS = Object.keys(CAR_MILES);
 /** the Tempesta: from cases only now. Its old miles gate, kept only to recognise the saves that had already passed it */
 export const TEMPESTA_CAR = 'rossini-corsa';

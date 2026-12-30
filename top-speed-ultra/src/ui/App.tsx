@@ -53,7 +53,7 @@ import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
-import { COPS_SOON, DRIVE_TOOL, SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { GEMS_ON, COPS_SOON, DRIVE_TOOL, SHOW_COMING_SOON, IOS_APP } from '../platform';
 import { adHooks } from '../ads/hooks';
 import { TabBar, useMenuCover } from './menu/Shell';
 import { StreetHero, CarFigures, RoadRings } from './menu/Home';
@@ -827,7 +827,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       }} /> } : null;
       case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onStore={() => { setStoreTab('more'); setPanel('store'); }} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
         {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
-      case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
+      case 'more': return { cls: 'nx-more', body: <MorePage items={GEMS_ON ? moreItems : moreItems.filter((m) => m.key !== 'store')} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || game.current!.ownerMode || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
@@ -975,7 +975,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const openTab = (t: MenuTab) => {
     forgetReward();   // (a preview from Rewards ends here: a tab goes where it says, never back to Rewards)
     if (t === tabOf(panel) && panel === TAB_PANEL[t] && t !== 'rewards') { setTrail([]); sheetScroll.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); return; }
-    if (t === 'rewards') { openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
+    if (t === 'rewards') { if (GEMS_ON) openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
     setScrolled(false); setExitRoadState(null); roadNow.current = null; setPanel(TAB_PANEL[t] as Panel); setTrail([]);
   };
   // Back, on every page a page or a shortcut opened, says where it goes (menu/trail.ts)
@@ -1466,7 +1466,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
       {cars.map((c, i) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
-        const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
+        const tl = GEMS_ON && c.id === TEMPESTA.car ? tempestaLine() : null;
         const myst = isMystery(c, owned);
         const lock = owned ? null : myst ? 'Locked' : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
         // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
@@ -1530,7 +1530,7 @@ function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game
     {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     <div className="row"><button type="button" className="btn sc-launch" onClick={onShowcase}>Showcase</button></div>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
-    <ProfileMedal/>
+    {GEMS_ON && <ProfileMedal/>}
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
     <dl className="stats">

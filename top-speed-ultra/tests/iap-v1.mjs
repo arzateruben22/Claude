@@ -119,7 +119,7 @@ async function phone(apple, { settings = {}, disk = {} } = {}) {
   P.garage = () => page.evaluate(() => window.__game.profile.p.vehicles.includes('rossini-scarlatta'));
   P.store = async () => { if (!await page.locator('.mp-more').count()) await page.getByRole('button', { name: 'More', exact: true }).first().click(); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-panel'); };
   P.leave = async () => { await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click(); await page.waitForSelector('.store-panel', { state: 'detached' }); };
-  P.locker = () => page.locator('.store-locker').innerText().catch(() => '');
+  P.locker = async () => (await page.locator('.store-locker').count()) ? page.locator('.store-locker').innerText() : '';   // (no box when there is nothing to put in it)
   /** the item's sheet, up to its Buy button */
   P.sheet = async (s) => {
     await page.locator(`.store-panel [data-sku="${s}"] .store-act button.primary`).click();

@@ -38,7 +38,7 @@ const saved = (page) => page.evaluate(() => { const g = window.__game; return { 
 // (not the menu's own mark while a phone's full car model settles, src/game/fullModel.ts: written as the menu builds one, gone six seconds
 // later, and nothing to do with the ride)
 const same = (a, b, when) => { for (const k of new Set([...Object.keys(a.box), ...Object.keys(b.box)])) if (k !== 'tsu.fullModel') assert.equal(b.box[k], a.box[k], `${when}: ${k}`); assert.deepEqual(JSON.parse(b.mind), JSON.parse(a.mind), `${when}: what the game holds`); console.log(`  same to the byte ${when} (${Object.keys(b.box).length} entries)`); };
-const testing = async (page) => { if (await page.locator('.s-pick').isVisible()) await page.locator('.s-pick select').selectOption('testing'); else await page.locator('.s-rail .s-tab', { hasText: 'Testing' }).tap(); await page.locator('#set-testing').waitFor(); };
+const testing = async (page) => { await page.locator('.s-rail .s-tab', { hasText: 'Testing' }).tap(); await page.locator('#set-testing').waitFor(); };
 const tapRide = async (page) => { await press(page, 'Settings'); await page.locator('.panel.settings').waitFor(); await testing(page); await page.locator('#ride-loop').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, 'testing'); await page.locator('#ride-loop').tap(); await driving(page); };
 /** drives on, in the ribbon's lane, until `till` says so (or `most` s) */
 const go = async (page, till, most = 60) => { for (let t = 0; t < most; t += 0.5) { const r = await page.evaluate((till) => { const g = window.__game, L = g.loop; if (g.over || new Function('g', 'L', 'return ' + till)(g, L)) return true; if (L.live) g.apLane = L.log.at(-1).lane; g.fastForward(0.5, {}, 68); return false; }, till); if (r) return t; } return most; };
@@ -128,7 +128,7 @@ try {
   // ---- where it is not
   const none = async (page, what, tab) => {
     await press(page, 'Settings'); await page.waitForTimeout(400);
-    const tabs = await page.locator('.s-pick option').evaluateAll((o) => o.map((e) => e.textContent)); assert.equal(tabs.includes('Testing'), tab, tabs.join());
+    const tabs = await page.locator('.s-rail .s-tab').evaluateAll((o) => o.map((e) => e.textContent)); assert.equal(tabs.includes('Testing'), tab, tabs.join());
     if (tab) { await testing(page); await shot(page, 'testing-owner-off'); }
     assert.equal(await page.locator('#ride-loop').count(), 0); assert.doesNotMatch(await page.locator('.panel.settings').innerText(), /loop track/i);
     assert.equal(await page.evaluate(() => window.__game.rideLoop()), false); await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => window.__game.inAttract), 'nothing started');

@@ -5,6 +5,7 @@
 // screen, not when it was asked for: one a run's end swept away unread shows the next time.
 
 import type { PowerId } from '../game/Game';
+import { GEMS_ON } from '../platform';
 import type { Ico } from './Icons';
 
 const KEY = 'tsu.powerups.seen';
@@ -16,7 +17,7 @@ export const POWER_TIPS: Record<PowerId, { icon: Parameters<typeof Ico>[0]['name
   grip: { icon: 'grip', color: '#7dffa8', name: 'Locked In', tap: 'Tap it: extra grip', key: 'Press F: extra grip' },
   nitro: { icon: 'flame', color: '#4fd8ff', name: 'Nitro', tap: 'A burst of speed' },
   pilot: { icon: 'auto', color: '#7af0ff', name: 'Autopilot', tap: 'It drives. Push hard to take over' },
-  loop: { icon: 'loop', color: '#ffd166', name: 'Golden Ribbon', tap: 'Steer to grab the gems' },
+  loop: { icon: 'loop', color: '#ffd166', name: 'Golden Ribbon', tap: GEMS_ON ? 'Steer to grab the gems' : 'Steer to grab the cash' },
 };
 
 const read = (): Set<string> => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); } };

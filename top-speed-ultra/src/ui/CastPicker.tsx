@@ -26,7 +26,7 @@ import { LunaGate } from '../ultra/LunaGate';
 import { Rarity } from '../ultra/Rarity';
 import type { Stage } from './castStage';
 // (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
-import { SAYS_TEST, SHOW_COMING_SOON } from '../platform';
+import { GEMS_ON, SAYS_TEST, SHOW_COMING_SOON } from '../platform';
 import mateo from './assets/cast/mateo-reyes.webp';
 import danny from './assets/cast/danny-tran.webp';
 import marcus from './assets/cast/marcus-bell.webp';
@@ -89,7 +89,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
   const c = castById(sel)!;
   const caseLocked = c.unlock === 'case' && !caseUnlocked(c.id);
   const locked = c.unlock === 'pack' ? !unlocked : caseLocked;
-  const lunaLine = LUNA.on ? ' Luna, Epic, comes from After Hours Cases or directly.' : '';
+  const lunaLine = GEMS_ON && LUNA.on ? ' Luna, Epic, comes from After Hours Cases or directly.' : '';
   const packLine = offer.onSale ? 'Get the Chad Pack' : `Chad pack: coming soon, ${offer.price}, ${offer.age}+`, sells = c.unlock === 'pack' && locked && offer.onSale && !!onStore;
   return <>
     {/* where am I, and one way back (menus pass, owner 2026-12-21): the Wardrobe names its way back to the character */}
@@ -105,7 +105,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
           <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
         </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
-          <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button></>}{err && <span className="fine">The 3D view couldn't start on this device.</span>}</figcaption>
+          {GEMS_ON && <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button>}</>}{err && <span className="fine">The 3D view couldn't start on this device.</span>}</figcaption>
       </figure>
       {draft ? <Wardrobe id={sel} initial={preview} locked={locked} selection={draft} show={show} close={()=>preview?onClose():show(undefined)} /> : <>
       <div className="cast-grid" role="radiogroup" aria-label="Character">
@@ -119,7 +119,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
           </button>
         ))}
       </div>
-{LUNA.on && <section className={'cast-case' + (caseUnlocked(LUNA.character) ? ' open' : '')} aria-label="After Hours character">
+{GEMS_ON && LUNA.on && <section className={'cast-case' + (caseUnlocked(LUNA.character) ? ' open' : '')} aria-label="After Hours character">
         <header><b>After Hours</b><Rarity id={LUNA.item} /></header>
         <div className="cast-grid" role="radiogroup" aria-label="After Hours character">
           {CASE_CAST.map((x) => { const mine = caseUnlocked(x.id); return (

@@ -24,6 +24,9 @@ import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig, FULL_SKIN } from './figure-hands';
 import { hasRealHands } from './real-hands';
 
+/** whose hands on foot are sculpted (owner, 2026-12-29: "I thought only Chad was gonna have hands"): the two whose bodies are; everyone made of blocks has block hands */
+const REAL = new Set(['chad', 'luna']);
+
 /** how arms of his own carry a glass (Chad, spec.ts `frame`): the upper arm this much further back and the elbow bent this much more, degrees */
 const CARRY = { back: 16, bend: 24 };
 
@@ -55,7 +58,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const sk = makeSkeleton(rig);
   // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
   // from them keeps the block hands, as every guest does)
-  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt ? (inSuit(L) ? SUIT_GROW : HAND_GROW) : 1, id === 'chad') : null;
+  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && REAL.has(id) && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt ? (inSuit(L) ? SUIT_GROW : HAND_GROW) : 1, id === 'chad') : null;
   if (hands && L.sculpt && inSuit(L)) hands.snug = SUIT_SNUG;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
   // (seated: whose hands lie on the thighs, and how free each is to)

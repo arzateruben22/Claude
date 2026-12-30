@@ -624,7 +624,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .s-tab.on { color: var(--ink); font-weight: 700; background: linear-gradient(90deg, var(--cyan-wash), var(--clear)); box-shadow: inset 3px 0 0 var(--cyan), inset 0 -1px 0 var(--line); }
 @media (hover: hover) { .s-tab:not(.on):hover { color: var(--ink); background: var(--cell); } }
 .s-tab:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
-.s-pick { display: none; }
 .s-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 22px; display: grid; gap: 14px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--line-2) var(--clear); animation: sheet-in var(--t-fade) var(--ease-out) backwards; }
 .s-main .s-title { margin: 0; display: flex; align-items: center; gap: 12px; font: 800 30px/1 var(--f-display); font-style: italic; letter-spacing: 0.06em; text-transform: uppercase; }
 .s-main .s-title::before { content: ""; width: 4px; height: 26px; background: var(--ice); transform: skewX(var(--skew)); }
@@ -651,7 +650,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .set-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px 14px; box-shadow: inset 0 1px 0 var(--line); }
 .set-fb { min-height: 44px; padding: 0 4px; border: 0; cursor: pointer; background: none; color: var(--ink); font: 600 13px/1 var(--f-ui); font-style: italic; letter-spacing: 0.2em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--ice); }
 .set-foot .done { min-width: 220px; min-height: 52px; font: 800 20px/1 var(--f-display); font-style: italic; letter-spacing: 0.24em; }
-.s-pick:focus-within, .set-fb:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.set-fb:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 .set-links { display: flex; gap: 14px; }
 .set-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--dim, var(--ink)); font: 600 12px/1 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 .set-links a:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
@@ -736,11 +735,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .set-back { display: grid; }
   .set-head h2 { flex: 1; text-align: center; }
   .set-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .s-rail { display: none; }
-  .s-pick { position: relative; display: flex; align-items: center; margin: 12px 16px 0; min-height: 52px; color: var(--ink); background: var(--field); box-shadow: inset 0 0 0 1px var(--line-2); }
-  .s-pick select { -webkit-appearance: none; appearance: none; width: 100%; height: 52px; padding: 0 44px 0 16px; border: 0; border-radius: 0; background: none; color: inherit; font: 700 18px/1 var(--f-display); font-style: italic; letter-spacing: 0.08em; text-transform: uppercase; }
-  .s-pick select option { color: #0b0f1a; background: #fff; font-style: normal; }
-  .s-pick svg { position: absolute; right: 16px; pointer-events: none; }
+  /* a phone's sections: the game's own buttons, three across, all in view (owner, 2026-12-29; it was the phone's own pop-up list) */
+  .s-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 16px 0; padding: 0; box-shadow: none; }
+  .s-rail .s-tab { min-height: 44px; padding: 0 4px; text-align: center; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--field); }
+  .s-rail .s-tab.on { background: var(--cyan-wash); box-shadow: inset 0 0 0 1.5px var(--cyan); }
   .s-main { padding: 12px 16px 16px; gap: 12px; }
   .s-main .s-title, .s-tag { display: none; }
   .set-foot { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); gap: 12px; }

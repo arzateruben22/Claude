@@ -68,7 +68,7 @@
 #nx .mp-who { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 #nx .mp-who-face { display: grid; place-items: center; width: 44px; height: 44px; padding: 3px; border-radius: 50%; overflow: hidden; background: #05060e; box-shadow: 0 0 0 2px var(--nx-m), 0 0 16px rgba(255, 63, 208, 0.55); animation: mp-who-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both; }
 #nx .mp-who-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; border-radius: 50%; }
-#nx .mp-who-face svg { width: 24px; height: 24px; }
+#nx .mp-who-face svg { width: 24px; height: 24px; color: #dfe6ff; }
 #nx[data-panel="settings"] .mp-bar { display: none; }
 /* (the pick: the mark is the Race page's; the other tabs open with their name) */
 #nx:is([data-panel="garage"], [data-panel="cast"], [data-panel="more"]) .mp-bar .brand { opacity: 0; }

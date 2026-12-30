@@ -1,10 +1,11 @@
 // The menu's own line icons (look B, 2026-12-22), 24 x 24, drawn with the current colour; the active tab strokes with the
 // neon gradient (#nx-g, NeonDefs).
-export type NxIcon = 'race' | 'garage' | 'driver' | 'gem' | 'more' | 'sliders' | 'info';
+export type NxIcon = 'race' | 'garage' | 'driver' | 'gem' | 'store' | 'more' | 'sliders' | 'info';
 const PATHS: Record<NxIcon, JSX.Element> = {
   race: <path d="M6 21V4h12l-2.6 4.2L18 12.5H6" />,
   garage: <><path d="M3.5 20V9.6L12 4l8.5 5.6V20" /><path d="M7.5 20v-7.5h9V20M7.5 16h9" /></>,
   driver: <><circle cx="12" cy="8" r="4" /><path d="M4.8 20.5c.6-4 3.4-6 7.2-6s6.600 2 7.200 6" /></>,
+  store: <><path d="M5 8h14l-1.200 12.500H6.200z" /><path d="M9 10.500V7a3 3 0 0 1 6 0v3.500" /></>,
   gem: <><path d="M7 4.500h10l4 5L12 20 3 9.500z" /><path d="M3 9.500h18M8.500 9.500 12 20l3.500-10.500M7 4.500l1.500 5L12 4.500l3.500 5 1.500-5" /></>,
   more: <><circle cx="5" cy="12" r="0.900" fill="currentColor" /><circle cx="12" cy="12" r="0.900" fill="currentColor" /><circle cx="19" cy="12" r="0.900" fill="currentColor" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.500h.01" /></>,

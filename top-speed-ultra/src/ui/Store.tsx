@@ -29,7 +29,7 @@ import { has, ownsSku, receipts, restore, list, serialOf, Receipt } from '../sto
 import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, paying, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
 import { iapPrice, carAccount, carSignIn, unnumbered, toldUnnumbered } from '../store/iap';
 import { founderCard, regularCard, runLine, founderFree, regularFree, founderStop, noNumber, secondNumber, APPLE_REFUND_URL, type Has, type ServerSays, type Visit } from '../store/hypercar';
-import { IOS_APP, SAYS_TEST, SHOW_COMING_SOON, openExternal } from '../platform';
+import { GEMS_ON, IOS_APP, SAYS_TEST, SHOW_COMING_SOON, openExternal } from '../platform';
 import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
 import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
@@ -71,7 +71,7 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
   const [fromPreview,setFromPreview]=useState(takeRewardRoute);
-  const [rewards,setRewards]=useState(!!fromPreview);
+  const [rewards,setRewards]=useState(GEMS_ON && !!fromPreview);
   const top = useRef<HTMLHeadingElement>(null);
   const here = useRef(true);
   const ask = () => {
@@ -129,27 +129,27 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
         <div className="panel wide store-panel" aria-labelledby="store-title">
           <button type="button" className="nx-back" aria-label={`Back to ${back}`} onClick={onClose}>{back}</button>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
-          <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
-          {IOS_APP
-            ? <div className="store-mode" role="note"><b>In-App Purchase</b><span>You pay with your Apple ID. One payment each, no subscription.</span></div>
+          {GEMS_ON && <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>}
+          {/* (the app's Store, owner, 2026-12-29: "this look too clustered so organize it quick!!": one line, what is for sale, then what you own, Restore and the terms) */}
+          {IOS_APP ? null
             : CONFIG.closed
             ? <div className="store-mode" role="note"><b>Sold in the iPhone app</b><span>The app isn't out yet. What you buy there is for the app. Nothing is sold on this page.</span></div>
             : CONFIG.live || !DEMO_STORE
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
           {/* one line up front, the whole of it one tap away (2026-12-22, the neon menu) */}
-          <p className="store-lede">Optional. Everything you can earn by driving stays free.</p>
-          <details className="store-how"><summary>How it works</summary>
+          <p className="store-lede">{IOS_APP ? 'All optional. One payment each, no subscription.' : 'Optional. Everything you can earn by driving stays free.'}</p>
+          {!IOS_APP && <details className="store-how"><summary>How it works</summary>
             <p className="store-lede">Everything here is optional. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
-          </details>
+          </details>}
 
-          {IOS_APP ? <AppAccount busy={busy} onRestore={() => void doRestore()} /> : !CONFIG.closed && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
-          {note && <p className={'store-note ' + note.kind} role="status">{note.text}</p>}
+          {!IOS_APP && !CONFIG.closed && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
+          {note && <p className={'store-note ' + note.kind} role="status" ref={IOS_APP ? seen : undefined}>{note.text}</p>}
           <ReturnNotice ret={ret} onDismiss={() => setRet({ kind: 'none' })} />
           {account.authError() && <p className="store-note bad" role="alert">{account.authError()}</p>}
 
           {IOS_APP && <Unnumbered />}
-          {owned.length > 0 && <Locker game={game} onGarage={onGarage} />}
+          {!IOS_APP && owned.length > 0 && <Locker game={game} onGarage={onGarage} />}
 
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
               Founders package, the OC Hypercar (its two items side by side). Everything else in the catalog is unlisted: not
@@ -159,6 +159,8 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
             : it.sku === HYPERCAR_SKU ? <Hypercars key="hypercar" visit={visit} has={{ plaque: has('plaque-founder-edition'), car: has('car-oc-hyper'), earned: game.progress.hypercarEarned() }} minor={age === 'under13'} onBuy={buy} onAsk={ask} />
             : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} onGarage={onGarage} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
+          {IOS_APP && owned.length > 0 && <Locker game={game} onGarage={onGarage} />}
+          {IOS_APP && <AppAccount busy={busy} onRestore={() => void doRestore()} />}
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account.</p> : CONFIG.closed ? <p className="fine">Nothing can be bought here: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{!DEMO_STORE ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'The store is in test mode: nothing is charged.'} {s ? '' : !DEMO_STORE ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
         </div>
@@ -167,6 +169,9 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
     </>
   );
 }
+
+/** a message at the top of the Store, brought into view: Restore Purchases is at the foot of the page */
+const seen = (el: HTMLElement | null) => { el?.scrollIntoView({ block: 'center' }); };
 
 // a labelled field: the label points at its control by id, so the control's name is the label alone
 function Field({ label, children }: { label: string; children: ReactElement }) {
@@ -432,6 +437,7 @@ function Locker({ game, onGarage }: { game: Game; onGarage: (l: Landing) => void
   const car = game.profile.p.car, paints = ownedPaints(car), on = equippedPaintId(car);
   const others = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && e.type !== 'paint' && !inGame(e.id) && e.type !== 'badge' && e.type !== 'credits-roll');
   const badgeLike = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && (e.type === 'badge' || e.type === 'frame'));
+  if (!paints.length && !badgeLike.length && !others.length && !has('plaque-founder-edition') && !has('car-oc-hyper') && !(DEMO_STORE && receipts().length)) return null;   // (nothing to say: no empty box)
   return (
     <section className="store-locker" aria-labelledby="store-locker-h">
       <h3 className="sect" id="store-locker-h">Your items</h3>
@@ -639,7 +645,7 @@ function AppAccount({ busy, onRestore }: { busy: boolean; onRestore: () => void 
   if (account.ageState() === 'under13') return <div className="store-account"><p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p></div>;
   return (
     <div className="store-account" aria-label="Purchases">
-      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here.</p>
+      <p>Bought before, or on another iPhone?</p>
       <div className="row"><button className="btn" id="store-restore" onClick={onRestore} disabled={busy}>{busy ? 'Restoring…' : 'Restore Purchases'}</button></div>
     </div>
   );

@@ -2,6 +2,7 @@
 // Collection's finishes from the Store, and the Ultra wraps from Rewards. What each is, whose it is, how it opens and what it
 // costs come from the game's own data. Looking at one here writes nothing; the Garage's Paint page wears it (Paint.tsx).
 import type { Game, StageLook } from '../../game/Game';
+import { GEMS_ON } from '../../platform';
 import { PAINTS, cosmeticId, paintForEdition, type CarDef } from '../../game/cars';
 import { GLACIER_SILVER } from '../../game/founder';
 import { FOUNDERS_COLLECTION, equippedPaint, has, paintOf } from '../../store/locker';
@@ -49,7 +50,7 @@ export function coloursOf(game: Game, car: CarDef, saved: Record<string, number>
     const p = paintOf(e), mine = has(e.id);
     list.push({ id: e.id, name: e.name, sub: e.sub ?? undefined, kind: 'pack', hex: p.hex, rank: PACK_RANK, mine, paint: now, look: p, caliper: e.caliper?.hex, satin: e.finish === 'satin', about: `${e.name}: ${[e.sub, e.caliper && `${e.caliper.name} calipers`].filter(Boolean).join(' with ').toLowerCase()}.`, how: mine ? 'From the Founders package' : 'With the Founders package, in the Store' });
   }
-  for (const i of WRAPS) if (i.id === AURORA || ownsUltra(i.id)) {
+  for (const i of WRAPS) if ((GEMS_ON && i.id === AURORA) || ownsUltra(i.id)) {
     const mine = ownsUltra(i.id);
     list.push({ id: i.id, name: i.name, kind: 'wrap', hex: hexOf(i.hex), rank: wrapRank(i.id), mine, paint: now, look: wrapLook(i.id), about: i.id === AURORA ? 'Aurora: mint, ice and lilac pearl across the painted panels.' : undefined,
       how: mine ? 'A wrap for every car you drive, in Free Drive' : or([i.gems && `${i.gems.toLocaleString()} gems`, i.credits && `${i.credits.toLocaleString()} Style Credits`, i.kind === 'case' && 'After Hours Cases'].filter(Boolean) as string[]) });

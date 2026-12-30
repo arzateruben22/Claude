@@ -1,3 +1,4 @@
+import { GEMS_ON } from '../platform';
 // A small read-only boundary between the independently shipped feature modules.
 // An authenticated account always replaces the guest view. Never import guest
 // balances into an account or infer ownership from a selected outfit.
@@ -62,4 +63,5 @@ export function previewUltra(id:string) { for(const fn of previews) fn(id); }
 export type FindsLeft={road:number;ride:number;wallet:string};
 let finds:(()=>FindsLeft)|undefined;
 export function installFinds(read:()=>FindsLeft){finds=read;}
-export function findsLeft():FindsLeft{return finds?.()??{road:0,ride:0,wallet:''};}
+// (gems rest until the server is live: every stone is a silver one, and pays cash)
+export function findsLeft():FindsLeft{return (GEMS_ON?finds?.():undefined)??{road:0,ride:0,wallet:''};}

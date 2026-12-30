@@ -10,7 +10,7 @@ import { CAR_MILES } from '../../game/progress';
 import type { Settings } from '../../game/settings';
 import { DEFAULT_CHARACTER } from '../../game/settings';
 import { packOffer, packCarOwned, packSwitch, packTestOffered } from '../../game/castPack';
-import { IOS_APP, SAYS_TEST } from '../../platform';
+import { GEMS_ON, IOS_APP, SAYS_TEST } from '../../platform';
 import { CASE_WAYS } from '../../store/config';
 import { isPackId } from '../../onfoot/cast';
 import { iapPrice } from '../../store/iap';
@@ -48,9 +48,11 @@ export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[]
     if (isMystery(car, yours)) return [{ ...own, name: MYSTERY_NAME, state: 'Locked', rank: 'ultra', mystery: true }];
     // (the OC Halo is listed after the car it drives as for this player, the place it has among the cards of its own rank)
     if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
+      if (!have && !GEMS_ON) return [own];
       return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
+    if (!have && !GEMS_ON) return [own];
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
   })).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
@@ -88,7 +90,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const what = e.study ? 'Owner preview' : e.body === HALO_BODY ? 'A car that floats' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
     : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? SAYS_TEST ? 'Pack car · TEST' : 'Pack car · on loan' : 'Pack car') : lead;
   // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
-  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? `After Hours Cases only: ${CASE_WAYS}` : '';
+  const only = c.founder ? "Earn it free on Founders' Road" : GEMS_ON && c.id === TEMPESTA.car ? `After Hours Cases only: ${CASE_WAYS}` : '';
   const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
     : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
   const row = !(locked && only) && <div className="row gx-act">
@@ -129,7 +131,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           </div>}
           {/* the miles bar, the Tempesta's cases line, or Founders' Road (progress.tsx) */}
           <div className="car-slot" data-slot="unlock" data-car={c.id}>{locked && !only && !pack && miles && <GxIco name="lock" size={15} />}{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
-            : (!owned || glow) && (c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
+            : (!owned || glow) && (GEMS_ON && c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
           {c.founder && !game.hypercarEdition && <p className="fine car-ways">{IOS_APP ? 'Free by driving, or in the Store.' : HYPERCAR_WAYS}</p>}
           {fe ? <OnlyThisCar top={f.topMph} flames={settings.founderFlames} onFlames={(on) => update({ founderFlames: on })} onWake={wake} />
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}

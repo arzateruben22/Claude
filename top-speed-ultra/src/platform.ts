@@ -42,6 +42,12 @@ export const SHOW_COMING_SOON: boolean = !IOS_APP;
  *  itself is untouched: false here brings it all back. Its own tests open it with window.__copsOpen before the page loads. */
 export const COPS_SOON: boolean = (globalThis as { __copsOpen?: boolean }).__copsOpen !== true;
 
+/** Gems, After Hours Cases, Style Credits, the Rewards pages and the Wardrobe rest until the server is live (owner, 2026-12-29: "shouldn't
+ *  we take off gems all entirely ? And wardrobe as well too since we're not implementing any of that ?"). Nothing is deleted: true here
+ *  brings it all back (then decide what becomes of a Tempesta earned by miles: progress.ts). Their own tests open them with
+ *  window.__gemsOpen before the page loads. */
+export const GEMS_ON: boolean = (globalThis as { __gemsOpen?: boolean }).__gemsOpen === true;
+
 /** open a page on another site: in the app, in the phone's browser (Safari), so the game is never replaced by it */
 export function openExternal(url: string): void {
   if (!/^https?:\/\//i.test(url)) return;
