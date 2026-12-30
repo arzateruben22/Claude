@@ -46,7 +46,7 @@ const ROTOR_HZ = 11.5;                     // blade beats a second
 export const distance = (m: number) => (m < 0 ? 0.16 : clamp(1 / (1 + (m / 45) ** 1.5), 0.16, 1));
 
 /** Unstoppable Heat's effects: their levels, and s from the slam to the voice */
-export const SIX = { cut: 0.9, slam: 0.75, riser: 0.28, fly: 0.7, planes: 0.13, wait: 0.5 };
+export const SIX = { cut: 0.9, slam: 0.75, riser: 0.28, fly: 0.5, planes: 0.13, wait: 0.5 };
 /** `b`, its last 0.7 s faded into its first: a loop with no seam (the encoder's silence at both ends left out) */
 export function round(ctx: BaseAudioContext, b: AudioBuffer) {
   const sr = b.sampleRate, a = Math.round(0.06 * sr), x = Math.round(0.7 * sr), n = b.length - 2 * a - x, out = ctx.createBuffer(b.numberOfChannels, n, sr);
@@ -150,7 +150,7 @@ export class PursuitSound {
       s.osc.detune.setTargetAtTime(clamp(this.rel * 5, -120, 120) * (i < 2 ? 1 : 0.4), t, 0.2);
     }
     this.sirens[0].pan?.pan.setTargetAtTime(clamp(h.side, -1, 1) * 0.6, t, 0.2);
-    const air = ROTOR[clamp(h.heat, 0, 5)] * (h.light === 2 ? 1.15 : h.light === 1 || h.heat === 3 ? 1 : 0.7);
+    const air = ROTOR[h.six ? 3 : clamp(h.heat, 0, 5)] * (h.light === 2 ? 1.15 : h.light === 1 || h.heat === 3 ? 1 : 0.7);
     this.rotor.gain.setTargetAtTime(air * 0.17 * duck, t, 0.7);
     this.rotorF.frequency.setTargetAtTime(h.heat <= 3 ? 520 : h.light === 2 ? 1500 : 1150, t, 0.4);
     // the jets come: a low roar that rises and opens over the call's three seconds

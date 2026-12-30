@@ -1969,6 +1969,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:has(.hud-heat[data-six]:not([hidden])) .pedal.brake { opacity: 0.4; filter: grayscale(1); }      /* (and the brakes are cut) */
 .hud-heat[data-six] em { grid-column: 1 / -1; text-align: center; white-space: normal !important; text-transform: uppercase; font-weight: 800; }
 .app[data-skin] .hud-heat[data-six] { min-height: 0 !important; }
+.app[data-skin][data-hud="pp"] .hud-heat[data-six] em { font-size: 11px; letter-spacing: -0.02em; }
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { flex: 1; max-width: 15px; height: 8px; background: #455068; transform: skew(var(--skew)); }
 .heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }

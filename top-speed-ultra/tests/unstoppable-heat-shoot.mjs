@@ -17,7 +17,7 @@ await page.waitForFunction(() => window.__game?.net && document.querySelector('.
 await page.evaluate(async (cam) => {
   const g = window.__game; await g.start('survival', 'I-405 North', 'medium', { explicitStart: true }); g.skipIntro?.(); g.setCam(cam); g.floorRule = false;
   const X = g.chase; for (const k of ['waves', 'spikes']) if (k in X.rules) X.rules[k] = false;
-  X.setHeat(5); g.pur.heat = 5; X.bar.held = 26; g.phys.vx = 90; g.fastForward(3, {}, 90); g.pur.bust = 0;
+  X.setHeat(5); g.pur.heat = 5; X.bar.held = 26; g.phys.vx = 90; g.traffic.cars.length = 0; g.fastForward(1, {}, 90); g.pur.bust = 0;
 }, cam);
 const until = (f, arg) => page.waitForFunction(f, arg, { polling: 50 }), words = () => page.evaluate(() => document.querySelector('.app').innerText);
 await until(() => window.__game.hudT !== undefined && document.querySelector('.hud-heat:not([hidden])')); await page.waitForTimeout(1500);
@@ -31,7 +31,7 @@ await page.evaluate(() => { window.__game.setPaused(false); }); await page.waitF
 await page.evaluate(() => { window.__game.comicT = 0.01; }); await until(() => !document.querySelector('.comic')); expect(true, 'the page goes and the game is back');
 // (stepped by hand after that: a software renderer draws too few frames a second to fly in)
 for (const [k, secs] of [['coming', 1.5], ['over', 7]]) {
-  await page.evaluate(async (secs) => { const g = window.__game; g.paused = false; for (let i = 0; i < secs * 30; i++) { g.pur.bust = 0; g.over = false; g.pur.free = 5; g.fastForward(1 / 30 - 1e-6, {}, 101); g.updateCamera(1 / 30); g.car.root.position.y += 0; g.airFrame(1 / 30); } }, secs);
+  await page.evaluate(async (secs) => { const g = window.__game; g.paused = false; for (let i = 0; i < secs * 30; i++) { g.pur.bust = 0; g.over = false; g.pur.free = 5; g.traffic.cars.splice(0, 1e9, ...g.traffic.cars.filter((c) => c.cop)); g.fastForward(1 / 30 - 1e-6, {}, 101); g.updateCamera(1 / 30); g.car.root.position.y += 0; g.airFrame(1 / 30); } }, secs);
   const f = await page.evaluate(() => window.__game.frames); await until((f) => window.__game.frames > f + 2, f); await page.screenshot({ path: `${out}/${name}-${k}.png` });
 }
 all += await words();

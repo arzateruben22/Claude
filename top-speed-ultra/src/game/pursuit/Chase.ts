@@ -191,7 +191,7 @@ export class Chase {
     if (this.beat && (bar.heat < 5 || (this.radio.left <= 0 && !this.due))) { this.beat = false; if (bar.heat >= 5) this.radio.say('outran', t, true); }
 
     // the searchlight, and what it does to the units
-    if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, net);
+    if (R.light) this.light.tick(dt, held || this.six ? 0 : bar.heat, v, T, net);      // (Unstoppable Heat: Air One gives the sky to the jets)
     this.lit(t);
     T.still = CHASE.still[bar.heat];
     T.cop.hang = this.squad.air > 0 && bar.heat >= 2 ? CHASE.hang : 0;
