@@ -2972,3 +2972,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (two patio screenshots) "Make pop ups readable but smaller in terms of taking up the screen, it shouldn't be that big and all over the place when there's multiple messages etc.": one small place for all talk, one message at a time.
 - (voice) "Okay now slightly longer and let's use something simpler [similar] to voice 2 but not British or Australian accent sounding": American takes with voice 2's gravel, about 2.8 s.
 - (voice) "Okay more serious sounding, like it feels like a cliff hanger at the end. And make the picture pop up last as long til it resumes the video game": serious, a held pause and a dark, echoing end; the comic page stays up the whole way, until the drive goes on.
+- (voice) "Something like voice 3 but just a tad bit faster but still natural": cliffhanger 3, about 12% faster. In the game.

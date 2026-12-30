@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## Dec 29, 6:40 PM PT: LIVE, live166, tonight's list on both links and in the app (main `1798598441-4284`, V&V `1798598444-ccd1`; `claude/pursuit-one` `eef0fd3da`)
+
+- The mystery hypercar among true mirrors with heavy fire off its tires, Ultra Realism from 250 mph with a heartbeat, the cheetah walks on after the full zoom.
+- Checked: types; the app 20/20; menu to V&V loading picture; the cheetah stare; 234 mph no tunnel and no beats, 284 mph 0.9 and 10 beats in 6 s; no page errors. NOT RUN: the full regression suite, the bar game inside the whole game, an iPhone. The fire's cost on a phone is unknown.
+
+## Dec 29, 6:23 PM PT: LIVE, live165 (main `1798597399-281c`, V&V `1798597402-abd9`)
+
+- White patio lights, the patio bar (Run the bar), the lot side to match, big black double doors, the V&V loading picture, US units, Chad's stubble, the first mirrors and flames.
+- Checked: types, both doors, arriving, the bar game's menu test, the live tour: no page errors.
+
 ## Dec 29, 6:01 PM PT: LIVE, live164, Vega & Vinnie's blacked out on both links (main `1798596045-1e7a`, V&V `1798596048-a615`)
 
 - Nobody gets in: the ID check at both doors, an empty wallet and "Shoot, I left it at Diamond Boulevard." (ChatGPT's wallet and bubble). Always night there; dark mirror glass, stone, ropes, a lounge patio with black chairs, muffled bass, a younger night-life crowd. A blacked-out cheetah in a long coat walks the roof, and stares back after 5 seconds. The hypercar's new picture and place too.
