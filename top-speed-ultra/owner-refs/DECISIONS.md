@@ -2974,3 +2974,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (voice) "Okay more serious sounding, like it feels like a cliff hanger at the end. And make the picture pop up last as long til it resumes the video game": serious, a held pause and a dark, echoing end; the comic page stays up the whole way, until the drive goes on.
 - (voice) "Something like voice 3 but just a tad bit faster but still natural": cliffhanger 3, about 12% faster. In the game.
 - (voice) "Slightly faster, just a tad bit more": about 8% faster again. In the game.
+- "And make it where you can only zoom in once": the rooftop cheetah stares and the view zooms once a visit.
