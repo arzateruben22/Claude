@@ -56,7 +56,7 @@ async function read(at, page, pieces) {
   const missing = Object.keys(pieces).filter((k) => !(k in low));
   check(`${at}: words 4.5:1 or better on the real frame`, !bad.length && !missing.length, (bad.length ? 'UNDER: ' + bad.map((r) => `${r.name} "${r.text}" ${r.ratio}${r.why ? ' ' + r.why : ''}`).join('; ') + ' of ' : '') + (missing.length ? 'NOT SEEN: ' + missing + ' ' : '') + j(low));
 }
-const TALK = { name: '#caption .cg-name', line: '#caption', answer: '#reply0', 'small answer': '#reply0 small', type: '#replyType', 'small or': '#replyType small', 'icon close': '#talkClose svg' };
+const TALK = { name: '#caption .cg-name', line: '#caption', answer: '#reply0', type: '#replyType', 'icon close': '#talkClose svg' };      // (owner, 2026-12-29: smaller boxes; the two small labels are gone from the screen)
 const TYPE = { name: '#chatBox .cg-name', to: '#chatTo', count: '#chatCount', typed: '#chatInput', send: '#chatSend', 'icon cancel': '#chatBox .cg-cancel svg' };
 const BUBBLE = { 'bubble name': '#speech .say.on .cg-name', 'bubble line': '#speech .say.on .cg-line' };
 const threeBlurs = async (at, page, exact) => { const b = await blurs(page); check(`${at}: ${exact ?? 'at most three'} blur${exact === 1 ? '' : 's'}`, exact ? b.length === exact : b.length <= 3 && b.length > 0, `${b.length}: ${b.map((x) => x.what.replace(/cg-/g, '')).join(' | ')}`); return b; };
