@@ -8,8 +8,8 @@
 // for the pads, so nobody skips the bar with cash from the road; you take home a small `share` of what you collect as the game's cash, about 80 a minute at the
 // end, a little under driving: about four and a half hours of it for the first house (22,000). Cash is never sold and never bet. Nothing earns while the
 // game is closed or while nobody has touched it for AWAY seconds, and nothing here can be bought with money.
-export type Item = 'beer' | 'wings' | 'bottle' | 'pizza' | 'cocktail';
-export const PRICE: Record<Item, number> = { beer: 6, wings: 12, pizza: 17, cocktail: 22, bottle: 32 };
+export type Item = 'soda' | 'wings' | 'bottle' | 'pizza' | 'mocktail';
+export const PRICE: Record<Item, number> = { soda: 6, wings: 12, pizza: 17, mocktail: 22, bottle: 32 };
 export type Room = 'bar' | 'kitchen' | 'stage' | 'vip' | 'arcade' | 'patio';
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
 // (owner, 2026-12-29: "bigger space") six rooms, 32 m by 42 m: a street on the right for four of the lines, the beach walk on the left for the other two
@@ -26,18 +26,18 @@ export const DOORS: Door[] = [
 export const DOOR = 1.9;
 export interface MakerDef { id: string; item: Item; x: number; z: number; every: number; cap: number }
 export const MAKERS: MakerDef[] = [
-  { id: 'tap1', item: 'beer', x: -7, z: -5.8, every: 0.8, cap: 10 }, { id: 'tap2', item: 'beer', x: -4.3, z: -5.8, every: 0.8, cap: 10 },
+  { id: 'tap1', item: 'soda', x: -7, z: -5.8, every: 0.8, cap: 10 }, { id: 'tap2', item: 'soda', x: -4.3, z: -5.8, every: 0.8, cap: 10 },
   { id: 'fryer1', item: 'wings', x: -20.6, z: -5.8, every: 1.1, cap: 10 }, { id: 'fryer2', item: 'wings', x: -17.8, z: -5.8, every: 1.1, cap: 10 },
   { id: 'oven1', item: 'pizza', x: -20.6, z: 8.2, every: 1.2, cap: 10 }, { id: 'oven2', item: 'pizza', x: -17.8, z: 8.2, every: 1.2, cap: 10 },
-  { id: 'cellar', item: 'bottle', x: -6.6, z: -19.8, every: 1.7, cap: 10 }, { id: 'tiki1', item: 'cocktail', x: -20.6, z: -19.8, every: 1.3, cap: 10 },
+  { id: 'cellar', item: 'bottle', x: -6.6, z: -19.8, every: 1.7, cap: 10 }, { id: 'tiki1', item: 'mocktail', x: -20.6, z: -19.8, every: 1.3, cap: 10 },
 ];
 /** a counter: you drop on one side, its line stands on the other (`dir`: which way along x), its cash lands on the mat; `gate`: the way in beside it for
  *  the guests who stay */
 export interface CounterDef { id: string; item: Item; x: number; z: number; dir: 1 | -1; mat: [number, number]; cap: number; gate?: number }
 export const COUNTERS: CounterDef[] = [
-  { id: 'front', item: 'beer', x: 8.2, z: 0.6, dir: 1, mat: [6.8, 5.3], cap: 16, gate: 3.2 }, { id: 'window', item: 'wings', x: 8.2, z: -3.4, dir: 1, mat: [4.9, -5.2], cap: 16 },
-  { id: 'floor', item: 'beer', x: 8.2, z: 12, dir: 1, mat: [6.8, 17.6], cap: 16, gate: 14.6 }, { id: 'slice', item: 'pizza', x: -22.2, z: 13, dir: -1, mat: [-20.8, 18.2], cap: 16, gate: 15.6 },
-  { id: 'velvet', item: 'bottle', x: 8.2, z: -14, dir: 1, mat: [6.8, -9], cap: 12, gate: -11.4 }, { id: 'beach', item: 'cocktail', x: -22.2, z: -15, dir: -1, mat: [-20.8, -9.6], cap: 14, gate: -12.4 },
+  { id: 'front', item: 'soda', x: 8.2, z: 0.6, dir: 1, mat: [6.8, 5.3], cap: 16, gate: 3.2 }, { id: 'window', item: 'wings', x: 8.2, z: -3.4, dir: 1, mat: [4.9, -5.2], cap: 16 },
+  { id: 'floor', item: 'soda', x: 8.2, z: 12, dir: 1, mat: [6.8, 17.6], cap: 16, gate: 14.6 }, { id: 'slice', item: 'pizza', x: -22.2, z: 13, dir: -1, mat: [-20.8, 18.2], cap: 16, gate: 15.6 },
+  { id: 'velvet', item: 'bottle', x: 8.2, z: -14, dir: 1, mat: [6.8, -9], cap: 12, gate: -11.4 }, { id: 'beach', item: 'mocktail', x: -22.2, z: -15, dir: -1, mat: [-20.8, -9.6], cap: 14, gate: -12.4 },
 ];
 /** what stands in the rooms (nobody walks through it), and where a guest who stays goes: `dance` or stand about */
 export interface Prop { id: 'table' | 'booth' | 'prep' | 'dj' | 'cabs' | 'pool' | 'sofa' | 'car' | 'fire' | 'palm'; room: Room; x: number; z: number; w: number; d: number; from?: string }
@@ -59,7 +59,7 @@ export interface PadDef { id: string; label: string; cost: number; x: number; z:
 /** in the order they come up; at most three stand on the floor at once */
 export const PADS: PadDef[] = [
   { id: 'tray1', label: 'Bigger tray', cost: 40, x: 0.4, z: 3.6, needs: [], room: 'bar', up: 'tray' },
-  { id: 'tap2', label: 'Second tap', cost: 90, x: -4.3, z: -4.2, needs: ['tray1'], room: 'bar', maker: 'tap2' },
+  { id: 'tap2', label: 'Second soda tap', cost: 90, x: -4.3, z: -4.2, needs: ['tray1'], room: 'bar', maker: 'tap2' },
   { id: 'runner1', label: 'Hire a runner', cost: 160, x: -2, z: 1.2, needs: ['tap2'], room: 'bar', helper: ['tap1', 'front'] },
   { id: 'kitchen', label: 'Open the kitchen', cost: 280, x: -7, z: 0, needs: ['runner1'], room: 'bar', opens: 'kitchen', maker: 'fryer1', counter: 'window' },
   { id: 'shoes1', label: 'Faster feet', cost: 240, x: -4, z: 4.2, needs: ['runner1'], room: 'bar', up: 'speed' },
@@ -70,7 +70,7 @@ export const PADS: PadDef[] = [
   { id: 'stage', label: 'Open the dance floor', cost: 1200, x: -1.5, z: 5.2, needs: ['cashier'], room: 'bar', opens: 'stage', counter: 'floor' },
   { id: 'runner2', label: 'Second runner', cost: 1100, x: 4.4, z: 9.2, needs: ['stage'], room: 'stage', helper: ['tap2', 'floor'] },
   { id: 'dj', label: 'Book a DJ', cost: 1600, x: -5.4, z: 11, needs: ['stage'], room: 'stage', up: 'price' },
-  { id: 'pour', label: 'Faster taps', cost: 1300, x: -4, z: 4.2, needs: ['runner2', 'shoes1'], room: 'bar', up: 'pour' },
+  { id: 'pour', label: 'Faster soda taps', cost: 1300, x: -4, z: 4.2, needs: ['runner2', 'shoes1'], room: 'bar', up: 'pour' },
   { id: 'arcade', label: 'Open the game room', cost: 2600, x: -7, z: 16.5, needs: ['dj', 'runner2'], room: 'stage', opens: 'arcade', maker: 'oven1', counter: 'slice' },
   { id: 'chef', label: 'Hire a pizza chef', cost: 2200, x: -17, z: 13.4, needs: ['arcade'], room: 'arcade', helper: ['oven1', 'slice'] },
   { id: 'games', label: 'Pool and arcade', cost: 2600, x: -12, z: 14.6, needs: ['arcade'], room: 'arcade', up: 'crowd' },
@@ -80,7 +80,7 @@ export const PADS: PadDef[] = [
   { id: 'tray3', label: 'Legend tray', cost: 3400, x: 4.2, z: -10, needs: ['vip'], room: 'vip', up: 'tray' },
   { id: 'cashier2', label: 'Second cashier', cost: 3400, x: 3.6, z: 1.4, needs: ['vip'], room: 'bar', cleaner: true },
   { id: 'patio', label: 'Open the beach patio', cost: 7500, x: -7, z: -11, needs: ['host', 'tray3'], room: 'vip', opens: 'patio', maker: 'tiki1', counter: 'beach' },
-  { id: 'mixer', label: 'Hire a mixologist', cost: 6000, x: -17, z: -14, needs: ['patio'], room: 'patio', helper: ['tiki1', 'beach'] },
+  { id: 'mixer', label: 'Hire a mocktail pro', cost: 6000, x: -17, z: -14, needs: ['patio'], room: 'patio', helper: ['tiki1', 'beach'] },
   { id: 'shoes2', label: 'Lightning feet', cost: 5000, x: -12, z: -10, needs: ['patio'], room: 'patio', up: 'speed' },
   { id: 'lights', label: 'Laser light show', cost: 8000, x: 1, z: 18.6, needs: ['patio'], room: 'stage', up: 'price' },
   { id: 'neon', label: 'The big neon sign', cost: 12000, x: 0.8, z: -16.6, needs: ['mixer', 'lights'], room: 'vip', up: 'price' },
@@ -191,7 +191,7 @@ export class Bar {
     // the late crowd
     if (this.rush > 0) this.rush = Math.max(0, this.rush - dt); else if ((this.untilRush -= dt) <= 0) { this.untilRush = RUSH.every; this.rush = RUSH.secs; this.events.push({ k: 'rush', x: 0, z: 0 }); }
     if (this.save.done.length > 2) this.untilGold -= dt;
-    for (const m of this.makers) if (m.stock < m.def.cap && (m.t += dt) >= m.def.every * (m.def.item === 'beer' ? this.pour : 1)) { m.t = 0; m.stock++; }
+    for (const m of this.makers) if (m.stock < m.def.cap && (m.t += dt) >= m.def.every * (m.def.item === 'soda' ? this.pour : 1)) { m.t = 0; m.stock++; }
     if (this.hand <= 0) this.touch(you, 0.085);
     for (const c of this.counters) this.runCounter(c, dt);
     for (const h of this.helpers) this.runHelper(h, dt);

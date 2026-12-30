@@ -1135,7 +1135,7 @@ export class Crowd {
       this.kitchen(n, it.id, ready);
     }
   }
-  private npcDrink(n: Npc, r: Rnd = this.r) { const fav = itemById(n.favourites.drink); return r() < 0.35 ? { id: 'pint', color: 0xd8a040 } : fav && fav.kind === 'drink' ? { id: fav.id, color: fav.color } : { id: DRINKS[0].id, color: DRINKS[0].color }; }
+  private npcDrink(n: Npc, r: Rnd = this.r) { const fav = itemById(n.favourites.drink); return r() < 0.35 ? { id: 'float', color: 0x6a3422 } : fav && fav.kind === 'drink' ? { id: fav.id, color: fav.color } : { id: DRINKS[0].id, color: DRINKS[0].color }; }
   private npcFood(n: Npc) { const fav = itemById(n.favourites.food); return fav && fav.kind === 'food' ? { id: fav.id, color: fav.color } : { id: FOODS[0].id, color: FOODS[0].color }; }
   /** food: the kitchen's 60 to 180 s, the cooks' plate up at the pass, then a server brings it */
   private kitchen(n: Npc, item: string, ready: number) {

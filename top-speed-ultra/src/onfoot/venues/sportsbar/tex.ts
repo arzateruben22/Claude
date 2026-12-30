@@ -315,7 +315,7 @@ export function signsAtlas() {
     yield;
     // the menu board (S2a fills the items)
     g.fillStyle = '#1b1932'; g.fillRect(640, 360, 384, 260); g.fillStyle = PALETTE.chalk; g.font = `800 30px ${WIDE}`; g.fillText('MENU', 832, 410);
-    g.font = `500 22px ${SANS}`; ['Wings · Fries · Tacos', 'Nachos · Sliders', 'Sodas · Aguas frescas', 'Coffee · Zero-proof beer'].forEach((t, i) => g.fillText(t, 832, 460 + i * 36));
+    g.font = `500 22px ${SANS}`; ['Wings · Fries · Tacos', 'Nachos · Sliders', 'Sodas · Aguas frescas', 'Coffee · Root beer floats'].forEach((t, i) => g.fillText(t, 832, 460 + i * 36));
     // a nameplate: the bar's name in small type
     g.fillStyle = PALETTE.violet; g.fillRect(0, 780, 512, 120); g.fillStyle = PALETTE.lime; g.font = `900 52px ${WIDE}`; g.fillText(BAR_NAME.toUpperCase(), 256, 858);
     yield;
@@ -384,13 +384,13 @@ function* outsideArt(g: CanvasRenderingContext2D) {
   g.fillRect(420, 1566, 312, 3);
   g.font = `600 26px ${SERIF}`;
   // (the owner's older pylon says LIVE SPORTS: our screens are simulated, so no "live" on a canvas)
-  [['COLD BEER', 'KITCHEN'], ['BIG SCREENS', 'HAPPY HOUR'], ['POOL · DARTS', 'PATIO']].forEach(([a, b], i) => {
-    g.fillStyle = PALETTE.cream; g.fillText(a, 486, 1618 + i * 64); g.fillStyle = b === 'HAPPY HOUR' ? '#e0574a' : PALETTE.cream; g.fillText(b, 670, 1618 + i * 64);
+  [['COLD SODA', 'KITCHEN'], ['BIG SCREENS', 'MOCKTAILS'], ['POOL · DARTS', 'PATIO']].forEach(([a, b], i) => {
+    g.fillStyle = PALETTE.cream; g.fillText(a, 486, 1618 + i * 64); g.fillStyle = b === 'MOCKTAILS' ? '#e0574a' : PALETTE.cream; g.fillText(b, 670, 1618 + i * 64);
   });
   yield;
-  // "WINES COLD BEER" stacked, cream on the hedge wall's dark plaque
+  // "ICE COLD SODA" stacked (no alcohol, owner 2026-12-29), cream on the hedge wall's dark plaque
   g.fillStyle = '#26301f'; g.fillRect(768, 1408, 128, 288); g.fillStyle = PALETTE.cream; g.font = `600 34px ${SERIF}`;
-  ['WINES', 'COLD', 'BEER'].forEach((t, i) => g.fillText(t, 832, 1490 + i * 70));
+  ['ICE', 'COLD', 'SODA'].forEach((t, i) => g.fillText(t, 832, 1490 + i * 70));
   // the chalkboard A-frame: a wood frame, a beer mug and crossed forks in chalk
   g.fillStyle = '#b88a4a'; g.fillRect(896, 1408, 128, 192); g.fillStyle = '#1f2322'; g.fillRect(906, 1418, 108, 172);
   g.fillStyle = '#e8b030'; g.fillRect(934, 1452, 40, 52); g.fillStyle = '#f4f0e4'; g.beginPath(); g.ellipse(954, 1450, 24, 10, 0, 0, Math.PI * 2); g.fill();

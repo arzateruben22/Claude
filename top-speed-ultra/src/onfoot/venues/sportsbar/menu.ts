@@ -26,7 +26,7 @@ export const DRINKS: BarItem[] = [
   D('lime-soda', 'Added-Time lime soda', 'Lime, a little salt, lots of ice', 0xb9e04c, {}, 'soda'),
   D('tamarindo', 'Tamarindo agua fresca', 'Sweet and tart, over ice', 0x9a6232, {}, 'agua'),
   D('cucumber', 'Cucumber-chile cooler', 'Cucumber, lime and a little chile', 0xbfe0a4, {}, 'cooler'),
-  D('zero-lager', 'Zero-proof lager', 'Non-alcoholic lager, 0.0%', 0xe8b03c, {}, 'zero'),
+  D('zero-lager', 'Ginger soda', 'Ginger and lime over ice', 0xe8b03c, {}, 'zero'),
   D('cafe-olla', 'Iced café de olla', 'Cinnamon and piloncillo coffee, iced', 0x4f3020, { energy: 15 }, 'coffee'),
   D('float', 'Root beer float', 'Root beer and vanilla', 0x6a3422, { fun: 3 }, 'float'),
   D('water', 'Water', 'Ice water (also self-serve at the water station)', 0xd2e8f4, { thirst: 30 }, 'water'),
@@ -44,6 +44,6 @@ export const FOODS: BarItem[] = [
 /** the player's menu: every item alcohol-free (the data check reads `alcohol` on each) */
 export const PLAYER_MENU: BarItem[] = [...DRINKS, ...FOODS];
 export const itemById = (id: string) => PLAYER_MENU.find((i) => i.id === id) ?? null;
-export const MENU_NOTE = 'You drove here, so your drinks are alcohol-free. On the house.';
+export const MENU_NOTE = 'Sodas, coolers and coffee. On the house.';
 /** an empty glass and an empty basket, as left on a table (instance colours) */
 export const EMPTY = { glass: 0xc9d4da, basket: 0xe8e2d4 };
