@@ -2939,3 +2939,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the cheetah) "Like I shouldn't his cheetah print so visible".
 - (the cheetah) "Make him darker or more blacked out". All but black now: the outline and the glasses.
 - "Get rid of heat 6 remember cause it's the new unstoppable heat level". The level is named Unstoppable Heat everywhere a player looks; no "Heat 6", so ChatGPT's HEAT 6 lettering is not used.
+- "Give me the prompt for the other Claude accountz, include getting dine as quickly as possible." (Unstoppable Heat, given in chat.)
