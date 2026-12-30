@@ -11,9 +11,14 @@
   $$(".scripted").forEach((e) => { e.hidden = false; });
   const form = $("form"), like = form.elements.like;
 
-  /* ---------- the shelves: plain links on the page, which open in the viewer when there are scripts ---------- */
+  /* ---------- the shelves: plain links on the page, which open the site itself in a tab of its own ---------- */
+
+  // Inside another page nothing can open in a tab of its own: there the links go to the viewer.
+  const isInside = (() => { try { return window.top !== window; } catch (err) { return true; } })();
+  const alone = (a) => { a.target = "_blank"; a.rel = "noopener"; };
 
   $$("[data-open]").forEach((a) => {
+    if (!isInside) { alone(a); a.append(make("span", "aloud", ", opens in a new tab")); return; }
     a.href = "viewer.html#" + a.dataset.open;
     a.addEventListener("click", () => { const face = $(".face", a.closest(".tile")); if (face) face.style.viewTransitionName = "site"; });
   });
@@ -21,8 +26,6 @@
 
   /* The bar says which trade is on the screen. */
   const bar = $(".trades"), shelves = $$(".shelf");
-  // inside another page nothing can open in a tab of its own
-  if ((() => { try { return window.top !== window; } catch (err) { return true; } })()) $$(".alone").forEach((e) => e.remove());
   let now = null;
   function mark() {
     const line = bar.getBoundingClientRect().bottom + innerHeight * 0.3;
@@ -53,6 +56,7 @@
     const go = $(".after .go");
     go.textContent = isFirst ? "Open both sides" : "Open this screen";
     go.href = "viewer.html#" + (isFirst ? style.id + "-both" : a.dataset.id + "-owner-" + a.dataset.screen);
+    if (!isInside && !isFirst) { go.href = links.open(style, "owner", a.dataset.screen); alone(go); } else go.removeAttribute("target");
     behind.style.setProperty("--light", style.light);
     lines();
   }
