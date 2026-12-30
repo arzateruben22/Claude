@@ -2975,3 +2975,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (voice) "Something like voice 3 but just a tad bit faster but still natural": cliffhanger 3, about 12% faster. In the game.
 - (voice) "Slightly faster, just a tad bit more": about 8% faster again. In the game.
 - "And make it where you can only zoom in once": the rooftop cheetah stares and the view zooms once a visit.
+- "Ohh and make the flames pop out after 10 seconds of viewing it": the mystery hypercar's tire fire first comes 10 s after you look at it.
+- "After this, it's good for launch and give me the next step by steps": this build is the launch build; no new changes until it is with Apple.
