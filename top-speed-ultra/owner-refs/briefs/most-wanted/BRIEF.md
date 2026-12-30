@@ -12,6 +12,6 @@ What that is:
 7. The feel: chase, flight and winning in equal parts, with real danger behind.
 
 Open, to settle with the owner before building:
-- The name. "America's Most Wanted" is a TV show's name, and the store rule is no real brands.
+- The name. "America's Most Wanted" is a TV show's name. The owner's idea: the voice says "He's America's most wanted" ("She's" for the women). Suggested: the screen says HEAT 6. Not settled yet.
 - Cars that top out near 225 mph (the Rossini GT is 255; check the slowest).
 - What a crash or a wall does when the car can't slow down.
