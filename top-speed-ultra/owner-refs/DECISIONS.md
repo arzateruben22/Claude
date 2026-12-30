@@ -2918,3 +2918,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the new "???" hypercar) "Love the hypercar looks as well too holy fuck!!!" Approved: that look stays.
 - "ETA for all this ??", "Give me the ChatGPT prompt as well too". Sent: six pictures (the comic page upright and on its side, an empty shout bubble, the HEAT 6 burst, Vega & Vinnie's front and patio).
 - "Prioritize Vega and vinnies over the heat level". Heat 6 waits (rules, song and voice are on `claude/heat-six-local`); Vega & Vinnie's blacked out is built first.
+- "Can a different clause account work on that in the meantime ?" Yes: Heat 6 goes to a second account (`owner-refs/briefs/heat-six/HANDOVER.md`, with the work so far as a patch). It pushes to its own branch; the main chat merges.
