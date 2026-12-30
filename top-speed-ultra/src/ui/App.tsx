@@ -5,6 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { feet } from './units';
 import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
@@ -247,12 +248,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const t0 = performance.now(), id = window.setInterval(() => setLinkTime((performance.now() - t0) / 1000), 150);
     return () => window.clearInterval(id);
   }, [directTitle, linkDriving]);
+  const [, redraw] = useState(0);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
   // Cops & Robbers from the menu: one tap, and the menu stays up (its card says so) until the seat is ready, so there is
   // no second screen on the way in. The city still has to be built once
   const [loadingText, setLoadingText] = useState('Starting the engine');
+  // (owner, 2026-12-29: "Make sure the loading screen is matching") a drive from the menu to Vega & Vinnie's loads behind the place's own picture
+  const [toVV, setToVV] = useState(false);
   // the loading bar's share done (0..1) while the game measures its work (the build, the warm-up); null: it runs on its own
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
@@ -653,6 +657,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (fromMenu) setTagWait(true);
     if (club || activity) game.current?.setErrand(null);
     // (Cops & Robbers lands on the Platinum Triangle's streets, the menu's "start at" landing, then the round starts in the drive)
+    setToVV(!tag && !activity && (club?.start ?? settings.start).includes(BAR_NAME));
     const going = game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
     if (fromMenu) void Promise.resolve(going).finally(() => setTagWait(false));
     if (activity || tag) return;
@@ -983,7 +988,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const from = trail.length ? trail[trail.length - 1].page : null;
   const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : IOS_APP && screen === 'over' ? 'Results' : 'Paused';
   // the top bar's overflow: every screen that is not on the front page
+  // Run the bar (src/game/bar): from the menu, or from Tonight's sheet inside Vega & Vinnie's; and the drive in the Rovente it is played for
+  // (drawn again as the bar closes: its cash on the menu)
+  const roventeDrive = () => { if (game.current?.takeBarRide()) drive('free', undefined); };
   const moreItems: { key: string; node: ReactNode }[] = [
+    ...(screen === 'menu' ? [{ key: 'bar', node: <button type="button" data-bar-open onClick={() => { setPanel(null); game.current?.openBar(roventeDrive, () => redraw((n) => n + 1)); }}><Ico name="career" />Run the Bar<small>Serve, grow it, take cash home</small></button> }] : []),
+    ...(screen === 'menu' && game.current?.barRides ? [{ key: 'ride', node: <button type="button" data-bar-ride onClick={roventeDrive}><Ico name="go" />Drive the Rovente<small>One drive, won in the bar</small></button> }] : []),
     { key: 'profile', node: <button type="button" onClick={() => { setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },
     { key: 'map', node: <button type="button" onClick={() => { setPanel('map'); }}><Ico name="map" />World Map</button> },
     { key: 'homes', node: <button type="button" onClick={() => { setPanel('homes'); }}><Ico name="home" />Homes</button> },
@@ -1120,6 +1130,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Brand hero />
             {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
             <div className="nx-top">
+              {/* (owner, 2026-12-29) "in the main menu, it should display how much cash you have"; a tap shows what it buys */}
+              {game.current && <button type="button" className="mp-cash" onClick={() => setPanel('homes')} aria-label={`${Math.floor(game.current.profile.p.credits).toLocaleString('en-US')} cash. See the homes it buys`}><i aria-hidden="true" /><b data-menu-cash>{Math.floor(game.current.profile.p.credits).toLocaleString('en-US')}</b></button>}
               <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? closeSheet() : setPanel('settings'))}><NxIco name="sliders" /></button>
               {/* the profile button is the character (owner, 2026-12-07 "a new character display icon on the main menu";
                   2026-12-09 the new style puts it top right, and it pops in): the portrait, Tyrone by default; a tap opens
@@ -1194,7 +1206,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
             {result.streetGoal ? <>
-              <div className="big">{Math.min(result.streetGoal, Math.floor(result.distance))}<small>of {result.streetGoal} m</small></div>
+              <div className="big">{feet(Math.min(result.streetGoal, result.distance)).toLocaleString('en-US')}<small>of {feet(result.streetGoal).toLocaleString('en-US')} ft</small></div>
               <p className="muted">Anaheim · Unranked · {result.road}</p>
             </> : <>
             {chase && (
@@ -1272,6 +1284,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !directTitle && !error && (
+        toVV ? <div className={'overlay loading-screen vv' + (loadingOn ? '' : ' leaving')} aria-hidden={loadingOn ? undefined : true}><VenueTitle taproom={false} progress={loadProgress ?? 0} text={loadingText} /><div className="loadbar" hidden /></div> :
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
@@ -1487,7 +1500,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
         {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
             repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
-        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
+        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar fire /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
       </button>
     );
   };

@@ -378,6 +378,15 @@
   #idCard dd.idname { font-weight: 800; }
   #idCard .idage { color: rgba(255, 255, 255, 0.75); font-weight: 500; }
   #idCard .idnote { margin: 10px 0 2px; text-align: center; font-size: calc(12px * var(--ts)); color: #F1D9A0; }
+  /* (2026-12-29) the empty wallet */
+  #idCard .wal { margin: 4px 0 0; animation: walin 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+  #idCard .wal img { display: block; width: 100%; height: auto; }
+  #idCard .wal-say { display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 600 / 393; margin: 0 auto 8px; padding: 4% 13% 17%; background: center / 100% 100% no-repeat; color: #0c0b10; font: 800 calc(19px * var(--ts))/1.22 var(--sans); text-align: center; transform-origin: 12% 100%; animation: walsay 0.35s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  @keyframes walin { from { transform: translateY(26px); opacity: 0; } }
+  @keyframes walsay { from { transform: scale(0.2); opacity: 0; } }
+  @media (max-height: 560px) { #idCard .wal { width: 46%; float: left; } #idCard .wal-say { width: 46%; float: right; } #idCard .wal-say + * { clear: both; } }
+  body.rm #idCard .wal, body.rm #idCard .wal-say { animation: none; }
+  #idCard .idbtns button[hidden] { display: none; }
   #idCard .idbtns { display: flex; gap: 8px; }
   #idCard .idbtns button { flex: 1; }
   /* (owner, 2026-12-08 ~8 PM PT: "go off this style for navigation menu", owner-refs/images/vv-settings-2026-12-08/
@@ -520,6 +529,7 @@
     <h2 id="tonightTitle">Tonight</h2>
     <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span id="hoursBit"><span class="sep"> · </span><span id="hours">—</span></span></p>
     <div class="trows">
+      <button id="tonightBar" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2a3 3 0 0 1 0 6h-2M5 8a2.5 2.5 0 0 1 2-4 3 3 0 0 1 6 0 2.5 2.5 0 0 1 2 4"/></svg><span class="rt"><span>Run the bar</span><small>Serve the crowd, grow the place, take cash home</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated people</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tvchip" class="trow" aria-haspopup="dialog"><span class="dot tv" aria-hidden="true"></span><span class="rt"><span id="tvText">Screens · simulated</span><small>What's on the screens · pick a side (G)</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tonightPeople" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span>People here</span><small>Everyone here you've met</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -683,7 +693,7 @@
   <div class="vvl-mark" aria-hidden="true"></div>
   <div class="vvl-foot">
     <p class="vvl-where">South Claudina Way · Anaheim</p>
-    <h1>VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
+    <h1>VEGA &amp; VINNIE&#39;S<small>After dark · The patio is open</small></h1>
     <div id="bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie&#39;s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b><b></b><span class="vvl-track"><i></i></span></div>
     <div class="vvl-row"><span id="status">Loading…</span><span id="pct">0%</span></div>
     <p class="vvl-note">Our own fictional sports bar. The people and the matches are simulated.</p>

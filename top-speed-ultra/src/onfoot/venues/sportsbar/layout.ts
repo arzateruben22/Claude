@@ -3,6 +3,7 @@
 // the tip toward the spine, v from the arm's south wall toward the courtyard. tools/anaheim/sportsbar_zones.py holds
 // the same numbers: change both together.
 import type { P2, SlotDef, Zone } from '../../engine/venue-def';
+import { VV_SHUT } from '../../../game/vvShut';
 
 // (owner, 2026-12-08: "cut off anything behind", answered "Shorten the building") our unit ends at the bar's back wall:
 // the party wall's outer face at u 30 (u 36 until 2026-12-08; the restrooms, the kitchen, the TV wall and the standing
@@ -98,6 +99,9 @@ export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
  *  has only 0.4 m of wall before the corner and its planter), 0.55 m off the north wall's face, clear of the way in */
 export const GUARD_AT: P2 = [BACK_DOOR.u1 + 0.75, northWallV(BACK_DOOR.u1 + 0.75) + 0.55];
 
+/** (2026-12-29) ... and at the main door while the place is shut to players: on its east side, under the lantern */
+export const GUARD_MAIN: P2 = [MAIN_DOOR.u0 - 0.75, -0.75];
+
 /** the darts (2026-12-08, two doors: 1.15 m west and 0.35 m narrower, clear of the back door at u 6.85 to 8.65 and
  *  short of the bar's first gap at u 13.75; they ran u 7.6 to 12.6, the boards 1.7 m apart at 8.4, 10.1 and 11.8, now
  *  1.55 m apart) and the shuffleboard's throwing end (2026-12-08: u 3.2 to 6.2, clear of the main door;
@@ -178,7 +182,11 @@ export const HEATERS: P2[] = [[29.35, -0.65], [12.95, -3.0], [13.1, -0.6]];
 // two along the south fence (west of the gate, and by the high-top)
 // Keep 27 cm from the stool centres to the edge. Moving the stools farther
 // out to clear tall knees pinches the route to table 3, so lift the top too.
-export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
+// (2026-12-29, nobody goes inside) the patio's own bar stands there instead: a counter along the west end, four stools in a row along
+// its front, bottles behind. Run the bar (src/game/bar) starts at it
+export const PATIO_BAR = { u0: 28.9, u1: 29.4, v0: -4.15, v1: -1.25, back: [29.62, 29.86] as P2 };
+export const PATIO_HIGHTOP = VV_SHUT ? { at: [29.15, -2.7] as P2, top: 1.21, stools: [[28.5, -1.65], [28.5, -2.35], [28.5, -3.05], [28.5, -3.75]] as P2[] }
+  : { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
 export const PATIO_PLANTERS: [number, number, number, number][] = [[29.1, 29.9, -5.4, -4.4], [15.6, 16.2, -5.45, -4.95], [26.6, 27.2, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio
@@ -187,7 +195,7 @@ export const PZONES: Zone[] = ([
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', PATIO_HIGHTOP.at[0] - 1.2, PATIO_HIGHTOP.at[0] + 1.2, PATIO_HIGHTOP.at[1] - 1.1, PATIO_HIGHTOP.at[1] + 1.1],
+  VV_SHUT ? ['patio high-top', 28.0, 29.9, PATIO_BAR.v0, PATIO_BAR.v1] : ['patio high-top', PATIO_HIGHTOP.at[0] - 1.2, PATIO_HIGHTOP.at[0] + 1.2, PATIO_HIGHTOP.at[1] - 1.1, PATIO_HIGHTOP.at[1] + 1.1],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
@@ -277,7 +285,7 @@ export function slots(): SlotDef[] {
   PATIO_TABLES.forEach(([u, v], k) => {
     for (const c of PT_CHAIRS) out.push(S(`patio table ${k + 1} ${c.id}`, `patio table ${k + 1}`, `pt${k}`, 'picnic', [u + c.d[0], v + c.d[1]], norm(-c.d[0], -c.d[1]), BENCH_Y, [u + Math.sign(c.d[0]) * 1.25, v + c.d[1]]));
   });
-  PATIO_HIGHTOP.stools.forEach(([su, sv], k) => { const f = norm(PATIO_HIGHTOP.at[0] - su, PATIO_HIGHTOP.at[1] - sv); out.push(S(`patio high-top ${k + 1}`, 'patio high-top', 'pht', 'hightop', [su, sv], f, STOOL_Y, [su - f[0] * 0.55, sv - f[1] * 0.55])); });
+  PATIO_HIGHTOP.stools.forEach(([su, sv], k) => { const f: P2 = VV_SHUT ? [1, 0] : norm(PATIO_HIGHTOP.at[0] - su, PATIO_HIGHTOP.at[1] - sv); out.push(S(`patio high-top ${k + 1}`, 'patio high-top', 'pht', 'hightop', [su, sv], f, STOOL_Y, [su - f[0] * 0.55, sv - f[1] * 0.55])); });
   return out;
 }
 
@@ -301,7 +309,8 @@ export function furniture(): FCol[] {
   for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) out.push({ zone: '', tag: 'rail', k: 'poly', p: [[frontU(v0, 0), v0], [frontU(v1, 0), v1], [frontU(v1, 0.3), v1], [frontU(v0, 0.3), v0]] });
   PATIO_TABLES.forEach(([u, v], k) => ci(`patio table ${k + 1}`, 'table', u, v, PT_R));
   HEATERS.forEach(([u, v], k) => ci(`heater ${k + 1}`, 'heater', u, v, 0.36, true));
-  ci('patio high-top', 'table', PATIO_HIGHTOP.at[0], PATIO_HIGHTOP.at[1], 0.4);
+  if (VV_SHUT) bx('patio high-top', 'counter', PATIO_BAR.u0, PATIO.u1, PATIO_BAR.v0, PATIO_BAR.v1);
+  else ci('patio high-top', 'table', PATIO_HIGHTOP.at[0], PATIO_HIGHTOP.at[1], 0.4);
   for (const [u, v] of PATIO_HIGHTOP.stools) ci('patio high-top', 'stool', u, v, 0.2);
   PATIO_PLANTERS.forEach(([u0, u1, v0, v1], k) => bx(`planter ${k + 1}`, 'planter', u0, u1, v0, v1));
   return out;
@@ -319,8 +328,8 @@ export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: n
   ...BAR_SCREENS_V.map((v, i) => ({ id: `bar-${i + 1}`, at: [UNIT.partyFace - 0.02, v] as P2, y: 2.75, face: [-1, 0] as P2, w: 1.43, h: 0.81, channel: ((i % 3) + 1) as 1 | 2 | 3 })),
   { id: 'darts', at: [DARTS.u0 + 2.3, 16.12], y: 2.95, face: [0, -1], w: 1.1, h: 0.62, channel: 2 },
   // (2026-12-09, the mirror) on the moved patio's wall (u 6.0 and 14.0 before), the same 0.07 m or so off its face
-  { id: 'patio-1', at: [24.45, 0.22], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
-  { id: 'patio-2', at: [19.0, 0.16], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
+  { id: 'patio-1', at: [24.45, 0.12], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
+  { id: 'patio-2', at: [19.0, 0.06], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
 ];
 
 /** our 10 street trees (frame), as tools/anaheim/sportsbar_sets.py places them: 6 palms 10.1 m out from the front wall

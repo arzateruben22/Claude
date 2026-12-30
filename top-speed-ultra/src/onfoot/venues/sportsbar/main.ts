@@ -32,6 +32,7 @@ import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { CLUB, VV_SHUT } from './blackout';
 import { guardGlow } from '../../../game/render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -80,10 +81,11 @@ import { PRESET, LABEL } from './quality';
 import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
-import { GUARD_AT } from './layout';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
+import { GUARD_AT, MAIN_OUT, BACK_OUT, GUARD_MAIN, UNIT, northWallV } from './layout';
+import { PATIO_BAR, FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, PATIO, southWallV, patioArea, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
+import { RoofCheetah } from './cheetah';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { run } from '../../engine/slices';
 import { groundSteps } from '../../../game/textures';
@@ -286,7 +288,7 @@ async function main(page: Embed, options: MountOptions) {
     for (const m of [...worldMeshes, ...streets.near.meshes, ...streets.far.meshes]) if (m.name.includes('markings')) m.renderOrder = 1;   // (after the ground they lie on: they write no depth, mats.ts)
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
-  for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
+  for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id, 'mirror-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
   { const board = byName('unit-wordmark-north'); if (board && venue.walls.north) venue.walls.north.full.push(board); }   // the lot board goes with its wall
   const roof = byName('host-roof')!, ceiling = byName('unit-ceiling')!;
   // our 10 street trees, in up to 4 instanced meshes (the game's own palms and shade trees, as Lot 57 plants them)
@@ -396,7 +398,8 @@ async function main(page: Embed, options: MountOptions) {
   // (owner, 2026-12-08) the security guard beside the back door while the bar is open: a body you walk round, as the lot's
   // standers are (guard.ts)
   const guardCol = (() => { const [x, z] = L(GUARD_AT[0], GUARD_AT[1]); return circ(x, z, 0.3, 'person', true, true); })();
-  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); if (open) set.all.push(guardCol); set.rebuild(); grid.computeFree(set, true); };
+  const guardCol2 = (() => { const [x, z] = L(GUARD_MAIN[0], GUARD_MAIN[1]); return circ(x, z, 0.3, 'person', true, true); })();
+  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || venue.closedOnly.includes(o)); for (const c of parked.colliders) set.all.push(c); for (const c of lotFolk.colliders) set.all.push(c); if (open) { set.all.push(guardCol); if (VV_SHUT) set.all.push(guardCol2); } set.rebuild(); grid.computeFree(set, true); };
   set.rebuild(); grid.computeFree(set);
   await stage();
 
@@ -785,13 +788,16 @@ async function main(page: Embed, options: MountOptions) {
     return best;
   };
   const nearCar = () => Math.hypot(lot.door.x - player.x, lot.door.z - player.z) < 2.6;
+  /** (2026-12-29) at the patio's bar: Run the bar (src/game/bar), in the game itself (this page alone has none) */
+  const nearBar = () => { if (!VV_SHUT || !embed) return false; const [u, v] = F.toFrame(player.x, player.z); return u > PATIO_BAR.u0 - 1.5 && u < PATIO.u1 && v > PATIO_BAR.v0 - 0.3 && v < PATIO_BAR.v1 + 0.3; };
   const avail: [string | null, string | null] = [null, null];
-  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearSeat() ? 'Sit' : life.guardOffer() ? 'Show ID' : null; avail[1] = life.second(); return avail; };
+  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearBar() ? 'Run the bar' : nearSeat() ? 'Sit' : life.guardOffer() ? 'Show ID' : null; avail[1] = life.second(); return avail; };
   const doAction = (which: 1 | 2): string | null => {
     const [a] = available();
     if (which === 2) return life.doSecond();
     if (which !== 1 || !a) return null;
     if (a === 'Stand') { player.stand(true); return 'stand'; }
+    if (a === 'Run the bar') { window.dispatchEvent(new Event('ocu:bar')); return 'bar'; }
     if (a === 'Show ID') { life.showId(); return 'show-id'; }
     if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
@@ -923,7 +929,8 @@ async function main(page: Embed, options: MountOptions) {
   const TAP_SNAP_M = 4;
   const tapGo = (x: number, z: number, seat: Seat | null, hit?: { x: number; z: number }, eye?: { x: number; z: number }) => {
     let tx = x, tz = z;
-    if (!seat) {
+    if (VV_SHUT && (indoorAt(x, z) || seat && indoorAt(seat.x, seat.z))) { const v = F.toFrame(player.x, player.z)[1]; [tx, tz] = L(...(v < 8 ? MAIN_OUT : BACK_OUT)); seat = null; }
+    else if (!seat) {
       const inT = indoorAt(x, z), inH = hit ? indoorAt(hit.x, hit.z) : false;
       if ((inT || inH) && !(inT && grid.isFree(x, z))) {
         const ox = inT ? x : hit!.x, oz = inT ? z : hit!.z;
@@ -986,8 +993,16 @@ async function main(page: Embed, options: MountOptions) {
     player.yaw += d * (1 - Math.exp(-dt * 2.2));
     if (car) player.pitch += (-0.12 - player.pitch) * (1 - Math.exp(-dt * 2));
   };
+  /** (blackout.ts) the rooms are shut to you: at a doorway you stop on its step, as at a closed door */
+  const keepOut = () => {
+    const [u, v] = F.toFrame(player.x, player.z);
+    if (u < 0 || u > UNIT.u1 || v < -0.42 || v > northWallV(u) + 0.42) return;
+    if (!def.indoor(u, v) && Math.min(Math.abs(u - 10.9), Math.abs(u - 17.1), Math.abs(u - 7.75)) > 1.1) return;      // (along the wall between the doors its own collider holds you)
+    const [x, z] = L(u, v < 8 ? -0.43 : northWallV(u) + 0.43);
+    player.x = x; player.z = z; if (player.path) { player.path = null; showPath(null); }
+  };
   const simStep = (stick: { x: number; y: number; run: boolean }) => {
-    player.step(stick); followWalk(STEP);
+    player.step(stick); if (VV_SHUT) keepOut(); followWalk(STEP);
     if (lastCall.left()) { setAccess(false); refreshDynamic(); }
     // the arrival's look eases level while you walk (a path counts): -2 degrees outside, -8 inside on an upright phone
     if (levelLook && view !== 'overhead' && !player.seat && (Math.hypot(stick.x, stick.y) > 0.2 || !!player.path)) {
@@ -1045,7 +1060,7 @@ async function main(page: Embed, options: MountOptions) {
   const updateDoors = (dt: number) => {
     let moved = false;
     for (let i = 0; i < venue.doors.length; i++) {
-      const d = venue.doors[i], c = doorAt[i], want = !d.collider.on && (Math.hypot(player.x - c[0], player.z - c[1]) < 2.6 || life.someoneNear(c[0], c[1], 2.2)) ? 1 : 0;
+      const d = venue.doors[i], c = doorAt[i], want = !d.collider.on && ((!(VV_SHUT && d.id !== 'gate') && Math.hypot(player.x - c[0], player.z - c[1]) < 2.6) || life.someoneNear(c[0], c[1], 2.2)) ? 1 : 0;
       if (d.open !== want) { d.open = reduced ? want : clamp(d.open + Math.sign(want - d.open) * dt * 2.2, 0, 1); moved = true; }
     }
     if (moved || view === 'overhead') venue.poseDoors(cutNow);
@@ -1076,13 +1091,24 @@ async function main(page: Embed, options: MountOptions) {
   };
   /** the patio's heaters: their flames flicker on HD and Ultra (Low keeps them steady) */
   const flicker = (t: number) => {
+    CLUB.t.value = reduced ? 3 : t; CLUB.on.value = open ? 1 : 0;
     const base = mats.flame.userData.base as number | undefined; if (base === undefined) return;
     mats.flame.emissiveIntensity = quality === 'low' || reduced ? base : base * (0.86 + 0.09 * Math.sin(t * 17.3) + 0.05 * Math.sin(t * 41.9 + 1.3));
   };
+  // the cheetah on the roof while the place is shut (cheetah.ts)
+  const cheetah = VV_SHUT ? new RoofCheetah((() => {
+    const p = (u: number, v: number, y: number) => { const [x, z] = L(u, v); return new THREE.Vector3(x, y, z); };
+    // (owner: "diagonally from the building ... onto the other side") one walk, corner to corner over the roof: a few steps along the
+    // storefront's parapet, then a black steel walkway that climbs over the middle, so the street and the lot both see him all the
+    // way, down onto the lot's far corner
+    const a: [number, number] = [2.6, 0.12], b: [number, number] = [28.6, northWallV(28.6) - 0.14], N = 14, arch = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return p(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 6.3 + (5.4 - 6.3) * t + 2.5 * Math.sin(Math.PI * t)); });
+    return [[p(0.6, 0.12, 6.3), ...arch]];
+  })()) : null;
+  if (cheetah) { cheetah.group.userData.group = 'venue'; scene.add(cheetah.group); if (cheetah.walkway) { cheetah.walkway.userData.group = 'venue'; scene.add(cheetah.walkway); } }
   /** (2026-12-08) the head of whom you're talking with, for the camera's conversation framing (one scratch vector) */
   const talkV = new THREE.Vector3();
   const placeCamera = (dt: number) => {
-    const fov = innerHeight > innerWidth ? 78 : 62;
+    const base = innerHeight > innerWidth ? 78 : 62, fov = cheetah && !fixedCam && !reduced && view !== 'overhead' ? cheetah.fov(base) : base;
     if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     let hide = view === 'first';
@@ -1131,6 +1157,7 @@ async function main(page: Embed, options: MountOptions) {
     compileVenue(renderer, scene, camera);
   };
   const more: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
+  let resting = false;                          // (under Run the bar)
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
@@ -1161,6 +1188,7 @@ async function main(page: Embed, options: MountOptions) {
     if (embed && !crew && frames >= 4 && !embed.crossing?.active) {
       crew = offerCrew({ renderer, get car() { return mine.group; }, driver: choice, get reduced() { return reduced; } });
     }
+    if (document.documentElement.dataset.bar) { if (!resting) { resting = true; sound.rest(true); } lastT = now; return; } if (resting) { resting = false; sound.rest(false); }     // Run the bar (src/game/bar) is over the room: it waits
     if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     frameBody(dt, now);
@@ -1207,6 +1235,7 @@ async function main(page: Embed, options: MountOptions) {
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
     let hide = placeCamera(dt);
+    if (cheetah) { cheetah.haze = quality === 'low' ? 0.05 : 0.2; const v = F.toFrame(player.x, player.z)[1]; cheetah.update(hud.paused ? 0 : dt, camera, v > 9 ? 1 : 0, view !== 'overhead' && !embed?.crossing?.active, reduced); }
     embed?.crossing?.walk(camera, lot.door, dt);
     setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
@@ -1592,6 +1621,10 @@ async function main(page: Embed, options: MountOptions) {
     act() { const did = doAction(1); return { did, now: [...available()] }; },
     actions() { return [...available()]; },
     view(v?: BarView) { return setView(v); },
+    /** (tests) the cheetah on the roof, and the lens's angle */
+    cheetah() { return cheetah ? { ...cheetah.report(), fov: +camera.fov.toFixed(2) } : null; },
+    /** (tests) turn to look at a point of the page's own metres */
+    lookTo(x: number, y: number, z: number) { lookAtPoint(x, y, z); },
     /** (2026-12-08) the settings sheet: open or not, its page, the rows' titles and grey lines, Resume's box */
     settings() { return { ...barHud.settingsState(), view, quality }; },
     look(yawDeg: number, pitchDeg: number) { levelLook = false; player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; if (!player.seat) player.heading = player.yaw; return true; },

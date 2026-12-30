@@ -1,3 +1,4 @@
+import { feet } from '../../ui/units';
 import { isVenueRoad } from '../venue-names';
 import { STREETS_CLOSED } from '../streets-open';
 import type { PlayerView, Traffic, UnitKind } from '../traffic/Traffic';
@@ -117,8 +118,8 @@ export class StreetChase {
   }
 
   goal(distance:number, s:number) {
-    if (this.stopAt >= 0 && this.stopAt-s < 90) return this.stopAt-s < 2 ? "Wait for green" : "Signal · " + Math.ceil(this.stopAt-s) + " m";
-    if (this.brakingFor >= 0) return "Signal · " + Math.ceil(this.brakingFor-s) + " m";
+    if (this.stopAt >= 0 && this.stopAt-s < 90) return this.stopAt-s < 2 ? "Wait for green" : "Signal · " + feet(this.stopAt-s) + " ft";
+    if (this.brakingFor >= 0) return "Signal · " + feet(this.brakingFor-s) + " ft";
     return Math.max(0,Math.ceil(this.route.metres-distance)) + " m left";
   }
 

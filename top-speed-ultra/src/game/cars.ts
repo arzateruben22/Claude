@@ -45,11 +45,11 @@ export interface CarDef {
 export const CARS: CarDef[] = [
   { id: 'rossini-gt', name: 'Rossini GT', blurb: 'Where everyone starts: mid-engine, 1,170 hp, a seven-speed dual-clutch. Fast everywhere, honest at the limit.', price: 0, level: 1,
     mass: 1480, power: 872500, torque: 1580, redline: 8000, CdA: 0.65, ClA: 0.7, grip: 1, traction: 1.18, paint: 0xa80d10, final: 3.59, atmosphere: { time: 'sunset', weather: 'clear' } },
-  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 1,250 kg and 740 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
+  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 2,760 lb and 740 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
     mass: 1250, power: 552000, torque: 980, redline: 8600, CdA: 0.6, ClA: 0.65, grip: 1.07, traction: 1.1, paint: 0x1d4f9c, final: 4.1, atmosphere: { time: 'sunset', weather: 'cloudy' } },   // the coast at dusk
   { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 1,360 hp, real downforce, and it revs to 8,500.', price: 0, level: 5,
     mass: 1410, power: 1014000, torque: 1800, redline: 8500, CdA: 0.67, ClA: 0.85, grip: 1.06, traction: 1.18, paint: 0xf5c518, final: 3.4, atmosphere: { time: 'day', weather: 'clear' } },      // a track day
-  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,730 hp and 2,350 Nm. The tyres cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
+  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,730 hp and 1,730 lb-ft. The tires cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
     mass: 2150, power: 1290000, torque: 2350, redline: 9000, CdA: 0.61, ClA: 0.6, grip: 1.0, traction: 1.23, paint: 0xf3f1ec, final: 3.83, atmosphere: { time: 'sunrise', weather: 'mist' } },    // an electric dawn
   // The OC Hypercar Prototype 01, Founder Edition (PROJECT_OC_HYPERCAR.md section 5): Unleashed in Free Drive, the
   // fastest, best-gripping and best-braking car in the game (all-wheel drive, torque vectoring, fan-assisted

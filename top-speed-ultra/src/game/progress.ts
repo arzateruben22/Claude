@@ -1,3 +1,4 @@
+import { VV_SHUT, VV_ID } from './vvShut';
 import { GEMS_ON } from '../platform';
 // Progress: the miles that open the cars, Road Points and the free OC Hypercar (Founders' Road), the cash a drive earns,
 // the venue passport, and the daily goals. Pure logic: no imports at run time, so a plain `node` test can load it
@@ -406,8 +407,9 @@ export class Progress {
   hasAccess(venue: string) { return !MEMBERSHIPS[venue] || this.s.access.includes(venue); }
   /** a members-only venue's guest pass (owner, 2026-11-29): your first visit is free, so you see what the membership buys;
    *  the passport counts the visit as you walk in, so the second time the door asks. A guest earns no marketer cash */
-  guestPass(venue: string) { return !!MEMBERSHIPS[venue] && !this.s.access.includes(venue) && this.pass(venue).visits === 0; }
-  canEnter(venue: string) { return this.hasAccess(venue) || this.guestPass(venue); }
+  guestPass(venue: string) { return !(VV_SHUT && venue === VV_ID) && !!MEMBERSHIPS[venue] && !this.s.access.includes(venue) && this.pass(venue).visits === 0; }
+  /** (2026-12-29: Vega & Vinnie's is blacked out, so its patio is everybody's and no membership is sold: vvShut.ts) */
+  canEnter(venue: string) { return (VV_SHUT && venue === VV_ID) || this.hasAccess(venue) || this.guestPass(venue); }
   /** join a venue that asks for cash (once): why-not text, or null */
   buyAccess(venue: string): string | null {
     const m = MEMBERSHIPS[venue]; if (!m) return 'No membership there';

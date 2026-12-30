@@ -164,6 +164,7 @@ export class BarHud {
     $('chatBtn').addEventListener('click', () => this.onChat());
     $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
     $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
+    $('tonightBar').addEventListener('click', () => { quiet(); window.dispatchEvent(new Event('ocu:bar')); });
     $('tonightNeeds').addEventListener('click', () => { quiet(); this.onNeedsSheet(); });
     // the chat bubbles over heads
     const talk = $('talk');

@@ -7,7 +7,8 @@
 // pool tables, the dartboards and the shuffleboard playable against the house player; Watch pool waits for other
 // people's games (S3a's crowd), so it's in the catalogue but not offered yet (`later`).
 import type { Advert, SmartObjectType, SmartObject } from '../../engine/sim/objects';
-import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_US, STANDING_U, STANDING_V, WATER, frontU } from './layout';
+import { VV_SHUT } from '../../../game/vvShut';
+import { PATIO_BAR, HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_US, STANDING_U, STANDING_V, WATER, frontU } from './layout';
 import type { P2 } from '../../engine/venue-def';
 
 const W = 5;   // the scoring window (sim minutes)
@@ -82,7 +83,8 @@ export function tableTop(u: number, v: number, r = 0): number | null {
   for (const u0 of BOOTH_US) if (over(u0 + 0.72, u0 + 1.43, 0.9, 2.25)) return 0.95;
   for (const [cu, cv] of HIGHTOPS) if (Math.hypot(u - cu, v - cv) < 0.38 + r) return 1.17;
   for (const [cu, cv] of PATIO_TABLES) if (Math.hypot(u - cu, v - cv) < 0.43 + r) return 0.92;
-  { const [cu, cv] = PATIO_HIGHTOP.at; if (over(cu - 0.4, cu + 0.4, cv - 0.4, cv + 0.4)) return PATIO_HIGHTOP.top; }
+  if (VV_SHUT && over(PATIO_BAR.u0, PATIO_BAR.u1, PATIO_BAR.v0, PATIO_BAR.v1)) return PATIO_HIGHTOP.top;
+  if (!VV_SHUT) { const [cu, cv] = PATIO_HIGHTOP.at; if (over(cu - 0.4, cu + 0.4, cv - 0.4, cv + 0.4)) return PATIO_HIGHTOP.top; }
   for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) if (v > v0 - r && v < v1 + r && u > frontU(v, 0) - r && u < frontU(v, 0.3) + r) return 1.25;
   return null;
 }
@@ -94,6 +96,6 @@ export function surfaces(): { at: P2; y: number; object: string }[] {
   for (let b = 0; b < BOOTHS; b++) for (const dv of [-0.18, 0.18]) out.push({ at: [BOOTH_US[b] + 1.075, 1.55 + dv], y: 0.95, object: `booth-${b + 1}` });
   HIGHTOPS.forEach(([u, v], t) => { for (const [du, dv] of [[0.12, 0.12], [-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12]]) out.push({ at: [u + du, v + dv], y: 1.17, object: `high-top-${t + 1}` }); });
   PATIO_TABLES.forEach(([u, v], k) => { for (const c of PT_CHAIRS) out.push({ at: [u + c.d[0] * 0.42, v + c.d[1] * 0.42], y: 0.93, object: `patio-table-${k + 1}` }); });
-  for (const [du, dv] of [[0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) out.push({ at: [PATIO_HIGHTOP.at[0] + du, PATIO_HIGHTOP.at[1] + dv], y: PATIO_HIGHTOP.top + 0.01, object: 'patio-high-top' });
+  for (const [du, dv] of VV_SHUT ? PATIO_HIGHTOP.stools.map(([, v]) => [-0.08, v - PATIO_HIGHTOP.at[1]]) : [[0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) out.push({ at: [PATIO_HIGHTOP.at[0] + du, PATIO_HIGHTOP.at[1] + dv], y: PATIO_HIGHTOP.top + 0.01, object: 'patio-high-top' });
   return out;
 }

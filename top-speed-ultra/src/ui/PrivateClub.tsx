@@ -119,7 +119,7 @@ export default function PrivateClub() {
       {!lists.incoming.length && !lists.outgoing.length && !lists.friends.length && <p>Add a driver. Both players must agree.</p>}
     </>}
     {page === 'Chat' && <>
-      <label>Phrase for drivers within 20 m<select value={phrase} onChange={e=>setPhrase(e.target.value)}>
+      <label>Phrase for drivers within 65 ft<select value={phrase} onChange={e=>setPhrase(e.target.value)}>
         {PHRASES.map(t=><option key={t}>{t}</option>)}
       </select></label>
       <button type="button" disabled={!nearby || !club.inPlace()} onClick={()=>say(club.send(phrase) ? 'Phrase sent.' : 'Wait a moment.')}>Send phrase</button>

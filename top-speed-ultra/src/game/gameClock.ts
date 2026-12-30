@@ -52,11 +52,21 @@ export function setGameClock(hour: number, weekday = at.day) {
 }
 /** the game's hour and weekday now. One object, moved on in place: keep a copy, not a hold of it */
 export function gameNow(): GameDate { return at; }
+/** a place where it is always night (Vega & Vinnie's, vvShut.ts): while it is on, daylight runs out in a few seconds, as you drive up,
+ *  and the clock waits before dawn; off, it runs on from there. One clock still: the drive and the walk never disagree */
+let always = false;
+export function alwaysNight(on: boolean) { always = on; }
+const DUSK_DONE = 21, LATE = 3.5, FALL_S = 7;
+function nightfall(seconds: number): boolean {
+  if (at.hour >= DUSK_DONE || at.hour < LATE) return false;
+  if (at.hour < SUNRISE - 0.9) return true;                                   // (nearly dawn: it waits)
+  const left = minutesAt(DUSK_DONE) - minutes; minutes += Math.min(left, seconds * (left * 0.9 + 0.6) * 7 / FALL_S); read(); return true;
+}
 /** once a frame from whatever is being played (the drive, or the walk: both may, in the step between them): `now` in ms. A gap
  *  (a pause, the menu, a page put away) is no time at all */
 export function runGameClock(now: number) {
   const dt = last < 0 ? 0 : Math.min(100, Math.max(0, now - last)); last = now;
-  if (dt > 0) skipGameClock(dt / 1000 * speed);
+  if (dt > 0 && !(always && nightfall(dt / 1000))) skipGameClock(dt / 1000 * speed);
 }
 /** move it on by so many real seconds of play */
 export function skipGameClock(seconds: number) {

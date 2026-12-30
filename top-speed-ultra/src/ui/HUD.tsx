@@ -23,6 +23,7 @@
 // `--plate-b` on the root (a ResizeObserver, only when its size changes) so the Ultra skin's ABS | TCS switches
 // (Assists, `assists`) hang under it whatever lines the plate holds.
 
+import { feet } from './units';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { ESCAPE_METRES } from '../game/runHighlights';
 import type { Hud as HudData } from '../game/Game';
@@ -241,8 +242,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : pu.nitro > 0 ? (pu.link > 1 ? `Nitro ×${pu.link}` : 'Nitro')
             : urgent ? `Hold ${pu.pace}+ mph`
             : escaping ? 'Losing tail'
-            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
-            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
+            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${feet(pu.tail)} ft`
+            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
           const pl = pu.pilot, pe = pilotEl.current;
@@ -272,7 +273,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : urgent ? (danger && !strip ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
             : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`
             : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
-            : gap ? `Open ${ESCAPE_METRES}m gap` : filling ? 'Unit on you' : 'Recovering';
+            : gap ? `Open ${feet(ESCAPE_METRES)} ft gap` : filling ? 'Unit on you' : 'Recovering';
           put(bustT.current, 'bustT', guide);
           const b = (escaping ? pu.escapeProgress : pu.bust).toFixed(2);
           if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }

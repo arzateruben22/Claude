@@ -1,3 +1,4 @@
+import { distanceUS as metres } from './units';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import { clock, money } from '../game/copsRobbers';
@@ -17,7 +18,6 @@ const Bag = () => <svg className="tag-bag" aria-label="has the bag" role="img" w
   <path d="M12 11v7M14 12.4c-.6-.6-1.3-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1 4 3 0 .9-.8 1.5-2 1.5-.8 0-1.6-.3-2.1-.9" stroke="#081321" strokeWidth="1.4" fill="none" />
 </svg>;
 
-const metres = (m: number) => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km');
 
 function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: () => void; exit: () => void }) {
   const r = v.result!;

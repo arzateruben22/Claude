@@ -2940,3 +2940,22 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the cheetah) "Make him darker or more blacked out". All but black now: the outline and the glasses.
 - "Get rid of heat 6 remember cause it's the new unstoppable heat level". The level is named Unstoppable Heat everywhere a player looks; no "Heat 6", so ChatGPT's HEAT 6 lettering is not used.
 - "Give me the prompt for the other Claude accountz, include getting dine as quickly as possible." (Unstoppable Heat, given in chat.)
+- (screenshot of Vega & Vinnie's old loading screen, sunset and an open bar) "Loading screen needs to change and also, what I mean by walk across, I'm talking about like diagonally from the building too onto the other side". The cheetah crosses the roof corner to corner; the loading screen is the blacked-out front.
+- (picture of the patio) "Make the tip lights fancier, they should be exotic lights as well too": the top lights. Gold halo chandeliers and glass drops in place of the string bulbs.
+- "Make the outside building from parking lot side look like that as well too": the lot side dark like the front, stone and gold light with the hanging lanterns, the blue and pink neon gone.
+- (the patio and lot lights) "The lights should just be white / clear, they should be longer and not dangling or have only 1 dangling": long white lines flat on the ceiling, one crystal piece hanging in the middle, no lanterns, no colours; the lot side the same white.
+- (picture of the Character page, "188 cm") "Have every metric in inches anywhere applicable and use United States metric system for all types of units": heights in feet and inches; miles, mph, feet, pounds, degrees F everywhere a player reads.
+- "Also make Chad have slightly more stubble".
+- (the "???" hypercar in the garage) "Remove the galaxy background and have an exotic premium luxury exotic car showcasing type of mystery reveal instead. The vibe should still feel overall mysterious and hype!!"
+- "Make there big a big door like in the picture as well too": big black double doors at Vega & Vinnie's front, as on the loading picture (long gold handles, light down both sides).
+- (the mystery car) "Maybe make there flames that coming out every 10 seconds from the tires": a burst of fire off the tires every 10 seconds, on the garage card and the home card.
+- "Make sure the loading screen is matching accordingly if someone chooses it from the main menu screen": the blacked-out loading picture also when Vega & Vinnie's is picked on the main menu (and its menu card to match).
+- (the mystery hypercar) "And make the OC hyper have a different background than lines. Let's do mirrors surrounding it": tall mirrors round the car in place of the lined wall, each with its own reflection of the car.
+- "Make the mirrors work scientifically too matching the mirror reflections": each mirror's picture worked out from the 3D car by the law of reflection, not a pasted copy.
+- "Also make [ultra] realism, kick in at 200 miles instead. Make there be heavy heartbeat in the background as well too": the Ultra Realism effect starts at 200 mph; a heavy heartbeat under it.
+- (the mystery car's fire) "Make the flames like a smooth Trail, super artistic and beautiful": long smooth ribbons of fire off the tires, not puffs.
+- (Ultra Realism) "Actually make it at 250 mph instead": the whole effect (edges, shake, muffled sound, heartbeat) starts at 250 mph, not 200.
+- "Make the cheetah walk back to normal after you've fully zoomed in on for 2-3 seconds": 2.5 s after the zoom is all the way in he turns and walks on, and the view eases back.
+- Asked for the Mac command again: given the App Store copy's (version 1).
+- "No that's why, so how much longer to play that app on the phone not including heat 6?": wants tonight's work in the phone app, not version 1 as it stood; everything but Unstoppable Heat goes onto claude/pursuit-one for the Mac.
+- "Speed it up!!!"

@@ -2,6 +2,7 @@
 // centred, a swipe apart. The rail is the tab list, the cards its panels; a tap, a swipe or the arrow keys move both. The row
 // goes by rarity, the rarest last (badges.ts byRank), and within a rank by speed, a body right after the car it is for: the OC
 // Vespera stands beside the Tempesta. Every car keeps its own facts and its own Drive.
+import { pounds } from '../units';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Game, CarLook } from '../../game/Game';
@@ -88,7 +89,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
     if (game.bodyOn(c.id) !== (e.body ?? '')) wearUltra('body', e.body ?? '', (ok) => (ok ? go() : p.onMsg(CHANGED, true)));
     else go();
   };
-  const stats = <dl className="car-stats">{([[f.hp.toLocaleString(), 'hp'], [String(f.zeroSixty), '0–60 s'], [String(f.topMph), 'top mph'], [c.mass.toLocaleString(), 'kg']] as const).map(([v, l]) => <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
+  const stats = <dl className="car-stats">{([[f.hp.toLocaleString(), 'hp'], [String(f.zeroSixty), '0–60 s'], [String(f.topMph), 'top mph'], [pounds(c.mass).toLocaleString(), 'lb']] as const).map(([v, l]) => <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
   const what = e.study ? 'Owner preview' : e.body === HALO_BODY ? 'A car that floats' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
     : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? SAYS_TEST ? 'Pack car · TEST' : 'Pack car · on loan' : 'Pack car') : lead;
@@ -146,10 +147,10 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
 /** the mystery car (game/mystery.ts): a black shape, "???" and Locked, and not a word about what it is or when */
 function MysteryCard({ e, away, onBadge }: { e: Entry; away: number; onBadge: () => void }) {
   return <Frame rank={e.rank} yours={false} foiling={false} beside={away > 0} onBadge={onBadge}>
-    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" of={e.mystery} /></div>
+    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" of={e.mystery} fire /></div>
       <div className="carhead"><b>{MYSTERY_NAME}</b><span className="chip">Locked</span></div></div>
     <i className="gx-rule" aria-hidden="true" />
-    <div className="car-info"><dl className="car-stats">{['hp', '0–60 s', 'top mph', 'kg'].map((l) => <div key={l}><dd>?</dd><dt>{l}</dt></div>)}</dl>
+    <div className="car-info"><dl className="car-stats">{['hp', '0–60 s', 'top mph', 'lb'].map((l) => <div key={l}><dd>?</dd><dt>{l}</dt></div>)}</dl>
       <p className="car-lock"><GxIco name="lock" size={17} />Locked</p></div>
   </Frame>;
 }
