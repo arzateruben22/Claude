@@ -2891,3 +2891,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** asked whether version 1 has the bar game and the cash on the menu (it has neither), and offered to upload now without them or wait for them: "Okay let's do 1". Version 1 goes to Apple as it is; both
   come in the first update after it.
 - **2026-12-29, 4:11 PM PT:** made the public repository `schflrr/oc-ultra-site` for the website, and "let's add a business name as Scheffler Woods": the name on the privacy, support and terms pages.
+- **2026-12-29, about 4:25 PM PT:** made `oc-ultra-site` again in the main GitHub account (the `schflrr` one is not used). The app's Privacy and Support links go to https://arzateruben22.github.io/oc-ultra-site/.

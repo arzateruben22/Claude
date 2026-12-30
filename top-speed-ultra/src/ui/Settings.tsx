@@ -24,7 +24,7 @@ import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 // site's privacy policy and support page, which sit next to the game's index.html. Any other build has no such pages
 // beside it (a page opened from disk, the claude.ai artifact), so it shows no links. The iPhone app links the game's website (Apple asks for the
 // policy inside the app, guideline 5.1.1): they open in Safari.
-const SITE = 'https://schflrr.github.io/oc-ultra-site/';
+const SITE = 'https://arzateruben22.github.io/oc-ultra-site/';
 const SITE_LINKS = String((import.meta.env as unknown as Record<string, unknown>).VITE_SITE_LINKS ?? '').trim() === 'true';
 
 export const SET_SECTIONS: [string, string, string][] = [
