@@ -1,8 +1,8 @@
-// Fire off the mystery car's tires, every ten seconds (owner, 2026-12-29: "flames that coming out every 10 seconds from the tires", "like a smooth
+// Fire off the mystery car's tires, ten seconds after you look at it and every ten after that (owner, 2026-12-29: "flames that coming out every 10 seconds from the tires", "like a smooth
 // trail, super artistic and beautiful", then "thicker flames", "like real thick heavy fire"): from each tire a heavy body of fire runs out along the
 // turntable. Each pixel's heat is how deep it lies in the fire's shape, torn by two layers of noise rolling upward, and its colour is that heat's.
 // A small canvas over the picture (the same 16:9 and object-fit), worked out only while it burns and only while it is on screen.
-const W = 384, H = 216, K = W / 960, EVERY = 10000, FIRST = 1400, LONG = 3400, N = 256;
+const W = 384, H = 216, K = W / 960, EVERY = 10000, FIRST = 10000, LONG = 3400, N = 256;
 type P = readonly [number, number];
 /** each fire's path (a cubic, in the picture's own 960 x 540), how thick it is and how tall it stands there, and how late it catches (ms) */
 const TRAILS: { p: readonly [P, P, P, P]; thick: number; tall: number; late: number }[] = [
