@@ -3,6 +3,7 @@
 # every site under dist/work/, with the shared backend's browser files beside
 # them, so every link works from one folder.
 # Run from anywhere:  bash sites/studio/build.sh
+#   --public          only the sites whose owners agreed: for a copy that anybody can open (STUDIO_OUT says where)
 #   --no-pictures     leaves the pictures unchecked, so that tools/shoot.mjs has something to photograph
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -72,6 +73,8 @@ done
 sed -i.bak 's#"sites/core/#"../core/#g' "$g"/*.html && rm -f "${g:?}"/*.bak
 
 # Not here: Lumevina (a live client site on another branch) and Shawarma Queen.
+
+case " $* " in *" --public "*) node "$here/tools/public.mjs" "$out" || { rm -rf "${out:?}"; exit 1; } ;; esac
 
 fail=""
 # Writes the studio's name, the links and the counts into the two pages, so that both read without

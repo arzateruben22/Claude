@@ -44,6 +44,13 @@ On a real address they work.
 
 `dist/` and `dist-link/` are made, not written: change the site, then build and pack again.
 
+## The public copy
+
+The owner agreed on December 30, 2026 to have twelve sites open to anybody, on GitHub Pages: the folder `studio/` on `main`
+(`/studio/` for the showcase, `/studio/work/<folder>/` for one site). MD Cleaning, Los Güeros and Lumevina are not in it, not even
+by name, until their owners agree. `STUDIO_OUT=<empty folder> bash sites/studio/build.sh --public` makes it; copy the result over
+`studio/` on `main` and nothing else. Ask the owner before each update. Every page still says `noindex`.
+
 ## Links to hand out
 
 `viewer.html#timetable` is the website, `#timetable-client` the client's page, `#timetable-owner` the shop's side,
