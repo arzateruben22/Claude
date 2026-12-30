@@ -2959,3 +2959,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - Asked for the Mac command again: given the App Store copy's (version 1).
 - "No that's why, so how much longer to play that app on the phone not including heat 6?": wants tonight's work in the phone app, not version 1 as it stood; everything but Unstoppable Heat goes onto claude/pursuit-one for the Mac.
 - "Speed it up!!!"
+- (the mystery car's fire) "Make the flames look more like he ah [heavy] thicker flames": thick fire with tongues licking up, still one smooth trail. Also "I need all this in the next 5 minutes!!"
