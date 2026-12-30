@@ -2917,3 +2917,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "Make it where you have to give an ID and and you show ur wallet but it's empty and a bubble pops out saying like "shoot, I left it at diamond boulevard"". The door of Vega & Vinnie's: nobody gets in for now. In the same brief.
 - (the new "???" hypercar) "Love the hypercar looks as well too holy fuck!!!" Approved: that look stays.
 - "ETA for all this ??", "Give me the ChatGPT prompt as well too". Sent: six pictures (the comic page upright and on its side, an empty shout bubble, the HEAT 6 burst, Vega & Vinnie's front and patio).
+- "Prioritize Vega and vinnies over the heat level". Heat 6 waits (rules, song and voice are on `claude/heat-six-local`); Vega & Vinnie's blacked out is built first.
