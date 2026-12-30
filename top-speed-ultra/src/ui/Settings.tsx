@@ -143,11 +143,11 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <div className="card ultra-real">
               <h4 className="sect">Ultra Realism</h4>
               {game?.ultraOpen ? <>
-                <Toggle label="Speed effects" help="The world closes in at speed." value={settings.ultra} onChange={(v) => update({ ultra: v })} />
+                <Toggle label="Speed effects" help="From 250 mph, the world closes in." value={settings.ultra} onChange={(v) => update({ ultra: v })} />
                 {settings.ultra && <div className="sub">
-                  <Toggle label="Tunnel vision" help="150+ mph" value={settings.ultraTunnel} onChange={(v) => update({ ultraTunnel: v })} />
-                  <Toggle label="Camera shake" help="At high speed" value={settings.ultraShake} onChange={(v) => update({ ultraShake: v })} />
-                  <Toggle label="Muffled sound" help="At high speed" value={settings.ultraMuffle} onChange={(v) => update({ ultraMuffle: v })} />
+                  <Toggle label="Tunnel vision" help="250+ mph" value={settings.ultraTunnel} onChange={(v) => update({ ultraTunnel: v })} />
+                  <Toggle label="Camera shake" help="250+ mph" value={settings.ultraShake} onChange={(v) => update({ ultraShake: v })} />
+                  <Toggle label="Muffled sound and heartbeat" help="250+ mph" value={settings.ultraMuffle} onChange={(v) => update({ ultraMuffle: v })} />
                 </div>}
               </> : <p className="help locked">Opens at level 5 (you're level {game ? levelOf(game.profile.p.xp) : 1}).</p>}
             </div>

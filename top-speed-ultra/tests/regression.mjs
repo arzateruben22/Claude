@@ -4513,8 +4513,8 @@ await group('progression', async (use) => {
     expect(r.brioTop < r.gtTop, `top speed GT ${fmt(r.gtTop)} vs Brio ${fmt(r.brioTop)} m/s`);
     return `a million cash buys no car ("${r.bought}"); the Brio opens at 50 mi, the Vela E at 300, the Tempesta at no mileage (garage after each: ${Object.values(r.gates).map((x) => x || 'GT only').join(' | ')}); computed top ${Math.round(r.gtTop * MPH)} → ${Math.round(r.brioTop * MPH)} mph`;
   });
-  // Ultra Realism's tunnel vision starts at 150 mph (owner, 2026-11-18; it began near 100): none at 125 mph, plenty at 200
-  await check('Ultra Realism: locked below level 5, tunnel vision starts at 150 mph (none at 125, strong at 200), switches off', async () => {
+  // Ultra Realism's tunnel vision starts at 250 mph (owner, 2026-12-29: "Actually make it at 250 mph instead"; 150 since 2026-11-18): none at 235 mph, plenty at 285
+  await check('Ultra Realism: locked below level 5, tunnel vision starts at 250 mph (none at 235, strong at 285), switches off', async () => {
     const ramp = (to) => game(page, (to) => {
       const g = window.__game; let t = 0;
       g.setPaused(true);
@@ -4527,16 +4527,16 @@ await group('progression', async (use) => {
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, density: 'none' }); g.traffic.cars = []; });   // an empty freeway: nothing slows the run to 200
     // level 6 first: none at 125 mph, strong at 200; then back to level 1 at that speed (it is locked: the tunnel eases out); then level 6 with tunnel vision switched off
     await game(page, () => { const g = window.__game; g.profile.p.xp = Math.round(400 * Math.pow(5, 1.5)); g.updateSettings({ ...g.settings, ultra: true }); });   // level 6
-    const vLow = await ramp(125), low = await tunnelAt();
-    const v2 = await ramp(200), on = await tunnelAt();
+    const vLow = await ramp(235), low = await tunnelAt();
+    const v2 = await ramp(285), on = await tunnelAt();
     await game(page, () => { window.__game.profile.p.xp = 0; });
     const v1 = v2, locked = await tunnelAt();
     await game(page, () => { window.__game.profile.p.xp = Math.round(400 * Math.pow(5, 1.5)); });   // level 6 again
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, ultraTunnel: false }); });
     const off = await tunnelAt();
     expect(locked < 0.05 && on > 0.3, `tunnel ${fmt(locked)} at level 1 and ${Math.round(v1 * MPH)} mph (it was ${fmt(on)} at level 6)`);
-    expect(vLow * MPH < 150 && low < 0.02, `tunnel ${fmt(low)} at ${Math.round(vLow * MPH)} mph (under 150 mph: none)`);
-    expect(v2 * MPH > 190 && on > 0.3, `tunnel ${fmt(on)} at ${Math.round(v2 * MPH)} mph`);
+    expect(vLow * MPH < 250 && low < 0.02, `tunnel ${fmt(low)} at ${Math.round(vLow * MPH)} mph (under 250 mph: none)`);
+    expect(v2 * MPH > 275 && on > 0.3, `tunnel ${fmt(on)} at ${Math.round(v2 * MPH)} mph`);
     expect(off < 0.05, `tunnel ${fmt(off)} with tunnel vision switched off`);
     return `level 6 at ${Math.round(vLow * MPH)} mph: ${fmt(low)}, at ${Math.round(v2 * MPH)} mph: ${fmt(on)}; level 1 at ${Math.round(v1 * MPH)} mph: ${fmt(locked)}; switched off: ${fmt(off)}`;
   });

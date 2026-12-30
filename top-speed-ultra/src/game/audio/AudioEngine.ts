@@ -89,6 +89,22 @@ export class AudioEngine {
   get noiseBuffer() { return this.noise; }
   // 20 kHz is open; lower is muffled (Ultra Realism at speed)
   setMuffle(hz: number) { if (this.ctx && this.muffleF) this.muffleF.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.25); }
+  // Ultra Realism's heartbeat (owner, 2026-12-29: "a heavy heartbeat in the background"): two low thumps, past the muffle, faster and harder as k
+  // goes from 0 to 1. Called each frame of a drive: the next beat is set down only when its time comes, so a pause stops it.
+  private beatAt = 0; private beats = 0;
+  get heartbeats() { return this.beats; }
+  heart(k: number) {
+    const ctx = this.ctx, to = this.scoreBus; if (!ctx || !to || k < 0.03) { this.beatAt = 0; return; }
+    const now = ctx.currentTime; if (now < this.beatAt) return;
+    this.beatAt = now + 60 / (84 + 40 * k); this.beats++;
+    const thump = (at: number, hz: number, vol: number, len: number) => {
+      const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240; f.connect(g); g.connect(to);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.016); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      // (the triangle an octave up is what a phone's small speaker can play of it)
+      for (const [type, m, v] of [['sine', 1, 1], ['triangle', 2.02, 0.55]] as [OscillatorType, number, number][]) { const o = ctx.createOscillator(), a = ctx.createGain(); a.gain.value = v; o.type = type; o.frequency.setValueAtTime(hz * m * 1.7, at); o.frequency.exponentialRampToValueAtTime(hz * m, at + 0.07); o.connect(a); a.connect(f); o.start(at); o.stop(at + len + 0.02); if (m > 2) o.onended = () => { f.disconnect(); g.disconnect(); }; }
+    };
+    const v = 0.55 + 0.75 * k; thump(now + 0.01, 52, v, 0.24); thump(now + 0.01 + 0.2 - 0.04 * k, 44, v * 0.72, 0.3);
+  }
   setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * MUSIC_BUS, this.ctx.currentTime, 0.1); }
   setRain(w: number) { if (this.ctx && this.rainG) this.rainG.gain.setTargetAtTime(w * 0.16, this.ctx.currentTime, 0.4); }
   private lastThrottle = 0; private popT = 0; private limT = 0;

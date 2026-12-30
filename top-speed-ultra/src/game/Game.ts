@@ -237,7 +237,8 @@ export const HEAT5_TRAFFIC = 1.8;
 // Heat 4, for the same reason as Heat 5's: the 125 mph floor it had then through 65 mph traffic was the new wall
 export const HEAT4_TRAFFIC = 1.5;
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
-export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
+export const TUNNEL_FROM = 250 / MPH;   // Ultra Realism begins here (m/s): the edges, the shake, the muffled sound, the heartbeat (owner, 2026-12-29: "kick in at" ... "250 mph instead")
+const REAL_FULL = TUNNEL_FROM + 30 / MPH;   // and is whole here
 export const CORNER_PX = [112, 150, 196];
 const CITY_GLOW = new THREE.Color(0x46557e);
 // (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
@@ -5182,10 +5183,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
 
   // Ultra Realism: the edges close in and the world goes quiet as the speed builds, and the car buzzes at speed
   private realism(dt: number) {
-    // tunnel vision starts at 150 mph (owner, 2026-11-18; it was about 100); the muffled sound keeps its own ramp
-    const on = this.ultraOn(), v = Math.abs(this.phys.vx), k = smoothstep(45, 95, v), kt = smoothstep(TUNNEL_FROM, TUNNEL_FROM + 33, v);
-    this.tunnel = damp(this.tunnel, on && this.settings.ultraTunnel ? kt * 0.9 : 0, 3, dt);
-    this.audio.setMuffle(on && this.settings.ultraMuffle ? lerp(20000, 1900, k) : 20000);
+    // (from 250 mph, all of it together; the tunnel vision alone began at 150 until 2026-12-29, the rest sooner still)
+    const on = this.ultraOn(), k = on ? smoothstep(TUNNEL_FROM, REAL_FULL, Math.abs(this.phys.vx)) : 0;
+    this.tunnel = damp(this.tunnel, this.settings.ultraTunnel ? k * 0.9 : 0, 3, dt);
+    this.audio.setMuffle(this.settings.ultraMuffle ? 20000 * Math.pow(1900 / 20000, k) : 20000);
+    this.audio.heart(this.settings.ultraMuffle ? k : 0);
   }
 
   // the weather reaches everything: grip, traffic pace, the road's sheen, headlights, lamps, the sound of rain
@@ -6251,7 +6253,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // Seat-relative road vibration so a bend never changes its apparent
     // direction. Keep all components below 12 Hz even on a 30 fps phone.
     if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION) {
-      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003 * (1 - 0.8 * p.lock), t = this.time;
+      const b = smoothstep(TUNNEL_FROM, REAL_FULL, Math.abs(p.vx)) * 0.003 * (1 - 0.8 * p.lock), t = this.time;
       // Start at rest. Oppose the high harmonic on each axis to spread the peaks.
       const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3) * 0.3 - Math.sin(t * 67.7) * 0.2;
       const y = Math.sin(t * 39.9) * 0.5 - Math.sin(t * 56.1) * 0.3 + Math.sin(t * 71.3) * 0.2;

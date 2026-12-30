@@ -2951,3 +2951,11 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the mystery car) "Maybe make there flames that coming out every 10 seconds from the tires": a burst of fire off the tires every 10 seconds, on the garage card and the home card.
 - "Make sure the loading screen is matching accordingly if someone chooses it from the main menu screen": the blacked-out loading picture also when Vega & Vinnie's is picked on the main menu (and its menu card to match).
 - (the mystery hypercar) "And make the OC hyper have a different background than lines. Let's do mirrors surrounding it": tall mirrors round the car in place of the lined wall, each with its own reflection of the car.
+- "Make the mirrors work scientifically too matching the mirror reflections": each mirror's picture worked out from the 3D car by the law of reflection, not a pasted copy.
+- "Also make [ultra] realism, kick in at 200 miles instead. Make there be heavy heartbeat in the background as well too": the Ultra Realism effect starts at 200 mph; a heavy heartbeat under it.
+- (the mystery car's fire) "Make the flames like a smooth Trail, super artistic and beautiful": long smooth ribbons of fire off the tires, not puffs.
+- (Ultra Realism) "Actually make it at 250 mph instead": the whole effect (edges, shake, muffled sound, heartbeat) starts at 250 mph, not 200.
+- "Make the cheetah walk back to normal after you've fully zoomed in on for 2-3 seconds": 2.5 s after the zoom is all the way in he turns and walks on, and the view eases back.
+- Asked for the Mac command again: given the App Store copy's (version 1).
+- "No that's why, so how much longer to play that app on the phone not including heat 6?": wants tonight's work in the phone app, not version 1 as it stood; everything but Unstoppable Heat goes onto claude/pursuit-one for the Mac.
+- "Speed it up!!!"
