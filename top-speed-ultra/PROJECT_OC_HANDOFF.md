@@ -30,6 +30,7 @@ main https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (slug `13a6c5c6-a038-4e48
 version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. Check the live version with get_artifact, then list_files, then publish_files with the slug and base_version, then list_files again (game.js and parts.js must match; index.html gets a small wrapper from the server).
 
 **In flight, in this order**
+| **LIVE since 7:21 PM PT Dec 29** | live169: Pursuit's music holds only the song you hear (the owner's crash after 5-7 minutes; cause not proven on a phone). Also in the app (`claude/pursuit-one`, 655bbde3a). Upload waits for the owner's ten-minute Pursuit test. | main `1798600907-7d86`, V&V `1798600910-15c2` |
 | **LIVE since 7:08 PM PT Dec 29: live168** (main `1798600103-e455`, V&V `1798600106-48a5`) | Sodas and mocktails; the build for Apple, `claude/pursuit-one` | |
 | **LIVE since 6:55 PM PT Dec 29** | live167, the launch build: Unstoppable Heat, small talk boxes, one cheetah zoom. Also in the app (`claude/pursuit-one`). Next: App Store pictures 03, 04, 05 again (kg, closed Harbor Blvd, the old Vega & Vinnie's), the owner's answer on beer and cocktails (age rating), then Apple. | main `1798599324-d6b6`, V&V `1798599328-cbf3` |
 | **LIVE since 6:40 PM PT Dec 29** | live166: true mirrors and heavy fire on the mystery hypercar, Ultra Realism from 250 mph with the heartbeat, the cheetah walks on. Also in the app (`claude/pursuit-one`). Next: live167, Unstoppable Heat and the small talk boxes. | main `1798598441-4284`, V&V `1798598444-ccd1` |

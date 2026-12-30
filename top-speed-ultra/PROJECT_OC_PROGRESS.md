@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## live169: Pursuit's music holds only the song you hear (2026-12-29, 7:21 PM PT)
+- The owner's phone "looked like it crashed after 5-7 minutes". Which part of the game: not known. No iPhone log, so the cause is NOT PROVEN.
+- Found: four decoded songs were held by Unstoppable Heat (92 MB). Now a heat song coming in lets the chase's two go; they are decoded again when it is over (`audio/Score.ts`). In the real page: 92 to 18 MB, and music after a restart.
+- Checked: score-memory 9/9 (new test), types clean, phone shell 20/20, purchases buy group 13/13, both on this build. On live168: Free Drive Retro steady over 240 s; Vega & Vinnie's five trips, Retro, PASS (0.90 MB a trip). `venue-memory.mjs` now opens the shut streets, or it can't start on the launch build.
+- NOT FINISHED: long Ultra drives, Vega & Vinnie's trips on Ultra. NOT RUN: an iPhone, the full regression suite.
+
 ## live168: sodas and mocktails (2026-12-29, 7:08 PM PT). The build for Apple
 - No alcohol a player can reach: the bar game serves sodas, soda bottles and mocktails (same prices and play); Vega & Vinnie's signs say COLD SODA, MOCKTAILS, ICE COLD SODA; guests hold root beer floats; "Zero-proof lager" is now "Ginger soda". Lot 57's taproom still has its beer list: its road is closed in version 1 (not walked to check).
 - Checked on this phone build: shell 20/20; purchases, buy group 13/13; bar game from the menu 13/13; types clean. Purchases static, sheet, again and edge groups 20/20 on the build just before (live167).
