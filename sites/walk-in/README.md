@@ -25,3 +25,5 @@ A made-up four-barber shop in Long Beach, California. Every price, hour, name an
 **A real shop needs:** its name on the front (`text('sign', ...)` in `tools/basalt.py`) or a film of its own walk in, address and phone, real barbers and hours, its own policy.
 
 Font: Archivo (OFL), Latin, both axes, in `fonts/`.
+
+**The end of the page** (`section.last`): the street once more, doors open, and one button to the prices.

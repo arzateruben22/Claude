@@ -644,3 +644,21 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
   .c-printing :is(footer, button, .c-note, [class*="__foot"], [class*="__money"]) { display: none; }
   .c-printing .white { background: none; }
 }
+
+/* ---------------------------------------- the end: the pit after closing, and the question the page began with */
+.last { position: relative; overflow: hidden; }
+.last img { display: block; width: 128%; max-width: none; height: auto; margin: 0 0 0 -14%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+.last-in { padding: 0 20px 44px; }
+.last h2 { font-size: min(3rem, 12vw); line-height: 1.02; }
+.last-tap { margin-top: 10px; font-size: 1.125rem; }
+.last-heads { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4rem, 21%), 1fr)); gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.last-heads button { width: 100%; min-height: 72px; background: var(--red); color: var(--white); font: 400 1.5rem/1 var(--big); text-align: center; }
+.last-heads button:active { background: var(--gold); color: var(--black); }
+@media (hover: hover) { .last-heads button:hover { background: var(--gold); color: var(--black); } }
+@media (min-width: 1100px) {
+  .last { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
+  .last img { width: 100%; margin: 0; }
+  .last-in { padding: 60px 72px 60px 24px; }
+  .last h2 { font-size: 4rem; }
+  .last-heads button { min-height: 96px; font-size: 1.875rem; }
+}

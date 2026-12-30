@@ -30,3 +30,5 @@ What 40 people cost and get: none. Each other way of serving: none for the price
 ## Before a real shop uses it
 
 Still missing, from the shop: its Stripe account, a mail service for the emails, a map address (`mapsUrl`), and the sales tax rule for catering and gift cards. The shop signs off the arithmetic in `perHead`, its prices, terms, hours and delivery ZIPs. Photos worth taking: one plate as served, from above and a little to the side, for the counter; the pit at an event before the guests arrive; the crew at work.
+
+**The end of the page** (`section.last`): the pit after closing. A number pressed there sets the number at the top, where the price is.

@@ -19,3 +19,5 @@ A made-up nail studio in Tustin, California. Everything about it is sample: the 
 **Taps** (phone): price and time 0. Short against medium 0. From the hand to the payment step 2, with a name and an email. A fill of the set she has on 1, then 1 to pay with a saved card. Same again 1, book 1, pay 1. What taking off another studio's gel costs 2, or 1 on "Prices". Cat eye to a solid color 1. Address 1, directions 1.
 
 Library prompt used: none.
+
+**The end of the page** (`section.last`): the whole rack, off both edges, and one button back to the hand.

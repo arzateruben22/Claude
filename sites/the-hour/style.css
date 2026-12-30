@@ -626,3 +626,15 @@ footer :focus-visible { outline-color: var(--cream); }
   .lengths input:checked + span, .day[aria-pressed="true"], .time[aria-pressed="true"], .tick-box input:checked ~ i { forced-color-adjust: none; }
 }
 @media print { .needs-js, .offer, .paint { display: none; } }
+
+/* The end: the dish, washed up, and the question it began with */
+.last { display: grid; justify-items: center; padding: 1rem var(--side) 4rem; overflow: hidden; }
+.last-dish { display: grid; align-content: center; justify-items: center; width: min(36rem, 112vw); aspect-ratio: 1; margin-inline: -2rem; background: url("img/dish-s.webp") 50% 50% / contain no-repeat; text-align: center; }
+.last h2 { max-width: min(15rem, 66vw); font-size: min(2.125rem, 9vw); line-height: 1.08; text-wrap: balance; }
+.last-lengths { display: flex; flex-wrap: wrap; justify-content: center; max-width: 80vw; gap: .5rem; margin-top: 1.1rem; }
+.last-lengths button { width: 3.75rem; min-height: 3.75rem; border-radius: 50%; background: var(--plum); color: var(--cream); font: 700 1.5rem/1.625rem var(--display); letter-spacing: -.02em; text-align: center; }
+.last-lengths small { display: block; font: 500 .8125rem/.875rem var(--text); letter-spacing: 0; }
+.last-lengths button:active { background: var(--plum-pressed); }
+@media (min-width: 700px) { .last { padding-block: 2rem 6rem; } .last-dish { width: 40rem; background-image: url("img/dish.webp"); } .last h2 { max-width: 24rem; font-size: 3rem; } .last-lengths { gap: .75rem; margin-top: 1.75rem; } .last-lengths button { width: 4.5rem; min-height: 4.5rem; } }
+.last { container-type: inline-size; }
+@container (max-width: 15rem) { .last-dish { aspect-ratio: auto; background: none; } }  /* text at double size: the question needs the whole width */

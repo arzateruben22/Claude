@@ -26,7 +26,7 @@ All twelve are finished and on the owner's private link: the showcase, as an art
 - Basalt's walk-in is approved ("yes", December 24). Then "remove the worse one to only have 3": Low Guard (`fade-district/`) is switched off in `studio/work.js` and kept in the repo. Barbers list one "Haircut", not every kind of cut.
 - **The owner has not said a word about the other new looks yet.** Before a big change to one, show one screen and get a yes.
 
-The scenes are models made in code. Each site's `tools/` folder has the scripts and its `README.md` says how to run them: Blender as a Python module, no graphics card needed. UPSCALE uses only the shop's own photographs, with the room cut away and the people left as they are. Never put a made picture of a room, a haircut or food on a real client's site.
+The scenes are models made in code. Each site's `tools/` folder has the scripts and its `README.md` says how to run them: Blender as a Python module, no graphics card needed. UPSCALE uses only the shop's own photographs, in black and white on the page and in color when one is opened, with the people left as they are. Never put a made picture of a room, a haircut or food on a real client's site.
 
 ## What was checked
 
@@ -46,4 +46,4 @@ The scenes are models made in code. Each site's `tools/` folder has the scripts 
 
 ## Taken out along the way
 
-Everything is in the history, at `a22d8325` and before: the second stylesheets (`look.css`) of the three barbershops and their stock photographs, UPSCALE's `reel.js`, La Vitrina's drawn bread, Skylark's drawn cars, Damson's drawn floor plan, Marchbank's drawn envelope, Halide's flat panel and still drawings, Pinquito's drawn pit, and the fonts only those used.
+Everything is in the history, at `a22d8325` and before: the second stylesheets (`look.css`) of the three barbershops and their stock photographs, UPSCALE's `reel.js` and its cut-out heads (`cut/`, `tools/`, at `aed31a4f`), La Vitrina's drawn bread, Skylark's drawn cars, Damson's drawn floor plan, Marchbank's drawn envelope, Halide's flat panel and still drawings, Pinquito's drawn pit, and the fonts only those used.

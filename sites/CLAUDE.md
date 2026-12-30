@@ -26,7 +26,7 @@ The owner's master prompt is in their private library repo, `21st-dev-prompts`, 
 1. **Facts first.** Put every business fact in one data file with stable service IDs, like `upscale-site/shop.js` or `md-cleaning/shop.js`. The page, the booking and the owner's console all read from it.
 2. **Ask once, before designing:** the business and its assets, the art direction (three options drawn from the business, one marked recommended), what the site must do, and where booking or ordering goes.
 3. **One lead.** Open with the one question this customer has. Prices are one tap from the first screen, booking is at most two taps from a service, and a returning customer can go straight to booking.
-4. **One real detail shapes the design.** Low Guard sorts its prices by clipper guard. UPSCALE's site opens with the shop's own cuts and what to ask for. Marea's week follows the coast road its van drives.
+4. **One real detail shapes the design.** Low Guard sorts its prices by clipper guard. UPSCALE lists its services first and keeps the work, each cut labeled, in a room of its own. Marea's week follows the coast road its van drives.
 5. **Design the small states:** selected, pressed, keyboard focus, missing photo, long names, back from booking, reduced motion.
 6. **Cut the slop.** Check the page against the prompt's list: stock slogans, fake reviews, grids of rounded cards, floating badges, default gradients.
 7. **Test** (below), then **hand off:** phone and desktop screenshots, tap counts, unverified links, missing facts, and where to change prices, photos, hours and the booking link.

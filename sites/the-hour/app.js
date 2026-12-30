@@ -414,6 +414,14 @@
   function pickTime(start) { return change({ start: start, date: core.time.parts(start).date }); }
 
   $("lengths").addEventListener("change", function (event) { change(forLength(Number(event.target.value))); });
+  // The same question at the foot of the page. Its answer is up on the dial.
+  document.querySelectorAll("[data-length]").forEach(function (one) {
+    one.addEventListener("click", function () {
+      change(forLength(Number(one.dataset.length)));
+      $("top").scrollIntoView();
+      $("knob").focus({ preventScroll: true });
+    });
+  });
   $("more").addEventListener("click", function () { choice.inside = !choice.inside; choice.step = null; render(); });
   document.querySelector(".face").addEventListener("click", function (event) {
     const id = event.target.dataset && event.target.dataset.step;

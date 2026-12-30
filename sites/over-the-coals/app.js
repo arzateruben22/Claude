@@ -330,6 +330,15 @@
       }));
   }
 
+  /* At the foot of the page the question is asked again. The answer goes to the number at the top, where the price is. */
+  document.querySelectorAll("[data-heads]").forEach(function (one) {
+    one.addEventListener("click", function () {
+      setPeople(Number(one.dataset.heads));
+      byId("pit").scrollIntoView();
+      byId("check").focus({ preventScroll: true });
+    });
+  });
+
   function setPeople(people) {
     choice.people = Math.min(limits().max, Math.max(limits().min, people));
     choice.noMeat = Math.min(choice.noMeat, choice.people);

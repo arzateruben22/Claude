@@ -43,3 +43,5 @@ Needed from the owner: a measured floor plan with table numbers, seats and chair
 The pictures here belong to a made-up place. For a real restaurant, build its own room from the measured plan, or photograph it from above: one picture by the house lights, then one for each lamp, camera fixed. Never show this room as theirs. Photos to take as well: the bar and the longest table from straight above (5:2), one dish on the restaurant's own cloth (16:9, the left half empty), its gift card (4:3), the front from across the street at dusk (3:2).
 
 No saved component was used. The drawing surface is `core/kit/gl.js`. Fonts: Libre Caslon Display, Libre Caslon Text and Work Sans, under the SIL Open Font License (`fonts/`).
+
+**The end of the page** (`section.last`): the lit room from above on night, and one button back to it.

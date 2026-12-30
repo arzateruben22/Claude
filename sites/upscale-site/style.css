@@ -1,7 +1,8 @@
-/* Black on the grey of the shop's own walls. The people are the only color on the page.
-   The first screen is the chart that hangs in a barbershop: one head stands in the middle with the name of the cut on both
-   sides of it, and all of them stand in a row under it, on a line.
+/* Black on the grey of the shop's own walls, and one black room for the work. Large type is light and has air around it;
+   what can be pressed is set heavier. The photographs are black and white here, so that eight pictures taken on eight days
+   hang together; pressed, each one opens as it was taken.
 
+   The corners of the logo are the page's only ornament (.corners): they stand around whatever is being looked at.
    --go is whatever goes on: a button, a time that is picked. --wax is the grease pencil, the green of the capes: it rings a
    booked time and a photo somebody picked, and nothing else (ring.js). */
 
@@ -45,7 +46,7 @@ a { color: inherit; }
 .skip { position: absolute; left: 0; top: 0; z-index: 50; padding: .8rem var(--edge); background: var(--ink); color: var(--white); transform: translateY(-101%); }
 .skip:focus { transform: none; }
 
-h2 { font: 800 min(3.5rem, 23vw)/.9 var(--display); text-transform: uppercase; }
+h2 { font: 300 min(4rem, 21vw)/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; }
 h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .preview { padding: calc(.35rem + env(safe-area-inset-top)) var(--edge) .4rem; font-size: .875rem; line-height: 1.3; }
 .preview h1 { font: 600 1rem/1.25 var(--read); }
@@ -69,51 +70,19 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .bar nav a { display: flex; align-items: center; min-height: 44px; font-weight: 600; font-size: min(1em, 22px); white-space: nowrap; text-underline-offset: .25em; text-decoration-thickness: 1px; }
 .bar .wide { display: none; }
 .bar-book { height: var(--bar); padding: 0 1.3rem; background: var(--go); color: var(--on-go); font: 800 min(1.5rem, 30px)/1 var(--display); text-transform: uppercase; }
+@container (max-width: 27rem) { .bar .tail { display: none; } .bar nav { gap: .9rem; padding-left: .9rem; } }
+/* Text at double size: the services are the first thing below, so their link can go. */
+@container (max-width: 12rem) { .bar nav a[href="#prices"] { display: none; } }
 @container (max-width: 20.8rem) {
-  .bar .tail { display: none; }
+  .bar nav { gap: min(.8rem, 14px); }
   .bar nav { padding-left: min(.7rem, 14px); }
   .bar-book { padding: 0 min(.75rem, 16px); }
 }
 /* Whatever goes on, pressed, looks pressed. */
 @media (hover: hover) { .bar-book:hover, .opt--first .opt-go:hover, .solid:hover { background: color-mix(in srgb, var(--go) 82%, var(--ground)); } }
 .bar-book:active, .opt-go:active, .solid:active, .bar-book.is-waiting, .opt-go.is-waiting { background: color-mix(in srgb, var(--go) 68%, var(--ground)) !important; color: var(--on-go); }
-.stage-head.is-waiting, .chart-go.is-waiting { opacity: .8; }
-.row-go.is-waiting .row-do, .pick.is-waiting { text-decoration-thickness: 3px; }
-
-/* ---------------------------------------------------------------- the stage */
-
-/* The numbers of the cut on it come from shop.js (Cut.measure): the longest word on each side, and how far the head reaches. */
-.stage { --f: min((100vw - 2 * var(--edge)) / (var(--long) * .47), 26.5vw, 32svh); --head: min(74vw, 84svh); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-/* The line all of them stand on. */
-.stage-in { position: relative; isolation: isolate; border-bottom: 3px solid var(--ink); overflow: clip; }
-.stage-name { padding: .6rem var(--edge) 0; font-weight: 900; line-height: .83; letter-spacing: -.012em; font-size: var(--f); }
-.side { display: block; white-space: nowrap; }
-.side--right { text-align: right; }
-.stage-head { position: relative; z-index: 1; display: block; width: var(--head); height: calc(var(--head) * .9417); margin: calc(var(--f) * -.36) auto 0; }
-.stage-head img, .chart-pic img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-/* A photo that still has its room around it stands there as a print. */
-.stage-head img.print, .chart-pic img.print { left: 50%; width: auto; height: 90%; aspect-ratio: 4 / 5; object-fit: cover; translate: -50% 0; border: solid var(--white); border-width: min(.7rem, 1.6vw) min(.7rem, 1.6vw) 0; }
-.chart-pic img.print { border-width: 3px 3px 0; }
-.stage-head:focus-visible { outline-offset: -4px; }
-.stage-say { display: none; }
-.stage-ask { padding: 1.1rem var(--edge) .5rem; }
-.stage-ask .word { margin-top: .1rem; }
-.stage-how { padding-left: var(--edge); }
-.stage-how .opt:first-child { border-top: 0; }
-.stage-ask + .stage-how .opt:first-child { border-top: 1px solid var(--rule); }
-.stage-how .opt-go { padding: .3rem .4rem; line-height: 1.2; }
-.opt-day { display: block; }
-
-/* Another cut: its name comes out from behind the head on both sides, and the head comes up from behind the line. */
-@media (prefers-reduced-motion: no-preference) {
-  .is-new .stage-head img { animation: up .5s var(--turn) backwards; }
-  .stage-head img.was { animation: down .22s ease-in forwards; }
-  .is-new .side > span { display: inline-block; animation: out .55s var(--turn) backwards; --from: 40%; }
-  .is-new .side--right > span { --from: -40%; }
-  @keyframes up { from { transform: translateY(46%); } }
-  @keyframes down { to { transform: translateY(60%); } }
-  @keyframes out { from { transform: translateX(var(--from)); opacity: 0; } }
-}
+.flip-view.is-waiting, .thumb.is-waiting { opacity: .8; }
+.row-go.is-waiting .row-do { text-decoration-thickness: 3px; }
 
 /* On this phone somebody has a time: it comes before anything else, white on black. */
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .8rem; min-height: 56px; padding: .5rem var(--edge); background: var(--ink); color: var(--white); --text: var(--white); text-decoration: none; }
@@ -140,43 +109,8 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 /* Once a time is picked the other service is out of the way. */
 .is-deep .opt:not(.opt--open), .is-deep .differ { display: none; }
 .differ { padding: .65rem 0 .9rem; border-top: 1px solid var(--rule); line-height: 1.375; color: var(--quiet); text-wrap: pretty; }
-.stage-how .differ { padding: .8rem var(--edge) 1.2rem 0; }
-
-/* ---------------------------------------------------------------- the chart */
-
-.chart { overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ink); overscroll-behavior-x: contain; }
-.chart::-webkit-scrollbar { display: none; }
-.chart ol { display: flex; width: max-content; padding: 0 calc(var(--edge) - .4rem); }
-.chart-go { position: relative; display: block; width: 6.6rem; padding: .6rem 0 0; }
-.chart-pic { position: relative; display: block; height: 4.6rem; margin: 0 .4rem; transition: transform .3s var(--turn); }
-.chart-pic img { transform-origin: 50% 100%; }
-.chart-name { display: block; min-height: 3.1rem; padding: .4rem .4rem .5rem; border-top: 3px solid var(--ink); font: 700 1.0625rem/1.05 var(--display); text-transform: uppercase; text-wrap: balance; }
-.chart-name b { font-weight: 900; }
-.chart-go[aria-pressed="true"] .chart-name { background: var(--ink); color: var(--white); }
-.chart-go:focus-visible { outline: none; }
-.chart-go:focus-visible::after { content: ""; position: absolute; inset: 3px; border: 3px solid var(--ink); pointer-events: none; }
-.chart-go[aria-pressed="true"]:focus-visible .chart-name { box-shadow: inset 0 0 0 6px var(--ink), inset 0 0 0 8px var(--white); }
-@media (hover: hover) { .chart-go:not([aria-pressed="true"]):hover .chart-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; } }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .chart-go:hover .chart-pic { transform: scale(1.08); transform-origin: 50% 100%; } }
-
-/* ---------------------------------------------------------------- not sure which one */
-
-.which { padding: 2.6rem var(--edge) 2.4rem; }
-.which h2 { padding-bottom: .6rem; }
-.pick { display: flex; align-items: center; width: 100%; min-height: 3.5rem; padding: .3rem 0; font: 700 min(1.875rem, 9.5vw)/1.05 var(--display); text-transform: uppercase; border-top: 1px solid var(--rule); }
-.pick::after { content: ""; flex: none; width: 1.1rem; height: 1.1rem; margin-left: auto; background: linear-gradient(currentColor 0 0) 50% / 100% 3px no-repeat, linear-gradient(currentColor 0 0) 50% / 3px 100% no-repeat; }
-.pick[aria-expanded="true"]::after { background-size: 100% 3px, 0 0; }
-.pick[aria-expanded="true"] { padding-inline: .75rem; background: var(--ink); color: var(--white); --text: var(--white); }
-.pick-cell > div { border-bottom: 1px solid var(--rule); }
-@media (hover: hover) { .pick:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .16em; } }
-.answer { margin-right: calc(var(--edge) * -1); }
-.answer-in { padding: 1.6rem 0 .4rem; }
-.answer-what { padding-right: var(--edge); }
-.answer-name { font-size: min(2.75rem, 15vw); line-height: 1; text-wrap: balance; }
-.answer .differ { padding-right: var(--edge); }
-
 /* The photos on Your cuts: the pencil rings the one that is open. */
-.frame, .made { --gap: 14px; }
+.frame { --gap: 14px; }
 .sheet--mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8rem, 34%), 1fr)); gap: 20px 14px; }
 .frame { position: relative; }
 .frame-go { position: relative; display: block; width: 100%; text-decoration: none; }
@@ -276,56 +210,114 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .coming-what { font-size: 1.0625rem; text-wrap: pretty; }
 .coming-owed { font-weight: 600; font-size: 1.1875rem; }
 
-/* ---------------------------------------------------------------- prices */
+/* ---------------------------------------------------------------- the services: the first screen */
 
-.prices, .visit { scroll-margin-top: var(--bar); }
-.prices, .visit { padding: 2.1rem 0 2.5rem var(--edge); }
-.made { display: none; }
-.prices-list > .aside, .prices-closed { padding: .6rem var(--edge) 0 0; }
-.group { padding-top: 1.6rem; }
-.group h3 { padding-right: var(--edge); }
-/* One row per kind of service. The shop's own menu lies inside it. */
-.group { padding-top: 0; }
-.group summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 min(.9rem, 3vw); min-height: 4rem; padding: .55rem var(--edge) .55rem 0; border-top: 1px solid var(--rule); list-style: none; cursor: pointer; }
+.prices, .visit, .work { scroll-margin-top: var(--bar); }
+.prices { padding: 1.4rem 0 3.5rem var(--edge); }
+.prices-side { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: 0 var(--edge) 1.1rem 0; }
+.prices h2 { font: 600 1.0625rem/1.4 var(--read); text-transform: none; letter-spacing: 0; }
+.soon { min-height: 2.75rem; margin-block: -.6rem; text-align: right; }
+.soon span { color: var(--quiet); }
+.soon strong { font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.soon:hover strong { text-decoration-thickness: 3px; }
+.prices-list > .aside, .prices-closed { padding: .6rem var(--edge) 1rem 0; }
+
+/* One line per kind of service. The shop's own menu, with every price, lies inside it. */
+.group { position: relative; border-top: 1px solid var(--rule); }
+.group:last-child { border-bottom: 1px solid var(--rule); }
+.group summary, div.group .row-go { position: relative; display: block; width: 100%; padding: min(1.7rem, 3.4svh) calc(var(--edge) + 2.5rem) min(1.6rem, 3.2svh) 0; list-style: none; cursor: pointer; }
 .group summary::-webkit-details-marker { display: none; }
-.group summary h3 { flex: 1 1 min-content; padding: 0; }
-.group summary .row-price { flex: 0 0 auto; }
-.group summary::after { content: "+"; flex: 0 0 min(1.2rem, 6vw); text-align: right; font: 700 1.75rem/1 var(--display); }
-.group[open] summary::after { content: "\2212"; }
-.group summary:focus-visible { outline-offset: -3px; }
-details.group .group-list { padding: 0 0 1.2rem 1rem; }
-details.group .row-name { font-size: min(1.25rem, 8vw); }
-details.group .row-price { font-size: 1.25rem; }
-div.group .group-list { padding-top: 0; }
-div.group .group-list li:last-child { border-bottom: 0; }
-div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
-.group:last-child:not([open]) { border-bottom: 1px solid var(--rule); }
-.group-list { padding-top: .5rem; }
-.group-note { padding: 0 var(--edge) .7rem 0; color: var(--quiet); text-wrap: pretty; }
-.row { border-top: 1px solid var(--rule); }
-.group-list li:last-child { border-bottom: 1px solid var(--rule); }
-.row-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; width: 100%; min-height: 4rem; padding: .55rem var(--edge) .55rem 0; }
-.row-name { flex: 1 1 60%; font: 700 min(1.5625rem, 10vw)/1.06 var(--display); text-transform: uppercase; text-wrap: balance; }
+.group h3, div.group .row-name { display: block; font: 300 min(5rem, 21vw)/.9 var(--display); letter-spacing: 0; text-transform: uppercase; transition: letter-spacing .5s var(--turn); }
+.tell, div.group .row-time { display: block; padding-top: .55rem; font-size: 1.0625rem; line-height: 1.35; color: var(--quiet); text-wrap: pretty; }
+.tell b { font-weight: 600; color: var(--text); white-space: nowrap; }
+.group summary::before, .group summary::after { content: ""; position: absolute; right: calc(var(--edge) + .1rem); top: calc(min(1.7rem, 3.4svh) + min(2.2rem, 9.2vw)); width: 1.5rem; height: 1.5px; background: currentColor; transition: rotate .4s var(--turn); }
+.group summary::after { rotate: 90deg; }
+.group[open] summary::after { rotate: 0deg; }
+.group summary:focus-visible, .row-go:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .group summary:hover h3, div.group .row-go:hover .row-name { letter-spacing: .035em; } }
+.group-note { padding: 0 var(--edge) .9rem 0; color: var(--quiet); text-wrap: pretty; }
+
+details.group .group-list { padding-bottom: 1.6rem; }
+details.group .row { border-top: 1px solid color-mix(in srgb, var(--rule) 22%, transparent); }
+.row-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; width: 100%; min-height: 4rem; padding: .8rem var(--edge) .8rem 0; }
+.row-name { flex: 1 1 60%; font: 500 min(1.4375rem, 9vw)/1.1 var(--display); letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
 .row-time { flex: 1 1 40%; order: 3; padding-top: .2rem; color: var(--quiet); }
-.row-price { flex: 1 0 auto; text-align: right; font-weight: 600; font-size: 1.375rem; line-height: 1; }
+.row-price { flex: 1 0 auto; text-align: right; font-weight: 600; font-size: 1.1875rem; line-height: 1; }
 .row-do { order: 4; flex: 1 0 auto; text-align: right; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
-.row-go:focus-visible { outline-offset: -3px; }
-.row-more > p { padding-bottom: .7rem; color: var(--quiet); }
+/* A service that is alone in its line: price and next time stand where the others have their sign. */
+div.group .row-go { padding-right: var(--edge); }
+div.group .row-price { position: absolute; right: var(--edge); top: calc(min(1.7rem, 3.4svh) + min(1.6rem, 6.5vw)); }
+div.group .row-time { display: inline; }
+div.group .row-do { float: right; padding-top: .55rem; font-size: 1.0625rem; line-height: 1.35; }
+.row-more > p { padding-bottom: .9rem; color: var(--quiet); }
 .row-more .block { padding-top: 0; }
 .row-more .block-close, .row-more .block-long, .row-more .block-price { display: none; }
 .row-more .block-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) { .row-go:hover .row-do { text-decoration-thickness: 3px; } }
 
+/* The lines are drawn and the words come up behind them, once. */
+@media (prefers-reduced-motion: no-preference) {
+  .group { border-color: transparent; }
+  .group::before { content: ""; position: absolute; inset: -1px 0 auto; height: 1px; background: var(--rule); transform-origin: 0 50%; animation: draw 1s var(--turn) calc(var(--n, 0) * .1s) backwards; }
+  .group:last-child { border-bottom-color: var(--rule); }
+  .group:nth-of-type(2), div.group { --n: 1; }
+  .group:last-child { --n: 2; }
+  .group h3, .prices div.group > .group-list > ul > li .row-name { animation: rise .8s var(--turn) calc(.12s + var(--n, 0) * .1s) backwards; }
+  @keyframes draw { from { transform: scaleX(0); } }
+  @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+}
+
+/* ---------------------------------------------------------------- see the work */
+
+.work { padding: 4rem 0 4.5rem; }
+.work h2 { padding: 0 var(--edge) 1.6rem; }
+.flip { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.flip-view { grid-area: 1 / 1; position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; }
+.flip-view img, .thumb img, .flyer { object-fit: cover; filter: grayscale(1) contrast(1.05); }
+.flip-view img, .thumb img { width: 100%; height: 100%; }
+.flyer { position: absolute; max-width: none; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.flip-name { grid-area: 1 / 1; z-index: 4; align-self: end; padding: 6rem calc(var(--edge) + 1.4rem) 2.1rem; font-weight: 300; font-size: min(3.5rem, 15vw); background: linear-gradient(transparent, rgb(0 0 0 / .72)); pointer-events: none; text-wrap: balance; }
+/* The corners of the logo. */
+.flip-view::before, .flip-view::after { content: ""; position: absolute; z-index: 4; border: solid var(--white); pointer-events: none; }
+.flip-view::before { left: .9rem; bottom: .9rem; width: 32%; height: 34%; border-width: 0 0 1.5px 1.5px; }
+.flip-view::after { right: .9rem; top: .9rem; width: 32%; height: 34%; border-width: 1.5px 1.5px 0 0; }
+.flip-view:focus-visible { outline-offset: -5px; }
+
+.flip-rest { display: flex; gap: .7rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: var(--edge); scroll-snap-type: x proximity; padding: .7rem var(--edge) .4rem; }
+.flip-rest::-webkit-scrollbar { display: none; }
+.flip-rest li { flex: 0 0 min(7.4rem, 31vw); scroll-snap-align: start; }
+.thumb { display: block; width: 100%; text-decoration: none; }
+.thumb img { aspect-ratio: 4 / 5; height: auto; transition: opacity .3s; }
+.thumb span { display: block; padding: .55rem 0 .4rem; font: 500 1.125rem/1.1 var(--display); letter-spacing: .015em; text-transform: uppercase; text-wrap: balance; }
+@media (hover: hover) { .thumb:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; } .flip-rest:hover .thumb:not(:hover) img { opacity: .55; } }
+.flip-how { padding: 1.4rem 0 0 var(--edge); }
+.flip-how .ask { padding-right: var(--edge); font-size: 1.1875rem; }
+.flip-how .opts { margin-top: 1.4rem; }
+.flip-how .opt:last-child { border-bottom: 1px solid var(--rule); }
+.flip-how .differ { padding: .9rem var(--edge) 0 0; border-top: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-new .flip-name, .is-new .flip-how .ask { animation: rise-in .6s var(--turn) .32s backwards; }
+  .is-new .flip-view::before { animation: corner .8s var(--turn) .2s backwards; --x: 12px; --y: -12px; }
+  .is-new .flip-view::after { animation: corner .8s var(--turn) .2s backwards; --x: -12px; --y: 12px; }
+  @keyframes rise-in { from { transform: translateY(1.2rem); opacity: 0; } }
+  @keyframes corner { from { transform: translate(var(--x), var(--y)); opacity: 0; } }
+}
+/* On Your cuts, for whoever has nothing booked. */
+
 /* ---------------------------------------------------------------- hours, address, foot */
 
-.visit { border-top: 0; padding-right: var(--edge); padding-top: 0; }
+.visit { padding: 4rem var(--edge) 4rem; }
 .visit-facts { display: grid; gap: .8rem; padding-top: 1rem; }
 .hours { display: grid; gap: .9rem; }
 .hours dt { font-size: 1.0625rem; }
-.hours dd { font: 700 2rem/1 var(--display); text-transform: uppercase; }
+.hours dd { font: 400 2.25rem/1 var(--display); text-transform: uppercase; }
 .where { font-size: 1.1875rem; }
-.foot { padding: 1.4rem var(--edge) calc(1.4rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--ink); }
-.foot .logo { width: 11rem; max-width: 100%; margin-left: -3px; }
+.foot { padding: 3.5rem var(--edge) calc(1.4rem + env(safe-area-inset-bottom)); }
+.foot .logo { width: 100%; max-width: 24rem; margin-left: -3px; }
+.foot-go { padding: 2.4rem 0 1.2rem; }
+.foot-soon { padding-bottom: .9rem; font-size: 1.0625rem; color: var(--quiet); }
+.foot-soon strong { display: block; padding-top: .2rem; font: 300 min(3rem, 13vw)/1 var(--display); text-transform: uppercase; color: var(--text); }
+.foot-book { width: 100%; font-weight: 700; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; padding-top: .8rem; }
 
 /* ---------------------------------------------------------------- the picture at full size */
@@ -353,16 +345,7 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
 @media (min-width: 40rem) {
   .bar .wide { display: flex; }
   .bar nav { justify-content: flex-end; padding-right: 1.5rem; }
-  .stage { --f: min((100vw - 2 * var(--edge)) / (var(--long) * .47), 24vw, 32svh); --head: min(62vw, 84svh); }
-  .stage-mine { display: none; }
-  .stage-how .opt-go { padding-inline: 1.2rem; }
-  .stage-how .opt { grid-template-columns: minmax(0, 1fr) auto 11rem; }
   .opt-day { display: inline; }
-  .chart ol { width: auto; }
-  .chart li { flex: 1 1 0; min-width: 0; }
-  .chart-pic { height: min(4.6rem, 10.4vw); margin: 0; }
-  .chart-name { padding-inline: .3rem; font-size: min(1.0625rem, 2.2vw); }
-  .chart-go { width: 100%; }
   .fortnight { grid-template-columns: repeat(14, 1fr); }
   .fields { grid-template-columns: 1fr 1fr; gap: 1.25rem 2rem; }
   .fields > :not(.field) { grid-column: 1 / -1; }
@@ -370,7 +353,7 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
 
 @media (min-width: 56rem) {
   :root { --edge: 2.5rem; --bar: 4.5rem; --side: calc(100vw * 4 / 9); }   /* --side: where the second column starts, on every page */
-  h2 { font-size: clamp(6rem, 8.4vw, 10rem); font-weight: 900; line-height: .84; text-indent: -.025em; }
+  h2 { font-size: clamp(5rem, 7.4vw, 8.5rem); line-height: .9; }
   .preview { padding-bottom: .35rem; }
   div.preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; }
   .logo { width: 118px; max-width: none; }
@@ -384,36 +367,40 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
   .differ { padding-top: .8rem; }
   .ask { font-size: 1.25rem; }
 
-  .which, .prices, .visit, .foot { display: grid; grid-template-columns: calc(var(--side) - var(--edge)) minmax(0, 1fr); }
-  .which { padding: 5rem 0 4.5rem var(--edge); }
-  .which .sheet, .pick-cell { display: contents; }
-  .which h2 { grid-column: 1; grid-row: 1 / span 2; padding: 0 1rem 0 0; max-width: 5.4ch; }
-  .which .pick-cell > div { grid-column: 2; margin: 0 var(--edge); }
-  .pick { min-height: 4.25rem; font-size: 2.25rem; }
-  .answer { grid-column: 2; margin: 0 0 0 var(--edge); }
-  .answer-in { padding-top: 2.2rem; }
-  .answer-name { font-size: 3.5rem; text-indent: 0; }
+  .prices, .visit { display: grid; grid-template-columns: calc(var(--side) - var(--edge)) minmax(0, 1fr); }
 
-  .prices { padding: 0 0 5.5rem var(--edge); align-items: start; }
-  .prices-side { position: sticky; top: calc(var(--bar) + 1.5rem); }
-  /* A cut this service makes. It follows the row under the hand. */
-  .made { display: block; width: min(23rem, 100% - 2rem); padding-top: 2rem; }
-  .made-go { position: relative; display: block; width: 100%; }
-  .made .chart-pic { height: auto; aspect-ratio: 1200 / 1130; margin: 0; }
-  .made .chart-name { min-height: 0; padding: .7rem 0 0; font-size: 1.75rem; }
-  .made-as { padding-top: .2rem; font-size: 1.0625rem; }
-  .prices-list { padding-left: var(--edge); }
+  /* The services fill the first screen beside their name. */
+  .prices { align-items: start; min-height: calc(100svh - var(--bar) - 1.9rem); padding: clamp(2.5rem, 7svh, 5rem) 0 5rem var(--edge); }
+  .prices-side { display: block; position: sticky; top: calc(var(--bar) + 2.5rem); padding: 0; }
+  .prices h2 { font: 300 clamp(5rem, 7.4vw, 8.5rem)/.9 var(--display); text-transform: uppercase; }
+  .soon { margin: 2rem 0 0; text-align: left; font-size: 1.125rem; }
+  .soon strong { display: block; padding-top: .3rem; font: 400 2.25rem/1.1 var(--display); text-transform: uppercase; }
   .prices-list > .aside, .prices-closed { padding: 0 var(--edge) 1rem 0; }
-  .group h3:not(.coming-title, .block-name) { font-size: 2.25rem; }
-  .group summary { min-height: 72px; padding-block: 1.1rem; }
-  div.group .row-name { font-size: 2.25rem; }
-  details.group .row-name { font-size: 1.4rem; }
+  .group summary, div.group .row-go { padding-block: clamp(1.6rem, 4.4svh, 3rem); }
+  .group h3, div.group .row-name { font-size: clamp(5rem, 7.4vw, 8.5rem); }
+  .group summary::before, .group summary::after { top: calc(clamp(1.6rem, 4.4svh, 3rem) + clamp(5rem, 7.4vw, 8.5rem) * .45); width: 2.25rem; }
+  .tell, div.group .row-time, div.group .row-do { font-size: 1.1875rem; }
+  div.group .row-price { top: calc(clamp(1.6rem, 4.4svh, 3rem) + clamp(5rem, 7.4vw, 8.5rem) * .33); font-size: 1.75rem; }
   .group-note { font-size: 1.125rem; }
-  .row-go { flex-wrap: nowrap; align-items: baseline; min-height: 72px; padding-block: 1.3rem; }
-  .row-name { flex: 1 1 auto; font-size: 1.7rem; }
-  .row-time { flex: 0 0 5.4rem; order: 0; padding: 0; font-size: 1.0625rem; }
-  .row-price { flex: 0 0 4.4rem; font-size: 1.875rem; }
-  .row-do { flex: 0 0 8rem; }
+  details.group .row-go { flex-wrap: nowrap; min-height: 72px; padding-block: 1.3rem; }
+  .row-name { flex: 1 1 auto; font-size: 1.625rem; }
+  details.group .row-time { flex: 0 0 5.4rem; order: 0; padding: 0; font-size: 1.0625rem; }
+  details.group .row-price { flex: 0 0 4.4rem; font-size: 1.375rem; }
+  details.group .row-do { flex: 0 0 8rem; }
+
+  /* The picture on the left keeps its height, what belongs to it has the other half to itself, the others stand in one row. */
+  .work { padding: 7rem 0 7rem; }
+  .work h2 { padding-bottom: 3.5rem; }
+  .flip { grid-template-columns: min(var(--side) - var(--edge), 62svh) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: calc(var(--edge) * 1.6); padding-left: var(--edge); }
+  .flip-view { grid-area: 1 / 1 / 4 / 2; align-self: start; }
+  .flip-view::before { left: 1.1rem; bottom: 1.1rem; } .flip-view::after { right: 1.1rem; top: 1.1rem; }
+  .flip-name { grid-area: 1 / 2; align-self: start; padding: 0 var(--edge) 0 0; font-size: clamp(3.75rem, 6vw, 7rem); line-height: .92; background: none; }
+  .flip-how { grid-area: 2 / 2; padding: 1.8rem 0 0; }
+  .flip-how .ask { max-width: 30rem; font-size: 1.375rem; line-height: 1.4; }
+  .flip-how .opts { margin-top: 2.4rem; }
+  .flip-how .block { padding-top: 1.6rem; }
+  .flip-rest { grid-area: 4 / 1 / 5 / 3; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1rem; overflow: visible; padding: 3.5rem var(--edge) 0 0; }
+  .thumb span { padding-top: .8rem; font-size: 1.3125rem; }
 
   .block-name { font-size: 3.5rem; text-indent: 0; }
   .block-name.is-long { font-size: 2.4rem; }
@@ -423,13 +410,14 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
   .times { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
   .time { min-height: 3.5rem; font-size: 1.0625rem; }
 
-  .visit { padding: 0 0 5.5rem var(--edge); }
-  .visit-facts { padding: .6rem var(--edge) 0; }
+  .visit { padding: 7rem 0 7rem var(--edge); }
+  .visit-facts { padding: .6rem var(--edge) 0 0; }
   .hours { grid-template-columns: 1fr 1fr; }
   .hours dd { font-size: 3rem; }
-  .foot { align-items: end; padding-top: 2.5rem; padding-bottom: 2.5rem; }
-  .foot .logo { width: 18rem; }
-  .foot nav { padding: 0 0 0 var(--edge); }
+  .foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2.5rem; padding-block: 6rem 2.5rem; }
+  .foot .logo { max-width: none; width: min(100%, 44rem); }
+  .foot-go { min-width: 17rem; padding: 0; }
+  .foot nav { grid-column: 1 / -1; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
 
   .look-photo { position: fixed; inset: 0 auto 0 0; width: 50vw; }
   .look-photo img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; object-position: 0 50%; }
@@ -439,78 +427,11 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
   .look .ask { padding-top: 1.2rem; }
 }
 
-/* Room for the whole chart: the name on both sides of the head, what to ask for on the left, what it costs on the right,
-   and all eight along the bottom of the first screen. Every head reaches differently far, so the letters go behind it by
-   the same fifth of their height each time, and the texts below keep clear of it. */
-@media (min-width: 64rem) {
-  .stage {
-    --chart: 12.4rem; --h: clamp(25rem, 100svh - var(--bar) - 1.9rem - var(--chart), 58rem); --half: calc(50vw - var(--edge)); --head: calc(var(--h) * 1.0619);
-    --f: min((var(--half) - var(--al) * var(--h)) / (var(--wl) * .485 - .2), (var(--half) - var(--ar) * var(--h)) / (var(--wr) * .485 - .2), var(--h) * .4);
-    grid-template-rows: auto auto auto;
-  }
-  .next { grid-area: 1 / 1; }
-  .stage-cut, .stage-how { grid-area: 2 / 1; }
-  .stage .chart { grid-area: 3 / 1; }
-  .stage-ask { display: none; }
-  .stage-in { height: var(--h); position: sticky; top: var(--bar); }
-  .stage-name { padding: 0; }
-  .side { position: absolute; top: 38%; right: calc(50% + var(--al) * var(--h) - .2 * var(--f)); white-space: normal; text-align: right; translate: 0 -50%; }
-  .side--right { right: auto; left: calc(50% + var(--ar) * var(--h) - .2 * var(--f)); text-align: left; }
-  .stage-head { position: absolute; left: 50%; bottom: 0; height: 100%; margin: 0; translate: -50% 0; }
-  .stage-say { position: absolute; z-index: 2; left: var(--edge); bottom: 1.5rem; display: block; width: min(21rem, var(--half) - var(--bl) * var(--h) - 1.5rem); }
-  .stage-how { z-index: 2; justify-self: end; align-self: end; width: min(30rem, var(--half) - var(--br) * var(--h) - 1.25rem); padding: 0; margin: 0 var(--edge) .6rem 0; }
-  .stage-how .opt, .stage-ask + .stage-how .opt:first-child { border-top: 0; border-bottom: 1px solid var(--rule); }
-  .stage-how .opt-go { min-height: 3.5rem; margin-block: .45rem; border-left: 0; }
-  .stage-how .opt:not(.opt--first) .opt-go { box-shadow: inset 0 0 0 2px var(--ink); }
-  .stage-how .opt-name { font-size: 1.75rem; text-wrap: pretty; }
-  .stage-how .differ { padding: .8rem 0 .9rem; border-top: 0; font-size: 1rem; }
-
-  .chart { overflow: visible; border-bottom: 0; }
-  .chart ol { padding: 0 var(--edge); }
-  .chart-go { padding-top: .9rem; }
-  .chart-pic { height: 7.4rem; }
-  .chart-name { min-height: 3.3rem; padding: .5rem .5rem .55rem; font-size: 1.0625rem; }
-
-  /* The times open over the right half, white like a sheet put on the counter. The head they are for stays on the left. */
-  .is-booking .stage-how { align-self: stretch; width: 50vw; min-height: var(--h); margin: 0; padding: .6rem 0 2rem var(--edge); background: var(--white); --ground: var(--white); }
-  .is-booking .stage-how .opt { border-bottom: 0; }
-  .is-booking .stage-how .opt:not(.opt--open), .is-booking .stage-how .differ { margin-right: var(--edge); }
-  .is-booking .stage-head { translate: calc(-50% - 25vw) 0; }
-  .is-booking .stage-say, .is-booking .side { display: none; }
-}
-@media (min-width: 90rem) {
-  .stage { --chart: 11.4rem; }
-  .chart-name { min-height: 0; font-size: calc(((100vw - 5rem) / 8 - 1rem) / 9.2); white-space: nowrap; }
-}
-/* Little room beside the head: the rows get smaller, and what tells the services apart waits for the price list. */
-@media (min-width: 64rem) {
-  .stage:not(.is-booking) .stage-how { container-type: inline-size; }
-  @container (max-width: 26rem) {
-    .stage-how .opt { grid-template-columns: minmax(0, 1fr) auto 8.4rem; }
-    .stage-how .opt-name { padding-right: .5rem; font-size: 1.5rem; }
-    .stage-how .opt-price { padding-right: .7rem; font-size: 1.375rem; }
-    .stage-how .opt-go { padding-inline: .3rem; font-size: 1rem; }
-  }
-  @container (max-width: 19.5rem) {
-    .stage-how .opt { grid-template-columns: minmax(0, 1fr) auto 5.2rem; }
-    .stage-how .opt-name { padding-right: .3rem; font-size: 1.1875rem; }
-    .stage-how .opt-name small { margin-top: .1rem; font-size: .9375rem; }
-    .stage-how .opt-price { padding-right: .6rem; font-size: 1.1875rem; }
-    .stage-how .opt-go { grid-column: auto; min-height: 3rem; border: 0; font-size: .9375rem; }
-    .stage-how .opt-day { display: block; }
-    .stage-how .differ:not(.differ--note) { display: none; }
-  }
-}
-@media (min-width: 64rem) and (max-height: 54rem) {
-  .stage:not(.is-booking) .stage-how .differ:not(.differ--note) { display: none; }
-}
-@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) { .stage-head { transition: translate .5s var(--turn); } }
-
 /* ---------------------------------------------------------------- Your cuts: the light half of the site */
 
 .bar--paper { border-bottom: 1px solid var(--ink); }
 .mine main { padding: 1.1rem var(--edge) 2.5rem; }
-.mine-title { font: 800 min(4.75rem, 19.5vw)/.86 var(--display); text-transform: uppercase; }
+.mine-title { font: 300 min(4.75rem, 19.5vw)/.9 var(--display); text-transform: uppercase; }
 .mine-door .solid { display: flex; align-items: center; justify-content: center; margin-top: 1.2rem; text-decoration: none; }
 .mine-enter h2 { padding-top: 2.4rem; font-size: 2rem; }
 .mine-title + .ask { padding-top: .8rem; }
@@ -560,8 +481,8 @@ div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
 .more summary::after { content: "Open"; font: 600 1rem/1.4 var(--read); text-transform: none; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
 .more[open] summary::after { content: "Close"; }
 .more-in { padding-bottom: 1.4rem; overflow-wrap: anywhere; }
-.mine-chart { margin: 1.6rem calc(var(--edge) * -1) 0; }
-.mine-chart a { text-decoration: none; }
+.mine-work { margin: 1.6rem calc(var(--edge) * -1) 0; }
+.mine-work a { text-decoration: none; }
 .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-top: 1px solid #c9c8c2; }
 .line > p:first-child { flex: 1 1 11rem; }
 .line small { display: block; font-size: .875rem; color: var(--quiet); }
@@ -608,7 +529,8 @@ button[class*="__button"][aria-disabled="true"] { opacity: .6; cursor: default; 
   .bar--paper nav { justify-content: flex-start; padding-left: var(--edge); }
   .mine main { display: grid; grid-template-columns: calc(var(--side) - var(--edge)) minmax(0, 1fr); padding: 2.2rem var(--edge) 4rem; }
   .mine-title { font-size: 7.5rem; text-indent: -.025em; }
-  .mine-chart { margin-top: 5rem; }
+  .mine-work { margin-top: 5rem; }
+  .mine-work .flip-rest { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 0 var(--edge); }
   .sheet--mine { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
   .mine main > :not(.mine-next, .mine-past, .mine-door, .mine-enter) { grid-column: 1 / -1; }
   .mine-door { padding-right: 2rem; }

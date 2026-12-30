@@ -1,9 +1,8 @@
-/* The page. What is open right now is one plain object, "view", and everything is drawn from it.
+/* The page: the services, the work, the hours. What is open right now is one plain object, "view", and everything is drawn from it.
 
      view = { jump: section id | null,                          a link on this page was followed there
-              sheet: { kind: "pick", id } | null,               which of the five answers is open
-              look: photo id | null,                            the picture at full size
-              book: { at: "feature" | "sheet" | "prices", id, ... } | null }     where a service is being booked. The rest is in booking.js
+              look: photo id | null,                            the picture at full size, in color
+              book: { at: "feature" | "prices", id, ... } | null }     where a service is being booked. The rest is in booking.js
 
    Each thing that is open is one step in the browser's history, so Back closes one at a time. */
 (function () {
@@ -13,11 +12,11 @@
   const $ = function (q, from) { return (from || document).querySelector(q); };
   const $$ = function (q, from) { return Array.from((from || document).querySelectorAll(q)); };
   let soon = {}, near = false;                  // the next free time of each service, once somebody can see it
-  const NOTHING = { jump: null, sheet: null, look: null, book: null };
+  const NOTHING = { jump: null, look: null, book: null };
 
-  const sheet = $("[data-sheet]"), look = $("[data-look]"), stage = $("[data-stage]"), chart = $("[data-chart]");
+  const look = $("[data-look]"), work = $("[data-work]"), flip = $("[data-flip]"), rest = $("[data-rest]");
   const photos = core.shop.photos || [];
-  let on = photos[0] || null;                   // the cut that stands on the stage. It is not a step in the history: the chart is always there
+  let on = photos[0] || null;                   // the cut in the large picture. It is not a step in the history: the others are always there
   let view = NOTHING, drawn = {}, blocks = {}, jumper = null;     // jumper: the link that was followed
 
   // ------------------------------------------------------------ moving between views
@@ -25,7 +24,7 @@
   const withStep = function (v, name) { return v.book ? Object.assign({}, v, { book: Cut.step(v.book, name) }) : v; };
   const trail = Cut.trail({
     start: NOTHING,
-    depth: function (v) { return (v.jump ? 1 : 0) + (v.sheet ? 1 : 0) + (v.look ? 1 : 0) + (v.book ? Cut.steps(v.book) : 0); },
+    depth: function (v) { return (v.jump ? 1 : 0) + (v.look ? 1 : 0) + (v.book ? Cut.steps(v.book) : 0); },
     show: function (next, how) { show(next, how); },
     under: function (next) { return Cut.steps(next.book) > 1 ? withStep(next, "when") : Object.assign({}, next, { book: null }); },
     // The time that was just picked is still marked when they come back to the times.
@@ -47,15 +46,15 @@
     if (carry.length) window.CoreKit.swap(change, carry); else change();
   }
 
-  /* Where a photo sits on the page: on the stage, or in the chart. */
+  /* Where a photo sits on the page: large, or among the others. */
   function placeOf(id) {
-    return on && on.id === id ? $(".stage-head img", stage) : $("[data-cut='" + id + "'] img", chart);
+    return on && on.id === id ? $(".flip-view img", flip) : $("[data-cut='" + id + "'] img", rest);
   }
 
   /* After a change: the keyboard and the screen go to what is new, and no further than needed. */
   function settle(was, how) {
     const book = view.book;
-    if (how && how.still) return;                 // another cut was picked: the keyboard stays on the chart
+    if (how && how.still) return;                 // another cut was picked: the keyboard stays where it is
     if (how && how.to) return land(how.to);
     if (view.look) { if (!was.look) $(".look-close", look).focus({ preventScroll: true }); return; }
     if (was.look) {
@@ -73,8 +72,6 @@
       const back = $(was.book.at === "prices" ? "[data-row='" + was.book.id + "'] button" : "[data-times='" + was.book.id + "'][data-at='" + was.book.at + "']");
       if (back) { back.focus({ preventScroll: true }); Cut.reveal(back); }
     }
-    if (view.sheet && (!was.sheet || was.sheet.id !== view.sheet.id)) Cut.reveal($(".answer", sheet));
-    if (!view.sheet && was.sheet) { const from = opener(was.sheet); if (from) { from.focus({ preventScroll: true }); Cut.reveal(from); } }
     // Back from a section: the browser puts the page where it was, and the keyboard is on the link again.
     if (!view.jump && was.jump && jumper) jumper.focus({ preventScroll: true });
   }
@@ -98,16 +95,10 @@
 
   function draw() {
     if (on) part("feature", $("[data-feature-options]"), [on.id, options(on.options)], drawFeature);
-    drawSheet();
     drawPrices();
     drawLook();
-    // From the moment a time is picked, the other service and the word about it are out of the way.
-    const deep = view.book && view.book.step !== "when" ? view.book.at : "";
-    if (on) {
-      $("[data-feature-options]").classList.toggle("is-deep", deep === "feature");
-      stage.classList.toggle("is-booking", !!view.book && view.book.at === "feature");
-    }
-    sheet.classList.toggle("is-deep", deep === "sheet");
+    // From the moment a time is picked, the other service is out of the way.
+    if (on) $("[data-feature-options]").classList.toggle("is-deep", !!view.book && view.book.at === "feature" && view.book.step !== "when");
   }
 
   /* Draws one part again only when what it shows has changed. */
@@ -183,9 +174,11 @@
     host.replaceChildren(rows(list, "feature", on.id), ...[differ(list), on.note ? el("p", { class: "differ differ--note" }, on.note) : null].filter(Boolean));
   }
 
-  // ------------------------------------------------------------ the stage and the chart
+  // ------------------------------------------------------------ see the work
 
-  /* Another cut on the stage. What is being booked for the last one is put away first, unless the bank is checking a card. */
+  /* One large picture, and all the others small beside it, each with its name. The one that is picked and the one that was
+     large trade places, both at once. After "Flip gallery" from 21st.dev, without its libraries and without the autoplay:
+     somebody may be reading what to ask for, or booking. */
   function stand(id) {
     const p = Cut.photo(id);
     if (!p || p === on) return;
@@ -199,97 +192,70 @@
     draw();
   }
 
-  /* The name stands on both sides of the head, set as large as its longest word allows. */
+  const thumb = function (p) {
+    return el("button", { type: "button", class: "thumb", "data-cut": p.id }, Cut.picture(p, "(min-width: 56rem) 13vw, 8rem", { alt: "" }), el("span", {}, p.look));
+  };
+
+  let flights = [];
   function put(p) {
     if (!p || p === on) return;
+    flights.forEach(function (one) { one.finish(); });
+    const large = $(".flip-view", flip), slot = $("[data-cut='" + p.id + "']", rest), had = slot.contains(document.activeElement), was = on;
+    const from = { up: $("img", slot), down: $("img", large) }, box = function (node) { return node.getBoundingClientRect(); };
+    const small = box(from.up), big = box(from.down);
     on = p;
-    const sides = p.sides || [p.look, ""], set = Cut.measure(p);
-    const name = $("[data-name]", stage), head = $(".stage-head", stage), old = $("img:not(.was)", head);
-    Object.keys(set).forEach(function (key) { stage.style.setProperty(key, set[key]); });
-    name.replaceChildren(el("span", { class: "side" }, el("span", {}, sides[0])), " ", p.look.includes("+") ? el("span", { class: "unseen" }, "+") : "", " ", el("span", { class: "side side--right" }, el("span", {}, sides[1])));
-    $$("[data-ask]", stage).forEach(function (line) { line.textContent = "Ask for: " + p.finish; });
-    head.setAttribute("aria-label", "See the whole photo: " + p.look);
-    $$("[data-cut]", chart).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cut === p.id)); });
-    const mine = $("[data-cut='" + p.id + "']", chart), row = chart.parentNode;
-    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: mine.offsetLeft - (row.clientWidth - mine.offsetWidth) / 2, behavior: window.CoreKit.still() ? "auto" : "smooth" });
-    // The last head goes down behind the line, and the next one comes up from it as soon as its picture is in.
-    const next = Cut.bust(p, "(min-width: 64rem) 56vw, 90vw", { alt: "" });
-    const swap = function () {
-      if (on !== p) return;
-      $$("img", head).forEach(function (img) { if (img !== old) img.remove(); });
-      stage.classList.remove("is-new");
-      void stage.offsetWidth;
-      stage.classList.add("is-new");
-      old.classList.add("was");
-      old.addEventListener("animationend", function () { old.remove(); }, { once: true });
-      if (window.CoreKit.still()) old.remove();
-      head.append(next);
-    };
-    next.decode().then(swap, swap);
-    near = true;
+    const mine = thumb(was);
+    slot.replaceWith(mine);
+    const next = Cut.picture(p, "(min-width: 56rem) 44vw, 100vw", { alt: "" });
+    from.down.replaceWith(next);
+    large.setAttribute("aria-label", "See the whole photo in color: " + p.look);
+    $("[data-name]", flip).textContent = p.look;
+    $("[data-ask]", flip).textContent = "Ask for: " + p.finish;
+    if (had) mine.focus({ preventScroll: true });
     nextTimes();
+    if (window.CoreKit.still()) return;
+    // Both pictures fly over the page, so that the row they come out of can not cut them off. The real ones wait underneath.
+    const ground = box(flip);
+    [[from.up, small, box(next), next, 3], [from.down, big, box($("img", mine)), $("img", mine), 2]].forEach(function (one) {
+      const flyer = one[0], a = one[1], b = one[2], real = one[3];
+      flyer.className = "flyer";
+      Object.assign(flyer.style, { left: b.left - ground.left + "px", top: b.top - ground.top + "px", width: b.width + "px", height: b.height + "px", zIndex: one[4] });
+      flip.append(flyer);
+      real.style.visibility = "hidden";
+      const flight = flyer.animate([{ transform: "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px) scale(" + a.width / b.width + "," + a.height / b.height + ")" }, { transform: "none" }],
+        { duration: 760, easing: "cubic-bezier(.65,.05,.2,1)" });
+      flights.push(flight);
+      flight.onfinish = function () {
+        flights = flights.filter(function (other) { return other !== flight; });
+        const land = function () { real.style.visibility = ""; flyer.remove(); };
+        real.decode().then(land, land);
+      };
+    });
+    flip.classList.remove("is-new");
+    void flip.offsetWidth;
+    flip.classList.add("is-new");
   }
 
-  function setUpChart() {
-    if (!photos.length) { stage.remove(); return chart.parentNode.remove(); }
-    chart.replaceChildren(...photos.map(function (p) {
-      const mine = $("[data-cut='" + p.id + "']", chart);
-      if (mine) return mine.closest("li");
-      return el("li", {}, el("button", { type: "button", class: "chart-go", "data-cut": p.id, "aria-pressed": "false" },
-        el("span", { class: "chart-pic" }, Cut.bust(p, "(min-width: 64rem) 11vw, 6rem", { alt: "" })), el("span", { class: "chart-name" }, el("b", {}, Cut.frameNumber(p)), " ", p.look)));
-    }));
-    const load = function (event) { const b = event.target.closest("[data-cut]"); if (b) Cut.bust(Cut.photo(b.dataset.cut), "(min-width: 64rem) 56vw, 90vw"); };
-    chart.addEventListener("click", function (event) { const b = event.target.closest("[data-cut]"); if (b) stand(b.dataset.cut); });
-    chart.addEventListener("pointerover", load);
-    chart.addEventListener("focusin", load);
-    // A finger across the head turns to the one beside it.
-    const head = $(".stage-cut", stage), beside = function (by) { stand(photos[(photos.indexOf(on) + by + photos.length) % photos.length].id); };
+  function setUpWork() {
+    if (!photos.length) { $$("a[href='#work']").forEach(function (a) { a.remove(); }); return work.remove(); }
+    rest.replaceChildren(...photos.slice(1).map(function (p) { const mine = $("[data-cut='" + p.id + "']", rest); return mine ? mine.closest("li") : el("li", {}, thumb(p)); }));
+    rest.addEventListener("click", function (event) { const b = event.target.closest("[data-cut]"); if (b) stand(b.dataset.cut); });
+    // The large copy is on its way as soon as a hand comes near.
+    const load = function (event) { const b = event.target.closest("[data-cut]"); if (b) Cut.picture(Cut.photo(b.dataset.cut), "(min-width: 56rem) 44vw, 100vw"); };
+    rest.addEventListener("pointerover", load);
+    rest.addEventListener("focusin", load);
+    // A finger across the large picture turns to the next one.
+    const large = $(".flip-view", flip);
     let from = null;
-    head.addEventListener("touchstart", function (event) { from = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null; }, { passive: true });
-    head.addEventListener("touchend", function (event) {
+    large.addEventListener("touchstart", function (event) { from = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null; }, { passive: true });
+    large.addEventListener("touchend", function (event) {
       if (!from) return;
       const x = event.changedTouches[0].clientX - from[0], y = event.changedTouches[0].clientY - from[1];
-      if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) beside(x < 0 ? 1 : -1);
+      if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) stand(photos[(photos.indexOf(on) + (x < 0 ? 1 : -1) + photos.length) % photos.length].id);
     }, { passive: true });
   }
 
-  // ------------------------------------------------------------ not sure which one
-
-  const opener = function (s) { return $("[data-pick='" + s.id + "']", sheet); };
-
-  function drawSheet() {
-    const open = view.sheet, old = $(".answer", sheet), from = open && opener(open);
-    $$("[data-pick]", sheet).forEach(function (b) { b.setAttribute("aria-expanded", String(b === from)); });
-    part("sheet", sheet, open && [open, options(pickOf(open.id).services)], function () {
-      if (old) old.remove();
-      if (!open) return;
-      const answer = pickAnswer(pickOf(open.id));
-      sheet.append(answer);
-      if (!old && !(view.book && view.book.at === "sheet")) Cut.grow($(".answer-in", answer));
-    });
-  }
-
   const unchecked = function () { return core.shop.preview ? el("p", { class: "aside" }, "Description not checked by the barber yet.") : null; };
-  const word = function (text, run) { return el("button", { type: "button", class: "word", onclick: run }, text); };
-  const closeSheet = function () { Cut.settled(); go(Object.assign({}, view, { sheet: null, book: view.book && view.book.at === "sheet" ? null : view.book })); };
-
-  const pickOf = function (id) { return core.shop.picker.find(function (one) { return one.id === id; }); };
-
-  function pickAnswer(one) {
-    const list = options(one.services), more = one.more.filter(function (m) { return Cut.service(m[0]); });
-    return el("li", { class: "answer paper" }, el("div", { class: "answer-in" },
-      el("div", { class: "answer-what" }, el("h3", { class: "answer-name" }, one.label), el("p", { class: "words" }, view.book && view.book.at === "sheet" ? null : word("Close", closeSheet))),
-      el("div", { class: "answer-how" }, rows(list, "sheet", null), differ(list),
-        more.length ? rows(more.map(function (m) { return Cut.service(m[0]); }), "sheet", null, more.map(function (m) { return m[1]; })) : null)));
-  }
-
-  sheet.addEventListener("click", function (event) {
-    const button = event.target.closest("[data-pick]");
-    if (!button) return;
-    if (view.sheet && view.sheet.id === button.dataset.pick) return closeSheet();
-    Cut.settled();
-    go(Object.assign({}, view, { sheet: { kind: "pick", id: button.dataset.pick }, book: view.book && view.book.at === "sheet" ? null : view.book }));
-  });
 
   // ------------------------------------------------------------ the picture at full size
 
@@ -345,7 +311,6 @@
     part("prices", $("[data-prices]"), book && Cut.service(book.id), function () { if (row) open("prices", $(".row-more", row)); });
     $$(".row-more").forEach(function (more) { more.hidden = !more.children.length; });
     if (row && row.closest("details")) row.closest("details").open = true;
-    if (book) drawMade(book.id);
   }
 
   /* The word in a price row is the next free time of that service, once the list is on the screen. Until then: Times. */
@@ -354,6 +319,12 @@
   function soonest(id) {
     const text = soon[id], gap = text ? text.indexOf("\u00a0") : 0;
     return text ? [el("span", { class: "opt-day" }, text.slice(0, gap)), " ", text.slice(gap + 1)] : ["See times"];
+  }
+
+  /* The first free time for a haircut, beside the services and again at the foot of the page. */
+  function drawSoon(text) {
+    $$("[data-soon]").forEach(function (one) { one.hidden = !text; });
+    $$("[data-soon-when]").forEach(function (one) { one.textContent = text || ""; });
   }
 
   async function nextTimes() {
@@ -366,6 +337,7 @@
         const day = core.time.parts(slot.start).date, today = core.time.today(), words = core.time.label(slot.start, "day");
         found[row.dataset.row] = (day === today ? "Today" : day < core.time.addDays(today, 7) ? words.split(", ")[0] : words.split(", ")[1]) + "\u00a0" + core.time.label(slot.start, "time");
       }
+      if (row === $("[data-row]")) drawSoon(found[row.dataset.row]);
       await new Promise(function (done) { setTimeout(done); });
     }
     const had = JSON.stringify(soon);
@@ -380,23 +352,6 @@
     });
   }
 
-  /* Beside the list, where there is room: a cut of the shop's that this service makes. A service without a photo has nothing there. */
-  const madeBy = function (id) {
-    const plain = photos.filter(function (p) { return !p.note; });
-    return plain.find(function (p) { return p.shopTile === id; }) || plain.find(function (p) { return p.options[0] === id; }) || plain.find(function (p) { return p.options.includes(id); });
-  };
-  function drawMade(id) {
-    const host = $("[data-made]"), p = madeBy(id), s = Cut.service(id);
-    if (!s || host.dataset.id === id) return;
-    host.dataset.id = id;
-    if (!p) return host.replaceChildren();
-    const same = $(".made-go", host);
-    if (same && same.dataset.photo === p.id) return $(".made-as", host).replaceChildren("Booked as ", ...Cut.name(s.name));
-    host.replaceChildren(el("button", { type: "button", class: "made-go", "data-photo": p.id, "aria-label": "See " + p.look + " bigger", onclick: function () { go(Object.assign({}, view, { look: p.id })); } },
-      el("span", { class: "chart-pic" }, Cut.bust(p, "316px", { alt: "", loading: "lazy" })), el("span", { class: "chart-name" }, p.look)),
-      el("p", { class: "made-as" }, "Booked as ", Cut.name(s.name)));
-  }
-
   function setUpPrices() {
     $$("[data-row]").forEach(function (row) {
       const s = Cut.service(row.dataset.row);
@@ -407,14 +362,11 @@
         if (mine && blocks.prices.stay()) return;
         if (mine) { Cut.settled(); go(Object.assign({}, view, { book: null })); } else start("prices", s.id, null);
       });
-      ["pointerenter", "focusin"].forEach(function (when) { row.addEventListener(when, function () { if (!view.book || view.book.at !== "prices") drawMade(s.id); }); });
     });
     $("[data-closed]").hidden = Cut.canBook();
     $("[data-sample-times]").hidden = !core.sample.includes("hours");
     $("[data-no-address]").hidden = !!core.shop.address;
     $("[data-city]").textContent = core.shop.address ? ", " + core.shop.address.city : "";
-    const first = $("[data-row]");
-    if (first) drawMade(first.dataset.row);
     new IntersectionObserver(function (seen) { if (!near && seen[0].isIntersecting) { near = true; core.ready().then(nextTimes); } }, { rootMargin: "200px" }).observe($("#prices"));
   }
 
@@ -508,7 +460,7 @@
   // Pressed before the page could answer: which one it was, before anything is drawn again.
   const asked = window.pressed || null, order = asked ? $$(".opt-go").indexOf(asked) : -1;
 
-  setUpChart();
+  setUpWork();
   setUpPrices();
   fill();
   drawVisit();
@@ -521,11 +473,11 @@
   $("[data-owner]").hidden = core.mode !== "demo";
 
   drawNext();
-  // From Your cuts: the cut that was picked there stands on the stage.
+  // From Your cuts: the cut that was picked there is the large picture.
   const cut = /^#cut-([a-z0-9-]+)$/.exec(location.hash);
   if (cut) {
     history.replaceState(history.state, "", location.pathname + location.search);
-    if (!view.book) stand(cut[1]);
+    if (!view.book) { stand(cut[1]); land("work"); }
   }
   if (asked) { asked.classList.remove("is-waiting"); (order < 0 ? asked : $$(".opt-go")[order]).click(); }
 

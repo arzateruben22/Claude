@@ -190,3 +190,12 @@ a{color:inherit}
 }
 @media(prefers-reduced-motion:reduce){.chair{display:none}*{transition:none!important}}
 @media(forced-colors:active){.take,.main,.c-times__day.is-chosen{border:2px solid ButtonText}}
+
+/* The end: back out on the pavement, the doors still open */
+.last{position:relative;display:grid;border-top:1px solid var(--seam)}
+.last picture,.last>div{grid-area:1/1}
+.last img{display:block;width:100%;height:min(46rem,92svh);object-fit:cover;object-position:26% 38%}
+.last>div{align-self:end;display:grid;gap:.5rem;padding:9rem var(--side) 2rem;background:linear-gradient(transparent,rgb(15 13 11/.88) 62%)}
+.last-go{text-align:center;display:flex;align-items:center;justify-content:center;min-height:3.5rem;margin-top:.9rem;padding:.5rem 2rem;background:var(--light);color:var(--ink);font-weight:700;font-size:1.125rem;text-decoration:none}
+.last-go:active{background:var(--dust)}
+@media(min-width:60rem){.last img{height:min(100svh,56vw);object-position:50% 50%}.last>div{grid-template-columns:auto 1fr auto;align-items:baseline;gap:2.5rem;padding-bottom:3rem}.last-go{margin:0}}

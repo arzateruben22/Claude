@@ -121,11 +121,10 @@
 
   // ------------------------------------------------------------ not signed in
 
-  /* The shop's chart, for whoever has nothing booked. Each cut opens on the shop's page. */
-  function shopChart() {
-    return el("nav", { class: "chart mine-chart", "aria-label": "The shop\u2019s cuts" }, el("ol", {}, (core.shop.photos || []).map(function (p) {
-      return el("li", {}, el("a", { class: "chart-go", href: "index.html#cut-" + p.id },
-        el("span", { class: "chart-pic" }, Cut.bust(p, "(min-width: 64rem) 11vw, 6rem", { alt: "" })), el("span", { class: "chart-name" }, el("b", {}, Cut.frameNumber(p)), " ", p.look)));
+  /* The shop's work, for whoever has nothing booked. Each cut opens on the shop's page. */
+  function shopWork() {
+    return el("nav", { class: "mine-work", "aria-label": "The shop\u2019s cuts" }, el("ul", { class: "flip-rest" }, (core.shop.photos || []).map(function (p) {
+      return el("li", {}, el("a", { class: "thumb", href: "index.html#cut-" + p.id }, Cut.picture(p, "(min-width: 56rem) 13vw, 8rem", { alt: "" }), el("span", {}, p.look)));
     })));
   }
 
@@ -161,7 +160,7 @@
     el("div", { class: "mine-enter" }, words ? el("h2", {}, "Your earlier cuts") : null, form,
       core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.4@example.com"; form.requestSubmit(); })) : null,
       words ? null : el("p", { class: "mine-first" }, "First time here? ", pick("word"))),
-    shopChart());
+    shopWork());
     if (words) toTop();
   }
 
@@ -174,7 +173,7 @@
     put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(function (v, i) { return coming(v, i, !!words); }) : nothing(last)),
       me ? past() : null,
       me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html" }, "Shop’s cuts") : null),
-      !me && !visits[0].can.cancel ? shopChart() : null);
+      !me && !visits[0].can.cancel ? shopWork() : null);
     if (view.open) openPanel(view.open);
   }
 

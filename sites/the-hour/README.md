@@ -25,3 +25,5 @@ Run it: from the repo root, `python3 -m http.server`, then open `/sites/the-hour
 **Taps** (typing not counted): the suggested facial at the next opening, booked and paid, 3. Signed in with a card on file, 2. Another length, 4. Prices, 1. Directions, 2. Cancel from the confirmation, 2.
 
 **Library prompt:** the finish of the spinner in `loader-set`, redrawn as a clock hand going round inside the booking button.
+
+**The end of the page** (`section.last`): the empty dish with the four lengths on it. One of them sets the dial at the top.

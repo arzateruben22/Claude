@@ -475,3 +475,12 @@ fieldset.c-fields__choices { display: flex; flex-wrap: wrap; gap: 0 1.1rem; } .c
   .say { font-size: 1.375rem; line-height: 1.8rem; top: calc(34px + 96.3 * var(--u) + 12px + 14.4rem); }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+
+/* ------------------------------------------------- the end: the rack again, off both edges of the page */
+.last { padding: 5.5rem var(--side) 0; text-align: center; overflow: hidden; }
+.last img { display: block; width: calc(100% + 6 * var(--side)); max-width: none; height: auto; margin: 0 calc(-3 * var(--side)) 2.2rem; }
+.last h2 { font-size: min(3rem, 12.5vw); }
+.last p { margin: .7rem auto 0; max-width: 22rem; font-size: 1.125rem; }
+.last .go b { white-space: normal; }
+.last .go { justify-content: center; max-width: 24rem; margin: 1.7rem auto 0; padding-inline: 1.4rem; text-decoration: none; }
+@media (min-width: 60em) { .last { padding-top: 8rem; } .last img { margin-bottom: 3rem; } .last h2 { font-size: 4.25rem; } }

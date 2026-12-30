@@ -548,3 +548,19 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
   .c-printing body > *:not(main), .c-printing main > *:not(#account), .c-printing .is-printing :is([class$="__buttons"], [class$="__foot"]) { display: none !important; }
   .c-printing body, .c-printing .details { background: #fff; color: #000; }
 }
+
+/* ------------------------------------------------- the end: the lit room once more, the way it is seen from the ceiling */
+.last { background: var(--night); color: var(--linen); }
+.last-room { height: min(27rem, 105vw); background: url(img/still.webp) 50% 42% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.last-words { position: relative; margin-top: -3rem; padding: 0 var(--edge) 4rem; }
+.last-words h2 { font-size: min(3.25rem, 13vw); line-height: 1.02; }
+.last-words p { margin-top: .9rem; max-width: 24rem; }
+.last-words .hold { text-align: center; display: flex; align-items: center; justify-content: center; margin-top: 1.75rem; background: var(--linen); color: var(--night); text-decoration: none; }
+.last-words .hold:active { background: var(--blush); }
+@media (min-width: 62.5rem) {
+  .last { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
+  .last-room { height: 40rem; background-position: 50% 36%; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+  .last-words { margin: 0; padding: 4rem var(--edge) 4rem 3rem; }
+  .last-words h2 { font-size: 4.75rem; }
+  .last-words .hold { width: auto; max-width: 18rem; }
+}
