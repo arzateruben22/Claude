@@ -63,7 +63,7 @@ export class RoofCheetah {
   zoom = 0; stare = 0; staring = false;
   private readonly body = new THREE.Group(); private readonly head = new THREE.Group(); private readonly legs: THREE.Group[] = []; private readonly tail = new THREE.Group(); private readonly skirt: THREE.Mesh;
   private readonly glint: THREE.MeshBasicMaterial; private readonly halo: THREE.Sprite;
-  private held = 0; private done = false; private lookedOff = 0;
+  private held = 0; private done = false;
   private side = -1; private s = 0; private dir = 1; private t = 0; private wait = 0; private away = 0; private gone = 0; private yaw = 0; private headYaw = 0; private headPitch = 0; private stride = 0; private hold = 0;
   private readonly v = new THREE.Vector3(); private readonly d = new THREE.Vector3();
   /** beats: his walk over the roof (one for each side of the building, or one for both), in the page's own metres */
@@ -151,10 +151,9 @@ export class RoofCheetah {
     const chest = this.chest, dist = chest.distanceTo(cam.position); cam.getWorldDirection(this.d); const ang = this.d.angleTo(chest.clone().sub(cam.position).normalize());
     const looking = watching && dist < 70 && ang < CONE;
     // (owner, 2026-12-29: "Make the cheetah walk back to normal after you've fully zoomed in on for 2-3 seconds": the view all the way in, 2.5 s of
-    // that, and he is done with you: he turns and walks on, the view eases back, and he looks again only once you have looked away)
+    // that, and he is done with you: he turns and walks on, the view eases back, and that was it for this visit. Owner: "make it where you can only zoom in once")
     this.held = this.staring && this.zoom > 0.97 && this.near > 0.97 ? this.held + dt : 0;
-    if (this.held > 2.5) { this.done = true; this.staring = false; this.stare = 0; this.held = 0; this.lookedOff = 0; }
-    if (this.done) { this.lookedOff = looking ? 0 : this.lookedOff + dt; if (this.lookedOff > 1.5) this.done = false; }
+    if (this.held > 2.5) { this.done = true; this.staring = false; this.stare = 0; this.held = 0; }
     const on = looking && !this.done;
     this.away = on ? 0 : this.away + dt; if (on) this.stare += dt; else if (this.away > 0.5) this.stare = Math.max(0, this.stare - dt * 4);
     if (!this.staring && this.stare > STARE_S) { this.staring = true; this.gone = 0; } if (this.staring && this.away > 1.6) { this.gone += dt; if (this.gone > 0.6) { this.staring = false; this.stare = 0; } }
