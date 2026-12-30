@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## Dec 29, 6:55 PM PT: LIVE, live167, the launch build, on both links and in the app (main `1798599324-d6b6`, V&V `1798599328-cbf3`; `claude/pursuit-one` `61a81b9f1`)
+
+- Unstoppable Heat (second account's branch `claude/eager-bohr-7gj2b3`, merged; conflicts in Game.ts, HUD.tsx and DECISIONS.md): the owner's trailer voice, the comic page up until the drive goes on. Talk boxes smaller, one line on the screen at a time. The rooftop cheetah zooms once a visit. The hypercar's fire comes after ten seconds of looking.
+- Checked on the app build: shell 20/20; unstoppable-heat 11/11 and its shoot (retro, day); the cheetah; the fire; no page errors.
+- RED: `chat-glass --only=vv --shape=p` 34 passed, 6 failed; `--only=lot --shape=p` 25 passed, 2 failed. Four of them look for the two small labels taken out at the owner's word (the check is changed since, not run again). The other four, at night at Vega & Vinnie's: no bubble in 16 frames of a talking room (three checks; with one line at a time the caption strip takes the bubble's place, not looked at on the screen) and the third person talk panel did not come up. Not explained yet.
+- NOT RUN: Unstoppable Heat in Ultra at night (its shoot ran out of time under software rendering), the full regression suite, the bar game inside the whole game, an iPhone.
+- ElevenLabs has no credits left (2026-12-30).
+
 ## Dec 29, 6:40 PM PT: LIVE, live166, tonight's list on both links and in the app (main `1798598441-4284`, V&V `1798598444-ccd1`; `claude/pursuit-one` `eef0fd3da`)
 
 - The mystery hypercar among true mirrors with heavy fire off its tires, Ultra Realism from 250 mph with a heartbeat, the cheetah walks on after the full zoom.
