@@ -4,3 +4,5 @@
 // makes (owner-refs/audio/heat5-shout-2026-12-27/). In a chunk of its own, asked for as a Pursuit begins.
 export const CLIPS = import.meta.glob('./radio/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const clipId = (path: string) => /([^/]+)\.mp3$/.exec(path)?.[1] ?? '';
+// Unstoppable Heat's own effects (owner-refs/audio/heat6-2026-12-29/effects/), one channel each
+export const SIX = import.meta.glob('./heat/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

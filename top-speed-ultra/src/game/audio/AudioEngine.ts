@@ -230,7 +230,9 @@ export class AudioEngine {
     void import('./radioClips').then((m) => p.load(m.CLIPS, m.clipId)).catch(() => undefined);
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
-  chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
+  chaseSound(what: 'burst' | 'fire' | 'boom' | 'six' | 'flyover', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
+  /** Unstoppable Heat's own sounds, decoded while Heat 5 is held, so nothing is as it begins */
+  prepareSix() { const p = this.pursuit; if (!p || p.asked) return; p.asked = true; void import('./radioClips').then((m) => p.load(m.SIX, m.clipId)).catch(() => undefined); }
   radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0, this.rise) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 

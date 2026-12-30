@@ -11,13 +11,16 @@ import * as THREE from 'three';
 
 export const PART = { news: 0, newsTail: 1, cop: 2, copTail: 3, lamp: 4, jetA: 5, jetB: 6 } as const;
 export const PARTS = 7;
-export const KIND = { paint: 0, heli: 1, jet: 2, lit: 3, metal: 4, canopy: 5 } as const;
+export const KIND = { paint: 0, heli: 1, jet: 2, lit: 3, metal: 4, canopy: 5, black: 6 } as const;
 /** how fine: how many sides a body has, and whether the small fittings are there */
 export type Fine = 'high' | 'low';
 
 /** places on the aircraft the lights, discs and trails are hung from */
 export const HELI = { rotor: { y: 2.12, z: 0.1, r: 5.3 }, tail: { x: 0.34, y: 1.0, z: -6.75, r: 0.95 }, lamp: { x: 0.62, y: -1.0, z: 1.75 }, beacon: { y: 1.98, z: -6.95 }, belly: { y: -0.72, z: -0.4 }, side: { x: 1.02, y: 0.1, z: 0.1 } };
 export const JET = { nozzle: { x: 0.62, y: 0.02, z: -7.45 }, tip: { x: 5.25, y: -0.02, z: -3.9 }, land: { y: -0.62, z: 2.6 }, len: 15.4 };
+
+/** the black spy plane of Unstoppable Heat: the same places on it */
+export const SPY = { nozzle: { x: 2.35, y: 0.12, z: -7.0 }, tip: { x: 6.3, y: 0.02, z: -6.1 } };
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
@@ -189,13 +192,33 @@ function jet(B: Build, part: number, fine: boolean) {
   }
 }
 
+// a black spy plane of our own: a flat blade of a body that runs out into its wings, an engine in each, two small fins leaning in
+function spy(B: Build, part: number) {
+  B.part = part; B.kind = KIND.black; const k0: RGB = [0.008, 0.008, 0.011], k1: RGB = [0.016, 0.016, 0.021];
+  B.loft([{ z: 12.5, y: 0, w: 0.04, up: 0.03, dn: 0.03 }, { z: 9.5, y: 0.02, w: 0.62, up: 0.3, dn: 0.2 }, { z: 5.0, y: 0.04, w: 1.25, up: 0.5, dn: 0.28 }, { z: 0, y: 0.06, w: 1.5, up: 0.5, dn: 0.3 }, { z: -4.5, y: 0.06, w: 1.1, up: 0.36, dn: 0.24 }, { z: -8.2, y: 0.08, w: 0.12, up: 0.08, dn: 0.08 }], 12, () => k1);
+  B.kind = KIND.canopy; B.loft([{ z: 9.3, y: 0.22, w: 0.08, up: 0.06, dn: 0.05 }, { z: 8.3, y: 0.27, w: 0.3, up: 0.24, dn: 0.1 }, { z: 7.0, y: 0.34, w: 0.3, up: 0.2, dn: 0.1 }], 8, () => C.ink); B.kind = KIND.black;
+  for (const k of [1, -1]) {
+    B.plate([0.55 * k, 0.02, 0], [k, 0, 0], [8.6, -6.4], [0.6, -6.6], 1.9, 0.2, k0);                       // the blade's edge, running back into the wing
+    B.plate([1.5 * k, 0.02, 0], [k, 0, 0], [2.6, -6.4], [-5.2, -6.9], 4.8, 0.22, k0);
+    B.loft([{ z: 2.6, y: 0.12, w: 0.08, up: 0.08, dn: 0.08 }, { z: 1.4, y: 0.12, w: 0.5, up: 0.48, dn: 0.48 }, { z: -4.6, y: 0.12, w: 0.62, up: 0.6, dn: 0.58 }, { z: -6.5, y: 0.12, w: 0.5, up: 0.48, dn: 0.48 }], 10, () => k1, SPY.nozzle.x * k);
+    B.plate([2.5 * k, 0.55, 0], [-0.3 * k, 1, 0], [-3.2, -6.3], [-5.2, -6.7], 1.7, 0.1, k0);
+    B.kind = KIND.lit; const r0 = B.n; B.vert([SPY.nozzle.x * k, 0.12, -6.45], [0, 0, -1], [1, 0.2, 0.05]); for (let j = 0; j < 10; j++) { const a = (j / 10) * Math.PI * 2; B.vert([SPY.nozzle.x * k + Math.cos(a) * 0.38, 0.12 + Math.sin(a) * 0.38, -6.54], [0, 0, -1], [1, 0.12, 0.03]); }
+    for (let j = 0; j < 10; j++) B.idx.push(r0, r0 + 1 + (j + 1) % 10, r0 + 1 + j); B.kind = KIND.black;
+  }
+}
+/** Unstoppable Heat's five in one buffer (heatSix.ts): three fighters and two black planes, each moved by the part it is given */
+export function sixGeometry(part: readonly number[]) { const B = new Build(); for (let i = 0; i < 5; i++) if (i < 3) jet(B, part[i], false); else spy(B, part[i]); return packed(B); }
+
 export interface AirGeometry { geometry: THREE.BufferGeometry; news: number; cop: number; jets: number; bytes: number }
 /** the whole fleet in one buffer; `news`, `cop`, `jets`: where each one's share of the index ends */
 export function airGeometry(fine: Fine): AirGeometry {
   const B = new Build(), f = fine === 'high';
   helicopter(B, PART.news, PART.newsTail, false, false); const news = B.idx.length;      // (always far off: never the fine one)
   helicopter(B, PART.cop, PART.copTail, f, true); const cop = B.idx.length;
-  jet(B, PART.jetA, f); jet(B, PART.jetB, f); const jets = B.idx.length;
+  jet(B, PART.jetA, f); jet(B, PART.jetB, f); const jets = B.idx.length, n = B.n;
+  return { geometry: packed(B), news, cop, jets, bytes: n * 24 + B.idx.length * 2 };
+}
+function packed(B: Build) {
   const g = new THREE.BufferGeometry(), n = B.n;
   const nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), tag = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -207,7 +230,7 @@ export function airGeometry(fine: Fine): AirGeometry {
   g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
   g.setAttribute('aTag', new THREE.BufferAttribute(tag, 4));
   g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
-  return { geometry: g, news, cop, jets, bytes: n * 24 + B.idx.length * 2 };
+  return g;
 }
 
 // the glass and the painted belly of the helicopters by the place on the body: the shader's rule (airShader.ts), kept here in
