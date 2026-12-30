@@ -2,6 +2,13 @@ You are the lead environment artist for my iPhone racing game, OC Ultra: Top Spe
 
 I need real game textures, not concept art.
 
+THE LOOK: SOUTHERN CALIFORNIA, BUSY BUT NOT A MEGACITY
+- It must not look like New York or Tokyo. No skyscrapers, no brick walk-ups, no fire escapes, no stacked vertical signs, no walls of neon or screens, no signs in Asian scripts.
+- Low and wide: most buildings are 1 to 3 stories. The hotels go to 6, the condo tower to 8 at most.
+- Harbor: stucco, painted block, Spanish tile roofs, 1960s Googie diners and motels, big roadside signs, awnings, sun-faded color.
+- Diamond: modern coastal California. Pale stone, black stone, warm wood, wide glass, clean lines, bougainvillea and planters by the doors.
+- Busy comes from life, not height: many different shopfronts side by side, awnings, painted window signs, patio lights, posters, lit windows, a different color and shape for each shop.
+
 STAGE 1, DO THIS FIRST, THEN STOP AND SHOW ME
 4 buildings, day and night: 2 for Harbor, 2 for Diamond. I approve the look before you make the rest.
 

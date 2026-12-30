@@ -2985,3 +2985,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (voice) "we need something more to match the upbeat gameplay of our game too, maybe less deep or more of a natural sounding deep voice": choices sent; not picked yet.
 - (voice) "Something like voice 3, but let me ask ChatGPT to take over and see if it finds a better one so give me a prompt": voice 3 goes in the build; prompt given for ChatGPT; swap if the owner sends a better one.
 - "what big project can chatgpt be working, like insane mass improvemnt ?": suggested the version 2 city pack (building fronts, day and night, for Harbor Blvd and Diamond Boulevard); prompt in `owner-refs/briefs/2026-12-29-chatgpt-city-pack.txt`.
+- (city pack) "the buildings shouldnt llok too much like new york or japan but still busy if that makes sense": Southern California, low and wide, busy from many shopfronts; added to the brief. The owner has not tried the live174 phone build yet.
