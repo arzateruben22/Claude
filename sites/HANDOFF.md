@@ -1,5 +1,7 @@
 # Where this stands, 30 December 2026
 
+**Tiles open the site itself.** On the public page every picture, name and link of a tile opens the real page in its own tab, over the whole window. Inside another page (the private link) they still go to the viewer, because nothing can open a tab there.
+
 **Newest: one car wash.** Later on December 30 the owner asked for only one car wash: Marea, Halide and Skylark are `off: true` too. The private link shows Basalt, UPSCALE, Layover and MD Cleaning. MD Cleaning's owner has not agreed to be public, so the public build (`build.sh --public`) shows the same film as a made-up shop, Last Rinse: `md-cleaning/tools/sample.mjs` makes it from `md-cleaning/` at build time and stops when anything of the real shop is left. The table below is the older set of twelve.
 
 **Before that.** The owner asked on December 30 to archive the spas and the restaurants: they are `off: true` in `studio/work.js`, with their files kept. The showcase is barbers and car care. The car washes are to be revised "in the same style as the reference video" (a film you scroll: dirty car, a wall of water, closer, swirl marks buffed out, sunset, prices). MD Cleaning Solutions (`md-cleaning/`) is the first one done that way, with the black Mercedes coupe the owner sent; it is on the private link only. Halide, Skylark and Marea are still as they were. The public copy (`studio/` on `main`, GitHub Pages) still has the twelve sites of the table below: ask before changing it.

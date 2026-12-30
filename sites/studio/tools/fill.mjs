@@ -62,7 +62,8 @@ const sentence = STUDIO.behind.map((piece) => {
 
 const upper = (text) => text[0].toUpperCase() + text.slice(1);
 const WHOSE = { client: "Real shop", study: "Real shop", sample: "Sample shop", preview: "Real shop, waiting for its OK", request: "On request" };
-/* data-open is what the viewer calls the page: home.js turns the plain link into that one. */
+/* data-open is what the viewer calls the page: home.js turns the plain link into that one when the
+   showcase is inside another page. Anywhere else the link opens the site itself, over the whole window, in its own tab. */
 const way = (s, kind, words) => `<a href="${esc(links.open(s, kind))}" data-open="${esc(links.name(s.id, kind))}">${words}</a>`;
 let isAhead = true;
 const shelves = links.trades.map((t) => `  <section class="shelf" id="${t.id}" aria-labelledby="${t.id}-title">
@@ -72,14 +73,12 @@ const shelves = links.trades.map((t) => `  <section class="shelf" id="${t.id}" a
   const lazy = isAhead ? "" : ' loading="lazy"';
   const picture = `<picture><source media="(min-width:64rem)" srcset="shots/${s.id}-1440.webp" width="1440" height="900"><img src="shots/${s.id}-390.webp" width="390" height="844" alt=""${lazy}></picture>`;
   const sides = [["client", "Client’s page"], ["owner", "Shop’s side"]].filter(([kind]) => links.pageOf(s, kind)).map(([kind, words]) => way(s, kind, `${words}<span class="aloud"> of ${esc(s.short)}</span>`)).join(" ");
-  // the site by itself, in its own tab, with nothing of the studio around it
-  const alone = s.pages.length ? `<a class="alone" href="${esc(links.open(s, "site"))}" target="_blank" rel="noopener">Full site<span class="aloud"> of ${esc(s.short)}, in a new tab</span></a> ` : "";
   return `      <li class="tile" id="${s.id}" style="--light:${s.light};--ground:${s.ground}">
         <h3>${s.pages.length ? way(s, "site", esc(s.short)) : `<a href="#start">${esc(s.short)}</a>`}</h3>
         <span class="face">${picture}</span>
         <p class="asks">${esc(s.asks)}</p>
         <p class="whose">${WHOSE[s.status]}</p>
-        <p class="sides">${alone}${sides}</p>
+        <p class="sides">${sides}</p>
       </li>`;
 }).join("\n") + `
     </ul>
