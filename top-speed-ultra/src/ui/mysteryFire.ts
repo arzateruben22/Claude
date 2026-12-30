@@ -23,7 +23,7 @@ function make() {
   for (let i = 0; i < n.length; i++) n[i] /= total; noise = n;
   // heat to colour: nothing, deep red, orange, gold, and near white only at the very heart
   const stop: [number, number, number, number, number][] = [[0, 60, 4, 0, 0], [0.12, 120, 12, 2, 70], [0.3, 206, 38, 4, 185], [0.5, 250, 98, 10, 240], [0.7, 255, 158, 32, 252], [0.87, 255, 208, 92, 255], [1, 255, 240, 186, 255]];
-  heat = Uint32Array.from({ length: 256 }, (_, i) => { const v = i / 255, k = Math.min(stop.length - 2, stop.findIndex((s, j) => j === stop.length - 1 || v <= stop[j + 1][0])), a = stop[k], b = stop[k + 1], f = (v - a[0]) / (b[0] - a[0]), m = (j: 1 | 2 | 3 | 4) => Math.round(a[j] + (b[j] - a[j]) * f); return ((m(4) << 24) | (m(3) << 16) | (m(2) << 8) | m(1)) >>> 0; });
+  heat = Uint32Array.from({ length: 256 }, (_, i) => { const v = i / 255, k = Math.min(stop.length - 2, stop.findIndex((_s, j) => j === stop.length - 1 || v <= stop[j + 1][0])), a = stop[k], b = stop[k + 1], f = (v - a[0]) / (b[0] - a[0]), m = (j: 1 | 2 | 3 | 4) => Math.round(a[j] + (b[j] - a[j]) * f); return ((m(4) << 24) | (m(3) << 16) | (m(2) << 8) | m(1)) >>> 0; });
   fields = TRAILS.map(({ p: [a, b, c, d], thick, tall }) => {
     const pts = Array.from({ length: 121 }, (_, i) => { const u = i / 120, v = 1 - u, f = (j: 0 | 1) => (v * v * v * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * c[j] + u * u * u * d[j]) * K, w = 0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.3 * u * u; return { u, x: f(0), y: f(1), r: thick * K * w, h: tall * K * w }; });
     const A: number[] = [], U: number[] = [], Q: number[] = [], L: number[] = [];
