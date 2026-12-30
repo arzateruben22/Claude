@@ -1,5 +1,14 @@
 # Heat 6: handover to the helper chat (Dec 29, 2026)
 
+> **The name (owner, 2026-12-29: "Get rid of heat 6 remember cause it's the new unstoppable heat level").** Players never see or hear
+> "Heat 6". The level is **UNSTOPPABLE HEAT** on the screen, in the HUD, on the comic page, in menus and in the text for screen readers. The five-level
+> heat icon goes away and nothing replaces it with a number. "Heat 6" in this file, in the patch and in file names is only the
+> code's own name for it: change every word a player can read. Do not use `08-heat-6.webp`.
+>
+> **The pictures** (from the owner, in `owner-refs/images/vv-heat6-2026-12-29/`): `05-heat-6-portrait.webp` and
+> `06-heat-6-landscape.webp` are the comic page (the panels are see-through: the frozen frame of the drive goes in them),
+> `07-shout-bubble.webp` is the bubble for "They've cut my brakes!!".
+
 For a second Claude account, while the main chat builds Vega & Vinnie's. You build Heat 6 only.
 
 ## Rules
@@ -25,6 +34,7 @@ Then `cd top-speed-ultra && npm ci && npx tsc --noEmit`.
 - The song (`audio/heat6Track.ts`, `music/heat6-edm.m4a`, 56.47 s at 170 bpm, `Score.ts` with two hot buffers) and the voice (`audio/radio/heat6.mp3`; four takes in `owner-refs/audio/heat6-2026-12-29/`).
 - `chase.six` is a flag; the heat number stays 5 for the police's own tables.
 
+- **The voice is final**: `owner-refs/audio/heat6-2026-12-29/voice-final.mp3` (2.4 s) as `audio/radio/heat6.mp3`, in place of the takes in the patch. The owner's pick: "Dramatic 2 was the best but slightly deeper, with a hint of a perfect radio type like voice".
 - Sound effects, made here with ElevenLabs (the other account does not need it): `owner-refs/audio/heat6-2026-12-29/effects/`: `brake-line-cut`, then `comic-slam` as the page freezes, `heat6-riser` under the voice, `fighter-flyover` as the jets come in, `spyplane-overhead` as a quiet loop while they hold station (check its loop point). Wire them through the game's own audio, following its volume. For any other sound, ask the owner's main chat.
 
 ## To do
