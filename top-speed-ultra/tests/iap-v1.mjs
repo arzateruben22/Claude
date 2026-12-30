@@ -103,17 +103,24 @@ function appleId() {
 async function phone(apple, { settings = {}, disk = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   if (apple) await ctx.exposeFunction('__apple', async (op, o) => { try { return { ok: await apple.answer(op, o) }; } catch (e) { return { error: e.message, code: e.code }; } });
+  const book = []; await ctx.exposeFunction('__disk', (x) => { book.push(`${new Date().toISOString().slice(14, 23)} ${x}`); });
   await ctx.addInitScript(({ settings, disk, has }) => {
     if (!localStorage.getItem('t.put')) { localStorage.setItem('t.put', '1'); localStorage.setItem('tsu.settings', JSON.stringify(settings)); localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false }));
       for (const [k, v] of Object.entries(disk)) localStorage.setItem(k, JSON.stringify(v)); }
+    // (what each opening found, and every write of the ledger: said when a check about it fails)
+    const say = (x) => window.__disk?.(x).catch(() => 0); say(`opened: ${Object.keys(localStorage).join(' ')} | ${(localStorage.getItem('ocu.store.owned') ?? 'NO LEDGER').length} letters`);
+    const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'ocu.store.owned') say(`written, ${v.length} letters ${v.slice(0, 60)}: ${new Error().stack.split('\n').slice(2, 7).map((l) => l.trim().slice(0, 60)).join(' < ')}`); return set.call(this, k, v); };
     if (!has) return;
     const call = (op) => async (o = {}) => { const r = await window.__apple(op, o); if (r.error) throw Object.assign(new Error(r.error), { code: r.code }); return r.ok; };
     window.Capacitor = { Plugins: { OcStore: Object.fromEntries(['products', 'purchase', 'currentEntitlements', 'finish', 'sync'].map((m) => [m, call(m)])) } };
   }, { settings: { quality: 'low', adaptive: false, ...settings }, disk, has: !!apple });
   const page = await ctx.newPage(); page.setDefaultTimeout(420000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  const P = { ctx, page, errors, apple };
-  P.start = async () => { await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 500 }); };
+  page.on('crash', () => book.push('THE PAGE CRASHED')); browser.on('disconnected', () => book.push('THE BROWSER WENT'));
+  const P = { ctx, page, errors, apple, book };
+  // (an app is closed before it is opened again: on a busy machine a reload straight over the page gave this browser's new process an
+  // old copy of the whole disk, this test's own writes missing too, though the ledger had been written: seen 2026-12-29)
+  P.start = async () => { if (page.url() !== 'about:blank') { await page.goto('about:blank'); await page.waitForTimeout(1500); } await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 500 }); };
   P.owned = () => page.evaluate(() => (JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items ?? []).map((o) => o.entitlement).sort());
   P.until = (list) => page.waitForFunction((w) => (JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items ?? []).map((o) => o.entitlement).sort().join() === w, sorted(list).join(), { timeout: 30000, polling: 200 }).catch(async () => { throw new Error(`owned: ${(await P.owned()).join()}; wanted ${sorted(list).join()}`); });
   P.garage = () => page.evaluate(() => window.__game.profile.p.vehicles.includes('rossini-scarlatta'));
@@ -189,7 +196,7 @@ if (want('buy')) {
   });
   await check('closed and opened again with no connection and no App Store: all of it is there, and Ultra is drawn when it is chosen', async () => {
     A.reach = false; A.silent = true; await P.ctx.setOffline(true); await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('tsu.settings')); localStorage.setItem('tsu.settings', JSON.stringify({ ...s, quality: 'ultra', style: 'standard', qualityChosen: true })); }); await P.start();
-    assert.deepEqual(await P.owned(), sorted([...CHADS, 'graphics-ultra', ...FULL])); assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'ultra');
+    { const has = await P.owned(), want = sorted([...CHADS, 'graphics-ultra', ...FULL]); if (has.join() !== want.join()) console.log(`  the ledger's story:\n    ${P.book.slice(-14).join('\n    ')}\n    now: ${await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, v.slice(0, 90)]))))}`); assert.deepEqual(has, want); } assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'ultra');
     await P.store(); assert.match(await P.restore(), /could not be reached/); assert.equal((await P.owned()).length, FULL.length + 3); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 5); await P.leave();
   });
   await check('refunds by Apple, while the app is open: the item goes at once (Ultra back to Retro Low, the finish off the car), the others stay', async () => {

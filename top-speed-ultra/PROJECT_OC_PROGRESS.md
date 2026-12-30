@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## live173: Unstoppable Heat without spikes, a livelier voice (2026-12-29, 8:39 PM PT)
+- Owner: no road spikes once it is on (no brakes to answer them with). Those on the road and on their way go as it begins, none come after; Heat 5 and below keep theirs (`Chase.goSix`).
+- The voice: "a tad bit faster" was made (live172, 2.6 s, not shown on the links), then "less deep or more natural, to match the upbeat gameplay". Four choices sent (`owner-refs/audio/heat6-2026-12-29/upbeat/`), made from old takes (no ElevenLabs credits). Number 2 is in until the owner picks. The page's stop is 3.1 s.
+- The purchases RED explained (seen on live171 and live172 runs, caught on live173): on a busy machine the test's own browser came back with an old copy of its whole storage after a reload; the test's own writes were missing too, and the recorder shows the game never wrote an empty list after the purchases. `iap-v1.mjs` now closes the page before it opens it again, and tells the ledger's story when that check fails. A phone that does lose its list gets it from Apple at launch (its own check, "a clean install ... with no tap").
+- On this build: unstoppable-heat 12/12 (one check new), shell 20/20, types clean. NOT RUN: an iPhone, the full suite.
+
 ## live171: the Garage's swipe and the hypercar's fire (2026-12-29, 8:25 PM PT)
 - The Garage's row stopped between two cars on the owner's iPhone. A swipe now changes nothing on the page until it rests, and a row at rest between two cars, no finger on it, slides to the nearer one (`garage/CarCards.tsx` settle). The iPhone cause (its snap dropped by a layout change mid-swipe) is likely, not seen here. New test `garage-swipe.mjs`, with the browser's snap off: 19/19 alone. With three other tests running it was 16/19 inside a fixed 1.5 s wait; it now waits up to 6 s and prints the time (about 0.3 to 0.5 s).
 - The hypercar's fire: first at 7 s, 20% smaller, it whips and throws tongues; then every 10 s as before.
