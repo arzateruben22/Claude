@@ -2965,3 +2965,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (screenshot of the other account) Unstoppable Heat is finished on `claude/eager-bohr-7gj2b3`: to review, test and merge after the phone version, which goes first without it ("not including heat 6").
 - "And give me voice selection for the phrase being said": several voices of "Unstoppable heat. There's no going back." to choose from.
 - "Where's the latest command prompt to give the Mac": given again.
+- (Unstoppable Heat's comic page, the drivers) "Make their facial expressions like suspended, shocked, but calm stlll 🤨😳". One brow up, wide eyes, a small calm mouth, a little colour in the cheeks, for all nine (`tools/comic-faces.py`); only on the comic page.
+- (Unstoppable Heat's comic page) "Make the comic books have a few helicopters and jets, nothing too crazy". Two jets and two helicopters in ink over the drive.
+- (Unstoppable Heat voice) "Deeper voice and slightly faster, it should be only a guys voice as well too. It should be exaggerated like the old school trailer voice back in the days like "coming soon, to dvd"": deep, gravelly, exaggerated old trailer narrator, a man, about 2 s.
