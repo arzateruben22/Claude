@@ -130,6 +130,8 @@ export class Chase {
   goSix() {
     if (this.six) return; this.six = true; this.sixT = 0; this.bar.lost = 0; this.warned = false; this.beat = false;
     this.jets.next = this.t + CHASE.six.comic + 6; this.jets.called = false;
+    // (no spikes from here on (owner, 2026-12-29): you can't brake for them. Those on the road, and those on their way, are off)
+    for (const k of this.strips.list) k.live = false; for (const k of this.squad.rows) if (k.live && k.kind === 'strip') k.met = true;
     this.radio.say('heat6', this.t, true); this.on('six', '');
   }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
@@ -214,7 +216,7 @@ export class Chase {
     if (p.main && n >= 3 && !held && !this.pilot) {
       const inside = FarLeft.in(v.d, p.edgeL) && v.v > 12, row = this.squad.next;
       const secs = stripAhead(v.v) / Math.max(20, v.v), clash = (!!row && Math.abs(row.eta - secs) < 2.2) || wallS < secs + by;
-      const wait = kept || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));
+      const wait = kept || this.six || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));
       if (this.far.tick(dt, inside, wait)) this.layHere(v, t, roads);
     }
     const hit = this.strips.tick(v);
