@@ -10,6 +10,7 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(300000); p.on('pageerror', (e) => console.log('ERR', String(e)));
 await p.addInitScript(([q, st]) => localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: q, style: st, qualityChosen: true, adaptive: false, density: 'light', time: 'sunset', weather: 'clear', start: 'I-405 North' })), [process.env.Q ?? 'low', process.env.STYLE ?? 'retro']);
 await p.addInitScript(() => { const all = [], make = Document.prototype.createElement; Document.prototype.createElement = function (n, ...r) { const e = make.call(this, n, ...r); if (/^canvas$/i.test(n)) all.push(new WeakRef(e)); return e; }; window.__canvasMB = () => all.reduce((s, r) => { const c = r.deref(); return s + (c ? c.width * c.height * 4 : 0); }, 0) / 1048576; });
+await p.addInitScript(() => { globalThis.__allStreets = true; });      // (the launch build shuts the streets the test starts on)
 await p.goto(pathToFileURL(file).href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
 const cdp = await p.context().newCDPSession(p); await cdp.send('HeapProfiler.enable');
 const mb = [], ext = [], pic = [], errs = []; p.on('pageerror', (e) => errs.push(String(e)));

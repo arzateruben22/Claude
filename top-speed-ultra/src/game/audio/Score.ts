@@ -11,6 +11,8 @@
 // - Heat 5 has a song of its own (owner, 2026-12-29: "a very upbeat edm fast paced soundtrack ... looped correctly so it can play
 //   infinitely while being in heat 5"): heat5Track.ts. It comes in from its first beat when the shout and the driver's line are
 //   done, the other two go under it, and it loops until Heat 5 is over. Not there (still loading, a file that fails): those two play on.
+// - Never more held than is heard (owner, 2026-12-29: "it looked like it crashed after 5-7 minutes"): four decoded songs were 90 MB by Unstoppable
+//   Heat. Once a heat song is all the way in, the chase's two are let go, and decoded again when it is over (it plays on until they are there).
 // - Through the AudioEngine's context and its master volume (AudioEngine.scoreBus), under the engine and the siren. The
 //   context is the one the player's Start tap unlocked; it is suspended by a pause, and the music with it.
 // - A file that will not load or decode leaves silence: state 'failed', nothing thrown, nothing logged as an error.
@@ -45,6 +47,7 @@ export class Score {
   private hotBufs: (AudioBuffer | null)[] = [null, null]; private hotLoops: [number, number][] = [[0, 0], [0, 0]];
   private hotJobs: (Promise<void> | null)[] = [null, null]; private hotFailed = [false, false]; private hotIs = 0;
   private hotSrc: AudioBufferSourceNode | null = null; private hotGain: GainNode | null = null;
+  private bare = false;              // a heat song is all the way in and the chase's two are let go
   private want = false;              // a Pursuit run is on and its music should be playing
   private job: Promise<void> | null = null;
   private gen = 0;
@@ -108,6 +111,7 @@ export class Score {
   prepareHot(k = 0) {
     const ctx = this.engine.context;
     if (!ctx || this.vol <= 0 || this.hotBufs[k] || this.hotJobs[k] || this.hotFailed[k]) return;
+    if (!k && this.hotSrc && this.hotIs === 1) return;              // (the last heat's song is on: Heat 5's is not coming back)
     const gen = this.gen;
     this.hotJobs[k] = (async () => {
       let buf: AudioBuffer, len = 0;
@@ -132,7 +136,7 @@ export class Score {
     if (!on || (this.hotSrc && this.hotIs === k) || this.state !== 'playing' || !ctx || !this.out) return;
     if (!buf) { this.prepareHot(k); return; }
     // (Heat 6 cuts in over Heat 5's song: the old one is gone in a tenth of a second)
-    if (this.hotSrc && this.hotGain) { this.hotGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03); try { this.hotSrc.stop(ctx.currentTime + 0.25); } catch { /* it had ended */ } }
+    if (this.hotSrc && this.hotGain) { this.hotBufs[this.hotIs] = null; this.srcs = this.srcs.filter((q) => q !== this.hotSrc); this.hotGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03); try { this.hotSrc.stop(ctx.currentTime + 0.25); } catch { /* it had ended */ } }
     const t = ctx.currentTime + 0.03, g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.hotLoops[k];
     g.gain.setValueAtTime(HOT_LEVEL, t); s.buffer = buf; s.loop = true; s.loopStart = a; s.loopEnd = b;
     s.connect(g); g.connect(this.out); s.start(t, a); this.hotSrc = s; this.hotGain = g; this.hotIs = k; this.srcs.push(s); if (!this.h) this.h = 0.001;
@@ -151,15 +155,20 @@ export class Score {
     const t = ctx.currentTime + 0.03;
     this.out = ctx.createGain(); this.out.gain.value = this.vol * this.under; this.out.connect(bus);
     this.x = this.target; this.gains = []; this.srcs = [];
-    for (let i = 0; i < 2; i++) {
-      const g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.loop[i];
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.gainOf(i), t + 0.6);   // (in gently)
-      s.buffer = this.bufs[i]; s.loop = true; s.loopStart = a; s.loopEnd = b;
-      s.connect(g); g.connect(this.out); s.start(t, a);
-      this.gains.push(g); this.srcs.push(s);
-    }
+    this.bare = false;
+    this.lay(ctx, this.out, t, true);
     this.fadeIn = 0.7;
     this.state = 'playing';
+  }
+  /** the chase's two, looping from the same instant */
+  private lay(ctx: AudioContext, out: GainNode, t: number, rise: boolean) {
+    for (let i = 0; i < 2; i++) {
+      const g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.loop[i];
+      g.gain.setValueAtTime(0, t); if (rise) g.gain.linearRampToValueAtTime(this.gainOf(i), t + 0.6);   // (in gently)
+      s.buffer = this.bufs[i]; s.loop = true; s.loopStart = a; s.loopEnd = b;
+      s.connect(g); g.connect(out); s.start(t, a);
+      this.gains.push(g); this.srcs.push(s);
+    }
   }
   private fadeIn = 0;
   private gainOf(i: number) { return LEVEL[i] * Math.cos(this.h * Math.PI / 2) * (i === 0 ? Math.cos(this.x * Math.PI / 2) : Math.sin(this.x * Math.PI / 2)); }
@@ -175,23 +184,50 @@ export class Score {
     const step = dt / FADE_S;
     this.x = this.x < this.target ? Math.min(this.target, this.x + step) : Math.max(this.target, this.x - step);
     const ctx = this.engine.context; if (!ctx) return;
-    for (let i = 0; i < 2; i++) { const g = this.gains[i].gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); }
+    for (let i = 0; i < 2; i++) { const g = this.gains[i]?.gain; if (!g) continue; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); }
   }
 
   /** Heat 5's song over the other two: they are gone in a third of a second as it hits; leaving Heat 5 it fades over FADE_S */
   private heat(dt: number) {
     const ctx = this.engine.context, to = this.hot && this.hotSrc ? 1 : 0; if (!ctx || this.h === to) return;
+    if (!to && this.bare) { this.again(ctx); return; }              // (the heat song plays on until the two are back)
     this.h = to ? Math.min(1, this.h + dt / 0.35) : Math.max(0, this.h - dt / FADE_S);
     for (let i = 0; i < 2; i++) { const g = this.gains[i]?.gain; if (g) { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); } }
+    if (this.h === 1) this.letGo();
     if (!to) this.hotGain?.gain.setTargetAtTime(HOT_LEVEL * Math.sin(this.h * Math.PI / 2), ctx.currentTime, 0.04);
     if (!to && this.h === 0 && this.hotSrc) { try { this.hotSrc.stop(ctx.currentTime + 0.3); } catch { /* it had ended */ } this.hotSrc = this.hotGain = null; }
+  }
+
+  /** the heat song is all the way in: the chase's two stop and their sound is let go */
+  private letGo() {
+    if (this.bare) return;
+    this.bare = true;
+    for (const s of this.srcs) if (s !== this.hotSrc) { try { s.stop(); s.disconnect(); } catch { /* it had ended */ } }
+    for (const g of this.gains) g.disconnect();
+    this.srcs = this.hotSrc ? [this.hotSrc] : []; this.gains = []; this.bufs = [null, null];
+  }
+  /** the heat song is over: the two decoded again, then playing silent, ready for the cross-fade */
+  private again(ctx: AudioContext) {
+    if (this.job) return;
+    const gen = this.gen;
+    const done = () => {
+      this.job = null;
+      if (gen !== this.gen) { if (this.want && this.state !== 'playing') this.prepare(); return; }
+      const ok = !!this.bufs[0] && !!this.bufs[1];
+      if (this.state !== 'playing' || !this.out) { this.state = ok ? 'ready' : 'failed'; if (ok && this.want) this.begin(); return; }   // (the run ended meanwhile)
+      if (this.hot) { this.bufs = [null, null]; return; }           // (the heat came back meanwhile)
+      this.bare = false;
+      if (ok) this.lay(ctx, this.out, ctx.currentTime + 0.03, false);
+    };
+    this.job = this.load(ctx).then(done, done);
   }
 
   /** the run is over (or left): the music fades out over `fade` seconds and stops; the decoded tracks are kept for a retry */
   stop(fade = 0) {
     this.want = this.hot = false; this.target = 0;
     this.halt(fade);
-    if (this.state === 'playing') this.state = 'ready';
+    if (this.state === 'playing') this.state = this.bufs[0] && this.bufs[1] ? 'ready' : 'off';   // (let go during a heat song: decoded again for the retry)
+    this.hotBufs[1] = null; this.bare = false;
   }
   private halt(fade: number) {
     const ctx = this.engine.context, out = this.out, srcs = this.srcs;

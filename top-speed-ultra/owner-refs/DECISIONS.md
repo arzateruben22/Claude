@@ -2979,3 +2979,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "After this, it's good for launch and give me the next step by steps": this build is the launch build; no new changes until it is with Apple.
 - "Yess switch to sodas and mocktails": the bar game serves sodas and mocktails, no alcohol, for the 13+ rating.
 - "It just gets frozen right here when I play it from Xcode" (a black screen, the page's own background, nothing drawn), then "Wait it works": no change was made for it; the likely cause is the slow first start from Xcode.
+- "it looked like it crashed after 5-7 minutes of me playing, could be my phone or just the game ?": upload held until the cause is looked for (memory first).
