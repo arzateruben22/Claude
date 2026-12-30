@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## live171: the Garage's swipe and the hypercar's fire (2026-12-29, 8:25 PM PT)
+- The Garage's row stopped between two cars on the owner's iPhone. A swipe now changes nothing on the page until it rests, and a row at rest between two cars, no finger on it, slides to the nearer one (`garage/CarCards.tsx` settle). The iPhone cause (its snap dropped by a layout change mid-swipe) is likely, not seen here. New test `garage-swipe.mjs`, with the browser's snap off: 19/19 alone. With three other tests running it was 16/19 inside a fixed 1.5 s wait; it now waits up to 6 s and prints the time (about 0.3 to 0.5 s).
+- The hypercar's fire: first at 7 s, 20% smaller, it whips and throws tongues; then every 10 s as before.
+- On this build: types clean, shell 20/20, mystery 6/6, garage-swipe 19/19, purchases buy group 13/13 alone. RED once: that group 9/13 with three other tests running ("closed and opened again": the lists differed; the output was not kept). Repeated: 13/13 four times out of four (once alone, three at once). The one failure is unexplained.
+- NOT RUN: an iPhone, the full regression suite.
+
 ## live170: the old songs stay out under Unstoppable Heat's voice (2026-12-29, 7:30 PM PT)
 - A hole in live169's fix, found by a long Ultra run: under that voice the chase's two songs were decoded again and could stay (76 MB). Now Heat 5's song plays on, low, under the voice (`Game.ts` hotLow), and the two are let go whenever a heat song is all the way in.
 - On this build: score-memory 10/10, types clean, phone shell 20/20, purchases buy group 13/13, sound 17 to 34 MB in Heat 5 and Unstoppable Heat, music after a restart. On live169: Ultra Free Drive over 280 s and Ultra Pursuit over 360 s level off (graphics about 200 MB at 1x). On live168: Vega & Vinnie's, Ultra, four trips PASS (1.11 MB a trip).

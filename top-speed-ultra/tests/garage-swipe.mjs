@@ -11,7 +11,9 @@ const good = (r, i) => r.i === i && r.off <= 2 && r.on === i && r.tab === i, N =
 await p.addStyleTag({ content: '#gx#gx#gx .car-track { scroll-snap-type: none !important; }' });
 for (let i = 0; i < N - 1; i++) for (const part of [0.42, 0.6]) {
   await p.evaluate(([i, part]) => { const t = document.querySelector('.car-track'), e = t.children[i], f = t.children[i + 1], c = (q) => q.offsetLeft + q.offsetWidth / 2 - t.clientWidth / 2; t.scrollTo({ left: c(e) + (c(f) - c(e)) * part, behavior: 'instant' }); }, [i, part]);
-  await p.waitForTimeout(1500); const r = await at(); ok(good(r, part < 0.5 ? i : i + 1), `left ${part * 100}% of the way from car ${i + 1} to ${i + 2}`, JSON.stringify(r));
+  // (a software renderer builds the next car's stage for a second or two, and the slide waits for it: the time is printed)
+  const t0 = Date.now(), to = part < 0.5 ? i : i + 1; let r = await at(); while (!good(r, to) && Date.now() - t0 < 6000) { await p.waitForTimeout(60); r = await at(); }
+  ok(good(r, to), `left ${part * 100}% of the way from car ${i + 1} to ${i + 2}`, `${JSON.stringify(r)} after ${Date.now() - t0} ms`); await p.waitForTimeout(700);
 }
 // a finger that holds the row between two cars is left alone, and lets go onto one
 await p.evaluate(() => { const t = document.querySelector('.car-track'), k = t.children[2], c = (q) => q.offsetLeft + q.offsetWidth / 2 - t.clientWidth / 2, T = new Touch({ identifier: 1, target: k, clientX: 200, clientY: 400 }); t.scrollTo({ left: c(k), behavior: 'instant' }); window.__up = () => k.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [T] })); k.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [T], changedTouches: [T] })); t.scrollTo({ left: c(k) + 130, behavior: 'instant' }); });

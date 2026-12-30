@@ -30,6 +30,7 @@ main https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (slug `13a6c5c6-a038-4e48
 version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. Check the live version with get_artifact, then list_files, then publish_files with the slug and base_version, then list_files again (game.js and parts.js must match; index.html gets a small wrapper from the server).
 
 **In flight, in this order**
+| **LIVE since 8:25 PM PT Dec 29** | live171: a Garage swipe always lands on a car; the hypercar's fire at 7 s, smaller, livelier. Also in the app (`claude/pursuit-one`, b10d045d4). Next: App Store pictures 03, 04, 05. | main `1798604739-bd84`, V&V `1798604742-cabb` |
 | **LIVE since 7:30 PM PT Dec 29** | live170: the memory fix finished (Pursuit's songs). Also in the app (`claude/pursuit-one`, fc2fc3ec5): the build to upload once the owner's ten-minute Pursuit test holds. Next: App Store pictures 03, 04, 05. | main `1798601412-14b8`, V&V `1798601415-484a` |
 | **LIVE since 7:21 PM PT Dec 29** | live169: Pursuit's music holds only the song you hear (the owner's crash after 5-7 minutes; cause not proven on a phone). Also in the app (`claude/pursuit-one`, 655bbde3a). Upload waits for the owner's ten-minute Pursuit test. | main `1798600907-7d86`, V&V `1798600910-15c2` |
 | **LIVE since 7:08 PM PT Dec 29: live168** (main `1798600103-e455`, V&V `1798600106-48a5`) | Sodas and mocktails; the build for Apple, `claude/pursuit-one` | |

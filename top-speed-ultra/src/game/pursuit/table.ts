@@ -172,7 +172,7 @@ export const CHASE = {
     grace: 6,                        // s under the minimum before the meter fills
     pace: 2.35, thin: 0.35, ease: 5, // the traffic's own pace and share, and s it takes to get there
     jets: [16, 24] as [number, number], worth: 1.5,   // s between the low passes; what a second is worth against Heat 5's
-    comic: 3.6,                      // s the drive stands still behind the comic page
+    comic: 3.4,                      // s the drive stands still behind the comic page
   },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
