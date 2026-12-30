@@ -23,8 +23,14 @@ Built and joined to the game on `claude/run-the-bar-local` (kept here as `run-th
 Alone on a page, private to the owner: https://claude.ai/artifact/6n8miP3c6FB2ybrb91mwQ5.
 
 - **Ways in:** Menu > More > Run the Bar; Vega & Vinnie's > Tonight > Run the bar (nothing loads; what is under it rests).
-- **The pay** (owner: a house "should take a relatively long time but not an exaggerated amount either"): the bar's till pays for the unlocks; 3 % of it goes home as the game's cash. A robot takes home 564 in the
-  17 minutes to the Rovente, then 84 a minute: 4.4 hours of the bar alone for the first house (22,000). Nobody playing for 45 s: nothing goes home.
-- **The Rovente:** 2,500 of the till for the first drive, 10,000 for each after. Lent for one drive, from the menu; Restart is your own car; the pack's two-tune rule holds. Owners of the Rovente don't get the pad.
+- **The pay** (owner: a house "should take a relatively long time but not an exaggerated amount either"): the bar's till pays for the unlocks; 3 % of it goes home as the game's cash. (3 % of a small bar, about 1 % of the full one.) A robot takes home about 1,100 in the
+  30 minutes to the Rovente, then 82 a minute: 4.5 hours of the bar alone for the first house (22,000). Nobody playing for 45 s: nothing goes home.
+- **The Rovente:** 12,000 of the till for the first drive, 24,000 for each after. Lent for one drive, from the menu; Restart is your own car; the pack's two-tune rule holds. Owners of the Rovente don't get the pad.
 - **Checks:** `tests/bar-sim.mjs` and `tests/bar-game.mjs <page> menu|venue`. Not run: an iPhone, the full suite, the memory test over many visits.
-- **Left:** an iPhone's frame rate; music of its own on the menu (the menu's plays now); the venue asks 1,200 cash after the first free visit, the menu's way in asks nothing.
+- **Left:** an iPhone's frame rate; the venue asks 1,200 cash after the first free visit, the menu's way in asks nothing.
+
+### Bigger (owner, the same day: "make it look more fun and bigger space and have a soundtrack to match the atmosphere")
+
+Six rooms (32 m by 42 m, three times the floor): bar, kitchen, dance floor, game room, VIP, beach patio; 27 unlocks in about 30 minutes; pizza and cocktails; guests who come in and stay (tables, dancing, the arcade, the fire);
+a big spender in gold who tips ten times; the street outside. Two songs made with ElevenLabs (`owner-refs/audio/bar-music-2026-12-29/`, cut by `tools/bar-music.py`): the groove, muffled in a small bar and opening up with every unlock, and
+the dance floor's once there is a DJ (on that floor, or in rush hour). The main menu's top bar shows the cash.
