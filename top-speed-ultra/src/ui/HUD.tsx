@@ -213,9 +213,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       if (heat.current) {
         heat.current.hidden = !pu;
         if (pu) {
-          data(heat.current, 'heat', String(pu.heat));
+          data(heat.current, 'heat', String(pu.heat)); attr(heat.current, 'data-six', pu.six);      // (Unstoppable Heat: no label, no pips, no number; the box keeps its warnings)
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatLabel.current, 'heatLabel', pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
+          put(heatLabel.current, 'heatLabel', pu.six ? '' : pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
           // the next pip fills with the heat's bar
           const fill = `${pu.heat}:${pu.bar.toFixed(2)}`;
           if (heatPips.current && last.heatBar !== fill) { last.heatBar = fill; const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) (kids[i] as HTMLElement).style.setProperty('--f', i === pu.heat ? pu.bar.toFixed(2) : '0'); }
@@ -243,7 +243,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : urgent ? `Hold ${pu.pace}+ mph`
             : escaping ? 'Losing tail'
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${feet(pu.tail)} ft`
-            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.goal;
+            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.six ? 'Unstoppable Heat' : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
           const pl = pu.pilot, pe = pilotEl.current;

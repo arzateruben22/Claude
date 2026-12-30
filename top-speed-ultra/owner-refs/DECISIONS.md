@@ -2962,3 +2962,13 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the mystery car's fire) "Make the flames look more like he ah [heavy] thicker flames": thick fire with tongues licking up, still one smooth trail. Also "I need all this in the next 5 minutes!!"
 - "Thicker flames still lkke real thick heavy fire": a real body of fire (worked out per pixel, rolling upward), not drawn shapes.
 - "Speed it up!!!" (again)
+- (screenshot of the other account) Unstoppable Heat is finished on `claude/eager-bohr-7gj2b3`: to review, test and merge after the phone version, which goes first without it ("not including heat 6").
+- "And give me voice selection for the phrase being said": several voices of "Unstoppable heat. There's no going back." to choose from.
+- "Where's the latest command prompt to give the Mac": given again.
+- (Unstoppable Heat's comic page, the drivers) "Make their facial expressions like suspended, shocked, but calm stlll 🤨😳". One brow up, wide eyes, a small calm mouth, a little colour in the cheeks, for all nine (`tools/comic-faces.py`); only on the comic page.
+- (Unstoppable Heat's comic page) "Make the comic books have a few helicopters and jets, nothing too crazy". Two jets and two helicopters in ink over the drive.
+- (Unstoppable Heat voice) "Deeper voice and slightly faster, it should be only a guys voice as well too. It should be exaggerated like the old school trailer voice back in the days like "coming soon, to dvd"": deep, gravelly, exaggerated old trailer narrator, a man, about 2 s.
+- "I need this asap!!": four old trailer voices sent; number 4 (the deepest) is in the build until one is picked. The ElevenLabs credits ran out on 2026-12-30 (2 left), so these are made from takes already recorded.
+- (two patio screenshots) "Make pop ups readable but smaller in terms of taking up the screen, it shouldn't be that big and all over the place when there's multiple messages etc.": one small place for all talk, one message at a time.
+- (voice) "Okay now slightly longer and let's use something simpler [similar] to voice 2 but not British or Australian accent sounding": American takes with voice 2's gravel, about 2.8 s.
+- (voice) "Okay more serious sounding, like it feels like a cliff hanger at the end. And make the picture pop up last as long til it resumes the video game": serious, a held pause and a dark, echoing end; the comic page stays up the whole way, until the drive goes on.

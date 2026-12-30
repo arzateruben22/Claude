@@ -84,9 +84,9 @@
      answer and the other option to type your own text") the talk panel: who speaks, their line, the default answer and
      "Type your own" in one block at the foot of the screen, above where a thumb walks, clear of the action buttons and
      of Car, the view switch, pause and the place plate at the top; a close (x) is "not now" */
-  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(132px + var(--safe-b)); width: min(560px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
+  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(132px + var(--safe-b)); width: min(330px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
   @media (max-width: 520px) { #talkPanel.on { bottom: calc(200px + var(--safe-b)); } }
-  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(480px, calc(100% - 360px)); } }
+  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(330px, calc(100% - 360px)); } }
   /* (while you type, the panel, the stick and the action buttons step aside) */
   #hud.typing #talkPanel.on { display: none; }
   #hud.typing #chips, #hud.typing #stick, #hud.typing #act, #hud.typing #act2 { display: none !important; }
@@ -110,7 +110,7 @@
   @media (max-width: 520px) {
     /* portrait: the caption under the place plate (clear of the view's middle); the second action button stacks above the
        first */
-    #talkPanel:not(.on) > #caption { top: calc(196px + var(--safe-t)); bottom: auto; max-width: calc(100% - 24px); }
+    #talkPanel:not(.on) > #caption { bottom: calc(200px + var(--safe-b)); max-width: min(330px, calc(100% - 24px)); }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); max-width: calc(100% - 120px); }
     #act2 { right: calc(28px + var(--safe-r)); bottom: calc(132px + var(--safe-b)); }
     #tc { top: calc(62px + var(--safe-t)); max-width: calc(100% - 20px); }

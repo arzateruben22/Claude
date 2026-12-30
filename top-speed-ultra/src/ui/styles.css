@@ -1965,6 +1965,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; width: 262px; padding: 7px 10px; border: 1px solid #566178; border-radius: 8px; color: var(--ink); background: var(--scan), rgba(8, 13, 24, 0.94); font: 700 12px/1.15 var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: uppercase; pointer-events: none; }
 .hud-heat[hidden] { display: none; }
 .hud-heat b { color: #ffb08d; white-space: nowrap; }
+.hud-heat[data-six] > :is(b, .heat-pips) { display: none !important; }      /* (Unstoppable Heat: the five-level icon is gone) */
+.app:has(.hud-heat[data-six]:not([hidden])) .pedal.brake { opacity: 0.4; filter: grayscale(1); }      /* (and the brakes are cut) */
+.hud-heat[data-six] em { grid-column: 1 / -1; text-align: center; white-space: normal !important; text-transform: uppercase; font-weight: 800; }
+.app[data-skin] .hud-heat[data-six] { min-height: 0 !important; }
+.app[data-skin][data-hud="pp"] .hud-heat[data-six] em { font-size: 11px; letter-spacing: -0.02em; }
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { flex: 1; max-width: 15px; height: 8px; background: #455068; transform: skew(var(--skew)); }
 .heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }

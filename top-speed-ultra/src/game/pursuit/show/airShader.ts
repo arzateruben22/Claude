@@ -37,7 +37,7 @@ uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform
 varying vec3 vO, vN, vW, vC; varying float vKind, vPart;
 float in01(float d, float w) { return clamp(d / w + 0.5, 0.0, 1.0); }
 void main() {
-  vec3 n = normalize(vN), v = normalize(cameraPosition - vW), c = vC; float glass = 0.0, shine = 0.25, dist = distance(cameraPosition, vW);
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW), c = vC; float glass = 0.0, black = 0.0, shine = 0.25, dist = distance(cameraPosition, vW);
   if (vKind > 2.5 && vKind < 3.5) {                                   // a lamp's face, a nozzle's fire
     gl_FragColor = vec4(vPart > 3.5 && vPart < 4.5 ? vec3(0.9, 0.95, 1.0) * (0.3 + uLamp) : c * (0.12 + uBurn), 1.0);
     #include <tonemapping_fragment>
@@ -64,7 +64,8 @@ void main() {
     c *= 1.0 - 0.45 * line;
     c = mix(c, c * 0.72, smoothstep(-0.2, 0.9, sin(vO.x * 1.3 + 1.0) * cos(vO.z * 0.55)) * step(0.0, vN.y));   // (two tones, in soft patches)
     shine = 0.35;
-  } else if (vKind > 4.5) glass = 1.0;
+  } else if (vKind > 5.5) { shine = 0.08; black = 1.0; }               // Unstoppable Heat's spy planes: a black that takes no light
+  else if (vKind > 4.5) glass = 1.0;
   else if (vKind > 3.5) shine = 0.6;
   c = mix(c, vec3(0.012, 0.016, 0.02), glass);
   float l = max(0.0, dot(n, uSun));
@@ -77,7 +78,7 @@ void main() {
   col += env * mix(shine * (0.05 + 0.45 * f), 0.16 + 0.7 * f, glass) + uSunC * pow(max(0.0, dot(r, uSun)), mix(28.0, 160.0, glass)) * mix(shine * 0.5, 1.6, glass);
   // the edge the city's glow draws round it against a dark sky; and Air One's belly, lit by its own pool on the road
   float rim = pow(1.0 - abs(dot(n, v)), 2.0); if (uFlat > 0.5) rim = rim > 0.42 ? 0.8 : rim > 0.2 ? 0.25 : 0.0;
-  col += uRim * rim * (1.0 - 0.6 * glass);
+  col += uRim * rim * (1.0 - 0.6 * glass) * (1.0 - 0.82 * black);
   col += c * uRim * (vPart < 4.5 ? 0.45 : uCalm < 0.5 ? 1.1 : 0.12 + 0.42 * max(0.0, -n.y));
   if (vPart > 1.5 && vPart < 4.5) col += (c * 0.8 + 0.012) * vec3(0.8, 0.9, 1.0) * uPool * max(0.0, -n.y);
   col = mix(col, uFog, 0.8 * smoothstep(uFogR.x, uFogR.y, dist));

@@ -221,7 +221,7 @@
        still says so in the crowd chip). */
     #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
-    #talkPanel:not(.on) > #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
+    #talkPanel:not(.on) > #caption { bottom: calc(174px + var(--safe-b)); max-width: min(330px, calc(100% - 24px)); }
     .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
   }
   @media (max-height: 420px) {
@@ -358,9 +358,9 @@
      "Type your own" in one block at the foot of the screen, over the View pill and the action buttons, under the top bar,
      clear of the walk stick's corner; a close (x) is "not now". (2026-12-22) The chat button steps aside while it is up:
      "Type your own" opens the same box. On a phone held sideways the panel sits at the foot, so the speaker's face is clear */
-  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(176px + var(--safe-b)); width: min(560px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
-  @media (max-width: 520px) { #talkPanel.on { bottom: calc(196px + var(--safe-b)); } }
-  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(460px, calc(100% - 380px)); } }
+  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(176px + var(--safe-b)); width: min(330px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
+  @media (max-width: 520px) { #talkPanel.on { bottom: calc(174px + var(--safe-b)); } }
+  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(330px, calc(100% - 380px)); } }
   #hud.chatting #talkPanel.on { display: none; }
   #hud:has(#talkPanel.on) #chatBtn { display: none; }
   /* (owner, 2026-12-08 ~1:30 PM PT) the made-up ID card the guard checks: a game prop, dark glass, no real ID's layout */

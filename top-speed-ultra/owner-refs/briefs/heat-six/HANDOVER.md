@@ -43,3 +43,9 @@ Then `cd top-speed-ultra && npm ci && npx tsc --noEmit`.
 3. `src/game/pursuit/show/heatSix.ts`: two black spy planes ahead and three fighters nearer, flying in from behind after the comic and holding station; instanced, `userData.retroSkip = noAO = true`; released with the chase.
 4. A test for Heat 6 (start at 60 s, the 225 floor, no brakes, the icon gone, the end), plus `tests/heat5-shout.mjs` and `tests/pursuit-crazier.mjs` still passing. Check it in both graphics styles, upright and on its side.
 5. Pictures or a short clip for the owner, then push your branch and give the owner its name for the main chat.
+
+## Built (Dec 29, 2026): ready to merge
+- Everything under "To do" is done: `src/ui/ComicPage.tsx`, `comicInk.ts`, `comicPage.css`; `HUD.tsx` (`data-six`); `src/game/pursuit/show/heatSix.ts` (drawn by `airShow.ts`); the effects in `src/game/audio/heat/` (`pursuitSound.ts` `six`, `flyover`, `hold`). The brake key is greyed out. Air One leaves the sky to the jets.
+- Tests: `node tests/unstoppable-heat.mjs`; seen in the real page, `node tests/unstoppable-heat-shoot.mjs <game.html> <out dir> [--look=ultra] [--size=844x390] [--cam=cockpit]`.
+- Failing before this work, on `claude/pursuit-one` itself, and still: one street check in `heat5-shout.mjs`, four in `pursuit-crazier.mjs` ("reading 'label'").
+- Not tried on a real phone.
