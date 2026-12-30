@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## Dec 29, 5:12 PM PT: LIVE, live163, version 1's last changes on both links (main `1798593156-e489`, V&V `1798593160-806f`)
+
+- The same code as the App Store copy: no gems, cases, Rewards or Wardrobe; "???" for the OC Hypercar, Halo, Vespera and Luna; Store and Settings tidied. No film changed.
+- Checked: types, both three-file checks, the live tour (home, Free Drive, Pursuit): no page errors. NOT RUN: the full regression suite, an iPhone.
+
 ## Dec 29, 4:44 PM PT: version 1's last changes (app only; the links are still live162)
 
 - Gems, cases, Style Credits, Rewards, Wardrobe are hidden; Luna, the OC Halo and the OC Vespera are "???" and Locked (`GEMS_ON`, off; `window.__gemsOpen = true` opens them for tests). The Rewards tab is a Store tab. The Tempesta is earned at 600 miles.
