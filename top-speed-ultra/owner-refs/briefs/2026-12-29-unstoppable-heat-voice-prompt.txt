@@ -1,0 +1,28 @@
+I need one short voice line for my iPhone racing game, OC Ultra: Top Speed. I attached voice-3-clean.mp3, the closest version so far. Listen to it first, then make me better ones.
+
+THE LINE (exact words, nothing added):
+"Unstoppable heat. There's no going back."
+
+WHEN IT PLAYS
+You have survived a minute at the highest police chase level. Your brakes get cut, the screen freezes on a comic book page for about 3 seconds, this voice hits, then you are back at 225+ mph with fighter jets overhead and fast EDM at 170 BPM. It should feel like a hype moment.
+
+THE VOICE
+- Adult man, natural American accent. Not British, not Australian.
+- Naturally deep chest voice, a real person talking. Not pitched down, not a monster, not a slow movie trailer.
+- Confident, energized, a little cocky. He is enjoying this.
+- "Unstoppable heat" hits hard with punch on "STOP". A very short beat. "There's no going back" is quicker and dead certain, falling at the end like a cliffhanger.
+- Flowing and natural. No robotic pauses, no word chopped off, no over-acting.
+- An original voice. Do not copy a real actor or an existing character.
+
+THE SOUND
+- 2.2 to 2.7 seconds from the first word to the last.
+- Clean and dry: no music, no sound effects, no echo, no radio effect. The game adds those.
+- No silence at the start, under 0.2 seconds at the end.
+- WAV, 44.1 or 48 kHz, mono, no clipping.
+
+DELIVER
+Make 6 different takes with clearly different voices or deliveries, not 6 copies of one. Name them:
+unstoppable-1.wav to unstoppable-6.wav
+Put them in one zip and tell me which 2 are best and why. Before you send them, play each one back and check the words, the accent and the length. Throw out any that sound like AI.
+
+If you cannot create audio files here, say so right away. Then give me the exact settings and text to paste into a voice tool instead. Do not send a written description in place of audio.
