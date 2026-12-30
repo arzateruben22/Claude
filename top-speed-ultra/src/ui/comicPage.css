@@ -1,6 +1,6 @@
 /* The comic page (ComicPage.tsx). The page art is stretched to the screen, so every panel is a share of it: the polygons run
    under the middle of the art's thick black frames. */
-.comic { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; background: #08070b; animation: comic-out 0.16s ease-in calc(var(--secs) - 0.16s) forwards; }
+.comic { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; background: #08070b; }   /* (up until the drive goes on: no clock of its own. A slow frame made the game wait longer than the page) */
 .comic-page { position: absolute; inset: 0; background: #fffdf4; animation: comic-slam 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
 .comic-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .comic-drive, .comic-who, .comic-facts { position: absolute; inset: 0; }
@@ -44,5 +44,4 @@
 }
 @keyframes comic-slam { from { transform: scale(1.35) rotate(2deg); opacity: 0; } 45% { opacity: 1; } to { transform: none; } }
 @keyframes comic-pop { from { transform: scale(0); } to { transform: none; } }
-@keyframes comic-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .comic, .comic-page, .comic-shout { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .comic-page, .comic-shout { animation: none; } }

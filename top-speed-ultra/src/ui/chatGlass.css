@@ -110,9 +110,9 @@
          or one (25 px), and 38 keeps the gap at the corners even for both. (The rim, outside the ring, is 1.5 to 3 px
          rounder still) */
   --lg-pad: 8px;
-  --lg-r-talk: 38px;
-  --lg-r-talk-l: 31px;
-  --lg-r-cap: 24px;                  /* the caption on its own */
+  --lg-r-talk: 28px;
+  --lg-r-talk-l: 28px;
+  --lg-r-cap: 19px;                  /* the caption on its own */
   --lg-r-type: 30px;                 /* the typing box, the drive's chat */
   --lg-r-near: 21px;
   --lg-r-far: 18px;
@@ -242,22 +242,27 @@
    The same 8 px on all four sides, so the capsules and the close share the corners' centres; the words move in 10 px to clear
    the big round corner */
 .cg-talk > .cg-chips, .cg-talk > .cg-x { display: none; }      /* until someone waits on your answer */
-.cg-talk.cg-glass { --lg-r: var(--lg-r-talk); display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "line x" "chips chips"; column-gap: 4px; row-gap: 8px; align-items: start; padding: var(--lg-pad); }
-.cg-talk.cg-glass > .cg-cap { grid-area: line; min-height: 22px; padding: 6px 0 0 10px; text-align: left; }
-.cg-talk.cg-glass > .cg-x { grid-area: x; display: flex; margin: 3px 3px 0 0; }
-.cg-talk.cg-glass > .cg-chips { grid-area: chips; display: flex; gap: 8px; }
-.cg-chips .cg-btn { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 6px 16px; border-radius: var(--lg-r-answer); font-size: max(14px, calc(15px * var(--ts, 1))); font-weight: 700; line-height: 1.25; }
+.cg-talk.cg-glass { --lg-r: var(--lg-r-talk); display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "line line" "chips x"; column-gap: 6px; row-gap: 6px; align-items: center; padding: 6px; }
+/* (owner, 2026-12-29: "Make pop ups readable but smaller in terms of taking up the screen") the line, then one row: the answer,
+   "Type your own" and the close. The name runs in with the words */
+.cg-talk.cg-glass > .cg-cap { grid-area: line; min-height: 20px; padding: 4px 14px 0; text-align: left; line-height: 1.3; }
+.cg-cap .cg-name { display: inline; margin: 0 4px 0 0; font-size: max(12px, calc(12px * var(--ts, 1))); }
+.cg-chips .cg-btn small { display: none; }
+.cg-talk.cg-glass > .cg-x { grid-area: x; display: flex; margin: 0; }
+.cg-talk.cg-glass > .cg-chips { grid-area: chips; display: flex; gap: 6px; }
+.cg-chips .cg-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 12px; text-align: center; border-radius: var(--lg-r-answer); font-size: max(14px, calc(14px * var(--ts, 1))); font-weight: 700; line-height: 1.2; }
+.cg-chips .cg-btn[data-type] { flex: 0 0 auto; white-space: nowrap; }
 .cg-chips > [hidden] { display: none; }
-.cg-cap { font-size: max(15px, calc(16px * var(--ts, 1))); line-height: 1.35; }
+.cg-cap { font-size: max(15px, calc(15px * var(--ts, 1))); line-height: 1.3; }
 /* the caption on its own: the same glass, only the words in it */
-.cg-cap.cg-glass { --lg-r: var(--lg-r-cap); padding: 9px 20px 10px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s linear 0.25s; }
+.cg-cap.cg-glass { --lg-r: var(--lg-r-cap); padding: 6px 14px 7px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s linear 0.25s; }
 .cg-cap.cg-glass.on { opacity: 1; visibility: visible; transition: opacity 0.25s; }
 /* a phone held sideways */
 @media (max-height: 480px) {
   .cg-talk.cg-glass { --lg-r: var(--lg-r-talk-l); row-gap: 6px; }
   .cg-talk.cg-glass > .cg-cap { padding-top: 3px; }
   .cg-talk.cg-glass > .cg-x { margin: 0; }
-  .cg-chips .cg-btn { min-height: 46px; font-size: max(14px, calc(14px * var(--ts, 1))); }
+  .cg-chips .cg-btn { min-height: 44px; font-size: max(14px, calc(14px * var(--ts, 1))); }
   .cg-cap { font-size: max(15px, calc(15px * var(--ts, 1))); }
   .cg-cap.cg-glass { padding: 7px 18px 8px; }
 }

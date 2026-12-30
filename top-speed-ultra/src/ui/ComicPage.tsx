@@ -44,7 +44,7 @@ export function ComicPage({ comic, portrait }: { comic: Comic; portrait: string 
     return () => from.removeEventListener('ready', draw);
   }, [portrait]);
   return (
-    <div className="comic" style={{ '--secs': `${comic.secs}s` } as React.CSSProperties}>
+    <div className="comic">
       <p className="comic-sr" role="status">They've cut my brakes!! Unstoppable Heat. No brakes. 225 miles an hour minimum.</p>
       <div className="comic-page" aria-hidden="true">
         <div className="comic-drive" ref={drive} />

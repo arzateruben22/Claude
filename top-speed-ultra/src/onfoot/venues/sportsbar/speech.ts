@@ -4,11 +4,10 @@
 // "Let's do G1 for the chat boxes"; its look is src/ui/chatGlass.css .cg-bubble) with the line (two lines at most, an ellipsis
 // past them) and a tail down to the head, following the head's screen point every frame. It stays 3 s, longer for a longer
 // line (to 5 s), and fades (no fade under reduced motion: the page's rule turns every transition off).
-//   - One bubble a person (a new line replaces their last). (2026-12-22) At most three on the screen at every setting, fewer
+//   - One bubble a person (a new line replaces their last). (2026-12-29) One on the screen at a time, none
 //     while other glass is up (`max`): each one blurs the live picture behind it. The guests' own chatter gives way first, the
 //     oldest line of it, so a line said to you or by you is never pushed off by it.
-//   - While a line waits on your answer (the talk panel, `only` 'talk') there is that line's bubble, and yours over your own
-//     head in third person; in first person yours would lie on the speaker's face, just over the panel.
+//   - While a line waits on your answer (the talk panel, `only` 'talk') the panel alone has it: no bubbles.
 //   - While a person has a bubble, their chat icon is down (social.ts's talkHeads skips them); bubbles sit over the chat
 //     icons (#speech comes after #talk) and under the sheets.
 //   - Kept between the top row and the pills at the foot (clamped), inside a notched phone's sides, and never on each other:
@@ -35,7 +34,7 @@ import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../../ui/chatGlass';
 
 /** the lines kept at once, and the bubbles on the screen at once (chatGlass.css, rule 5: at most three blurs) */
 const POOL = 6;
-export const SPEECH_MAX = 3;
+export const SPEECH_MAX = 1;      // (owner, 2026-12-29: not "all over the place when there's multiple messages": one line on the screen at a time)
 /** farther than this from the camera, metres, a bubble is the smaller, clearer one */
 const FAR = 5;
 /** a face, metres from the eyes: this far up, down and to each side */
@@ -243,7 +242,8 @@ export class Speech {
       if (!e.on || !show) continue;
       if (this.only === 'talk' ? i !== this.capSlot && !(e.sp.kind === 'you' && !c.firstPerson()) : this.only === 'yours' && !yours(e)) continue;
       if (!this.head(e, i)) continue;
-      this.ok[i] = this.seen[i] = 1; this.ord[n++] = i;
+      this.seen[i] = 1; if (this.only === 'talk') continue;      // (the panel has the line: no bubble beside it)
+      this.ok[i] = 1; this.ord[n++] = i;
     }
     // the caption strip shows while its line has no bubble up (its speaker is off the screen, behind you or behind a wall): it
     // is a slab of glass itself then, so the bubbles keep to one fewer, in this same frame
