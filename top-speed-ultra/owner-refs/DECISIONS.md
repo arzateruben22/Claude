@@ -2936,3 +2936,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the cheetah) "Like grin and more of a smile / smirk but subtle".
 - (the cheetah) "And make his figure more blacked out still, like it's kind of hard seeing his face".
 - (ChatGPT's zip `OC-Ultra-Vega-Vinnies-Heat-6.zip`, sent with no words: the eight pictures asked for.)
+- (the cheetah) "Like I shouldn't his cheetah print so visible".
+- (the cheetah) "Make him darker or more blacked out". All but black now: the outline and the glasses.
+- "Get rid of heat 6 remember cause it's the new unstoppable heat level". The level is named Unstoppable Heat everywhere a player looks; no "Heat 6", so ChatGPT's HEAT 6 lettering is not used.

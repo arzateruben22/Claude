@@ -1,5 +1,14 @@
 # Heat 6: handover to the helper chat (Dec 29, 2026)
 
+> **The name (owner, 2026-12-29: "Get rid of heat 6 remember cause it's the new unstoppable heat level").** Players never see or hear
+> "Heat 6". The level is **UNSTOPPABLE HEAT** on the screen, in the HUD, on the comic page, in menus and in the text for screen readers. The five-level
+> heat icon goes away and nothing replaces it with a number. "Heat 6" in this file, in the patch and in file names is only the
+> code's own name for it: change every word a player can read. Do not use `08-heat-6.webp`.
+>
+> **The pictures** (from the owner, in `owner-refs/images/vv-heat6-2026-12-29/`): `05-heat-6-portrait.webp` and
+> `06-heat-6-landscape.webp` are the comic page (the panels are see-through: the frozen frame of the drive goes in them),
+> `07-shout-bubble.webp` is the bubble for "They've cut my brakes!!".
+
 For a second Claude account, while the main chat builds Vega & Vinnie's. You build Heat 6 only.
 
 ## Rules
