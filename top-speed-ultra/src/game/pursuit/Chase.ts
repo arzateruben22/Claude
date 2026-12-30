@@ -27,7 +27,7 @@ import { StreetSquad } from './Street';
 import type { StreetChase } from '../anaheim/StreetChase';
 import { RadioLine, type LineId } from './radio';
 
-export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast' | 'gold' | 'swat' | 'past';
+export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast' | 'gold' | 'swat' | 'past' | 'six';
 /** what the HUD draws of the next danger ahead: its lanes left to right, '1' closed, '0' a way through */
 export interface Hazard { kind: 'strip' | 'block' | 'truck' | 'wedge' | 'swat'; lanes: string; left: boolean; dist: number; secs: number }
 export interface ChaseStart { seed: number; heat: number; top: number; mass: number }
@@ -51,6 +51,8 @@ export class Chase {
   seed = 1;                                         // this run's own
   // (tests) parts switched off, to measure the others
   rules = { spikes: true, nitro: true, waves: true, light: true, jets: true, fast: true, swat: true };
+  /** Heat 6 (CHASE.six): no brakes, 225 mph at least, and no way back; `sixT`: s of it so far */
+  six = false; sixT = 0;
   private topOwn = 94; private mass = 1480;
   private fastT = 0;
   private r = rng(1);
@@ -68,7 +70,7 @@ export class Chase {
   pilot = false;
 
   reset(o: ChaseStart) {
-    this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
+    this.t = 0; this.six = false; this.sixT = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
     this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = this.net = this.named = false;
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
@@ -78,10 +80,11 @@ export class Chase {
   }
   get heat() { return this.bar.heat; }
   /** the heat set from outside (the suite's checks): the bar and the police follow */
-  setHeat(h: number) { const up = h > this.bar.heat; this.bar.set(h); this.squad.setHeat(h, up); this.jets.arm(this.t, h >= 5); this.wall.arm(h >= CHASE.swat.from); }
+  setHeat(h: number) { if (h < 5) this.six = false; const up = h > this.bar.heat; this.bar.set(h); this.squad.setHeat(h, up); this.jets.arm(this.t, h >= 5); this.wall.arm(h >= CHASE.swat.from); }
   get top() { return this.topOwn; }
   /** points a second */
-  get rate() { return this.idle ? 0 : this.gold > 0 ? CHASE.hold.points * this.bar.heat * CHASE.hold.most : this.bar.rate; }
+  get rate() { return (this.six ? CHASE.six.worth : 1) * this.rate5; }
+  private get rate5() { return this.idle ? 0 : this.gold > 0 ? CHASE.hold.points * this.bar.heat * CHASE.hold.most : this.bar.rate; }
   /** what a second of Heat 5 is worth now, as the HUD shows it */
   get worth() { return this.idle ? 0 : this.gold > 0 ? CHASE.hold.most : this.bar.worth; }
 
@@ -95,6 +98,8 @@ export class Chase {
     }
     if (this.tyres.flat > 0 || !this.burn.grips) p.grip *= planted(p.vx);
     p.bend = CHASE.planted.bend;
+    // (Heat 6: the pedal is on the floor and the brakes are gone; every car gets to its minimum and a little over)
+    if (this.six && !this.pilot && !this.ends && this.tyres.flat <= 0) { const S = CHASE.six; p.ext.fx += this.mass * S.push * clamp(((S.mph + S.over) / MPH - p.vx) / 4, 0, 1); }
     this.tyres.drive(dt, p, this.mass, this.topOwn);
     if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.topOwn, undefined, undefined, brake);
   }
@@ -118,11 +123,20 @@ export class Chase {
   /** how near a unit has to be to be on you while the tyres are gone (m) */
   onYou(m: number) { return this.caught ? Math.max(m, CHASE.spikes.againM) : m; }
   /** how much of the run's own traffic is still on the road */
-  get thin() { return CHASE.thin[this.bar.heat]; }
+  get thin() { return this.six ? CHASE.six.thin : CHASE.thin[this.bar.heat]; }
+  /** near a road's end or on a ramp (the last step's `calm`): the brakes are there again, or no corner could be taken */
+  ends = false;
+  /** Heat 6 begins (the suite and the owner's preview call it too) */
+  goSix() {
+    if (this.six) return; this.six = true; this.sixT = 0; this.bar.lost = 0; this.warned = false; this.beat = false;
+    this.jets.next = this.t + CHASE.six.comic + 6; this.jets.called = false;
+    this.radio.say('heat6', this.t, true); this.on('six', '');
+  }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
   pace(p4: number, p5: number) {
     const b = this.bar.bar, k = CHASE.paceIn, u4 = clamp((b - (4 - k)) / k, 0, 1), u5 = clamp((b - (5 - k)) / k, 0, 1);
-    return 1 + (p4 - 1) * u4 + (p5 - p4) * u5;
+    const five = 1 + (p4 - 1) * u4 + (p5 - p4) * u5;
+    return this.six ? five + (CHASE.six.pace - five) * clamp(this.sixT / CHASE.six.ease, 0, 1) : five;
   }
 
   /**
@@ -131,7 +145,9 @@ export class Chase {
    * -1 when it cooled.
    */
   tick(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, floor: number, held: boolean, calm: boolean): number {
-    const kept = calm || this.clear;
+    const kept = calm || this.clear; this.ends = calm;
+    if (this.six) { this.sixT += dt; this.bar.lost = 0; }
+    else if (this.bar.heat >= 5 && this.bar.held >= CHASE.six.after && !kept && !held && !this.pilot && !this.idle && this.tyres.flat <= 0 && this.jets.open <= 0 && !this.jets.called && !this.wall.next(v)?.called) this.goSix();
     this.t += dt; this.sideT += dt;
     const t = this.t, bar = this.bar, R = this.rules;
     // hiding, once it has been answered with spikes: nothing is earned there (the clock of it is the far left's own, below)
@@ -162,6 +178,7 @@ export class Chase {
       if (e === 'boom') {
         if (this.miss <= CHASE.jets.miss) { this.gold = CHASE.jets.open; this.golds++; this.on('gold', ''); }
         T.part(v, CHASE.jets.open, CHASE.jets.slow, CHASE.jets.reach); this.squad.breathe(CHASE.jets.hang);
+        if (this.six) { const [a, b] = CHASE.six.jets; this.jets.next = t + a + (b - a) * this.r(); }
         this.cans.gift(t); this.on('boom', String(this.jets.passes));
       }
     } else if (this.jets.open > 0) this.jets.open = Math.max(0, this.jets.open - dt);
@@ -183,7 +200,7 @@ export class Chase {
 
     // the police
     const waves = this.squad.waves, hard = bar.heat >= 5 ? clamp(bar.held / CHASE.waves.hardAt, 0, 1) : 0;
-    this.squad.tick(dt, t, v, T, this.strips, roads, held, hard, bar.heat >= 5 ? bar.lost : 0, kept || !R.waves || (jets && soon < 9) || this.jets.open > 2);
+    this.squad.tick(dt, t, v, T, this.strips, roads, held, hard, bar.heat >= 5 ? bar.lost : 0, kept || this.six || !R.waves || (jets && soon < 9) || this.jets.open > 2);
     if (this.squad.waves !== waves) {
       const rec = this.squad.log[this.squad.log.length - 1], first = rec.rows[0];
       this.on('wave', rec.rows.map((k) => k.kind).join(' '));
@@ -267,7 +284,7 @@ export class Chase {
    */
   tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
     this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
-    if (!this.city) { this.city = true; this.cans.strict = false; }
+    if (!this.city) { this.city = true; this.cans.strict = false; this.six = false; }
     T.strips = this.strips.list; T.aroundStrips(dt, v, city.first(v.path));
     this.opening(t, 'street');
     const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
