@@ -2962,3 +2962,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the mystery car's fire) "Make the flames look more like he ah [heavy] thicker flames": thick fire with tongues licking up, still one smooth trail. Also "I need all this in the next 5 minutes!!"
 - "Thicker flames still lkke real thick heavy fire": a real body of fire (worked out per pixel, rolling upward), not drawn shapes.
 - "Speed it up!!!" (again)
+- (screenshot of the other account) Unstoppable Heat is finished on `claude/eager-bohr-7gj2b3`: to review, test and merge after the phone version, which goes first without it ("not including heat 6").
+- "And give me voice selection for the phrase being said": several voices of "Unstoppable heat. There's no going back." to choose from.
+- "Where's the latest command prompt to give the Mac": given again.
