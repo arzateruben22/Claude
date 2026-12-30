@@ -380,6 +380,9 @@
     $("b", nameButton).textContent = style.short;
     line.textContent = !wide.matches ? "Send or switch" : isTrying && paired ? TRY_CARD : paired && isShared ? style.both || "Take a time on the left. It lands on the right" : lineFor(style, cur.kind);
     $(".x", bar).href = "index.html#" + style.id;
+    const full = $(".full", bar);
+    full.href = links.open(style, paired ? "site" : cur.kind, paired ? null : cur.screen);
+    full.hidden = isInside; // a page inside another one can not open the site by itself
     bar.style.setProperty("--at", five.indexOf(style));
     bar.style.setProperty("--n", five.length);
     turnButton.hidden = !has(style, "owner");
@@ -514,7 +517,7 @@
     put(sheet, heading(style.short), make("p", "who-for", WHO[style.status](style)), put(make("div", "words"), ...pageWords()));
     const built = make("ul", "built");
     style.built.forEach((text) => built.append(make("li", "", text)));
-    const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open it on its own");
+    const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open full site");
     start.href = "index.html#start-" + style.id;
     own.href = links.open(style, cur.kind, cur.screen);
     put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own), put(make("p", "own"), press("word", "Try it with a declined card", tryCard)),
