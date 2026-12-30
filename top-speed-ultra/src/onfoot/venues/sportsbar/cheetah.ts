@@ -2,8 +2,8 @@
 // has like a long coat with his arms tucked in. He's just walking around across the rooftop and staring directly [at] you when
 // you stare at him more than 5 seconds. you'll start automatically zooming in subtly when you focus ur attention on him too").
 // and "make him kind of like an actually like a cheetah. I want people to be like \"wtf\"": the coat stays a black shape with a
-// thin edge of light, and what comes out of it is a real cheetah, gold and spotted, in sunglasses, dead serious. He paces the edge of the roof on the
-// side of the building you are on. Look at him and the view closes in a little at a time; keep looking for STARE_S and he stops,
+// thin edge of light, and what comes out of it is a real cheetah, gold and spotted, in sunglasses, dead serious. He walks the roof corner to
+// corner, from the street side to the lot side and back. Look at him and the view closes in a little at a time; keep looking for STARE_S and he stops,
 // turns, and looks straight back until you look away.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -45,6 +45,18 @@ function collar() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+/** a narrow black walkway along the points, on posts down to the roof, with a thread of violet light along each edge */
+function walkway(P: THREE.Vector3[]) {
+  const pos: number[] = [], col: number[] = [], quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, h: number[]) => { for (const q of [a, b, c, a, c, d]) { pos.push(q.x, q.y, q.z); col.push(...h); } };
+  const f = P[P.length - 1].clone().sub(P[0]).setY(0).normalize(), s = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(0.3), at = (p: THREE.Vector3, k: number, y: number) => p.clone().addScaledVector(s, k).setY(p.y + y), dark = [0.006, 0.005, 0.01], edge = [0.1, 0.045, 0.2];
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i];
+    quad(at(a, -1, 0), at(b, -1, 0), at(b, 1, 0), at(a, 1, 0), dark); quad(at(a, -1, -0.16), at(b, -1, -0.16), at(b, 1, -0.16), at(a, 1, -0.16), dark);
+    for (const k of [-1, 1]) { quad(at(a, k, -0.16), at(b, k, -0.16), at(b, k, -0.02), at(a, k, -0.02), dark); quad(at(a, k, -0.025), at(b, k, -0.025), at(b, k, 0), at(a, k, 0), edge); }
+    if (i % 3 === 0 && i < P.length - 1) for (const k of [-0.8, 0.8]) for (const e of [f, s.clone().normalize()]) { const t = at(b, k, -0.1), w = e.clone().multiplyScalar(0.035); quad(t.clone().sub(w), t.clone().add(w), t.clone().add(w).setY(3.6), t.clone().sub(w).setY(3.6), dark); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+}
+
 export class RoofCheetah {
   readonly group = new THREE.Group();
   /** how far the view has closed in, 0 to 1; how long you have been looking; whether he is looking back */
@@ -53,7 +65,7 @@ export class RoofCheetah {
   private readonly glint: THREE.MeshBasicMaterial; private readonly halo: THREE.Sprite;
   private side = -1; private s = 0; private dir = 1; private t = 0; private wait = 0; private away = 0; private gone = 0; private yaw = 0; private headYaw = 0; private headPitch = 0; private stride = 0; private hold = 0;
   private readonly v = new THREE.Vector3(); private readonly d = new THREE.Vector3();
-  /** beats: the street side's and the lot side's walk along the roof's edge, in the page's own metres */
+  /** beats: his walk over the roof (one for each side of the building, or one for both), in the page's own metres */
   constructor(private readonly beats: Beat[]) {
     this.group.name = 'roof-cheetah';
     // the coat is a black shape with a thin edge of light. The fur is a cheetah's: gold over cream, round black spots, the two
@@ -109,13 +121,14 @@ export class RoofCheetah {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); this.halo.scale.set(6.5, 6, 1); this.halo.position.y = 1.15; this.halo.renderOrder = -1;
     this.body.scale.setScalar(TALL); this.group.add(this.halo, this.body);
+    if (beats.length === 1) this.walkway = walkway(beats[0].slice(1));
     // (drawn after the sign's glow, which would wash over his legs: he stands in front of it)
     this.group.traverse((o) => { o.castShadow = o.receiveShadow = false; const m = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).material as THREE.Material : null; if (m) { o.renderOrder = m === this.glint ? 41 : 40; m.transparent = true; } });
   }
   /** put him `m` metres along his walk; the way he is going there (yaw), and whether he is in the air */
   private along(B: Beat, m: number) {
     let i = 0, L = 0; for (; i < B.length - 2; i++) { L = Math.hypot(B[i + 1].x - B[i].x, B[i + 1].z - B[i].z); if (m <= L) break; m -= L; }
-    const a = B[i], b = B[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z), t = Math.min(1, Math.max(0, m / len)), up = Math.abs(b.y - a.y) > 0.05; this.group.position.lerpVectors(a, b, t);
+    const a = B[i], b = B[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z), t = Math.min(1, Math.max(0, m / len)), up = Math.abs(b.y - a.y) > 0.5 * len; this.group.position.lerpVectors(a, b, t);
     if (up) this.group.position.y = a.y + (b.y - a.y) * ease(t) + Math.sin(Math.PI * t) * 0.3;
     this.hop = up; return Math.atan2(b.x - a.x, b.z - a.z);
   }
@@ -124,13 +137,15 @@ export class RoofCheetah {
   /** how much of him the light finds: little while he walks, a bit more of the face once he looks at you */
   private readonly lit = { value: 0.015 };
   private hop = false;
+  /** the steel he crosses the roof on (added to the scene beside him) */
+  readonly walkway: THREE.Mesh | null = null;
   /** where to look for him */
   get chest() { return this.v.copy(this.group.position).setY(this.group.position.y + 1.3 * TALL); }
   /** once a frame, before the camera's lens is set. `watching`: this is a view he can be watched in; side 0 the street, 1 the lot */
   update(dt: number, cam: THREE.PerspectiveCamera, side: number, watching: boolean, reduced: boolean) {
     this.t += dt; this.group.visible = watching;
-    if (this.side !== side) { this.side = side; this.s = 0.3; this.dir = 1; this.stare = 0; this.staring = false; }
-    const B = this.beats[side], len = B.reduce((n, p, i) => n + (i ? Math.hypot(p.x - B[i - 1].x, p.z - B[i - 1].z) : 0), 0), along = this.along(B, Math.min(1, Math.max(0, this.s)) * len);
+    if (this.side !== side) { if (this.side < 0 || this.beats.length > 1) this.s = 0.3; this.side = side; this.stare = 0; this.staring = false; }
+    const B = this.beats[Math.min(side, this.beats.length - 1)], len = B.reduce((n, p, i) => n + (i ? Math.hypot(p.x - B[i - 1].x, p.z - B[i - 1].z) : 0), 0), along = this.along(B, Math.min(1, Math.max(0, this.s)) * len);
     // are you looking at him?
     const chest = this.chest, dist = chest.distanceTo(cam.position); cam.getWorldDirection(this.d); const ang = this.d.angleTo(chest.clone().sub(cam.position).normalize());
     const on = watching && dist < 70 && ang < CONE;

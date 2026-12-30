@@ -9,6 +9,7 @@
 // six as a locked pack: their cards, preview and turntable work, but they can be chosen only while the pack is unlocked
 // (src/game/castPack.ts): the store's entitlement, which nothing sells today, or in a test-mode build the switch
 // labelled TEST below, which is not a purchase and grants nothing in the store.
+import { feetInches } from './units';
 import { STREETS_CLOSED } from '../game/streets-open';
 import { useEffect, useRef, useState } from 'react';
 import { CAST, castById, closestCharacter, CastId, CAST_PACK, CASE_CAST, isPackId } from '../onfoot/cast';
@@ -105,7 +106,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
           <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
-        </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
+        </> : <><span>{c.age} · {feetInches(c.heightCm)} · {c.build}</span><span>{c.from}</span>
           {GEMS_ON && <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button>}</>}{err && <span className="fine">The 3D view couldn't start on this device.</span>}</figcaption>
       </figure>
       {draft ? <Wardrobe id={sel} initial={preview} locked={locked} selection={draft} show={show} close={()=>preview?onClose():show(undefined)} /> : <>
@@ -114,7 +115,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
           <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card' + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
             <img src={PORTRAITS[x.id]} alt="" width={160} height={200} />
             <b>{x.name}</b>
-            <small>{x.age} · {x.heightCm} cm</small>
+            <small>{x.age} · {feetInches(x.heightCm)}</small>
             {chosen?.id === x.id && <em>Driving now</em>}
             {!chosen && closest === x.id && <em>Closest to your look</em>}
           </button>
@@ -129,7 +130,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
             <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} data-cast={x.id} className={'cast-card case' + (mine ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
               <img src={PORTRAITS[x.id]} alt="" width={160} height={200} />
               <b>{x.name}</b>
-              <small>{x.age} · {x.heightCm} cm</small>
+              <small>{x.age} · {feetInches(x.heightCm)}</small>
               {!mine && <em className="lock">Locked</em>}
               {chosen?.id === x.id && <em>Driving now</em>}
             </button>
@@ -144,7 +145,7 @@ export function CastPicker({ onStore, settings, update, onClose, preview, who, o
             <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card pack' + (unlocked ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
               <img src={PORTRAITS[x.id]} alt="" width={160} height={200} />
               <b>{x.name}</b>
-              <small>{x.age} · {x.heightCm} cm</small>
+              <small>{x.age} · {feetInches(x.heightCm)}</small>
               {!unlocked && <em className="lock">Locked</em>}
               {unlocked && !owned && <em className="test">{SAYS_TEST ? 'TEST' : 'On loan'}</em>}
               {chosen?.id === x.id && <em>Driving now</em>}

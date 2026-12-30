@@ -67,9 +67,9 @@ const px = (v: number) => clamp(Math.round(v), 0, 255);
 /** a face colour with its stubble: a faint grey cast and fine dots (the quick first coat has none: at its size they were squares) */
 function stubbled(c: C, th: number, y: number, X: number, Y: number, dots = true): C {
   const b = beard(th, y); if (b <= 0) return c;
-  let o = mix(c, [c[0] * 0.84, c[1] * 0.89, c[2] * 0.94], b * lerp(1.12, 0.84, smooth(30, 62, th)));
-  if (!dots) return mix(o, [84, 68, 58], 0.07 * b);
-  const h = hash(X, Y * 7 + 3); if (h < 0.36 * b) o = mix(o, [84, 68, 58], 0.08 + 0.25 * hash(X + 9, Y));
+  let o = mix(c, [c[0] * 0.79, c[1] * 0.845, c[2] * 0.9], b * lerp(1.12, 0.9, smooth(30, 62, th)));
+  if (!dots) return mix(o, [72, 58, 50], 0.12 * b);
+  const h = hash(X, Y * 7 + 3); if (h < 0.5 * b) o = mix(o, [66, 53, 46], 0.12 + 0.32 * hash(X + 9, Y));     // (owner, 2026-12-29: "slightly more stubble")
   return o;
 }
 /** the skin's tone by how far round (degrees): the front takes most of any light and washes out, the sides and neck least and

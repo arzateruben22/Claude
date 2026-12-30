@@ -23,7 +23,7 @@ Then `cd top-speed-ultra && npm ci && npx tsc --noEmit`.
 
 ## What the owner asked for
 - It starts after 60 s held at Heat 5. Minimum speed 225 mph. No brakes.
-- At the start a comic pop-up of the driver being played, in a speech bubble: "They've cut my brakes!!". The picture freezes to a comic frame, then goes back to the art style in use. Real layout art comes from ChatGPT later; use drawn placeholder art.
+- At the start a comic pop-up of the driver being played, in a speech bubble: "They've cut my brakes!!". The picture freezes to a comic frame, then goes back to the art style in use. The art is in the pictures named above.
 - A deep, dramatic, heroic voice (original, no known character): "Unstoppable heat. There's no going back."
 - Fighter jets and black spy planes hover over you. Faster, more upbeat EDM, looping without a seam.
 - The five-level heat icon goes away. The view pulls back wide to show the jets.
@@ -38,7 +38,7 @@ Then `cd top-speed-ultra && npm ci && npx tsc --noEmit`.
 - Sound effects, made here with ElevenLabs (the other account does not need it): `owner-refs/audio/heat6-2026-12-29/effects/`: `brake-line-cut`, then `comic-slam` as the page freezes, `heat6-riser` under the voice, `fighter-flyover` as the jets come in, `spyplane-overhead` as a quiet loop while they hold station (check its loop point). Wire them through the game's own audio, following its volume. For any other sound, ask the owner's main chat.
 
 ## To do
-1. `src/ui/ComicPage.tsx` and its CSS: the comic page over the game (the frozen frame filtered to ink and dots, the driver's portrait from `CastPicker.tsx` `PORTRAITS`, the bubble, "HEAT 6", "NO BRAKES · 225 MPH MINIMUM"). Wire `comic:` in `App.tsx`'s Game events and draw it by `<HUD>`. Respect reduced motion; hide it from the pause and end screens.
+1. `src/ui/ComicPage.tsx` and its CSS: the comic page over the game (the frozen frame filtered to ink and dots, the driver's portrait from `CastPicker.tsx` `PORTRAITS`, the bubble, "UNSTOPPABLE HEAT", "NO BRAKES · 225 MPH MINIMUM"). Wire `comic:` in `App.tsx`'s Game events and draw it by `<HUD>`. Respect reduced motion; hide it from the pause and end screens.
 2. `HUD.tsx`: with `pursuit.six` the heat icon, its label and its pips go; the minimum speed and the too-slow and bust warnings stay.
 3. `src/game/pursuit/show/heatSix.ts`: two black spy planes ahead and three fighters nearer, flying in from behind after the comic and holding station; instanced, `userData.retroSkip = noAO = true`; released with the chase.
 4. A test for Heat 6 (start at 60 s, the 225 floor, no brakes, the icon gone, the end), plus `tests/heat5-shout.mjs` and `tests/pursuit-crazier.mjs` still passing. Check it in both graphics styles, upright and on its side.

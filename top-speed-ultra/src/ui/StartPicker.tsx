@@ -2,6 +2,7 @@
 // in owner-refs/images/race-start-2026-12-23/). One kind of thing at a time: places as cards with an icon, streets as one
 // list, and every freeway once, its shield in one column with a button for each way. The labels are the ids saved in
 // settings and known to the tests: here they are only shown differently, never changed.
+import { distanceUS } from './units';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CITY_STARTS, STARTS } from '../game/settings';
 import { STREET_CHASES } from '../game/anaheim/StreetChase';
@@ -173,7 +174,7 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
           <div className="sp-head"><h3>Anaheim</h3><em className="sp-badge">Unranked</em></div>
           <p className="fine">Stay ahead of the patrols: more join as the heat climbs. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
           <div className="sp-places">
-            {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${(r.metres / 1000).toFixed(1)} km`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
+            {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${distanceUS(r.metres)}`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
           </div>
         </>}
         {part === 'freeways' && <>

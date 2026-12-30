@@ -82,7 +82,7 @@ import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
 import { GUARD_AT, MAIN_OUT, BACK_OUT, GUARD_MAIN, UNIT, northWallV } from './layout';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, PATIO, southWallV, patioArea, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
+import { PATIO_BAR, FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, PATIO, southWallV, patioArea, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { RoofCheetah } from './cheetah';
@@ -788,13 +788,16 @@ async function main(page: Embed, options: MountOptions) {
     return best;
   };
   const nearCar = () => Math.hypot(lot.door.x - player.x, lot.door.z - player.z) < 2.6;
+  /** (2026-12-29) at the patio's bar: Run the bar (src/game/bar), in the game itself (this page alone has none) */
+  const nearBar = () => { if (!VV_SHUT || !embed) return false; const [u, v] = F.toFrame(player.x, player.z); return u > PATIO_BAR.u0 - 1.5 && u < PATIO.u1 && v > PATIO_BAR.v0 - 0.3 && v < PATIO_BAR.v1 + 0.3; };
   const avail: [string | null, string | null] = [null, null];
-  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearSeat() ? 'Sit' : life.guardOffer() ? 'Show ID' : null; avail[1] = life.second(); return avail; };
+  const available = (): [string | null, string | null] => { avail[0] = player.seat ? 'Stand' : nearCar() ? 'Drive' : nearBar() ? 'Run the bar' : nearSeat() ? 'Sit' : life.guardOffer() ? 'Show ID' : null; avail[1] = life.second(); return avail; };
   const doAction = (which: 1 | 2): string | null => {
     const [a] = available();
     if (which === 2) return life.doSecond();
     if (which !== 1 || !a) return null;
     if (a === 'Stand') { player.stand(true); return 'stand'; }
+    if (a === 'Run the bar') { window.dispatchEvent(new Event('ocu:bar')); return 'bar'; }
     if (a === 'Show ID') { life.showId(); return 'show-id'; }
     if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
@@ -1092,16 +1095,16 @@ async function main(page: Embed, options: MountOptions) {
     const base = mats.flame.userData.base as number | undefined; if (base === undefined) return;
     mats.flame.emissiveIntensity = quality === 'low' || reduced ? base : base * (0.86 + 0.09 * Math.sin(t * 17.3) + 0.05 * Math.sin(t * 41.9 + 1.3));
   };
-  // the cheetah on the roof while the place is shut (cheetah.ts): on the storefront's parapet on the street side, on the cap
-  // over the lot's board on the other
+  // the cheetah on the roof while the place is shut (cheetah.ts)
   const cheetah = VV_SHUT ? new RoofCheetah((() => {
-    const p = (u: number, v: number, y: number) => { const [x, z] = L(u, v); return new THREE.Vector3(x, y, z); }, lotY = LOT_SIGN.y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT + 0.43;
-    // the whole length of the roof, both sides: along the storefront's high parapet and down onto the low one over the patio;
-    // along the lot's parapet, up over the board's cap and down again
-    return [[p(0.6, 0.12, 6.3), p(15.2, 0.12, 6.3), p(16.3, 0.12, 4.7), p(29.2, 0.12, 4.7)],
-      [p(0.8, northWallV(0.8) - 0.12, 5.4), p(11.9, northWallV(11.9) - 0.12, 5.4), p(12.7, northWallV(12.7) - 0.1, lotY), p(23.3, northWallV(23.3) - 0.1, lotY), p(24.2, northWallV(24.2) - 0.12, 5.4), p(29.2, northWallV(29.2) - 0.12, 5.4)]];
+    const p = (u: number, v: number, y: number) => { const [x, z] = L(u, v); return new THREE.Vector3(x, y, z); };
+    // (owner: "diagonally from the building ... onto the other side") one walk, corner to corner over the roof: a few steps along the
+    // storefront's parapet, then a black steel walkway that climbs over the middle, so the street and the lot both see him all the
+    // way, down onto the lot's far corner
+    const a: [number, number] = [2.6, 0.12], b: [number, number] = [28.6, northWallV(28.6) - 0.14], N = 14, arch = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return p(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 6.3 + (5.4 - 6.3) * t + 2.5 * Math.sin(Math.PI * t)); });
+    return [[p(0.6, 0.12, 6.3), ...arch]];
   })()) : null;
-  if (cheetah) { cheetah.group.userData.group = 'venue'; scene.add(cheetah.group); }
+  if (cheetah) { cheetah.group.userData.group = 'venue'; scene.add(cheetah.group); if (cheetah.walkway) { cheetah.walkway.userData.group = 'venue'; scene.add(cheetah.walkway); } }
   /** (2026-12-08) the head of whom you're talking with, for the camera's conversation framing (one scratch vector) */
   const talkV = new THREE.Vector3();
   const placeCamera = (dt: number) => {

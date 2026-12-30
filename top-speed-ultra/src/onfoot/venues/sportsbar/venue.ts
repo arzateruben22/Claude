@@ -24,7 +24,7 @@ import { stoolTread } from '../../people/furniture';
 import {
   UNIT, FRONT, FN, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
-  HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
+  HEATERS, PATIO_BAR, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
   BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_US, WALK, APRON,
 } from './layout';
 
@@ -450,8 +450,8 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
 
   // wall packs on our unit's courtyard wall and at the front's corners, lighting the walk round to the door
   for (const [u, v, f] of [[12, 16.75, [0, 1]], [24, 16.6, [0, 1]], [28.5, 16.55, [0, 1]]] as [number, number, P2][]) {
-    fbox(lamps, u - 0.2, u + 0.2, v - 0.05, v + 0.12, 3.5, 3.75, 0x2a2833);
-    light(u + f[0] * 0.6, v + f[1] * 0.6, 3.4, 60, 1, 16, 1.6);
+    if (!VV_SHUT) fbox(lamps, u - 0.2, u + 0.2, v - 0.05, v + 0.12, 3.5, 3.75, 0x2a2833);     // (shut: gold lanterns instead, with the patio's)
+    light(u + f[0] * 0.6, v + f[1] * 0.6, 3.4, VV_SHUT ? 26 : 60, 1, 16, 1.6);
   }
   yield;
   // the roof over our unit and the ceiling under it (both hidden in the overhead view)
@@ -917,8 +917,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
         for (let i = 0; i < Y.length - 1; i++) { const a = u + e * at0(Y[i]), b = u + e * at0(Y[i + 1]), wa = reach(Y[i]) / 8 + 0.004, wb = reach(Y[i + 1]) / 8 + 0.004, vv = V0 + 0.13 + (k % 2) * 0.025; for (const f of [-1, 1]) velvet.quadTo(P3(a, vv, Y[i]), P3(a + e * wa, vv, Y[i]), P3(b + e * wb, vv, Y[i + 1]), P3(b, vv, Y[i + 1]), (() => { const [x, z] = F.dirToLocal(0, f); return [x, 0, z]; })(), k % 2 ? 0x9a9388 : 0xb3aca1); }
         if (k === 0) fbox(pSteel, u + e * 0.1 - 0.02, u + e * 0.1 + 0.16 * e, V0 + 0.1, V0 + 0.22, 1.31, 1.37, 0xb08a4a);
       }
-      const NH = 40, hue = new THREE.Color();                               // a line of light along the pergola's edge, through the colours behind the glass
-      for (let i = 0; i < NH; i++) { const a = U0 + ((U1 - U0) * i) / NH, b = U0 + ((U1 - U0) * (i + 1)) / NH; fbox(neon, a, b, V0 - 0.095, V0 - 0.07, PH - 0.05, PH - 0.02, hue.setHSL((i / NH) * 1.6 % 1, 0.9, 0.5).getHex()); }
+      fbox(neon, U0, U1, V0 - 0.095, V0 - 0.07, PH - 0.05, PH - 0.02, 0xf2f4ff);      // a clear line along the pergola's edge
       for (const [a, b] of [[U0 + 0.1, G0 - 0.1], [G1 + 0.1, U1 - 0.1]]) if (b > a) fbox(neon, a, b, V0 - 0.475, V0 - 0.46, 0.05, 0.075, 0xffb45a);
     }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
@@ -945,9 +944,26 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       for (const t of [0.25, 0.75]) { const [u, v, y] = at(t); light(u, v, y - 0.2, 3.2, 0, 5, 0.6); }
     };
     const TOPY = PH - 0.12;
-    for (let i = 1; i < POSTS.length; i++) swag([POSTS[i - 1], V0 + 0.08, TOPY], [POSTS[i], V0 + 0.08, TOPY], 9, 0.38, true);
-    for (const u of POSTS) swag([u, V0 + 0.1, TOPY], [u, wallV(u) - 0.1, TOPY], 6, 0.3, false);
-    for (const v of [-1.6, -3.7]) for (let i = 1; i < POSTS.length; i++) swag([POSTS[i - 1], v, TOPY], [POSTS[i], v, TOPY], 8, 0.32, true);
+    // (owner, 2026-12-29: "Make the t[o]p lights fancier", then "The lights should just be white / clear, they should be longer and not dangling
+    // or have only 1 dangling") while the place is shut: long lines of clear white light flat under the rafters, crossing at angles down the
+    // whole patio, and one piece that hangs, a fall of long glass rods over the walk in the middle
+    if (VV_SHUT) {
+      const BR = 0xb08a4a, WHITE = 0xf2f4ff, y = PH - 0.035, wv = wallV((U0 + U1) / 2) - 0.35, e0 = V0 + 0.4, U = U1 - U0;
+      const line = (a: P2, b: P2) => { ftube(neon, [a[0], a[1], y], [b[0], b[1], y], 0.021, 6, WHITE); const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4)); for (let k = 0; k <= n; k++) { const t = Math.min(0.985, Math.max(0.015, k / n)); fbox(pSteel, a[0] + (b[0] - a[0]) * t - 0.035, a[0] + (b[0] - a[0]) * t + 0.035, a[1] + (b[1] - a[1]) * t - 0.035, a[1] + (b[1] - a[1]) * t + 0.035, y + 0.012, PH, 0x141318); } for (const t of [0.2, 0.5, 0.8]) light(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, y - 0.2, 2.6, 0, 5, 0.6); };
+      for (const [a, va, b, vb] of [[0.03, 0.12, 0.47, 0.9], [0.09, 0.9, 0.55, 0.1], [0.3, 0.06, 0.8, 0.94], [0.44, 0.95, 0.9, 0.12], [0.62, 0.05, 0.98, 0.72]]) line([U0 + U * a, e0 + (wv - e0) * va], [U0 + U * b, e0 + (wv - e0) * vb]);
+      // the one that hangs: a black plate, 22 clear rods in a spiral, the longest in the middle
+      const cu = 21.2, cv = -2.72; fcyl(pSteel, cu, cv, PH - 0.13, 0.36, 0.36, 0.03, 24, 0x141318); fcyl(pSteel, cu, cv, PH - 0.135, 0.365, 0.365, 0.01, 24, BR, false);
+      for (let k = 0; k < 22; k++) { const r = 0.068 * Math.sqrt(k + 0.2), q = k * 2.39996, h = 0.74 - r * 1.55 + (k % 3) * 0.05, x = cu + Math.cos(q) * r, v = cv + Math.sin(q) * r; fcyl(k % 2 ? glassPatio : neon, x, v, PH - 0.13 - h, 0.009, 0.012, h, 6, WHITE, true); if (k % 2) fcyl(neon, x, v, PH - 0.13 - h - 0.015, 0.013, 0.013, 0.03, 6, WHITE); }
+      light(cu, cv, PH - 0.7, 5, 0, 5, 0.6);
+      // (owner: "Make the outside building from parking lot side look like that as well too") long upright bars of the same light on the lot's
+      // wall, one each side of every column by the board
+      for (const u of [10.7, 12.3, 23.7, 25.4, 27.1, 28.8]) { const w = northWallV(u) + 0.13; fbox(pSteel, u - 0.045, u + 0.045, w - 0.05, w + 0.02, 0.75, 3.2, 0x141318); fbox(neon, u - 0.014, u + 0.014, w + 0.02, w + 0.035, 0.8, 3.15, WHITE); light(u, w + 0.4, 2.0, 5, 1, 5, 1.0); }
+      for (const u of POSTS) for (const e of [-1, 1]) fbox(neon, u + e * 0.052, u + e * 0.058, V0 + 0.1, wallV(u) - 0.1, PH - 0.215, PH - 0.2, WHITE);
+    } else {
+      for (let i = 1; i < POSTS.length; i++) swag([POSTS[i - 1], V0 + 0.08, TOPY], [POSTS[i], V0 + 0.08, TOPY], 9, 0.38, true);
+      for (const u of POSTS) swag([u, V0 + 0.1, TOPY], [u, wallV(u) - 0.1, TOPY], 6, 0.3, false);
+      for (const v of [-1.6, -3.7]) for (let i = 1; i < POSTS.length; i++) swag([POSTS[i - 1], v, TOPY], [POSTS[i], v, TOPY], 8, 0.32, true);
+    }
     // round butcher-block tables on black pedestal bases, four black mesh bistro chairs each (at the seat slots)
     // (HD and Ultra: a perforated steel seat and back, alpha-tested, on four thin legs; Low: a block chair)
     const chair = (su: number, sv: number, fu: number, fv: number) => {
@@ -1000,8 +1016,27 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       fcyl(pSteel, u, v, FL, 0.27, 0.25, 0.035, 14, STEEL);                               // its round base
       for (const c of PT_CHAIRS) { const l = Math.hypot(c.d[0], c.d[1]); chair(u + c.d[0], v + c.d[1], -c.d[0] / l, -c.d[1] / l); }
     }
+    // (2026-12-29) the patio's bar, where Run the bar starts: a black stone counter lit from under its lip, bottles on two lit
+    // shelves behind it, and BAR over them in gold
+    if (VV_SHUT) {
+      const { u0, u1, v0, v1, back: [k0, k1] } = PATIO_BAR, top = PATIO_HIGHTOP.top, vm = (v0 + v1) / 2, GOLD = 0xffb45a, bott = [0x4b6b3a, 0x7a4a22, 0xb8b0a0, 0x2d4a6a, 0x8a2a2a, 0xb08a4a];
+      fbox(paint, u0 + 0.08, u1, v0 + 0.03, v1 - 0.03, FL, top - 0.06, BLACK); fbox(pSteel, u0, u1, v0, v1, top - 0.06, top, BLACK); fbox(pSteel, u0 - 0.006, u0 + 0.01, v0, v1, top - 0.05, top - 0.03, BRASS);
+      fbox(neon, u0 + 0.05, u0 + 0.075, v0 + 0.08, v1 - 0.08, top - 0.1, top - 0.075, GOLD); ftube(pSteel, [u0 + 0.0, v0 + 0.1, FL + 0.2], [u0 + 0.0, v1 - 0.1, FL + 0.2], 0.018, 6, BRASS);
+      for (let v = v0 + 0.35; v < v1 - 0.2; v += 0.36) fbox(pSteel, u0 + 0.07, u0 + 0.082, v, v + 0.012, FL + 0.05, top - 0.14, BRASS);
+      fbox(paint, k0, k1, v0, v1, FL, FL + 0.95, BLACK); fbox(paint, k1 - 0.04, k1, v0, v1, FL + 0.95, FL + 2.5, 0x0d0c11);
+      for (const e of [v0, v1 - 0.05]) fbox(paint, k0, k1, e, e + 0.05, FL + 0.95, FL + 2.5, BLACK);
+      for (const [j, y] of [FL + 1.0, FL + 1.42].entries()) {
+        fbox(pSteel, k0 + 0.02, k1 - 0.04, v0 + 0.05, v1 - 0.05, y - 0.03, y, BLACK); fbox(neon, k1 - 0.055, k1 - 0.042, v0 + 0.1, v1 - 0.1, y + 0.01, y + 0.03, GOLD);
+        for (let k = 0; k < 15; k++) { const v = v0 + 0.2 + k * 0.178, h = 0.15 + ((k * 7 + j * 3) % 4) * 0.02, c = bott[(k * 5 + j * 2) % 6]; fcyl(pSteel, k0 + 0.09, v, y, 0.036, 0.036, h, 7, c, false); fcyl(pSteel, k0 + 0.09, v, y + h, 0.036, 0.013, 0.045, 7, c, false); fcyl(pSteel, k0 + 0.09, v, y + h + 0.045, 0.013, 0.012, 0.07, 5, c); }
+      }
+      // BAR, in tubes: strokes on a 2 by 4 grid a letter (read by somebody looking west)
+      const S = 0.115, base = FL + 1.93, LET: [number, number][][] = [[[0, 0], [0, 4], [1.6, 4], [2, 3.5], [2, 2.6], [1.5, 2.1], [0, 2.1], [1.6, 2.1], [2, 1.6], [2, 0.5], [1.6, 0], [0, 0]], [[0, 0], [1, 4], [2, 0]], [[0, 0], [0, 4], [1.6, 4], [2, 3.5], [2, 2.6], [1.5, 2.1], [0, 2.1], [0.9, 2.1], [2, 0]]];
+      LET.forEach((l, n) => { const at = (p: [number, number]): [number, number, number] => [k1 - 0.09, vm - (4.3 - n * 3.3 - p[0]) * S, base + p[1] * S]; for (let i = 1; i < l.length; i++) ftube(neon, at(l[i - 1]), at(l[i]), 0.017, 5, 0xffc46a); if (n === 1) ftube(neon, at([0.45, 1.5]), at([1.55, 1.5]), 0.017, 5, 0xffc46a); });
+      for (const [su, sv] of PATIO_HIGHTOP.stools) stool(su, sv, 1, 0, 0x1d1b1e, pSteel);
+      light(k0 - 0.1, vm, FL + 1.9, 3.4, 0, 4.2);
+    }
     // the high-top: a tall square butcher-block table on a black post and cross foot, four black stools (one a side)
-    {
+    else {
       const { at: [hu, hv], top } = PATIO_HIGHTOP;
       fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.06, top, 0xc08a52);
       fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.075, top - 0.06, 0x8a5a32);

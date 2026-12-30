@@ -1,6 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
+import { distanceUS } from '../ui/units';
 import { HYPERCAR_MYSTERY } from './mystery';
 import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
 import { takePearlOff } from '../ultra/pearl';
@@ -2300,7 +2301,7 @@ export class Game {
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     if (tagStart) { this.tagFirst = 1; this.startTag(); }
     else if (outing) this.ev.toast(outing.points[0].label, 'info');
-    else if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
+    else if (challenge) this.ev.toast(`Escape in ${distanceUS(challenge.metres)} · Braking assist at lights`, 'info');
     else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
     else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (!wait) this.beginIntro(intro); else this.traffic.setGhost(null);
@@ -3954,7 +3955,7 @@ export class Game {
     if (q.shadows >= 1024) r.push({ id: 'shadow', text: `Shadows ${q.shadows / 2}`, up: `Shadows ${q.shadows}` });
     if (q.post && q.msaa > 0) r.push({ id: 'msaa', text: 'MSAA off', up: `MSAA ${q.msaa}x` });
     if (q.post && q.bloom) r.push({ id: 'bloom', text: 'Bloom off', up: 'Bloom on' });
-    r.push({ id: 'draw', text: `Draw distance ${Math.round(q.drawDistance * 0.8)} m`, up: `Draw distance ${q.drawDistance} m` });
+    r.push({ id: 'draw', text: `Draw distance ${distanceUS(q.drawDistance * 0.8)}`, up: `Draw distance ${distanceUS(q.drawDistance)}` });
     r.push({ id: 'props', text: 'Scenery -25%', up: 'Scenery full' });
     // (no traffic step since 2026-12-22: the cars on the road are the drive, not the picture, and only Ultra ever took it)
     if (!this.dev.phone) for (let k = 1, n = Math.round((this.startScale - floor) / 0.05); k <= n; k++) r.push({ id: 'scale', text: `Resolution ${Math.round((this.startScale - 0.05 * k) * 100)}%`, up: `Resolution ${Math.round((this.startScale - 0.05 * (k - 1)) * 100)}%` });

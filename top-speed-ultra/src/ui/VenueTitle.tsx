@@ -53,7 +53,7 @@ export function VenueTitle({ progress, text, taproom }: { progress: number; text
       </div>
       <div className="vvt-foot">
         <p className="vvt-where">South Claudina Way · Anaheim</p>
-        <h1 id="vvtTitle">VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
+        <h1 id="vvtTitle">VEGA &amp; VINNIE&#39;S<small>After dark · The patio is open</small></h1>
         <div className="vvt-bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie's" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-vv-bar>
           <b /><b /><span className="vvt-track"><i style={{ width: `${pct}%` }} /></span>
         </div>

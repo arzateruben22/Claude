@@ -4,6 +4,7 @@
 // category beside it; on a phone a back arrow, the title and a category dropdown over stacked sections, DONE pinned at the
 // foot. One line of help under every control; "Compare handling" and "Performance details" open when asked for.
 
+import { distanceUS } from './units';
 import { useEffect, useState } from 'react';
 import { HYPERCAR_MYSTERY } from '../game/mystery';
 import type { CSSProperties } from 'react';
@@ -155,7 +156,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               <Toggle label="Show performance" help="How smoothly the game is running, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
               <BenchHint graphics={g} />
               {inMenu && <div className="row"><button type="button" className="btn" disabled={benching} onClick={runBench}>Run graphics check</button></div>}
-              <p className="help">Ultra's draw distance: {QUALITY.ultra.drawDistance / 1000} km; Retro Low's: {QUALITY.low.drawDistance / 1000} km.</p>
+              <p className="help">Ultra's draw distance: {distanceUS(QUALITY.ultra.drawDistance)}; Retro Low's: {distanceUS(QUALITY.low.drawDistance)}.</p>
             </Disclosure>
           </section>}
 

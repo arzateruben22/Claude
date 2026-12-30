@@ -5,6 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { feet } from './units';
 import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
@@ -1202,7 +1203,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
             {result.streetGoal ? <>
-              <div className="big">{Math.min(result.streetGoal, Math.floor(result.distance))}<small>of {result.streetGoal} m</small></div>
+              <div className="big">{feet(Math.min(result.streetGoal, result.distance)).toLocaleString('en-US')}<small>of {feet(result.streetGoal).toLocaleString('en-US')} ft</small></div>
               <p className="muted">Anaheim · Unranked · {result.road}</p>
             </> : <>
             {chase && (

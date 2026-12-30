@@ -3,6 +3,7 @@
 // the tip toward the spine, v from the arm's south wall toward the courtyard. tools/anaheim/sportsbar_zones.py holds
 // the same numbers: change both together.
 import type { P2, SlotDef, Zone } from '../../engine/venue-def';
+import { VV_SHUT } from '../../../game/vvShut';
 
 // (owner, 2026-12-08: "cut off anything behind", answered "Shorten the building") our unit ends at the bar's back wall:
 // the party wall's outer face at u 30 (u 36 until 2026-12-08; the restrooms, the kitchen, the TV wall and the standing
@@ -181,7 +182,11 @@ export const HEATERS: P2[] = [[29.35, -0.65], [12.95, -3.0], [13.1, -0.6]];
 // two along the south fence (west of the gate, and by the high-top)
 // Keep 27 cm from the stool centres to the edge. Moving the stools farther
 // out to clear tall knees pinches the route to table 3, so lift the top too.
-export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
+// (2026-12-29, nobody goes inside) the patio's own bar stands there instead: a counter along the west end, four stools in a row along
+// its front, bottles behind. Run the bar (src/game/bar) starts at it
+export const PATIO_BAR = { u0: 28.9, u1: 29.4, v0: -4.15, v1: -1.25, back: [29.62, 29.86] as P2 };
+export const PATIO_HIGHTOP = VV_SHUT ? { at: [29.15, -2.7] as P2, top: 1.21, stools: [[28.5, -1.65], [28.5, -2.35], [28.5, -3.05], [28.5, -3.75]] as P2[] }
+  : { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
 export const PATIO_PLANTERS: [number, number, number, number][] = [[29.1, 29.9, -5.4, -4.4], [15.6, 16.2, -5.45, -4.95], [26.6, 27.2, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio
@@ -190,7 +195,7 @@ export const PZONES: Zone[] = ([
   ...HEATERS.map(([u, v], k) => [`heater ${k + 1}`, u - 0.3, u + 0.3, v - 0.3, v + 0.3]),
   ...PATIO_PLANTERS.map((p, i) => [`planter ${i + 1}`, ...p]),
   ...PATIO_TABLES.map(([u, v], k) => [`patio table ${k + 1}`, u - 0.95, u + 0.95, v - 0.95, v + 0.95]),
-  ['patio high-top', PATIO_HIGHTOP.at[0] - 1.2, PATIO_HIGHTOP.at[0] + 1.2, PATIO_HIGHTOP.at[1] - 1.1, PATIO_HIGHTOP.at[1] + 1.1],
+  VV_SHUT ? ['patio high-top', 28.0, 29.9, PATIO_BAR.v0, PATIO_BAR.v1] : ['patio high-top', PATIO_HIGHTOP.at[0] - 1.2, PATIO_HIGHTOP.at[0] + 1.2, PATIO_HIGHTOP.at[1] - 1.1, PATIO_HIGHTOP.at[1] + 1.1],
 ] as [string, number, number, number, number][]).map(([id, u0, u1, v0, v1]) => ({ id, room: 'patio' as const, u0, u1, v0, v1 }));
 
 export const POOL_TABLES: P2[] = [[11.0, 6.9], [15.3, 6.9]];
@@ -280,7 +285,7 @@ export function slots(): SlotDef[] {
   PATIO_TABLES.forEach(([u, v], k) => {
     for (const c of PT_CHAIRS) out.push(S(`patio table ${k + 1} ${c.id}`, `patio table ${k + 1}`, `pt${k}`, 'picnic', [u + c.d[0], v + c.d[1]], norm(-c.d[0], -c.d[1]), BENCH_Y, [u + Math.sign(c.d[0]) * 1.25, v + c.d[1]]));
   });
-  PATIO_HIGHTOP.stools.forEach(([su, sv], k) => { const f = norm(PATIO_HIGHTOP.at[0] - su, PATIO_HIGHTOP.at[1] - sv); out.push(S(`patio high-top ${k + 1}`, 'patio high-top', 'pht', 'hightop', [su, sv], f, STOOL_Y, [su - f[0] * 0.55, sv - f[1] * 0.55])); });
+  PATIO_HIGHTOP.stools.forEach(([su, sv], k) => { const f: P2 = VV_SHUT ? [1, 0] : norm(PATIO_HIGHTOP.at[0] - su, PATIO_HIGHTOP.at[1] - sv); out.push(S(`patio high-top ${k + 1}`, 'patio high-top', 'pht', 'hightop', [su, sv], f, STOOL_Y, [su - f[0] * 0.55, sv - f[1] * 0.55])); });
   return out;
 }
 
@@ -304,7 +309,8 @@ export function furniture(): FCol[] {
   for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) out.push({ zone: '', tag: 'rail', k: 'poly', p: [[frontU(v0, 0), v0], [frontU(v1, 0), v1], [frontU(v1, 0.3), v1], [frontU(v0, 0.3), v0]] });
   PATIO_TABLES.forEach(([u, v], k) => ci(`patio table ${k + 1}`, 'table', u, v, PT_R));
   HEATERS.forEach(([u, v], k) => ci(`heater ${k + 1}`, 'heater', u, v, 0.36, true));
-  ci('patio high-top', 'table', PATIO_HIGHTOP.at[0], PATIO_HIGHTOP.at[1], 0.4);
+  if (VV_SHUT) bx('patio high-top', 'counter', PATIO_BAR.u0, PATIO.u1, PATIO_BAR.v0, PATIO_BAR.v1);
+  else ci('patio high-top', 'table', PATIO_HIGHTOP.at[0], PATIO_HIGHTOP.at[1], 0.4);
   for (const [u, v] of PATIO_HIGHTOP.stools) ci('patio high-top', 'stool', u, v, 0.2);
   PATIO_PLANTERS.forEach(([u0, u1, v0, v1], k) => bx(`planter ${k + 1}`, 'planter', u0, u1, v0, v1));
   return out;

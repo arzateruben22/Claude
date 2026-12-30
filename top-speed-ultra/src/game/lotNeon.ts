@@ -11,6 +11,7 @@
 // RawShaderMaterial (its program doesn't depend on a scene's lights, fog or tone map).
 import * as THREE from 'three';
 import { TRAFFIC_SPECS } from '../preview/traffic';
+import { VV_SHUT } from './vvShut';
 import { BAR_POLES, BAR_RING, BAR_ROWS, COURT_CARS, MEDIAN_POLES, barGame, barX } from './anaheim/VenueLots';
 import { BAR_SIGN } from '../onfoot/venues/sportsbar/brand';
 import { scriptLines } from '../onfoot/venues/sportsbar/tex';
@@ -24,7 +25,8 @@ interface Light { a: V3; b: V3; c: number; i: number; n?: [number, number] }
 interface Sheet { pts: V3[]; n: V3; gloss?: number }
 export interface LotPlan { at: V3; tubes: Tube[]; lights: Light[]; sheets: Sheet[] }
 
-const CYAN = 0x12c8ff, MAGENTA = 0xff2aa8, VIOLET = 0x8a46ff, AMBER = 0xff9a2e;
+const NEON = { CYAN: 0x12c8ff, MAGENTA: 0xff2aa8, VIOLET: 0x8a46ff }, GOLD = 0xff9a2e;
+const { CYAN, MAGENTA, VIOLET } = NEON, AMBER = GOLD;
 export const LOT_LIGHTS = 16;
 
 /** the tube letters, on a grid 2 wide and 4 high (strokes as x y x y) */
@@ -54,6 +56,9 @@ function carShine(site: LotSite, out: Sheet[]) {
 }
 
 function stoppage(cars: boolean, drive: boolean): LotPlan {
+  // (owner, 2026-12-29, blacked out: "Less colors and lights as well too", "Make the outside building from parking lot side look like that") "The lights should just be white / clear")
+  // while the place is shut its lot is clear white on black: no colours
+  const { CYAN, MAGENTA, VIOLET, AMBER } = VV_SHUT ? { CYAN: 0xe9edff, MAGENTA: 0xe9edff, VIOLET: 0xe9edff, AMBER: 0xf6ead6 } : { ...NEON, AMBER: GOLD };
   const tubes: Tube[] = [], lights: Light[] = [], sheets: Sheet[] = [];
   const at = (u: number, v: number, y: number): V3 => { const [x, z] = barGame(u, v); return [x, y, z]; };
   const dir = (u: number, v: number): [number, number] => { const [a, b] = barGame(0, 0), [x, z] = barGame(u, v); return [x - a, z - b]; };
@@ -69,7 +74,7 @@ function stoppage(cars: boolean, drive: boolean): LotPlan {
   lights.push({ a: at(6.2, 18.02, 3.3), b: at(9.35, 18.02, 3.3), c: AMBER, i: 5.5, n: north });
   const [d0, d1] = dir(-1, 0), W = 2.62;   // (read from the lot: left to right is u falling or rising, whichever way the frame turns)
   const right = north[0] * d1 - north[1] * d0 < 0;
-  word(tubes, 'ENTRANCE', at(7.76 + (right ? 1 : -1) * W / 2, 18.04, 3.5), right ? [d0, d1] : [-d0, -d1], 0.44, 0xffb45a);
+  word(tubes, 'ENTRANCE', at(7.76 + (right ? 1 : -1) * W / 2, 18.04, 3.5), right ? [d0, d1] : [-d0, -d1], 0.44, VV_SHUT ? 0xf6ead6 : 0xffb45a);
   {
     const [x, z] = barGame(7.75, 17.65), sx = -6617.25, sz = -9365.55, L = Math.hypot(x - sx, z - sz), dx = (x - sx) / L, dz = (z - sz) / L;
     for (const s of [-1.42, 1.42]) tubes.push({ a: [sx + s * dz, 0.035, sz - s * dx], b: [x + s * dz, 0.035, z - s * dx], c: AMBER, r: 0.05, glow: 0.55, flat: true, flow: 1, k: 0.9 });
@@ -118,6 +123,7 @@ function stoppage(cars: boolean, drive: boolean): LotPlan {
   const front = (s: number, y: number): V3 => [e[0] + ex * s - ez * 0.27, y, e[1] + ez * s + ex * 0.27];
   if (drive) for (const l of scriptLines(BAR_SIGN, 2)) for (const p of [(k: number) => at(19.54 + l[k] * 0.775, 16.92, 3.71 + l[k + 1] * 0.775), (k: number) => front(8.86 + l[k] * 0.786, 4.34 + l[k + 1] * 0.786)])
     for (let i = 0; i + 3 < l.length; i += 2) tubes.push({ a: p(i), b: p(i + 2), c: 0xf3e2c0, r: 0.034, glow: 0.07 });
+  if (VV_SHUT) { for (const l of lights) l.i *= 0.3; for (const q of tubes) { q.glow *= 0.6; q.k = (q.k ?? 1) * 0.75; q.r *= 0.75; } }
   if (cars) carShine('stoppage', sheets);
   return { at: [-6620, 0, -9385], tubes, lights, sheets };
 }
