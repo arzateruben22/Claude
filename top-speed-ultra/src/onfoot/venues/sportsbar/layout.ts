@@ -98,6 +98,9 @@ export const BACK_OUT: P2 = [(BACK_DOOR.u0 + BACK_DOOR.u1) / 2, 17.4];
  *  has only 0.4 m of wall before the corner and its planter), 0.55 m off the north wall's face, clear of the way in */
 export const GUARD_AT: P2 = [BACK_DOOR.u1 + 0.75, northWallV(BACK_DOOR.u1 + 0.75) + 0.55];
 
+/** (2026-12-29) ... and at the main door while the place is shut to players: on its east side, under the lantern */
+export const GUARD_MAIN: P2 = [MAIN_DOOR.u0 - 0.75, -0.75];
+
 /** the darts (2026-12-08, two doors: 1.15 m west and 0.35 m narrower, clear of the back door at u 6.85 to 8.65 and
  *  short of the bar's first gap at u 13.75; they ran u 7.6 to 12.6, the boards 1.7 m apart at 8.4, 10.1 and 11.8, now
  *  1.55 m apart) and the shuffleboard's throwing end (2026-12-08: u 3.2 to 6.2, clear of the main door;
@@ -319,8 +322,8 @@ export const SCREENS: { id: string; at: P2; y: number; face: P2; w: number; h: n
   ...BAR_SCREENS_V.map((v, i) => ({ id: `bar-${i + 1}`, at: [UNIT.partyFace - 0.02, v] as P2, y: 2.75, face: [-1, 0] as P2, w: 1.43, h: 0.81, channel: ((i % 3) + 1) as 1 | 2 | 3 })),
   { id: 'darts', at: [DARTS.u0 + 2.3, 16.12], y: 2.95, face: [0, -1], w: 1.1, h: 0.62, channel: 2 },
   // (2026-12-09, the mirror) on the moved patio's wall (u 6.0 and 14.0 before), the same 0.07 m or so off its face
-  { id: 'patio-1', at: [24.45, 0.22], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
-  { id: 'patio-2', at: [19.0, 0.16], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
+  { id: 'patio-1', at: [24.45, 0.12], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 'featured' },
+  { id: 'patio-2', at: [19.0, 0.06], y: 2.45, face: [0, -1], w: 1.1, h: 0.62, channel: 1 },
 ];
 
 /** our 10 street trees (frame), as tools/anaheim/sportsbar_sets.py places them: 6 palms 10.1 m out from the front wall

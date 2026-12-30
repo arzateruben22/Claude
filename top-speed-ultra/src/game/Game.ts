@@ -135,7 +135,8 @@ import { has, serialOf } from '../store/entitlements';
 import { FORECOURT } from '../onfoot/venues/house/def';
 import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
-import { runGameClock, gameNow, setGameClock, skipGameClock, gameClockSpeed } from './gameClock';
+import { runGameClock, gameNow, setGameClock, skipGameClock, gameClockSpeed, alwaysNight } from './gameClock';
+import { VV_SHUT, VV_ID } from './vvShut';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { carLightAt, lightCar, lowSun, unlightCar } from './StepLight';
@@ -4667,6 +4668,7 @@ export class Game {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
+    if (VV_SHUT) alwaysNight(!!this.city && !this.attract && Math.hypot(this.phys.x + 6621, this.phys.z + 9343) < 420);
     if (!this.paused && !this.attract) runGameClock(now);          // (the one clock: gameClock.ts; on foot the walk's own frames run it)
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
     else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
@@ -7223,7 +7225,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       ahead, pace: () => this.walkPace(), rolling: () => !this.venueState,
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time), sky: this.settings.time,
+      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), ...(VV_SHUT && vid === VV_ID && this.settings.time !== 'live' ? { clock: venueClock('night'), sky: 'night' as const } : { clock: venueClock(this.settings.time), sky: this.settings.time }),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys), far: this.camera.far,

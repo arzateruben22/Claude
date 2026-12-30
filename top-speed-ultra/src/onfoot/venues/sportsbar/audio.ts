@@ -22,6 +22,7 @@
 // the lot, the "ooh" and the menus' ticks.
 import { pageAway, speaker, wake } from '../../../game/audio/pageSound';
 import * as THREE from 'three';
+import { VV_SHUT } from './blackout';
 import { VenueMusic } from '../../engine/venue-music';
 import type { Quality } from '../../engine/mats';
 import type { Frame } from '../../engine/frame';
@@ -61,7 +62,7 @@ export class BarAudio {
   private pink!: AudioBuffer;
   private murmur: Murmur[] = [];
   private bc!: { osc: OscillatorNode; f1: BiquadFilterNode; f2: BiquadFilterNode; gate: GainNode; level: GainNode; p: PannerNode; next: number };
-  private juke!: { gain: GainNode; lp: BiquadFilterNode; p: PannerNode; tune: VenueMusic; on: boolean };
+  private juke!: { gain: GainNode; hp: BiquadFilterNode; pk: BiquadFilterNode; lp: BiquadFilterNode; p: PannerNode; tune: VenueMusic; on: boolean };
   private hum!: { gain: GainNode; p: PannerNode };
   private panners: PannerNode[] = [];
   private analysers = {} as Record<Bus | 'master', AnalyserNode>;
@@ -172,7 +173,7 @@ export class BarAudio {
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1300; pk.gain.value = 4;
       const gain = ctx.createGain(); gain.gain.value = 0; const p = this.panner(ctx, 3, 0.9); p.positionX.value = x; p.positionY.value = 1.1; p.positionZ.value = z;
       inp.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(gain); gain.connect(p); p.connect(this.bus.music);
-      this.juke = { gain, lp, p, tune: new VenueMusic(ctx, inp, 'bar'), on: false };
+      this.juke = { gain, hp, pk, lp, p, tune: new VenueMusic(ctx, inp, 'bar'), on: false };
     }
     // the freeway's hum
     {
@@ -243,7 +244,7 @@ export class BarAudio {
       }
     }
     // the broadcast: on while a match is on the big screen and the bar is open; louder after a moment
-    const matchOn = open && life.bigMatchOn(), ex = life.excitement();
+    const matchOn = open && !VV_SHUT && life.bigMatchOn(), ex = life.excitement();
     this.excite += (ex - this.excite) * Math.min(1, dt * 2);
     this.bc.level.gain.setTargetAtTime(matchOn ? 0.05 + 0.09 * this.excite : 0, now, 0.4);
     if (matchOn && now >= this.bc.next) {
@@ -266,8 +267,11 @@ export class BarAudio {
       const d = Math.min(Math.hypot(u - MAIN_OUT[0], v - MAIN_OUT[1]), Math.hypot(u - BACK_OUT[0], v - BACK_OUT[1]));
       leak = 1 / (1 + .1 * d);
     }
-    this.juke.lp.frequency.setTargetAtTime(640 + 4560 * leak, now, .22);
-    this.juke.gain.gain.setTargetAtTime(wantJuke ? (h.dance() ? 0.55 : 0.28) * (.38 + .62 * leak) : 0, now, 0.5);
+    if (VV_SHUT) {                         // through black glass and stone: only the bass, heavier the nearer you stand
+      this.juke.hp.frequency.setTargetAtTime(inside ? 170 : 28, now, .2); this.juke.pk.gain.setTargetAtTime(inside ? 4 : 0, now, .2);
+    }
+    this.juke.lp.frequency.setTargetAtTime(VV_SHUT && !inside ? 105 + 70 * leak : 640 + 4560 * leak, now, .22);
+    this.juke.gain.gain.setTargetAtTime(wantJuke ? (VV_SHUT && !inside ? 1.7 : h.dance() ? 0.55 : 0.28) * (.38 + .62 * leak) : 0, now, 0.5);
     // the freeway: from the nearest point of the I-5's carriageways (every second), louder outside
     this.humT -= dt;
     if (this.humT <= 0 && h.freeway.length) {

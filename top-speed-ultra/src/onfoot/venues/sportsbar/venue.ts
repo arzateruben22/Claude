@@ -18,6 +18,7 @@ import { HEX } from './brand';
 import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, STORE_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain } from './leaves';
+import { VV_SHUT } from './blackout';
 import { FOOTREST } from '../../people/booth';
 import { stoolTread } from '../../people/furniture';
 import {
@@ -237,9 +238,10 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
   const OAK = 0xc08a58;
   // (Vega & Vinnie's, 2026-11-16: the outer faces take the owner's front photo's black facade, lifted a step so a
   // sunlit wall reads as black paint, not a hole; the inside keeps S4's violet)
-  const FACADE = 0x2c2a2b;
+  const FACADE = VV_SHUT ? 0x17151a : 0x2c2a2b;
   // (2026-12-08, the storefront ref) the storefront's charcoal, a warm dark grey; its parapet's top
-  const STORE_C = 0x2a2724, STORE_PARAPET = 6.3;
+  const STORE_C = VV_SHUT ? 0x17151a : 0x2a2724, STORE_PARAPET = 6.3;
+  const POSTC = VV_SHUT ? 0x16151a : 0x8a3a24;
   const VIOLET = 0x3b3672, INSIDE = 0x2f2a44, STEEL = 0x141416, TOP = UNIT.roof, CEIL = UNIT.ceiling, FL = UNIT.floor;
   const walls: BarVenue['walls'] = {};
   const doorSpecs: { id: DoorId; centre: P2; t: P2; n: P2; s0: number; s1: number; at: (s: number, off: number, y: number) => number[]; rot: number; collider: Collider }[] = [];
@@ -388,27 +390,59 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
         const [x, , z] = at((a + b) / 2, off, y);
         S.full.box(x, y, z, Math.abs(b - a), h, depth, tint, wallRot);
       };
-      trim(sr - 0.54, sl + 0.54, 0.12, 0.26, (TOP + y1 + 0.36) / 2, y1 + 0.36 - TOP, 0x3f3730);
-      trim(sr - 0.64, sl + 0.64, 0.09, 0.4, y1 + 0.37, 0.115, 0xad7647);
-      trim(sr - 0.1, sl + 0.1, -0.086, 0.16, (y0 + y1) / 2, y1 - y0 + 0.2, 0x5c4635);
+      trim(sr - 0.54, sl + 0.54, 0.12, 0.26, (TOP + y1 + 0.36) / 2, y1 + 0.36 - TOP, VV_SHUT ? 0x17151a : 0x3f3730);
+      trim(sr - 0.64, sl + 0.64, 0.09, 0.4, y1 + 0.37, 0.115, VV_SHUT ? 0xb08a4a : 0xad7647);
+      trim(sr - 0.1, sl + 0.1, -0.086, 0.16, (y0 + y1) / 2, y1 - y0 + 0.2, VV_SHUT ? 0x1a181e : 0x5c4635);
       wordN.uvQuad(at(sl, -0.18, y0), at(sr, -0.18, y0), at(sr, -0.18, y1), at(sl, -0.18, y1), WORD_UV.lot);
       for (const u of [10.05, 24.82, 26.2]) {
         for (let i = 0; i < 5; i++) {
           const s = sAt(u + i * 0.22);
-          trim(s - 0.061, s + 0.061, -0.073, 0.14, 2.53, 3.08, i % 2 ? 0x875338 : 0xa06a43);
+          trim(s - 0.061, s + 0.061, -0.073, 0.14, 2.53, 3.08, VV_SHUT ? (i % 2 ? 0x201e25 : 0x2b2932) : i % 2 ? 0x875338 : 0xa06a43);
         }
       }
       const d = doors.find((opening) => opening.id === 'back');
       if (d) {
         const a = d.s0 - 1.15, b = d.s1 + 0.32;
-        trim(a, b, -0.67, 1.36, 3.18, 0.24, 0x483b32);
-        trim(a, b, -1.36, 0.035, 3.21, 0.06, 0xc68c54);
+        trim(a, b, -0.67, 1.36, 3.18, 0.24, VV_SHUT ? 0x17151a : 0x483b32);
+        trim(a, b, -1.36, 0.035, 3.21, 0.06, VV_SHUT ? 0xb08a4a : 0xc68c54);
         S.full.emit = [0, 0, 2];
         trim(a + 0.12, b - 0.12, -1.32, 0.09, 3.045, 0.045, 0xffe6bd);
         S.full.emit = null;
         const [x, , z] = at((d.s0 + d.s1) / 2, -0.84, 3);
         kit.light({ x, y: 3, z, ch: 0, i: 24, reach: 7, down: 1.4 });
       }
+    }
+    // (2026-12-29) blacked out: black mirror glass over the whole face with the club's light behind it, dark stone below, between and
+    // over it, and a second pane inside each doorway, so a door that lets a guest through shows only the light
+    if (VV_SHUT && w.id !== 'party') {
+      const mir = kit.get('mirror-' + w.id, m.mirror, { glow: false, ao: false }), dark = kit.get('club-stone', m.darkStone, { uv: 1, ao: false }), V = ATLAS.veneer, OUT = 0.1, Y0 = 0.42, Y1 = 3.42;
+      const face = (b: Batch, s0: number, s1: number, off: number, y0: number, y1: number, uv: (a: number, y: number) => P2, hex?: number) => {
+        let a = s0, c = s1; const A = at(a, off, 0), B = at(c, off, 0);
+        if ((B[0] - A[0]) * nl[1] - (B[2] - A[2]) * nl[0] > 0) [a, c] = [c, a];
+        const p = at(a, off, y0), q1 = at(c, off, y0), q2 = at(c, off, y1), q3 = at(a, off, y1), lo = uv(a, y0), hi = uv(c, y1);
+        b.uvQuad(p, q1, q2, q3, { u0: lo[0], v0: lo[1], u1: hi[0], v1: hi[1] }, hex);
+      };
+      const metres = (a: number, y: number): P2 => [a, y];
+      const gaps = runs.filter((r) => r.kind === 'door'), sOf = (u: number) => (u - w.a[0]) / t[0], board = w.id === 'north' ? [sOf(LOT_SIGN.u0), sOf(LOT_SIGN.u1)].sort((p, q1) => p - q1) : [1e9, 1e9];   // (the lot's board stands clear of the stone)
+      let c0 = 0; const panes: P2[] = [];
+      for (const d of gaps) { panes.push([c0, d.s0]); c0 = d.s1; } panes.push([c0, len]);
+      for (const [a, b] of panes) if (b - a > 0.05) face(mir, a, b, -OUT, Y0, Y1, metres);
+      for (const d of gaps) { face(mir, d.s0, d.s1, -OUT, doorY, Y1, metres); face(mir, d.s0 - 0.9, d.s1 + 0.9, T + 0.16, FL, doorY + 0.5, metres); for (const s0 of [d.s0 - 0.03, d.s1 + 0.03]) { const [x, , z] = at(s0, T / 2 + 0.04, 0); S.full.box(x, (FL + doorY) / 2, z, 0.05, doorY - FL + 0.1, T + 0.26, 0x100f13, wallRot); } }
+      const stone = (s0: number, s1: number, out: number, y0: number, y1: number, tint: number) => {      // a block of ledgestone, its face from the atlas
+        const [x, , z] = at((s0 + s1) / 2, -out / 2, 0); S.full.box(x, (y0 + y1) / 2, z, s1 - s0, y1 - y0, out, tint, wallRot);
+        const n1 = Math.max(1, Math.round((s1 - s0) / 3.5)), n2 = Math.max(1, Math.round((y1 - y0) / 1.1));
+        for (let i = 0; i < n1; i++) for (let k = 0; k < n2; k++) {
+          const a = s0 + ((s1 - s0) * i) / n1, b = s0 + ((s1 - s0) * (i + 1)) / n1, w1 = (V.u1 - V.u0) * Math.min(1, (b - a) / 3.5), o = V.u0 + (V.u1 - V.u0 - w1) * ((i * 0.37 + k * 0.61 + s0 * 0.13) % 1), ya = y0 + ((y1 - y0) * k) / n2, yb = y0 + ((y1 - y0) * (k + 1)) / n2;
+          face(dark, a, b, -out - 0.012, ya, yb, (q1, y) => [q1 === a ? o : o + w1, V.v0 + (V.v1 - V.v0) * (y === ya ? 0 : Math.min(1, (yb - ya) / 1.1))], 0xffffff);
+        }
+      };
+      for (const [a, b] of panes) {
+        if (b - a < 0.05) continue;
+        stone(a, b, 0.17, 0, Y0, 0x1a181e);
+        const nC = Math.max(1, Math.round((b - a) / 4.4));                 // the columns: one at each end of a pane and every 4.4 m between
+        for (let k = 0; k <= nC; k++) { const w0 = 0.42, x = a + 0.02 + ((b - a - w0 - 0.04) * k) / nC; if (b - a > 1.2) stone(x, x + w0, 0.24, 0, x + w0 > board[0] && x < board[1] ? 2.12 : Y1 + 0.12, 0x1a181e); }
+      }
+      for (const [a, b] of board[0] < len ? [[0, board[0] - 0.15], [board[1] + 0.15, len]] : [[0, len]]) { const [x, , z] = at((a + b) / 2, -0.11, 0); S.full.box(x, Y1 + 0.07, z, b - a, 0.14, 0.22, 0x1d1b21, wallRot); S.full.box(x, Y1 - 0.015, z, b - a, 0.025, 0.235, 0xb08a4a, wallRot); }
     }
     const outN: P2 = [-n[0], -n[1]];
     walls[w.id] = { full: [], cut: [], out: outN, mid };
@@ -801,7 +835,15 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       }
       pConc.add(st);
     }
-    pConc.walls(ring(pr), 0, FL, 0x5a544c);
+    if (VV_SHUT) {                                                         // polished black stone in 1.2 m slabs, brass between them
+      const slab = kit.get('patio-slab', m.slab, { ao: false }), nU = Math.round((U1 - U0) / 1.2), nV = 5;
+      for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) {
+        const u0 = U0 + ((U1 - U0) * i) / nU + 0.012, u1 = U0 + ((U1 - U0) * (i + 1)) / nU - 0.012, pv = (u: number, k: number) => V0 + ((wallV(u) - V0) * k) / nV, h = ((i * 7 + j * 13) % 5) * 0.0022;
+        slab.quadTo(P3(u0, pv(u0, j) + 0.012, FL + 0.012), P3(u1, pv(u1, j) + 0.012, FL + 0.012), P3(u1, pv(u1, j + 1) - 0.012, FL + 0.012), P3(u0, pv(u0, j + 1) - 0.012, FL + 0.012), [0, 1, 0], new THREE.Color(0.018 + h, 0.017 + h, 0.022 + h).getHex());
+      }
+      fquad(pConc, [[U0, V0, FL + 0.006], [U1, V0, FL + 0.006], [U1, wallV(U1), FL + 0.006], [U0, wallV(U0), FL + 0.006]], 0x8a6a36);
+    }
+    pConc.walls(ring(pr), 0, FL, VV_SHUT ? 0x1b1a1f : 0x5a544c);
     // the fence line: steel posts and a top rail at 1.1 m (the collider), wrapped outside by the slat planter walls
     // (2026-12-08, two doors) the south run opens at the gate (PATIO.gate), in line with the main door: a gap in the
     // rail and the slat planter wall, steel gateposts either side
@@ -818,6 +860,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     }
     // a concrete ramp out of the gate, from the patio's 0.15 m slab down to the ground over 0.9 m
     fquad(pConc, [[G0, V0, FL], [G1, V0, FL], [G1, V0 - 0.9, 0.01], [G0, V0 - 0.9, 0.01]], 0xc8c3b8);
+    const velvet = kit.get('patio-velvet', m.cloth);
     const PH = 2.95, POSTS = [0, 1, 2, 3, 4].map((i) => U0 + ((U1 - U0) * i) / 4);   // (2026-12-08) five posts over the shorter patio
     for (const [a, b] of fenceRuns) {
       ftube(pSteel, [a[0], a[1], FL + PATIO.fenceH], [b[0], b[1], FL + PATIO.fenceH], 0.03, 5, STEEL);
@@ -848,8 +891,8 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       // (owner, 2026-12-08: "remove the bushes at the patio or make it leveled surface as the guard rails") the shrubs
       // clipped to a flat-topped hedge level with the guard rail (FL + 1.1 m): a box of dark leaf green on the wall's
       // top, its top face a shade lighter (HD and Ultra), at every mode in the plants' batch
-      box4(0.03, len - 0.03, 0.06, 0.44, 0.97, FL + PATIO.fenceH, 0x34502a, plants);
-      box4(0.05, len - 0.05, 0.08, 0.42, FL + PATIO.fenceH - 0.01, FL + PATIO.fenceH + 0.005, 0x46663a, plantsHi);
+      box4(0.03, len - 0.03, 0.06, 0.44, 0.97, FL + PATIO.fenceH, VV_SHUT ? 0x16241a : 0x34502a, plants);
+      box4(0.05, len - 0.05, 0.08, 0.42, FL + PATIO.fenceH - 0.01, FL + PATIO.fenceH + 0.005, VV_SHUT ? 0x1e3022 : 0x46663a, plantsHi);
       for (let t = 0.75; t < len - 0.3; t += 1.5) { const [pu, pv] = off(t, 0.7, 0); light(pu, pv, 0.9, 0.38, 0, 1.6); }
     }
     // black steel posts and beams, the dark textured ceiling on them
@@ -868,6 +911,16 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     }
     // (2026-12-08, the storefront) the gate's long banner is gone: the storefront's lettering over the main door
     // replaces it (the pylon by the freeway still names the bar at the gate)
+    if (VV_SHUT) {
+      for (const u of POSTS) for (const e of u === POSTS[0] ? [1] : u === POSTS[4] ? [-1] : [-1, 1]) for (let k = 0; k < 8; k++) {        // a sheer curtain drawn back to the post
+        const reach = (y: number) => (y > 1.35 ? 0.16 + 0.62 * Math.pow((y - 1.35) / 1.4, 1.5) : 0.16 + 0.2 * Math.pow((1.35 - y) / 1.1, 0.8)), at0 = (y: number): number => 0.08 + reach(y) * k / 8, Y = [FL + 0.03, 0.6, 1.0, 1.35, 1.8, 2.3, PH - 0.27];
+        for (let i = 0; i < Y.length - 1; i++) { const a = u + e * at0(Y[i]), b = u + e * at0(Y[i + 1]), wa = reach(Y[i]) / 8 + 0.004, wb = reach(Y[i + 1]) / 8 + 0.004, vv = V0 + 0.13 + (k % 2) * 0.025; for (const f of [-1, 1]) velvet.quadTo(P3(a, vv, Y[i]), P3(a + e * wa, vv, Y[i]), P3(b + e * wb, vv, Y[i + 1]), P3(b, vv, Y[i + 1]), (() => { const [x, z] = F.dirToLocal(0, f); return [x, 0, z]; })(), k % 2 ? 0x9a9388 : 0xb3aca1); }
+        if (k === 0) fbox(pSteel, u + e * 0.1 - 0.02, u + e * 0.1 + 0.16 * e, V0 + 0.1, V0 + 0.22, 1.31, 1.37, 0xb08a4a);
+      }
+      const NH = 40, hue = new THREE.Color();                               // a line of light along the pergola's edge, through the colours behind the glass
+      for (let i = 0; i < NH; i++) { const a = U0 + ((U1 - U0) * i) / NH, b = U0 + ((U1 - U0) * (i + 1)) / NH; fbox(neon, a, b, V0 - 0.095, V0 - 0.07, PH - 0.05, PH - 0.02, hue.setHSL((i / NH) * 1.6 % 1, 0.9, 0.5).getHex()); }
+      for (const [a, b] of [[U0 + 0.1, G0 - 0.1], [G1 + 0.1, U1 - 0.1]]) if (b > a) fbox(neon, a, b, V0 - 0.475, V0 - 0.46, 0.05, 0.075, 0xffb45a);
+    }
     // the Edison-bulb string lights: swags along the outer beam, across the patio from the wall to the beam at every
     // post, and two runs down its length, sagging between their ends (warm amber bulbs in the neon batch)
     // (HD and Ultra: every swag, each bulb a socket and a glass bulb; Low: the outer beam's and the two long runs' swags
@@ -915,9 +968,32 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [x, z] = L(su + (fu * a - fv * b) * 0.165, sv + (fv * a + fu * b) * 0.165); paintLo.cyl(x, FL, z, 0.018, 0.016, 0.525 - FL, 4, CH, false); }
       { const [x, z] = L(bu, bv); paintLo.box(x, 0.8, z, 0.42, 0.44, 0.04, CH, br, noBottom); }
     };
+    // (2026-12-29) the lounge: deep club chairs in ivory round the tables by the glass, facing pairs of sofas along the outside, black
+    // marble tables on brass stems, each with a flame in it, a sheer curtain drawn back at every post and light under the rails. The
+    // seats are where the bistro chairs' were (layout.ts), so guests and players sit as before
+    const IVORY = 0xa39a8c, CUSH = 0xb5ac9e, BRASS = 0xb08a4a, BLACK = 0x141318;
+    const plush = (u: number, v: number, w: number, fu: number, fv: number) => {      // a seat w wide for people looking along f; (u, v) is its middle, where they sit
+      const su = -fv, sv = fu, [lx, lz] = F.dirToLocal(su, sv), yaw = Math.atan2(-lz, lx);
+      const bx = (a: number, b: number, y: number, dx: number, dy: number, dz: number, hex: number, bt: Batch = velvet) => { const [x, z] = L(u + su * a + fu * b, v + sv * a + fv * b); bt.box(x, y, z, dx, dy, dz, hex, yaw); };
+      bx(0, -0.06, FL + 0.055, w - 0.1, 0.05, 0.56, BRASS, pSteel); bx(0, -0.08, FL + 0.18, w, 0.2, 0.68, IVORY);
+      const n = Math.max(1, Math.round(w / 0.8)), cw = (w - 0.26) / n;
+      for (let k = 0; k < n; k++) { const a = -w / 2 + 0.13 + cw * (k + 0.5); bx(a, 0, FL + 0.355, cw - 0.02, 0.15, 0.54, CUSH); bx(a, -0.29, FL + 0.6, cw - 0.03, 0.4, 0.15, CUSH); if (n > 1) bx(a + (k ? 0.18 : -0.18), -0.19, FL + 0.55, 0.26, 0.26, 0.1, k ? 0x5a2f86 : 0x1f6f74); }
+      bx(0, -0.4, FL + 0.46, w, 0.66, 0.1, IVORY);
+      for (const e of [-1, 1]) bx(e * (w / 2 - 0.065), -0.08, FL + 0.39, 0.13, 0.36, 0.7, IVORY);
+    };
+    function lounge() {
+      PATIO_TABLES.forEach(([u, v], k) => {
+        fcyl(pSteel, u, v, FL, 0.2, 0.18, 0.03, 18, BRASS); fcyl(pSteel, u, v, FL + 0.03, 0.035, 0.035, 0.7, 10, BRASS, false);
+        fcyl(pSteel, u, v, 0.865, 0.33, 0.33, 0.045, 24, BLACK); fcyl(pSteel, u, v, 0.85, 0.335, 0.335, 0.018, 24, BRASS, false);
+        fcyl(pSteel, u, v, 0.91, 0.07, 0.09, 0.04, 12, BRASS); fcyl(neon, u, v, 0.945, 0.035, 0.006, 0.12, 6, 0xffa64a, false); light(u, v, 1.15, 2.6, 0, 3.4);
+        if (k < 3) for (const c of PT_CHAIRS) { const l = Math.hypot(c.d[0], c.d[1]); plush(u + c.d[0] * 1.04, v + c.d[1] * 1.04, 0.74, -c.d[0] / l, -c.d[1] / l); }
+        else for (const e of [-1, 1]) plush(u, v + e * 0.5, 1.72, 0, -e);
+      });
+    }
     // (2026-11-23, the art review: the long tables, benches and rail stools read as a corridor, not the photos' cafe)
     // seven round tables in two staggered rows, the four chairs of each on its diagonals turned to face it
-    for (const [u, v] of PATIO_TABLES) {
+    if (VV_SHUT) lounge();
+    else for (const [u, v] of PATIO_TABLES) {
       fcyl(pWood, u, v, 0.86, 0.43, 0.43, 0.06, 16, 0xc08a52);                           // the butcher-block top
       fcyl(pWood, u, v, 0.845, 0.41, 0.43, 0.018, 16, 0x8a5a32, false);                   // its darker edge grain
       fcyl(pSteel, u, v, FL, 0.045, 0.045, 0.71, 6, STEEL, false);                        // the pedestal
@@ -955,7 +1031,8 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     });
     // planters along the fence: low black boxes with shrubs
     // (owner, 2026-12-08) their shrubs clipped flat, level with the guard rail
-    for (const [u0, u1, v0, v1] of PATIO_PLANTERS) { fbox(paint, u0, u1, v0, v1, FL, FL + 0.55, 0x161618); fbox(plants, u0 + 0.04, u1 - 0.04, v0 + 0.04, v1 - 0.04, FL + 0.55, FL + PATIO.fenceH, 0x3f6232); }
+    for (const [u0, u1, v0, v1] of PATIO_PLANTERS) { { if (VV_SHUT) { const pu = (u0 + u1) / 2, pv = (v0 + v1) / 2, pr = Math.min(u1 - u0, v1 - v0) / 2; fbox(pSteel, u0, u1, v0, v1, FL, FL + 0.6, 0x1b1a20); fbox(pSteel, u0 - 0.02, u1 + 0.02, v0 - 0.02, v1 + 0.02, FL + 0.6, FL + 0.63, 0xb08a4a); for (const [a, b, h] of [[0, 0, 0.5], [0.09, 0.05, 0.34], [-0.09, -0.04, 0.38], [0.03, -0.09, 0.28]]) { fcyl(flamesHi, pu + a, pv + b, FL + 0.63, pr * 0.3, 0.01, h, 7, 0xffffff, false); fcyl(neonLo, pu + a, pv + b, FL + 0.63, pr * 0.3, 0.01, h, 5, 0xd2521a, false); } light(pu, pv, FL + 1.3, 3, 0, 5); continue; }
+      fbox(paint, u0, u1, v0, v1, FL, FL + 0.55, 0x161618); fbox(plants, u0 + 0.04, u1 - 0.04, v0 + 0.04, v1 - 0.04, FL + 0.55, FL + PATIO.fenceH, 0x3f6232); } }
     // the patio door (the leaves are the door mesh below), its approach kept clear
     void PV1;
   }
@@ -965,8 +1042,8 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
 
   /** a terracotta pot of red-tipped shrub at frame (u, v) */
   const pot = (u: number, v: number, r: number, h: number, seed: number) => {
-    fcyl(paint, u, v, FL, r * 0.74, r, h, 10, 0xc98a5a, false); fcyl(paint, u, v, FL + h, r * 1.04, r * 1.04, 0.07, 10, 0xb97a4c);
-    fcyl(paintHi, u, v, FL + h * 0.45, r * 0.9, r * 0.92, 0.04, 10, 0xb07448, false);
+    fcyl(paint, u, v, FL, r * 0.74, r, h, 10, VV_SHUT ? 0x1b1a20 : 0xc98a5a, false); fcyl(paint, u, v, FL + h, r * 1.04, r * 1.04, 0.07, 10, VV_SHUT ? 0xb08a4a : 0xb97a4c);
+    fcyl(paintHi, u, v, FL + h * 0.45, r * 0.9, r * 0.92, 0.04, 10, VV_SHUT ? 0xb08a4a : 0xb07448, false);
     // a red-tipped photinia: at HD and Ultra (vv-look r3, the art review: the clumps read as a cactus column) a
     // fountain of feathery leaf sprays, green below and red-pink new growth above, leaning out over the rim; at Low the
     // single rounded clump
@@ -997,7 +1074,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     // (owner, 2026-12-08) the covered front patio (a wood pergola, a flame heater and a mushroom heater on the walk south
     // of the door, from 2026-11-23) moved to the patio by the freeway: its pergola is the patio's cover now
     // the red bollards along the kerb, clear of the ramp, the planters and the bike rack
-    for (const sb of [0.4, 1.9, 5.0, 6.3, 11.3, 16.0]) { const c = FS_D(3.0, sb); fcyl(paint, c[0], c[1], FL, 0.11, 0.11, 0.92, 8, 0x8c3b26, false); fcyl(paint, c[0], c[1], FL + 0.92, 0.11, 0.02, 0.05, 8, 0x7a3220); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.14, 'pole', false)); }
+    for (const sb of [0.4, 1.9, 5.0, 6.3, 11.3, 16.0]) { const c = FS_D(3.0, sb); fcyl(paint, c[0], c[1], FL, 0.11, 0.11, 0.92, 8, POSTC, false); fcyl(paint, c[0], c[1], FL + 0.92, 0.11, 0.02, 0.05, 8, POSTC); const [x, z] = L(c[0], c[1]); col.push(circ(x, z, 0.14, 'pole', false)); }
     // the four-hoop bike rack and two parked bikes
     const B = FRONT.bikes;
     for (let k = 0; k < 4; k++) {
@@ -1012,7 +1089,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     col.push(poly(ring([FS_D(B.d0, B.s0), FS_D(B.d1, B.s0), FS_D(B.d1, B.s1), FS_D(B.d0, B.s1)]), 'rack', false));
     // the wordmark on the east parapet: chalk letters, a lime halo at night, and the tagline under it
     // the script sign over the door (the owner's front photo), 11.5 m x 1.68 m on the black wall and parapet
-    const a = fd(0.03, 3.2), b = fd(0.03, 14.7);
+    const sOff = VV_SHUT ? 0.15 : 0.03, a = fd(sOff, 3.2), b = fd(sOff, 14.7);
     word.uvQuad(P3(a[0], a[1], 3.62), P3(b[0], b[1], 3.62), P3(b[0], b[1], 5.3), P3(a[0], a[1], 5.3), WORD_UV.front);
     light(fd(-1.2, FRONT.len / 2)[0], fd(-1.2, FRONT.len / 2)[1], 4.6, 10, 0, 9);
     // (2026-12-08, the storefront) the wings mural moved to the storefront beside the main door
@@ -1068,16 +1145,16 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       b.uvQuad(P3(u1, sw(u1) - off, y0), P3(u0, sw(u0) - off, y0), P3(u0, sw(u0) - off, y1), P3(u1, sw(u1) - off, y1), uv);
     // the lettering, centred over the door: 8.6 m x 2.35 m, its foot 3.55 m up (over the pergola's 3.2 m), under the
     // 6.3 m parapet; lit from the walk after dark
-    { const SW = 8.6, SH = SW / STORE_ASPECT, y0 = 3.55; sq(word, DC - SW / 2, DC + SW / 2, y0, y0 + SH, WORD_UV.store, 0.035); light(DC, -2.2, 3.4, 10, 0, 9, 1.4); }
+    { const SW = 8.6, SH = SW / STORE_ASPECT, y0 = 3.55; sq(word, DC - SW / 2, DC + SW / 2, y0, y0 + SH, WORD_UV.store, VV_SHUT ? 0.15 : 0.035); light(DC, -2.2, 3.4, 10, 0, 9, 1.4); }
     // the wings mural beside the door (ours: "Take Flight", no team's name or mark), 4.4 m x 1.65 m over the wainscot
-    sq(signs, 4.7, 9.1, 1.3, 2.95, ATLAS.mural, 0.025);
+    if (!VV_SHUT) sq(signs, 4.7, 9.1, 1.3, 2.95, ATLAS.mural, 0.025);
     // the accessible-entrance sign beside the door (the walk is flush with the threshold: no step anywhere); (2026-12-09)
     // on the door's east side, under the lantern (the patio's slat wall leaves no room on its west side)
-    sq(signs, MAIN_DOOR.u0 - 0.65, MAIN_DOOR.u0 - 0.27, 1.3, 1.68, ATLAS.ada, 0.03);
+    sq(signs, MAIN_DOOR.u0 - 0.65, MAIN_DOOR.u0 - 0.27, 1.3, 1.68, ATLAS.ada, VV_SHUT ? 0.13 : 0.03);
     // the wall lantern east of the door (west until 2026-12-09): a black bracket, a black cage round a warm glass body, a cap
     {
-      const lu = MAIN_DOOR.u0 - 0.42, lv = sw(lu) - 0.2;
-      fbox(lamps, lu - 0.04, lu + 0.04, sw(lu) - 0.22, sw(lu) - 0.01, 2.62, 2.66, 0x141416);
+      const lu = MAIN_DOOR.u0 - 0.42, lv = sw(lu) - (VV_SHUT ? 0.3 : 0.2);
+      fbox(lamps, lu - 0.04, lu + 0.04, sw(lu) - (VV_SHUT ? 0.32 : 0.22), sw(lu) - 0.01, 2.62, 2.66, 0x141416);
       fcyl(lamps, lu, lv, 2.28, 0.05, 0.05, 0.03, 6, 0x141416);
       fcyl(neon, lu, lv, 2.31, 0.065, 0.075, 0.27, 6, 0xffbf70, false);
       for (const [du, dv] of [[-0.075, -0.075], [0.075, -0.075], [0.075, 0.075], [-0.075, 0.075]] as P2[]) fbox(lampsHi, lu + du - 0.01, lu + du + 0.01, lv + dv - 0.01, lv + dv + 0.01, 2.29, 2.6, 0x141416);
@@ -1087,7 +1164,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     // the hedge wall at the building's west end, against the storefront: a clipped box of leaves from the ground to 3 m,
     // 1.9 m along the wall and 0.45 m deep, its plaque reading WINES COLD BEER; HD and Ultra a leafy face of small tufts
     // (2026-12-09, the mirror) toward the east end, past the mural, 2.3 m from the corner
-    {
+    if (!VV_SHUT) {
       const H0 = 2.3, H1 = 4.25, D = 0.45, Y1 = 3.0, wv = (u: number) => sw(u) - 0.01;
       fbox(plants, H0, H1, wv(H0) - D, wv(H0), 0, Y1, 0x3f5a2e);
       for (let k = 0; k < 13; k++) for (let y = 0.15, j = 0; y < Y1 - 0.08; y += 0.16, j++) {
@@ -1103,15 +1180,15 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     // mirrored)
     {
       const P0 = 4.4, P1 = 7.65, D = 0.7, h = 0.72, r: P2[] = [[P0, sw(P0) - D], [P1, sw(P1) - D], [P1, sw(P1) - 0.02], [P0, sw(P0) - 0.02]];
-      concrete.cap(ring(r), FL + h, 0x3a2a20); concrete.walls(ring(r), 0, FL + h, 0x8a4126);
-      for (let u = P0 + 0.35; u < P1 - 0.2; u += 0.62) { const [x, z] = L(u, sw(u) - D / 2); blob(plants, x, FL + h - 0.04, z, 0.3, 0.42, 6, 0x3d5c2e, 0x557a3a); }
+      concrete.cap(ring(r), FL + h, VV_SHUT ? 0x141216 : 0x3a2a20); concrete.walls(ring(r), 0, FL + h, VV_SHUT ? 0x24222a : 0x8a4126);
+      for (let u = P0 + 0.35; u < P1 - 0.2; u += 0.62) { const [x, z] = L(u, sw(u) - D / 2); blob(plants, x, FL + h - 0.04, z, 0.3, 0.42, 6, VV_SHUT ? 0x1a2a1e : 0x3d5c2e, VV_SHUT ? 0x25382a : 0x557a3a); }
       col.push(poly(ring(r), 'planter', false));
     }
     // the big terracotta pot with its red-leaf shrub in front of the mural, by the door
     pot(8.5, sw(8.5) - 0.75, 0.42, 0.66, 173.2);
     // the A-frame chalkboard (a beer mug in chalk) on the walk east of the door, by the patio's slat wall
     // (2026-12-09, the mirror) on the walk's east edge beside the door, by the pot (the patio side has no room for it)
-    {
+    if (!VV_SHUT) {
       const au = MAIN_DOOR.u0 - 0.6, av = -1.6;
       fpanel(signs, au, av - 0.2, FL + 0.43, 0.56, 0.84, [0, -1], ATLAS.aframe); fpanel(signs, au, av + 0.2, FL + 0.43, 0.56, 0.84, [0, 1], ATLAS.aframe);
       const [x, z] = L(au, av); col.push(circ(x, z, 0.3, 'stand', false));
@@ -1133,12 +1210,26 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
       concrete.quadTo(P3(U0, sw(U0), 0), P3(U0, VF, 0), P3(U0, VF, FL), P3(U0, sw(U0), FL), EAST, 0xc4bfb4);
       concrete.tri(P3(U0, VF, 0), P3(U0, VR, Y0), P3(U0, VF, FL), 0xc4bfb4); concrete.tri(P3(U0, VF, 0), P3(U0, VF, FL), P3(U0, VR, Y0), 0xc4bfb4);
       for (const [bu, bv] of [[U0 - 0.25, -2.6], [U0 - 0.25, -4.6], [U0 - 0.25, -6.6], [U0 + 0.2, V0 + 0.35], [U1 - 0.2, V0 + 0.35]] as P2[]) {
-        fcyl(paint, bu, bv, 0, 0.11, 0.11, 0.95, 8, 0x8a3a24, false); fcyl(paint, bu, bv, 0.95, 0.11, 0.03, 0.06, 8, 0x77311e);
+        fcyl(paint, bu, bv, 0, 0.11, 0.11, 0.95, 8, POSTC, false); fcyl(paint, bu, bv, 0.95, 0.11, 0.03, 0.06, 8, POSTC);
         const [x, z] = L(bu, bv); col.push(circ(x, z, 0.14, 'pole', false));
       }
     }
   }
 
+  // (2026-12-29) a dark runner and velvet ropes on brass posts at the main door and the lot's
+  if (VV_SHUT) {
+    const rope = (pts: P2[], y: number) => pts.forEach(([u, v], i) => {
+      fcyl(steel, u, v, y, 0.15, 0.13, 0.03, 14, 0xb08a4a); fcyl(steel, u, v, y + 0.03, 0.028, 0.028, 0.92, 8, 0xc79a52, false); fcyl(steel, u, v, y + 0.95, 0.05, 0.02, 0.06, 8, 0xc79a52);
+      const [x, z] = L(u, v); col.push(circ(x, z, 0.12, 'pole', false));
+      const q = pts[i + 1]; if (!q) return;
+      const p = (t: number): [number, number, number] => [u + (q[0] - u) * t, v + (q[1] - v) * t, y + 0.86 - 0.26 * 4 * t * (1 - t) * 0.8];
+      for (let k = 0; k < 8; k++) ftube(paint, p(k / 8), p((k + 1) / 8), 0.026, 6, 0x5b1030);
+    });
+    rope([[9.75, -0.95], [9.75, -2.35], [9.75, -3.75]], 0.1); rope([[11.85, -0.75], [11.85, -2.25], [11.85, -3.75]], 0.1);
+    fquad(concrete, [[10.05, -0.25, FL + 0.008], [11.6, -0.25, FL + 0.008], [11.6, -WALK.flush, FL + 0.008], [10.05, -WALK.flush, FL + 0.008]], 0x2a0f24);
+    fquad(concrete, [[10.05, -WALK.flush, FL + 0.008], [11.6, -WALK.flush, FL + 0.008], [11.6, -WALK.flush - 3, 0.03], [10.05, -WALK.flush - 3, 0.03]], 0x2a0f24);
+    rope([[6.5, 17.2], [6.5, 18.7]], 0);
+  }
   // ---------------------------------------------------------------- the doors: a double door in the front, glass doors to the patio
   const doors: BarVenue['doors'] = [];
   yield;
@@ -1169,8 +1260,8 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
   // glass): the leaves' instance colour darkens the frame's and the pane's vertex colours
   {
     const c = new THREE.Color();
-    for (let i = 0; i < doorLeaves.count; i++) doorLeaves.setColorAt(i, c.setRGB(1, 1, 1));
-    for (const li of doors.find((d) => d.id === 'main')?.leaves ?? []) doorLeaves.setColorAt(li, c.setRGB(0.3, 0.3, 0.32));
+    for (let i = 0; i < doorLeaves.count; i++) doorLeaves.setColorAt(i, VV_SHUT ? c.setRGB(0.2, 0.2, 0.22) : c.setRGB(1, 1, 1));
+    for (const li of doors.find((d) => d.id === 'main')?.leaves ?? []) doorLeaves.setColorAt(li, VV_SHUT ? c.setRGB(0.2, 0.2, 0.22) : c.setRGB(0.3, 0.3, 0.32));
     if (doorLeaves.instanceColor) doorLeaves.instanceColor.needsUpdate = true;
   }
 

@@ -20,7 +20,8 @@ import type { Person, PersonOptions } from '../../people';
 import { staffGuest } from '../../guests/guest';
 import type { Frame } from '../../engine/frame';
 import { withFillRim } from './look';
-import { GUARD_AT } from './layout';
+import { GUARD_AT, GUARD_MAIN } from './layout';
+import { VV_SHUT } from './blackout';
 import { hash32, mulberry } from '../../engine/sim/rng';
 
 export const GUARD_NAME = 'Security';
@@ -67,7 +68,14 @@ export class Guard {
   readonly fill = { value: new THREE.Color(0, 0, 0) };
   private lod: 1 | 2 = 2;
   private _v = new THREE.Vector3();
-  constructor(F: Frame, quality: 'phone' | 'high') {
+  /** shut to players: he is at the door on your side of the building (the two are never in sight together) */
+  private post(youX: number, youZ: number) {
+    const main = this.F.toFrame(youX, youZ)[1] < 6; if (main === this.main) return;
+    this.main = main; [this.x, this.z] = this.F.fromFrame(...(main ? GUARD_MAIN : GUARD_AT)); this.y = main ? 0.15 : 0;
+    this.baseYaw = this.heading = this.F.yawFromFrame(0, main ? -1 : 1); this.near = false;
+  }
+  private main = false;
+  constructor(private F: Frame, quality: 'phone' | 'high') {
     this.p = buildPerson({ ...guardOptions(), quality, lod: 2 });
     this.p.group.name = 'staff-guard'; this.p.group.userData.group = 'staff';
     [this.x, this.z] = F.fromFrame(GUARD_AT[0], GUARD_AT[1]);
@@ -100,7 +108,7 @@ export class Guard {
   get shirt() { return this.p.options.outfit[0]?.color ?? null; }
   /** once a frame: on duty with the clock, turn to you when you're close outside, greet once per approach */
   update(dt: number, s: { open: boolean; night: number; youX: number; youZ: number; youOutside: boolean; camX: number; camZ: number; say: (line: string) => void }) {
-    this.on = s.open;
+    this.on = s.open; if (VV_SHUT) this.post(s.youX, s.youZ);
     this.p.group.visible = this.on;
     if (!this.on) { this.near = false; return; }
     // (the lot's fill after dark, a little more: he stands in the back door's light)
@@ -110,7 +118,7 @@ export class Guard {
     const want = close ? Math.atan2(dx, dz) : this.baseYaw;
     this.heading += Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading)) * Math.min(1, dt * 3);
     if (close) this.p.lookAt(this._v.set(s.youX, this.y + 1.55, s.youZ)); else if (this.near) this.p.lookAt(null);
-    if (close && !this.near && d < 4.5) { this.greeted++; s.say(this.idShown ? 'Welcome back.' : s.night > 0.3 ? 'Evening.' : 'Afternoon.'); }
+    if (close && !this.near && d < 4.5) { this.greeted++; s.say(VV_SHUT && this.checked ? 'Find that ID yet?' : this.idShown ? 'Welcome back.' : s.night > 0.3 ? 'Evening.' : 'Afternoon.'); }
     if (!close || d >= 4.5) { if (d > 6) this.near = false; } else this.near = true;
     // LOD by the camera's distance: LOD 1 close up, LOD 2 farther
     const cd = Math.hypot(s.camX - this.x, s.camZ - this.z), lod: 1 | 2 = cd < 12 ? 1 : 2;
@@ -242,6 +250,14 @@ export class IdCard {
     this.back = document.activeElement as HTMLElement | null;
     this.el.classList.add('on'); this.open = true; this.give.disabled = false;
     this.give.focus();
+  }
+  /** the wallet comes out, and there is nothing in it (owner, 2026-12-29); done() once you put it away */
+  wallet(line: string, done: () => void) {
+    const slot = '<i></i><i></i><i></i>';
+    this.body.innerHTML = `<div class="wal" role="img" aria-label="Your wallet, open and empty"><div class="wal-l"><b>${slot}</b></div><div class="wal-r"><b>${slot}</b><em></em></div><svg class="wal-moth" viewBox="0 0 40 30" aria-hidden="true"><path d="M20 15C14 2 3 3 2 9s8 9 18 6zM20 15C26 2 37 3 38 9s-8 9-18 6zM20 15c-6 2-11 7-8 10s7-2 8-10zM20 15c6 2 11 7 8 10s-7-2-8-10z" fill="#d8cdb8"/><path d="M20 10v11" stroke="#6d6250" stroke-width="2.4" stroke-linecap="round"/></svg></div><p class="wal-say">${esc(line)}</p>`;
+    document.getElementById('idTitle')!.textContent = 'Your wallet'; this.el.classList.add('empty');
+    this.back = document.activeElement as HTMLElement | null; this.el.classList.add('on'); this.open = true;
+    this.give.disabled = false; this.give.textContent = 'Put it away'; (this.el.querySelector('[data-close]') as HTMLElement).hidden = true; this.onGive = () => this.close(true); this.onClose = done; this.give.focus();
   }
   close(given: boolean) {
     if (!this.open) return;

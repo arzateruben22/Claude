@@ -12,6 +12,7 @@ import { wordmarkTex, bladeTex, testCardTex, signsAtlas, barFloorTex, barConcret
 import { streakTex, type StreetMats } from '../../engine/streets';
 import { canvasTex } from '../../engine/geom';
 import { leafAtlasTex } from './leaves';
+import { clubGlass } from './blackout';
 
 const WARM_A = new THREE.Color(1.0, 0.7, 0.42);      // the pergola's warm linear lights, about 2400 K
 const WARM_B = new THREE.Color(1.0, 0.86, 0.68);     // 3000 K LED street and lot heads
@@ -94,6 +95,9 @@ export function makeBarMats() {
     signsLit: new THREE.MeshStandardMaterial({ map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.5 }),
     exitSign: new THREE.MeshBasicMaterial({ map: atlas, color: 0xffffff }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff }),
+    mirror: clubGlass(),                                 // (the blacked-out front, 2026-12-29)
+    darkStone: std({ map: atlas, color: 0x4a4653, roughness: 0.7 }),
+    slab: std({ roughness: 0.16, metalness: 0.15, envMapIntensity: 0.9 }),      // the patio's polished black stone
     wordmark: new THREE.MeshStandardMaterial({ map: word, emissiveMap: word, emissive: 0xffb487, emissiveIntensity: 0.1, transparent: true, alphaTest: 0.05, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     blade: new THREE.MeshStandardMaterial({ map: blade.tex, emissiveMap: blade.tex, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.5 }),
     plant: std({ roughness: 0.85, side: THREE.DoubleSide }),

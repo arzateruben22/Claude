@@ -47,6 +47,7 @@ import { Crowd, type Npc } from './crowd';
 import { GuestVisits, outfitName } from '../../engine/guest-visits';
 import { Greeter, PartyGuest, type Circle } from '../../engine/onfoot-social';
 import { CAR_NAMES } from '../../lot57/talk';
+import { VV_SHUT } from './blackout';
 import { Guard, IdCard, idFields, portraitOf, GUARD_NAME, GUARD_NEAR_M } from './guard';
 import { ChatBox, Replies, maskLine, CHAT_MAX, CHAT_COOLDOWN_S, REPLY_DELAY_S } from './chat';
 import type { PersonOptions } from '../../people';
@@ -546,6 +547,7 @@ export class BarLife {
     const c = this.ctx; if (!c) return;
     // S3a: the build scheduler checks the gap here, at the top of the update and before the render
     this.crowd.frame(dt, c.visState(), c.avatarDrawn());
+    if (VV_SHUT) this.doorAsk();
     if (this.guard) { const k = c.clock(), pl = c.player; this.guard.update(c.hud.paused ? 0 : dt, { open: k.open, night: k.night, youX: pl.x, youZ: pl.z, youOutside: !this.crowd.indoorXZ(pl.x, pl.z), camX: c.camera.position.x, camZ: c.camera.position.z, say: (l) => this.sayBubble({ kind: 'staff', body: this.guard! }, GUARD_NAME, l, true) }); }
     const paused = c.hud.paused || c.barHud.isOpen('needsSheet') || c.barHud.isOpen('guide') || c.barHud.isOpen('tired');
     const realNow = performance.now() / 1000;
@@ -1509,8 +1511,15 @@ export class BarLife {
     this.radialFor = 'guard';
     this.ctx.barHud.talkHintOff = true;
     const items = [{ label: g.idShown ? 'Show ID again' : 'Show ID', key: 'show-id' }, { label: 'Say something', key: 'say' }];
-    this.ctx.barHud.radial(sx ?? innerWidth / 2, sy ?? innerHeight / 2, `${GUARD_NAME} · back door`, items, true, false);
+    this.ctx.barHud.radial(sx ?? innerWidth / 2, sy ?? innerHeight / 2, `${GUARD_NAME} ${VV_SHUT ? '' : '· back door'}`, items, true, false);
     return true;
+  }
+  /** shut to players: he asks by himself the first time you walk up to his door, and again once you have been away */
+  private asked = false;
+  private doorAsk() {
+    const g = this.guard, p = this.ctx?.player; if (!g || !p || !g.on || this.idCard.open) return;
+    const d = g.dist(p.x, p.z); if (d > 9) this.asked = false;
+    if (d < 2.1 && !this.asked && this.guardOffer() && !this.ctx.barHud.anySheet() && !this.chat?.open) { this.asked = true; this.showId(); }
   }
   /** the action pill's offer near the door: Show ID while he hasn't seen it, you're outside within reach, standing */
   guardOffer() {
@@ -1528,6 +1537,11 @@ export class BarLife {
     this.closeRadial(); if (this.chat?.open) this.chat.close();
     g.face(c.player.x, c.player.z); g.asked++;
     this.guardSay(`${c.clock().night > 0.3 ? 'Evening' : 'Afternoon'}. Can I see your ID?`);
+    if (VV_SHUT) {                       // (owner, 2026-12-29: "you show ur wallet but it's empty")
+      c.input.enabled = false;
+      setTimeout(() => this.idCard.wallet('Shoot, I left it at Diamond Boulevard.', () => { this.inputBack(); g.checked++; this.guardSay(g.checked > 1 ? 'Still no ID. Patio\'s open.' : 'No ID, no entry. The patio\'s all yours.'); }), 900);
+      return true;
+    }
     const you = c.you ?? { name: 'You', opts: null as unknown as PersonOptions };
     if (this.portrait === undefined) this.portrait = you.opts ? portraitOf(c.renderer, you.opts) : null;
     const f = { ...idFields(you.name, you.opts?.body.height ?? 1.75, new Date()), portrait: !!this.portrait };

@@ -2,6 +2,7 @@
 // venue passport, Vega & Vinnie's membership and the after-run line. Each is a plain component the menu (or any panel)
 // can place with the game; they read game.progress and refresh once a second. Everything is earned by playing: no
 // prices on goals, no countdown on a purchase, and the copy says progress is saved on this device.
+import { VV_SHUT, VV_ID } from '../game/vvShut';
 import { STREETS_CLOSED } from '../game/streets-open';
 import { IOS_APP } from '../platform';
 import { useEffect, useState } from 'react';
@@ -185,7 +186,7 @@ export function PassportCard({ game, venue }: { game: Game; venue: string }) {
 export function VenueMembership({ game, venue, onChange }: { game: Game; venue: string; onChange?: () => void }) {
   useTick();
   const m = MEMBERSHIPS[venue], pr = game.progress; const [msg, setMsg] = useState('');
-  if (!m || game.ownerMode || pr.hasAccess(venue)) return null;
+  if (!m || game.ownerMode || pr.hasAccess(venue) || (VV_SHUT && venue === VV_ID)) return null;
   const cash = Math.floor(game.profile.p.credits), can = cash >= m.price, guest = pr.guestPass(venue);
   return (
     <div className="pg" data-pg="membership" data-guest={guest ? 'true' : undefined} role="group" aria-label={`${m.name} membership`}>
