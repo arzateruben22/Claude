@@ -2946,3 +2946,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - (the patio and lot lights) "The lights should just be white / clear, they should be longer and not dangling or have only 1 dangling": long white lines flat on the ceiling, one crystal piece hanging in the middle, no lanterns, no colours; the lot side the same white.
 - (picture of the Character page, "188 cm") "Have every metric in inches anywhere applicable and use United States metric system for all types of units": heights in feet and inches; miles, mph, feet, pounds, degrees F everywhere a player reads.
 - "Also make Chad have slightly more stubble".
+- (the "???" hypercar in the garage) "Remove the galaxy background and have an exotic premium luxury exotic car showcasing type of mystery reveal instead. The vibe should still feel overall mysterious and hype!!"
+- "Make there big a big door like in the picture as well too": big black double doors at Vega & Vinnie's front, as on the loading picture (long gold handles, light down both sides).
+- (the mystery car) "Maybe make there flames that coming out every 10 seconds from the tires": a burst of fire off the tires every 10 seconds, on the garage card and the home card.
+- "Make sure the loading screen is matching accordingly if someone chooses it from the main menu screen": the blacked-out loading picture also when Vega & Vinnie's is picked on the main menu (and its menu card to match).
+- (the mystery hypercar) "And make the OC hyper have a different background than lines. Let's do mirrors surrounding it": tall mirrors round the car in place of the lined wall, each with its own reflection of the car.

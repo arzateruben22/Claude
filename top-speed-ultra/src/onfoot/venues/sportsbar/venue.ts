@@ -442,6 +442,12 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
         const nC = Math.max(1, Math.round((b - a) / 4.4));                 // the columns: one at each end of a pane and every 4.4 m between
         for (let k = 0; k <= nC; k++) { const w0 = 0.42, x = a + 0.02 + ((b - a - w0 - 0.04) * k) / nC; if (b - a > 1.2) stone(x, x + w0, 0.24, 0, x + w0 > board[0] && x < board[1] ? 2.12 : Y1 + 0.12, 0x1a181e); }
       }
+      for (const d of gaps) if (d.id === 'main' || d.id === 'back') {      // round the big doors: a black frame, a line of gold down each side and over them, rough stone outside it
+        const c = (d.s0 + d.s1) / 2, W2 = d.id === 'back' ? 1.05 : GRAND_W + 0.01, bar = (b: Batch, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, hex: number) => { const [x, , z] = at((s0 + s1) / 2, -(o0 + o1) / 2, 0); b.box(x, (y0 + y1) / 2, z, s1 - s0, y1 - y0, o1 - o0, hex, wallRot); };
+        for (const e of [-1, 1]) { const x0 = c + e * W2, x1 = x0 + e * 0.12, [p0, p1] = e < 0 ? [x1, x0] : [x0, x1]; if (p0 < 0.02 || p1 > len - 0.02) continue; bar(S.full, p0, p1, 0, FL + GRAND_H + 0.16, 0.1, 0.4, 0x121015); bar(neon, (p0 + p1) / 2 - 0.016, (p0 + p1) / 2 + 0.016, FL + 0.04, FL + GRAND_H, 0.4, 0.412, 0xffb45a); const q0 = e < 0 ? p0 - 0.5 : p1, q2 = q0 + 0.5; if (q0 > 0.02 && q2 < len - 0.02) stone(q0, q2, 0.34, 0, Y1 + 0.1, 0x1a181e); }
+        bar(S.full, c - W2, c + W2, FL + GRAND_H, FL + GRAND_H + 0.16, 0.1, 0.4, 0x121015); bar(neon, c - W2 - 0.04, c + W2 + 0.04, FL + GRAND_H + 0.05, FL + GRAND_H + 0.075, 0.4, 0.412, 0xffb45a);
+        const [gx, , gz] = at(c, -1.1, 0); kit.light({ x: gx, y: 2.2, z: gz, ch: w.id === 'north' ? 1 : 0, i: 9, reach: 5, down: 1.2 });
+      }
       for (const [a, b] of board[0] < len ? [[0, board[0] - 0.15], [board[1] + 0.15, len]] : [[0, len]]) { const [x, , z] = at((a + b) / 2, -0.11, 0); S.full.box(x, Y1 + 0.07, z, b - a, 0.14, 0.22, 0x1d1b21, wallRot); S.full.box(x, Y1 - 0.015, z, b - a, 0.025, 0.235, 0xb08a4a, wallRot); }
     }
     const outN: P2 = [-n[0], -n[1]];
@@ -1185,9 +1191,9 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     if (!VV_SHUT) sq(signs, 4.7, 9.1, 1.3, 2.95, ATLAS.mural, 0.025);
     // the accessible-entrance sign beside the door (the walk is flush with the threshold: no step anywhere); (2026-12-09)
     // on the door's east side, under the lantern (the patio's slat wall leaves no room on its west side)
-    sq(signs, MAIN_DOOR.u0 - 0.65, MAIN_DOOR.u0 - 0.27, 1.3, 1.68, ATLAS.ada, VV_SHUT ? 0.13 : 0.03);
+    sq(signs, MAIN_DOOR.u0 - (VV_SHUT ? 1.6 : 0.65), MAIN_DOOR.u0 - (VV_SHUT ? 1.22 : 0.27), 1.3, 1.68, ATLAS.ada, VV_SHUT ? 0.13 : 0.03);
     // the wall lantern east of the door (west until 2026-12-09): a black bracket, a black cage round a warm glass body, a cap
-    {
+    if (!VV_SHUT) {
       const lu = MAIN_DOOR.u0 - 0.42, lv = sw(lu) - (VV_SHUT ? 0.3 : 0.2);
       fbox(lamps, lu - 0.04, lu + 0.04, sw(lu) - (VV_SHUT ? 0.32 : 0.22), sw(lu) - 0.01, 2.62, 2.66, 0x141416);
       fcyl(lamps, lu, lv, 2.28, 0.05, 0.05, 0.03, 6, 0x141416);
@@ -1341,12 +1347,25 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
   /** pose the door leaves: open 0..1 for each door; cut (overhead, that wall cut away) lowers the leaves to 0.9 m */
   // made once: poseDoors runs every frame in the overhead view
   const pm4 = new THREE.Matrix4(), pp = new THREE.Vector3(), psc = new THREE.Vector3();
+  // (owner, 2026-12-29: "Make there ... a big door like in the picture as well too") while the place is shut its two doors are the picture's:
+  // a pair of black leaves to the top of the glass, a long gold handle on each, standing in front of the stone
+  const grand = VV_SHUT ? new THREE.InstancedMesh(grandLeafGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 4) : null, grandOf = new Map<string, { k: number; s: number[]; w: number; pose: ReturnType<typeof leafAt>; q: THREE.Quaternion }>();
+  if (grand) {
+    grand.name = 'grand-doors'; grand.frustumCulled = false; grand.castShadow = grand.receiveShadow = false; meshes.push(grand);
+    for (const d of doorSpecs) if (d.id === 'main' || d.id === 'back') { const c = (d.s0 + d.s1) / 2, w = d.id === 'back' ? 1.04 : GRAND_W; grandOf.set(d.id, { k: grandOf.size * 2, s: [c - w - 0.004, c + w + 0.004], w, pose: leafAt(d.at, -0.34), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d.rot, 0)) }); }
+  }
   const poseDoors = (cut: Record<string, boolean>) => {
     for (let di = 0; di < doors.length; di++) {
+      const big = grandOf.get(doors[di].id);
+      if (big && grand) {
+        const lowG = cut[doors[di].id === 'back' ? 'north' : 'south'] ? 0.27 : 1, o = doors[di].open, west = doors[di].id === 'back';
+        for (let j = 0; j < 2; j++) { const s = big.s[j] + (west ? -1 : j ? 1 : -1) * o * big.w * (west && j ? 1.95 : 0.95), g = big.pose; pp.set(g.x0 + g.tx * s, g.y0 + g.ty * s, g.z0 + g.tz * s); psc.set((j ? -1 : 1) * (big.w / GRAND_W), lowG, 1); grand.setMatrixAt(big.k + j, pm4.compose(pp, big.q, psc)); }
+        grand.instanceMatrix.needsUpdate = true;
+      }
       const d = doors[di], low = d.id !== 'gate' && cut[d.id === 'back' ? 'north' : 'south'] ? 0.33 : 1;
       for (let j = 0; j < d.leaves.length; j++) {
         const li = d.leaves[j], lp = leafPose[li], s = lp.s0 + lp.dir * lp.travel * d.open;
-        pp.set(lp.x0 + lp.tx * s, lp.y0 + lp.ty * s, lp.z0 + lp.tz * s); psc.set(1, low * (lp.sy ?? 1), 1);
+        pp.set(lp.x0 + lp.tx * s, lp.y0 + lp.ty * s, lp.z0 + lp.tz * s); if (big) psc.setScalar(0); else psc.set(1, low * (lp.sy ?? 1), 1);
         doorLeaves.setMatrixAt(li, pm4.compose(pp, lp.q, psc));
       }
     }
@@ -1378,6 +1397,25 @@ function insetConvex(r: P2[], d: number): P2[] {
   return lines.map((L1, i) => { const L0 = lines[(i + n - 1) % n], den = L0.t[0] * L1.t[1] - L0.t[1] * L1.t[0], dx = L1.p[0] - L0.p[0], dz = L1.p[1] - L0.p[1], k = (dx * L1.t[1] - dz * L1.t[0]) / den; return [L0.p[0] + L0.t[0] * k, L0.p[1] + L0.t[1] * k] as P2; });
 }
 
+
+const GRAND_W = 1.27, GRAND_H = 3.1;
+/** one of the big doors' leaves: black, three upright grooves, a long gold handle by its inner edge (at x = GRAND_W: the other leaf is
+ *  its mirror), a little of the side lights' gold on its outer edge */
+function grandLeafGeometry() {
+  const pos: number[] = [], col: number[] = [], C = new THREE.Color();
+  const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, hex: number, k: (x: number, y: number) => number = () => 1) => {
+    const v = (x: number, y: number, z: number, dim: number) => { C.setHex(hex); const q = k(x, y) * dim; pos.push(x, y, z); col.push(C.r * q, C.g * q, C.b * q); };
+    const f = (a: number[], b: number[], c: number[], d: number[], dim: number) => { for (const p of [a, b, c, a, c, d]) v(p[0], p[1], p[2], dim); };
+    f([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 1); f([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], 1);
+    f([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], 0.7); f([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], 0.7); f([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 1.2);
+  };
+  const W = GRAND_W, N = 8, glow = (x: number) => 0.55 + 1.9 * Math.pow(Math.max(0, 1 - x / 0.5), 2);
+  for (let i = 0; i < N; i++) box((W * i) / N, (W * (i + 1)) / N, 0, GRAND_H, -0.03, 0.03, 0x1b171a, (x, y) => glow(x) * (0.75 + 0.35 * (1 - y / GRAND_H)));
+  for (const x of [0.28, 0.56, 0.84]) box(x, x + 0.012, 0.12, GRAND_H - 0.12, -0.032, 0.032, 0x050406);
+  box(W - 0.15, W - 0.105, 0.55, 2.35, -0.115, 0.115, 0xd9a552, (_x, y) => 0.75 + 0.4 * Math.sin((y - 0.55) / 1.8 * Math.PI)); for (const y of [0.72, 2.14]) box(W - 0.142, W - 0.113, y, y + 0.03, -0.1, 0.1, 0x7a5826);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
+}
 
 /** one door leaf: a black-steel frame round a glass pane (vertex alpha), 0 to w along x, 0 to h up, at z 0 */
 function doorLeafGeometry(w: number, h: number) {

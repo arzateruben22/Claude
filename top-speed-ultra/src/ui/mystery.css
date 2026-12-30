@@ -1,11 +1,12 @@
-/* the "???" car: black, from behind, an aura burning off it (tools/mystery-aura.py) */
+/* the "???" car: black, from behind, in a private showing (tools/mystery-reveal.py) */
 .myst { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
 .myst > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.myst > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 #nx .mp-car.locked .mp-car-img > .myst { opacity: 1; filter: none; }
 #nx .mp-car .mp-car-img .myst > img { object-fit: cover; }
 #gx#gx .myst.gx-mini { display: block; filter: none; }
 #gx#gx .car-stage .myst { position: absolute; inset: 0; width: auto; height: auto; }
-#gx#gx .myst > img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: cover; object-position: 50% 60%; }
+#gx#gx .myst > :is(img, canvas) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: cover; object-position: 50% 60%; }
 /* the miles card that stands where Founders' Road stood */
 #nx .pgx.nextcar .pg-meters { padding-left: 0; }
 #nx .pgx.nextcar .pg-meter .pg-bar { position: static; width: 100%; height: 6px; clip-path: none; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }

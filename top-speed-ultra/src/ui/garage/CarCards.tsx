@@ -147,7 +147,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
 /** the mystery car (game/mystery.ts): a black shape, "???" and Locked, and not a word about what it is or when */
 function MysteryCard({ e, away, onBadge }: { e: Entry; away: number; onBadge: () => void }) {
   return <Frame rank={e.rank} yours={false} foiling={false} beside={away > 0} onBadge={onBadge}>
-    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" of={e.mystery} /></div>
+    <div className="gx-art"><div className="car-stage"><MysteryCar className="myst-stage" of={e.mystery} fire /></div>
       <div className="carhead"><b>{MYSTERY_NAME}</b><span className="chip">Locked</span></div></div>
     <i className="gx-rule" aria-hidden="true" />
     <div className="car-info"><dl className="car-stats">{['hp', '0–60 s', 'top mph', 'lb'].map((l) => <div key={l}><dd>?</dd><dt>{l}</dt></div>)}</dl>

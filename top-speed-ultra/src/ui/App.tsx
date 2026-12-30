@@ -255,6 +255,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // Cops & Robbers from the menu: one tap, and the menu stays up (its card says so) until the seat is ready, so there is
   // no second screen on the way in. The city still has to be built once
   const [loadingText, setLoadingText] = useState('Starting the engine');
+  // (owner, 2026-12-29: "Make sure the loading screen is matching") a drive from the menu to Vega & Vinnie's loads behind the place's own picture
+  const [toVV, setToVV] = useState(false);
   // the loading bar's share done (0..1) while the game measures its work (the build, the warm-up); null: it runs on its own
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
@@ -655,6 +657,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (fromMenu) setTagWait(true);
     if (club || activity) game.current?.setErrand(null);
     // (Cops & Robbers lands on the Platinum Triangle's streets, the menu's "start at" landing, then the round starts in the drive)
+    setToVV(!tag && !activity && (club?.start ?? settings.start).includes(BAR_NAME));
     const going = game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
     if (fromMenu) void Promise.resolve(going).finally(() => setTagWait(false));
     if (activity || tag) return;
@@ -1281,6 +1284,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !directTitle && !error && (
+        toVV ? <div className={'overlay loading-screen vv' + (loadingOn ? '' : ' leaving')} aria-hidden={loadingOn ? undefined : true}><VenueTitle taproom={false} progress={loadProgress ?? 0} text={loadingText} /><div className="loadbar" hidden /></div> :
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
@@ -1496,7 +1500,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
         {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
             repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
-        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
+        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar fire /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
       </button>
     );
   };
