@@ -25,6 +25,7 @@ Then `cd top-speed-ultra && npm ci && npx tsc --noEmit`.
 - The song (`audio/heat6Track.ts`, `music/heat6-edm.m4a`, 56.47 s at 170 bpm, `Score.ts` with two hot buffers) and the voice (`audio/radio/heat6.mp3`; four takes in `owner-refs/audio/heat6-2026-12-29/`).
 - `chase.six` is a flag; the heat number stays 5 for the police's own tables.
 
+- **The voice**: the owner is choosing between `owner-refs/audio/heat6-2026-12-29/dramatic/1..4.mp3` (about 2.3 to 2.7 s, more energy). Build with `2.mp3` as `audio/radio/heat6.mp3` until the main chat names the number.
 - Sound effects, made here with ElevenLabs (the other account does not need it): `owner-refs/audio/heat6-2026-12-29/effects/`: `brake-line-cut`, then `comic-slam` as the page freezes, `heat6-riser` under the voice, `fighter-flyover` as the jets come in, `spyplane-overhead` as a quiet loop while they hold station (check its loop point). Wire them through the game's own audio, following its volume. For any other sound, ask the owner's main chat.
 
 ## To do

@@ -2922,3 +2922,13 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "Give me the chat to got prompt as well too": sent again, Vega & Vinnie's first, eight pictures (front, patio, empty wallet, bubble, the comic page upright and on its side, shout bubble, HEAT 6).
 - "But you make the heat level sounds effects doable here cause eleven labs is in this account". All of Heat 6's sound is made by the main chat; five effects added to the handover.
 - (Vega & Vinnie's glass) "Okay make the glass windows darker", "Less colors and lights as well too".
+- "And make there be a cheetah silhouette but standing up, he has sunglasses too, and has like a long coat with his arms tucked in. He's just walking around across the rooftop and staring directly you'll when you stare at him more than 5 seconds. you'll start automatically zooming in subtly when you focus ur attention on him too" (Vega & Vinnie's roof).
+- (Heat 6 voice) "It should be about 3.5 seconds for the voice but not forced either".
+- (patio) "Make the patio chairs be black instead and the people more younger and night life clothes".
+- (the cheetah) "But make him kind of like an actually like a cheetah.   I want people to be like "wtf 😭😂"".
+- (the cheetah) "Make him walk across the whole rooftop as well too".
+- (the cheetah) "Slightly bigger head, matching a cheetah  more".
+- (the cheetah) "Make him have a devious grin / smirk".
+- (Heat 6 voice) "And heat voice A sounded the best but let's make the voice deeper and slightly faster". Voice A (natural), pitched down, about a tenth faster.
+- (the cheetah) "Make him slightly darker on the rooftop so he looks more mysterious".
+- (Heat 6 voice) "Less deeper , and faster maybe 2 seconds instead. And more energy and dramatic".

@@ -971,7 +971,7 @@ export function* buildBarVenueSteps(kit: Kit, m: BarMats, F: Frame, room: Room, 
     // (2026-12-29) the lounge: deep club chairs in ivory round the tables by the glass, facing pairs of sofas along the outside, black
     // marble tables on brass stems, each with a flame in it, a sheer curtain drawn back at every post and light under the rails. The
     // seats are where the bistro chairs' were (layout.ts), so guests and players sit as before
-    const IVORY = 0xa39a8c, CUSH = 0xb5ac9e, BRASS = 0xb08a4a, BLACK = 0x141318;
+    const IVORY = 0x17161b, CUSH = 0x24222a, BRASS = 0xb08a4a, BLACK = 0x141318;
     const plush = (u: number, v: number, w: number, fu: number, fv: number) => {      // a seat w wide for people looking along f; (u, v) is its middle, where they sit
       const su = -fv, sv = fu, [lx, lz] = F.dirToLocal(su, sv), yaw = Math.atan2(-lz, lx);
       const bx = (a: number, b: number, y: number, dx: number, dy: number, dz: number, hex: number, bt: Batch = velvet) => { const [x, z] = L(u + su * a + fu * b, v + sv * a + fv * b); bt.box(x, y, z, dx, dy, dz, hex, yaw); };

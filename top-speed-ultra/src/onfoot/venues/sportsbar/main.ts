@@ -85,6 +85,7 @@ import { GUARD_AT, MAIN_OUT, BACK_OUT, GUARD_MAIN, UNIT, northWallV } from './la
 import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, PATIO, southWallV, patioArea, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
+import { RoofCheetah } from './cheetah';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { run } from '../../engine/slices';
 import { groundSteps } from '../../../game/textures';
@@ -1091,10 +1092,20 @@ async function main(page: Embed, options: MountOptions) {
     const base = mats.flame.userData.base as number | undefined; if (base === undefined) return;
     mats.flame.emissiveIntensity = quality === 'low' || reduced ? base : base * (0.86 + 0.09 * Math.sin(t * 17.3) + 0.05 * Math.sin(t * 41.9 + 1.3));
   };
+  // the cheetah on the roof while the place is shut (cheetah.ts): on the storefront's parapet on the street side, on the cap
+  // over the lot's board on the other
+  const cheetah = VV_SHUT ? new RoofCheetah((() => {
+    const p = (u: number, v: number, y: number) => { const [x, z] = L(u, v); return new THREE.Vector3(x, y, z); }, lotY = LOT_SIGN.y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT + 0.43;
+    // the whole length of the roof, both sides: along the storefront's high parapet and down onto the low one over the patio;
+    // along the lot's parapet, up over the board's cap and down again
+    return [[p(0.6, 0.12, 6.3), p(15.2, 0.12, 6.3), p(16.3, 0.12, 4.7), p(29.2, 0.12, 4.7)],
+      [p(0.8, northWallV(0.8) - 0.12, 5.4), p(11.9, northWallV(11.9) - 0.12, 5.4), p(12.7, northWallV(12.7) - 0.1, lotY), p(23.3, northWallV(23.3) - 0.1, lotY), p(24.2, northWallV(24.2) - 0.12, 5.4), p(29.2, northWallV(29.2) - 0.12, 5.4)]];
+  })()) : null;
+  if (cheetah) { cheetah.group.userData.group = 'venue'; scene.add(cheetah.group); }
   /** (2026-12-08) the head of whom you're talking with, for the camera's conversation framing (one scratch vector) */
   const talkV = new THREE.Vector3();
   const placeCamera = (dt: number) => {
-    const fov = innerHeight > innerWidth ? 78 : 62;
+    const base = innerHeight > innerWidth ? 78 : 62, fov = cheetah && !fixedCam && !reduced && view !== 'overhead' ? cheetah.fov(base) : base;
     if (Math.abs(camera.fov - fov) > 0.01) camera.fov = fov;
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     let hide = view === 'first';
@@ -1219,6 +1230,7 @@ async function main(page: Embed, options: MountOptions) {
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
     let hide = placeCamera(dt);
+    if (cheetah) { cheetah.haze = quality === 'low' ? 0.05 : 0.2; const v = F.toFrame(player.x, player.z)[1]; cheetah.update(hud.paused ? 0 : dt, camera, v > 9 ? 1 : 0, view !== 'overhead' && !embed?.crossing?.active, reduced); }
     embed?.crossing?.walk(camera, lot.door, dt);
     setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
@@ -1604,6 +1616,10 @@ async function main(page: Embed, options: MountOptions) {
     act() { const did = doAction(1); return { did, now: [...available()] }; },
     actions() { return [...available()]; },
     view(v?: BarView) { return setView(v); },
+    /** (tests) the cheetah on the roof, and the lens's angle */
+    cheetah() { return cheetah ? { ...cheetah.report(), fov: +camera.fov.toFixed(2) } : null; },
+    /** (tests) turn to look at a point of the page's own metres */
+    lookTo(x: number, y: number, z: number) { lookAtPoint(x, y, z); },
     /** (2026-12-08) the settings sheet: open or not, its page, the rows' titles and grey lines, Resume's box */
     settings() { return { ...barHud.settingsState(), view, quality }; },
     look(yawDeg: number, pitchDeg: number) { levelLook = false; player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; if (!player.seat) player.heading = player.yaw; return true; },
