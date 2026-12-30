@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Halide Paint Studio, Costa Mesa: paint correction and ceramic coating</title>
+<meta name="description" content="See what your paint needs on your own color. Swirls, water spots and dull paint corrected, then coated. From $650. Hold your days with a card; nothing is charged until drop-off.">
+<meta name="theme-color" content="#C9CAC6">
+<link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="img/hood-s.webp" media="(max-width: 767.98px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/hood.webp" media="(min-width: 768px)" fetchpriority="high">
+<noscript><style>.paint, .panel input, .cap-note { display: none !important; }</style></noscript>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="panel.js"></script>
+<script defer src="booking.js"></script>
+<script defer src="sheet.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#see">Skip to what your paint needs</a>
+<header class="demo">
+  <p>Demo site: sample prices, hours and address</p>
+  <nav aria-label="On this page"><a href="#stages">The stages</a><a href="#days">How the days go</a><a href="#find">Find us</a></nav>
+</header>
+
+<main>
+  <section class="spot" id="spot">
+    <div class="panel" id="panel">
+      <div class="hood" aria-hidden="true"><i class="coat"></i><i class="gloss"></i></div>
+      <input type="range" id="lamp" min="2" max="98" step="2" value="50" aria-label="Move the lamp">
+      <div class="captions">
+        <p class="cap-left" id="cap-left">As it is</p>
+        <p class="cap-right" id="cap-right">After a two-step<span class="wide"> correction</span></p>
+      </div>
+    </div>
+    <p class="hidden" id="panel-says" aria-live="polite">Left: red paint with swirl marks. Right: the same paint after a two-step correction.</p>
+
+    <div class="name">
+      <p class="halide">Halide</p>
+      <p class="kind"><span>Paint Studio</span><i>, </i><a href="#find">Costa Mesa</a></p>
+      <a class="button" href="#find" data-book="inspect">Free inspection</a>
+    </div>
+
+    <fieldset class="paint" id="paint">
+      <legend><span id="showing">Showing red.</span> <span id="closest">Tap the closest to yours.</span></legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="paint" value="white"><i></i><span class="hidden">White</span></label>
+        <label class="chip"><input type="radio" name="paint" value="pearl"><i></i><span class="hidden">Pearl white</span></label>
+        <label class="chip"><input type="radio" name="paint" value="silver"><i></i><span class="hidden">Silver</span></label>
+        <label class="chip"><input type="radio" name="paint" value="gray"><i></i><span class="hidden">Gray</span></label>
+        <label class="chip"><input type="radio" name="paint" value="black"><i></i><span class="hidden">Black</span></label>
+        <label class="chip"><input type="radio" name="paint" value="blue"><i></i><span class="hidden">Blue</span></label>
+        <label class="chip"><input type="radio" name="paint" value="red" checked><i></i><span class="hidden">Red</span></label>
+        <label class="chip"><input type="radio" name="paint" value="green"><i></i><span class="hidden">Green</span></label>
+      </div>
+      <p class="cap-note">Move the lamp over the paint. The car is a 3D model, not a customer’s.</p>
+    </fieldset>
+    <noscript><p class="wrap noscript">Booking needs JavaScript. Call or text <a href="tel:+19495550118">(949) 555-0118</a> and we’ll hold your days by hand.</p></noscript>
+
+    <h1 id="see">What do you see in the sun?</h1>
+    <p class="offline" id="offline" role="status" hidden></p>
+    <ul class="lines" id="lines">
+      <li class="line" data-line="swirls">
+        <div class="row"><i class="look look-swirls" aria-hidden="true"></i><span class="see">Fine swirls, like cobwebs</span><span class="fix">One-step or two-step</span><span class="cost"><small>from</small> <b>$650</b></span></div>
+      </li>
+      <li class="line" data-line="spots">
+        <div class="row"><i class="look look-spots" aria-hidden="true"></i><span class="see">Water spots that won’t wash off</span><span class="fix">Clay and a one-step polish</span><span class="cost"><small>from</small> <b>$650</b></span></div>
+      </li>
+      <li class="line" data-line="dull">
+        <div class="row"><i class="look look-dull" aria-hidden="true"></i><span class="see">Dull, no clear reflection</span><span class="fix">Two-step correction</span><span class="cost"><small>from</small> <b>$1,100</b></span></div>
+      </li>
+      <li class="line" data-line="scratch">
+        <div class="row"><i class="look look-scratch" aria-hidden="true"></i><span class="see">A scratch my fingernail catches</span><span class="fix">Polish won’t remove it. We’ll look.</span><span class="cost">Free look</span></div>
+      </li>
+      <li class="line" data-line="new">
+        <div class="row"><i class="look look-new" aria-hidden="true"></i><span class="see">It’s new, keep it that way</span><span class="fix">Prep polish, then a coating</span><span class="cost"><small>from</small> <b>$1,000</b></span></div>
+      </li>
+    </ul>
+    <p class="again"><a href="#after" data-book="maint-wash">Coated here already? Book a wash</a></p>
+  </section>
+
+  <section class="stages" id="stages">
+    <div class="head">
+      <h2>The stages</h2>
+      <p>The same panel after each one, in the order we do them.</p>
+    </div>
+    <ol class="strip long">
+      <li><div class="still" role="img" aria-label="The panel as it comes in: swirl marks around the lamp, foam and water, iron remover running purple, and a bar of clay"><i></i></div><div><h3>Wash and decontaminate</h3><p>Hand wash, iron remover, clay. Nothing is polished until the paint is clean enough to polish. Part of every job.</p></div></li>
+      <li><div class="still" role="img" aria-label="The panel after compound: the swirl marks are gone, a haze is left, and the polisher with its cutting pad lies on it"><i></i></div><div><h3>Compound</h3><p>A cutting polish on a machine. It levels the clear coat by a few microns to take out swirl marks and light scratches. It leaves a fine haze.</p></div></li>
+      <li><div class="still" role="img" aria-label="The panel after polish: clear, with a sharp lamp in it, and the polisher with its soft pad"><i></i></div><div><h3>Polish</h3><p>A finer polish clears that haze and brings back the reflection. On light marks this step alone is enough. That is a one-step.</p></div></li>
+      <li><div class="still" role="img" aria-label="The panel being coated: a small bottle, the applicator, and a shimmer where it was just wiped"><i></i></div><div><h3>Coat</h3><p>A ceramic coating, wiped on by hand and left to cure indoors overnight. It doesn’t stop scratches. It makes the paint easier to wash and slower to dull.</p></div></li>
+    </ol>
+
+    <table class="prices" role="table" aria-label="Prices by size">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="hidden">Work</span></th><th role="columnheader" scope="col" class="days">In the studio</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">SUV or truck</th><th role="columnheader" scope="col">Large</th></tr></thead>
+      <tbody role="rowgroup">
+          <tr role="row"><th role="rowheader" scope="row">One-step polish<span>Wash, polish, six-month sealant</span></th><td role="cell" class="days">1 day</td><td role="cell" data-price="one-step car">$650</td><td role="cell" data-price="one-step suv">$750</td><td role="cell" data-price="one-step large">$850</td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Two-step correction<span>Wash, compound, polish, six-month sealant</span></th><td role="cell" class="days">2 days</td><td role="cell" data-price="two-step car">$1,100</td><td role="cell" data-price="two-step suv">$1,250</td><td role="cell" data-price="two-step large">$1,400</td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Prep polish for new paint<span>Only with a coating</span></th><td role="cell" class="days">1 day</td><td role="cell" data-price="prep car">$300</td><td role="cell" data-price="prep suv">$350</td><td role="cell" data-price="prep large">$400</td></tr>
+      </tbody>
+    </table>
+    <h3 class="any-head">On top, one price for any size</h3>
+    <ul class="any">
+      <li><b>Ceramic coating, rated 3 years</b><span>Adds 1 day</span><em data-price="coat-3">$700</em></li>
+      <li><b>Ceramic coating, rated 7 years</b><span>Two layers. Adds 1 day</span><em data-price="coat-7">$1,200</em></li>
+      <li><b>Leather and fabric coated</b><span>No extra day</span><em data-price="inside">$250</em></li>
+      <li><b>Wheel faces coated</b><span>No extra day</span><em data-price="wheels">$150</em></li>
+      <li><b>All glass coated</b><span>No extra day</span><em data-price="glass">$150</em></li>
+      <li><b>Outside plastic trim coated</b><span>No extra day</span><em data-price="trim">$120</em></li>
+    </ul>
+    <p class="fine">Large is a 3-row SUV, a full-size truck or a van. Years are the coating maker’s rating. Prices are where each job starts. The firm price comes after we measure your paint at drop-off.</p>
+  </section>
+
+  <section class="limits" id="limits">
+    <h2>What polishing can’t fix</h2>
+    <ol class="cuts long">
+      <li><div class="cut" aria-hidden="true"><p class="layers"><b>Clear coat</b><b>Color</b><b>Primer</b><b>Steel</b></p></div><p><b>A scratch your fingernail catches.</b> It’s through the clear coat. We can make it harder to see. We can’t remove it.</p></li>
+      <li><div class="cut" aria-hidden="true"></div><p><b>Rock chips.</b> That’s missing paint. It needs touch-up, not polish.</p></li>
+      <li><div class="cut" aria-hidden="true"></div><p><b>Clear coat that is peeling or turning white.</b> It has failed. That panel needs repainting.</p></li>
+      <li><div class="cut" aria-hidden="true"></div><p><b>Thin paint.</b> If the gauge reads low on a panel, we polish it lightly or leave it, and we tell you which.</p></li>
+    </ol>
+    <p class="reach-key"><i></i>As deep as polishing goes. Paint in cross-section, not to scale.</p>
+    <div class="unsure"><p>Not sure? A free inspection takes 20 minutes.</p><a class="button" href="#find" data-book="inspect">Book a free inspection</a></div>
+  </section>
+
+  <section class="how" id="days">
+    <h2>How the days go</h2>
+    <div class="phases">
+      <div><h3>Drop-off, 8:30 AM</h3><p>We wash a panel, measure every panel with the gauge and polish a test spot. You see both sides under the lamp. Then we give you the firm price.</p></div>
+      <div><h3>The work</h3><p>One to three working days, indoors. The car doesn’t go outside until it’s finished. If the job runs over a weekend, it stays in the bay.</p></div>
+      <div><h3>Pick-up</h3><p>You look it over under the same lamp before you pay the rest.</p></div>
+    </div>
+    <h3 class="money-head">When you pay <span id="money-for"></span></h3>
+    <ol class="money" id="money">
+      <li><b data-when="today">Today</b><span>Your card is saved. Nothing is charged.</span></li>
+      <li><b data-when="hold">Three days before</b><span>A $300 hold is placed.</span></li>
+      <li class="in"><b data-when="drop">Drop-off</b><span>The hold becomes the first $300.</span></li>
+      <li class="out"><b data-when="pick">Pick-up</b><span>You pay the rest.</span></li>
+    </ol>
+    <p class="fine">Move or cancel free until three days before drop-off. After that, canceling or not showing up costs the $300. If you hear the firm price at drop-off and would rather not go ahead, we release the hold and you take the car home.</p>
+  </section>
+
+  <section class="record" id="record">
+    <div class="record-words">
+      <h2>Your car’s record</h2>
+      <p>We keep the paint code, every gauge reading, the photos and what we used. It’s yours to open any time from a link we email you. Show it to whoever touches the paint next.</p>
+      <dl>
+        <div><dt>Car</dt><dd>2020 BMW 330i</dd></div>
+        <div><dt>Paint code</dt><dd><span class="taped">475</span> Black</dd></div>
+        <div><dt>Work</dt><dd>Two-step correction and a coating rated 3&nbsp;years</dd></div>
+        <div><dt>We found</dt><dd class="low">The right rear quarter reads 238&nbsp;µm: repainted at some point. We polished it gently.</dd></div>
+      </dl>
+      <p class="fine">Sample record. This car is made up.</p>
+      <p><a class="link" href="account.html">See your car’s record</a></p>
+    </div>
+    <svg class="gauge" viewBox="-6 6 392 500" role="img" aria-labelledby="gauge-t"><title id="gauge-t">The car unfolded, nose up, with a reading on every panel. Hood 118, roof 121, trunk 115. Left side: front fender 112, front door 109, rear door 111, rear quarter 124. Right side: front fender 117, front door 114, rear door 116, rear quarter 238 micrometers.</title><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="#8F1B15" stroke-width="1.6"/></pattern><g id="flank"><path class="body" d="M36 26C31 34 28 46 27 60V84A33 33 0 0 1 27 150V362A33 33 0 0 1 27 428V452C28 468 31 480 36 490L66 494C76 490 84 482 88 470L92 408C101 392 112 372 118 344C121 312 121 262 118 232C113 208 102 188 92 172C91 128 90 84 81 44C74 30 52 24 36 26Z"/><path d="M28.5 41H80M28 474H87M92 172C80 173 66 174 60 178H27M91 252H27M92 408C80 402 70 372 62 341H27"/><path d="M92 172L91 408"/><path class="glass" d="M96 182C104 194 110 212 113 232C114 238 114 243 114 248H96ZM96 256H114.500C115 292 114 320 112 342C107 362 101 378 96 388Z"/><path d="M85 232V242M85 312V322" class="handle"/><circle cx="25" cy="117" r="27" class="tire"/><circle cx="25" cy="117" r="17"/><circle cx="25" cy="117" r="4"/><circle cx="25" cy="395" r="27" class="tire"/><circle cx="25" cy="395" r="17"/><circle cx="25" cy="395" r="4"/><path d="M28.8 118.2L41.2 122M25.1 121L25.2 134M21.2 118.3L8.9 122.5M22.6 113.8L14.8 103.4M27.3 113.7L34.8 103.1"/><path d="M28.8 396.2L41.2 400M25.1 399L25.2 412M21.2 396.3L8.9 400.5M22.6 391.8L14.8 381.4M27.3 391.7L34.8 381.1"/><path d="M33 32C46 30 60 31 71 34L74 38H31Z" class="lamp"/></g></defs><g class="lines"><path class="body" d="M146 34C160 22 220 22 234 34C242 42 246 60 247 82L249 160C250 172 246 180 240 214C238 250 238 306 240 344C244 372 249 392 248 408L245 468C243 482 238 488 232 491C214 497 166 497 148 491C142 488 137 482 135 468L132 408C131 392 136 372 140 344C142 306 142 250 140 214C134 180 130 172 131 160L133 82C134 60 138 42 146 34Z"/><path d="M136 56C158 46 222 46 244 56M131 164C156 148 224 148 249 164M140 214C160 204 220 204 240 214M140 344C162 351 218 351 240 344M132 406C158 416 222 416 248 406M136 474C160 482 220 482 244 474"/><path class="glass" d="M137 170C160 156 220 156 243 170L234 208C216 200 164 200 146 208ZM145 352C166 358 214 358 235 352L242 402C218 409 162 409 138 402Z"/><path d="M152 66C156 92 157 122 155 146M228 66C224 92 223 122 225 146" class="crease"/><use href="#flank"/><use href="#flank" transform="matrix(-1 0 0 1 380 0)"/><path d="M288 408C300 402 310 372 318 341H353V362A33 33 0 0 0 353 428V452C353 460 352 467 351 474H293Z" fill="url(#hatch)" class="hatched"/><rect x="300" y="434" width="44" height="37" class="clear"/></g><g class="reads" text-anchor="middle"><text x="190" y="104" class=""><tspan class="n" data-um="hood">118</tspan><tspan class="u" dx="4">µm</tspan></text><text x="190" y="286" class=""><tspan class="n" data-um="roof">121</tspan><tspan class="u" dx="4">µm</tspan></text><text x="190" y="446" class=""><tspan class="n" data-um="trunk">115</tspan><tspan class="u" dx="4">µm</tspan></text><text x="57" y="64"><tspan class="n" data-um="fender-l">112</tspan><tspan class="u" x="57" dy="14">µm</tspan></text><text x="56" y="216"><tspan class="n" data-um="door-fl">109</tspan><tspan class="u" x="56" dy="14">µm</tspan></text><text x="56" y="296"><tspan class="n" data-um="door-rl">111</tspan><tspan class="u" x="56" dy="14">µm</tspan></text><text x="58" y="453"><tspan class="n" data-um="quarter-l">124</tspan><tspan class="u" x="58" dy="14">µm</tspan></text><text x="323" y="64"><tspan class="n" data-um="fender-r">117</tspan><tspan class="u" x="323" dy="14">µm</tspan></text><text x="324" y="216"><tspan class="n" data-um="door-fr">114</tspan><tspan class="u" x="324" dy="14">µm</tspan></text><text x="324" y="296"><tspan class="n" data-um="door-rr">116</tspan><tspan class="u" x="324" dy="14">µm</tspan></text><text x="322" y="453" class="over"><tspan class="n" data-um="quarter-r">238</tspan><tspan class="u" x="322" dy="14">µm</tspan></text></g></svg>
+  </section>
+
+  <section class="after" id="after">
+    <h2>Looking after it</h2>
+    <ul class="rules">
+      <li>Hand wash only. No brush tunnels.</li>
+      <li>First wash within two weeks, then about every two weeks.</li>
+      <li>Come back once a year. We check the coating and top it up.</li>
+    </ul>
+    <div class="visits">
+      <article>
+        <h3>Maintenance wash</h3>
+        <p>A hand wash for coated cars, with a coating-safe soap and a clean mitt for every panel. 90&nbsp;minutes, weekdays.</p>
+        <dl class="sizes"><div><dt>Car</dt><dd data-price="maint-wash car">$95</dd></div><div><dt>SUV or truck</dt><dd data-price="maint-wash suv">$115</dd></div><div><dt>Large</dt><dd data-price="maint-wash large">$135</dd></div></dl>
+        <a class="button" href="#find" data-book="maint-wash">Book a maintenance wash</a>
+      </article>
+      <article>
+        <h3>Annual check and top coat</h3>
+        <p>Wash, clay, every panel measured again, and a fresh top coat. 2&nbsp;hours, weekdays.</p>
+        <dl class="sizes"><div><dt>Car</dt><dd data-price="annual car">$195</dd></div><div><dt>SUV or truck</dt><dd data-price="annual suv">$225</dd></div><div><dt>Large</dt><dd data-price="annual large">$255</dd></div></dl>
+        <a class="button" href="#find" data-book="annual">Book the annual check</a>
+      </article>
+    </div>
+    <p class="fine">You pay at the visit. We keep a card on file: canceling inside 24 hours or not showing up is $40.</p>
+  </section>
+
+  <section class="find" id="find">
+    <div class="find-words">
+      <h2>Find the studio</h2>
+      <address>1785 Tolliver Avenue, Unit 9<br>Costa Mesa, CA 92627</address>
+      <p>Door 9, at the back of the lot. Park in front of it.</p>
+      <p class="reach-us"><a class="button" href="https://www.google.com/maps/search/?api=1&amp;query=1785%20Tolliver%20Avenue%20Unit%209%2C%20Costa%20Mesa%2C%20CA%2092627" target="_blank" rel="noopener">Directions</a><a class="button line-only" href="tel:+19495550118">Call</a><a class="button line-only" href="sms:+19495550118">Text</a></p>
+      <p class="fine">(949) 555-0118, call or text</p>
+      <h3 id="open-now">Hours</h3>
+      <table class="hours" id="hours">
+        <tbody><tr data-dow="1"><th scope="row">Monday</th><td>8:30 AM to 5:30 PM</td></tr><tr data-dow="2"><th scope="row">Tuesday</th><td>8:30 AM to 5:30 PM</td></tr><tr data-dow="3"><th scope="row">Wednesday</th><td>8:30 AM to 5:30 PM</td></tr><tr data-dow="4"><th scope="row">Thursday</th><td>8:30 AM to 5:30 PM</td></tr><tr data-dow="5"><th scope="row">Friday</th><td>8:30 AM to 5:30 PM</td></tr><tr data-dow="6"><th scope="row">Saturday</th><td>9 AM to 1 PM</td></tr><tr data-dow="0"><th scope="row">Sunday</th><td>Closed</td></tr></tbody>
+      </table>
+      <p class="fine" id="closed-days">Drop-offs and pick-ups are on weekdays. Saturday is for inspections.</p>
+    </div>
+    <div class="lot" id="lot" role="img" aria-label="A model of the lot. Drive in from Tolliver Avenue past doors 1 to 8 on the left. Door 9 faces you at the back, and you park in front of it."></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-record">
+    <p><b>Been in before?</b> <a href="account.html">See your car’s record</a></p>
+    <p>Tell us your email and we’ll send a link that opens it.</p>
+  </div>
+  <p class="foot-note">Halide Paint Studio is a sample business made for this demo. <a href="owner.html">Owner</a></p>
+</footer>
+
+<div class="bar" id="bar" hidden>
+  <p><b id="bar-price"></b><span id="bar-plan"></span></p>
+  <button type="button" class="button" id="bar-hold">Hold these days</button>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+</body>
+</html>

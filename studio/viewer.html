@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try a working website</title>
+<meta name="claude:search" content="Opens one of the studio’s website styles at a time: the website, the client’s page and the shop’s side, as a phone, as a computer or both sides next to each other.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<!-- Here and not in studio.css: a browser that has not read it by the first paint drops the move between the pages. -->
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+<div class="bar scripted" tabindex="-1" hidden>
+  <a class="mark x" href="index.html" aria-label="Back to all the sites"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></a>
+  <button class="name" type="button" aria-haspopup="dialog" aria-expanded="false"><b></b><span class="line"></span></button>
+  <div class="set pages" role="group" aria-label="Its pages"></div>
+  <div class="set frames" role="group" aria-label="How to show it"></div>
+  <button class="turn" type="button"></button>
+  <button class="go send" type="button">Send</button>
+  <button class="mark back" type="button" aria-label="Previous site"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5L6 10l6.5 6.5"/></svg></button>
+  <button class="mark next" type="button" aria-label="Next site"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5L14 10l-6.5 6.5"/></svg></button>
+</div>
+<main class="stage scripted" hidden>
+  <div class="row"></div>
+  <i class="edge" aria-hidden="true"></i>
+  <svg class="light" aria-hidden="true"><path class="glow" pathLength="1"/><path pathLength="1"/></svg>
+  <p class="try" hidden></p>
+</main>
+<dialog class="sheet" aria-labelledby="sheet-title"></dialog>
+<p class="aloud" aria-live="polite"></p>
+<h1 class="aloud scripted" hidden>Working websites to try</h1>
+<div class="plain every">
+  <h1>This page needs JavaScript. Here are the twelve sites.</h1>
+<h3 id="barbers">Barbers</h3>
+<ul>
+<li><a href="work/walk-in/index.html?demoTime=11:20">Is there a chair open?</a> <span>Walk In, sample shop</span></li>
+<li><a href="work/upscale-site/index.html?demoTime=11:20">What do they do here?</a> <span>House List, made for UPSCALE</span></li>
+<li><a href="work/timetable/index.html?demoTime=11:20">Can I get in today?</a> <span>Sundial, sample shop</span></li>
+</ul>
+<h3 id="carcare">Car care</h3>
+<ul>
+<li><a href="work/route/index.html?demoTime=10:10">Which day are you near me?</a> <span>Route, sample shop</span></li>
+<li><a href="work/paint-code/index.html?demoTime=10:10">What does my paint need?</a> <span>Paint Code, sample shop</span></li>
+<li><a href="work/lane-board/index.html?demoTime=11:40">How long is the line?</a> <span>Lane Board, sample shop</span></li>
+</ul>
+<h3 id="restaurants">Restaurants</h3>
+<ul>
+<li><a href="work/the-room/index.html?demoTime=17:05">Can I get a table tonight?</a> <span>The Room, sample restaurant</span></li>
+<li><a href="work/tray-and-tongs/index.html?demoTime=10:40">What is still in the case?</a> <span>Tray &amp; Tongs, sample bakery</span></li>
+<li><a href="work/over-the-coals/index.html?demoTime=11:30">How much food for 40 people?</a> <span>Over the Coals, sample caterer</span></li>
+</ul>
+<h3 id="spas">Spas</h3>
+<ul>
+<li><a href="work/cat-eye/index.html?demoTime=11:20">What does my set cost?</a> <span>Cat Eye, sample nail studio</span></li>
+<li><a href="work/stationery/index.html?demoTime=11:20">Can I send a gift today?</a> <span>Stationery, sample spa</span></li>
+<li><a href="work/the-hour/index.html?demoTime=11:20">What fits in 30 minutes?</a> <span>The Hour, sample spa</span></li>
+</ul>
+  <p class="home-word"><a class="word" href="index.html">Back to Storefront Studio</a></p>
+</div>
+<script src="work.js"></script>
+<script src="links.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#37190F">
+<title>Your orders, La Vitrina</title>
+<link rel="icon" href="img/icon.png" type="image/png">
+<link rel="preload" href="fonts/sansita-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/asap.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="steps.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="piping.js"></script>
+<script defer src="bag.js"></script>
+<script defer src="account.js"></script>
+</head>
+<body>
+<a class="skip" href="#view">Skip to your order</a>
+<p class="demo">Demo site: sample prices, hours, stock and address <a id="demo-open" href="?demoTime=14:14" hidden>See it open</a></p>
+<header class="top" id="top">
+<a class="mark" href="index.html#top">La Vitrina</a>
+<nav aria-label="The bakery"><a href="index.html#all">All the bread</a><a href="index.html#find">Find us</a><a class="to-tray" href="index.html#strip">Your tray</a></nav>
+</header>
+<p class="offline" id="offline" role="status" hidden>You’re offline. Nothing can be changed or paid until you’re back.</p>
+
+<main class="desk" id="desk">
+<div class="picture" id="picture" aria-hidden="true"></div>
+<div class="right">
+<div class="view" id="view" tabindex="-1">
+<noscript><h1>Your orders</h1><p class="step-lead">This page needs JavaScript. For anything about an order, call <a href="tel:+17145550118">(714) 555-0118</a>.</p></noscript>
+</div>
+
+<form class="view js-only" id="gift-form" novalidate hidden>
+<p class="step-lead" id="gift-worth" role="status"></p>
+<fieldset><legend>How much</legend>
+<div class="amounts" id="amounts"></div></fieldset>
+<p class="field"><label for="gift-other">Another amount <span class="soft">(whole dollars, $10 to $200)</span></label><input id="gift-other" type="text" inputmode="numeric" autocomplete="off"></p>
+<p class="field"><label for="to-name">Who it’s for</label><input id="to-name" type="text" autocomplete="off" autocapitalize="words"></p>
+<p class="field"><label for="to-email">Their email <span class="soft">(leave it empty to print the card yourself)</span></label><input id="to-email" type="email" inputmode="email" autocomplete="off"></p>
+<p class="field" id="send-on-field" hidden><label for="send-on">Email it on <span class="soft">(leave it empty for right away)</span></label><input id="send-on" type="date"></p>
+<p class="field"><label for="gift-words">A few words <span class="soft">(if you like)</span></label><input id="gift-words" type="text" maxlength="200" autocomplete="off"></p>
+<p class="field"><label for="from-name">Your name</label><input id="from-name" type="text" autocomplete="name" autocapitalize="words"></p>
+<p class="field"><label for="from-email">Your email, for the receipt</label><input id="from-email" type="email" inputmode="email" autocomplete="email"></p>
+<label class="tick"><input type="checkbox" id="gift-remember"> Remember me on this device</label>
+<p class="terms">It doesn’t expire. Good for bread, cakes and coffee, here and online.</p>
+<p class="problem" id="gift-problem" role="alert" hidden></p>
+<button type="submit" class="pay" id="gift-pay">Continue to payment</button>
+</form>
+
+<div class="view step-place" id="step" tabindex="-1" hidden></div>
+<p class="elsewhere" id="elsewhere" hidden></p>
+</div>
+</main>
+
+<footer class="foot">
+<p class="mark">La Vitrina</p>
+<p>1530 W Jacinto St, Santa Ana, CA 92703<br><a href="tel:+17145550118">(714) 555-0118</a></p>
+<p><a href="account.html">Find my order</a> <a href="owner.html">Owner</a></p>
+<p>Demo site: the shop is made up, and so are its prices, hours, stock and address.</p>
+</footer>
+</body>
+</html>

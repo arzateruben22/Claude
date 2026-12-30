@@ -1,0 +1,71 @@
+/* Every fact of the shop, once. Ids stay the same for good. Layover Barbers is made up, and so is everything below. */
+window.SHOP = {
+  id: "timetable", name: "Layover Barbers", trade: "barber",
+  demo: true, preview: false, live: null, demoPin: "2468",
+  tz: "America/Los_Angeles",
+  phone: "+17145550142", phoneLabel: "(714) 555-0142", email: "hello@layoverbarbers.example",
+  address: { line1: "118 Sample Street", city: "Fullerton", region: "CA", postal: "92832" },
+  mapsUrl: null, texts: false,
+  hours: { 0: ["10:00","15:00"], 1: null, 2: ["08:00","19:00"], 3: ["08:00","19:00"], 4: ["08:00","19:00"], 5: ["08:00","19:00"], 6: ["08:00","17:00"] },
+  closed: ["2026-12-25", "2027-01-01"],
+  hoursOn: { "2026-12-24": ["08:00","14:00"], "2026-12-31": ["08:00","14:00"] },
+  // Every day is written out for every barber: a day that is left out counts as a day off.
+  resources: [
+    { id: "manny", kind: "staff", name: "Manny", color: "#17584A",
+      hours: { 0: null, 1: null, 2: ["08:00","16:00"], 3: ["08:00","16:00"], 4: ["08:00","16:00"], 5: ["08:00","16:00"], 6: ["08:00","17:00"] } },
+    { id: "dre", kind: "staff", name: "Dre", color: "#8C2B20",
+      hours: { 0: null, 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: ["11:00","19:00"], 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
+    { id: "marisol", kind: "staff", name: "Marisol", color: "#1F5F86",
+      hours: { 0: ["10:00","15:00"], 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: null, 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
+    { id: "jun", kind: "staff", name: "Jun", color: "#80590C", note: "Apprentice",
+      hours: { 0: ["10:00","15:00"], 1: null, 2: ["12:00","19:00"], 3: ["12:00","19:00"], 4: ["12:00","19:00"], 5: ["12:00","19:00"], 6: null },
+      services: ["haircut","kids","beard"],
+      priceCents: { haircut: 3000, kids: 2200, beard: 1600 } }
+  ],
+  // said and many are how the page says it: "too short for a beard trim", "no haircuts with a beard yet".
+  services: [
+    { id: "haircut", name: "Haircut", said: "a haircut", many: "haircuts", group: "Cuts", minutes: 40, priceCents: 3800, desc: "Any cut, clippers or scissors. Neck shaved, styled.", options: ["wash","design","towel"] },
+    { id: "haircut-beard", name: "Haircut and beard", said: "a haircut and beard", many: "haircuts with a beard", group: "Cuts", minutes: 60, priceCents: 5500, desc: "The haircut, plus the beard shaped and lined.", options: ["wash"] },
+    { id: "kids", name: "Kids, 12 and under", said: "a kids cut", many: "kids cuts", group: "Cuts", minutes: 40, priceCents: 2800, desc: "Haircut for kids, clippers or scissors." },
+    { id: "beard", name: "Beard", said: "a beard trim", many: "beard trims", group: "Beard", minutes: 20, priceCents: 2200, desc: "Shaped, lined, hot towel." },
+  ],
+  options: [
+    { id: "wash", name: "Wash first", priceCents: 800, minutes: 20 },
+    { id: "design", name: "Design", priceCents: 1500, minutes: 20 },
+    { id: "towel", name: "Hot towel", priceCents: 500, minutes: 0 }
+  ],
+  booking: { slotMinutes: 20, leadMinutes: 10, horizonDays: 21, holdMinutes: 10, moveHours: 0, moves: 3, contact: "email", maxUpcoming: 3 },
+  policy: { type: "card", cancelHours: 0, lateFee: null, noShow: { cents: 2000 }, withCredit: { noShow: { cents: 2000 } } },
+  packs: [ { id: "five-cuts", name: "Five haircuts", priceCents: 17000, serviceId: "haircut", count: 5, expiresDays: null } ],
+  gift: { amountsCents: [3800, 5000, 10000], minCents: 2000, maxCents: 20000, designs: [ { id: "plain", name: "Plain" } ], expiresDays: null },
+  tips: { percents: [15, 20, 25] },
+  visitFields: [
+    { id: "sides", label: "Sides", type: "text", toClient: true },
+    { id: "top", label: "Top", type: "text", toClient: true },
+    { id: "neck", label: "Neckline", type: "choice", choices: ["Tapered","Rounded","Squared"], toClient: true },
+    { id: "next", label: "Next time", type: "long", toClient: false }
+  ],
+  links: { manage: "account.html", account: "account.html", gift: "account.html", pay: "account.html" },
+  // The sample clients: what they type (words) and what the barber wrote after a visit (answers, by field and cut). Only the demo reads it.
+  seed: { busy: 0.45, clients: 40, gifts: 6, waits: 2,
+    words: {
+      kids: ["He doesn’t like the clippers near his ears.", "Same as last time.", "Short enough for swimming."],
+      "*": ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Keep the length on top.", "My son is with me, he can wait.", "Job interview tomorrow.", "Bringing a photo.", "Not so short at the back this time."]
+    },
+    answers: {
+      sides: { haircut: ["2 up to 4", "Skin up to 2", "3 up to scissors", "Scissors over comb"], "haircut-beard": ["2 up to 4", "Scissors over comb", "1.5 up to 3"], kids: ["3 up to 4", "Scissors over comb"] },
+      top: { haircut: ["Two inches, brushed forward", "An inch, textured", "An inch and a half, side part", "Point cut, left messy"], "haircut-beard": ["Two inches, swept back", "Side part, left", "An inch, textured"],
+        kids: ["Long enough to comb over", "Short in front, out of the eyes"] },
+      neck: { beard: [], "*": ["Tapered", "Rounded", "Tapered"] },
+      next: { kids: ["Before school starts again.", "Scissors by the ears, not the clippers."], beard: ["Keep the length at the chin."],
+        "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
+    } },
+  console: { ground: "#FAFBF6", ink: "#12332B", accent: "#17594A", mark: "img/mark.svg" },
+
+  // From here on: what only this page reads.
+  find: {
+    where: "Across from the station, two minutes on foot.",
+    parking: "Street parking is free for two hours. The station structure is across the road.",
+    walkIn: "Walking in? Whoever has the next open time can take you."
+  }
+};

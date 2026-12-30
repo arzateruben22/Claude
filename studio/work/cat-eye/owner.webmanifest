@@ -1,0 +1,14 @@
+{
+  "name": "Slow Magnet, owner",
+  "short_name": "Slow Magnet",
+  "id": "owner.html",
+  "start_url": "owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBEFE6",
+  "theme_color": "#FBEFE6",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

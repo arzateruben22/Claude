@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner, Layover Barbers (demo)</title>
+<meta name="description" content="The owner’s side of a demo site. The shop is made up, and everything in it is a sample.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FAFBF6">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="owner.webmanifest">
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/console/console.js"></script>
+<script defer src="shared.js"></script>
+<script>
+/* A price put on the site here is in this device's copy of the first screen at once (keepFirst in shared.js). */
+addEventListener("DOMContentLoaded", function () {
+  var core = window.Core.init(window.SHOP);
+  core.on("catalog", window.LayoverShared(core).keepFirst);
+});
+</script>
+</head>
+<body>
+<div id="console"></div>
+<noscript><p>This page needs JavaScript. You can reach Layover Barbers at <a href="tel:+17145550142">(714) 555-0142</a>.</p></noscript>
+</body>
+</html>
