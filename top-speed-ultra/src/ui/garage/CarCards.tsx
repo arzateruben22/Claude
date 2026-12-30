@@ -166,7 +166,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
   const cardEl = (i: number) => track.current?.children[i] as HTMLElement | undefined;
   // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") the rail and the keys step from
   // the car last asked for, not from the middle of a scroll still on its way there; the scroll they start doesn't move `at`
-  const target = useRef(at), steering = useRef(0);
+  const target = useRef(at), steering = useRef(0), tries = useRef(0);
   // the light on the frames crosses them with the swipe, and rests with it
   const sheen = () => {
     const tr = track.current; if (!tr || reduced()) return;
@@ -176,7 +176,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
   const go = (i: number, smooth = true) => {
     const k = Math.max(0, Math.min(n - 1, i)), el = cardEl(k), tr = track.current; if (!el || !tr) return;
     const glide = smooth && !reduced();
-    target.current = k; steering.current = glide ? performance.now() + 700 : 0;
+    tries.current = 0; target.current = k; steering.current = glide ? performance.now() + 700 : 0;
     tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.offsetWidth) / 2, behavior: glide ? 'smooth' : 'auto' });
     setAt(k); game.holdStills();
   };
@@ -192,21 +192,34 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
   useEffect(() => { turned(); const ro = new ResizeObserver(() => turned()); ro.observe(track.current!); return () => ro.disconnect(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const raf = useRef(0), late = useRef(0);
   useEffect(() => () => { cancelAnimationFrame(raf.current); clearTimeout(late.current); }, []);
+  // (owner, 2026-12-29: "when sliding between cars, it kind of gets stuck right there") an iPhone can drop its own snap when the row is laid
+  // out in the middle of a swipe, and stop between two cars. So a swipe changes nothing until it has come to rest (the card in the middle, the
+  // page's length), and a row at rest between two cars, no finger on it, goes to the nearer one (or to the one that was tapped)
+  const finger = useRef(false);
+  const settle = () => {
+    const tr = track.current; if (!tr || finger.current) return;
+    const wait = steering.current - performance.now(); clearTimeout(late.current);
+    if (wait > 0) { late.current = window.setTimeout(settle, wait + 20); return; }
+    const mid = tr.scrollLeft + tr.clientWidth / 2;
+    let best = 0, bd = 1e9;
+    for (let i = 0; i < n; i++) { const el = cardEl(i); if (!el) continue; const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
+    if (steering.current > 0) best = target.current;
+    const el = cardEl(best); if (!el) return;
+    const left = Math.max(0, Math.min(tr.scrollWidth - tr.clientWidth, el.offsetLeft - (tr.clientWidth - el.offsetWidth) / 2));
+    if (Math.abs(left - tr.scrollLeft) > 1.5 && tries.current < 3) {
+      tr.scrollTo({ left, behavior: tries.current++ || reduced() ? 'auto' : 'smooth' }); late.current = window.setTimeout(settle, 450); return;
+    }
+    tries.current = 0; steering.current = 0; target.current = best; setAt(best);
+  };
   const onScroll = () => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
-      const tr = track.current; if (!tr) return;
-      if (turned()) return;
+      if (!track.current || turned()) return;
       game.holdStills(); sheen();
-      // (the rail's own glide: `at` is already the car it goes to; a swipe that cut into it is read when its time is up)
-      const wait = steering.current - performance.now(); clearTimeout(late.current);
-      if (wait > 0) { late.current = window.setTimeout(onScroll, wait + 20); return; }
-      const mid = tr.scrollLeft + tr.clientWidth / 2;
-      let best = 0, bd = 1e9;
-      for (let i = 0; i < n; i++) { const el = cardEl(i); if (!el) continue; const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
-      target.current = best; setAt(best);
+      clearTimeout(late.current); late.current = window.setTimeout(settle, 110);
     });
   };
+  const hold = (on: boolean) => { finger.current = on; clearTimeout(late.current); if (on) { steering.current = 0; tries.current = 0; } else late.current = window.setTimeout(settle, 140); };
   // the page is as long as the card in the middle; another car starts at its top, and its small card is in view in the rail
   const first = useRef(true);
   useLayoutEffect(() => {
@@ -242,7 +255,8 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
       </button>)}
     </div>
     <p className="car-count" aria-live="polite">{at + 1} / {n} <em>{cur.name}</em></p>
-    <div className="car-track" ref={track} onScroll={onScroll} onPointerDown={() => { steering.current = 0; }}>
+    <div className="car-track" ref={track} onScroll={onScroll} onPointerDown={() => { steering.current = 0; }}
+      onTouchStart={() => hold(true)} onTouchEnd={(e) => { if (!e.touches.length) hold(false); }} onTouchCancel={() => hold(false)}>
       {entries.map((e, i) => <div key={e.id} id={`gx-card-${e.id}`} className={`gcell car gx-card r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${e.driving ? ' on' : ''}${e.car.founder && !e.study && !e.mystery ? ' founder' : ''}${e.car.pack && !e.study ? ' pack' : ''}${!e.body && !e.study && game.progress.glowing(e.car.id) ? ' unlocked-now' : ''}${i === at ? ' centred' : ''}`}
         data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} aria-hidden={i === at ? undefined : true} tabIndex={-1} onClick={() => { if (i !== at) go(i); }}>
         {e.mystery ? <MysteryCard e={e} away={Math.abs(i - at)} onBadge={p.onBadge} /> : <Card {...p} e={e} shown={i === shown && i === at} away={Math.abs(i - at)} />}

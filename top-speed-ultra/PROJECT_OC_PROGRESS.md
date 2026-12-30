@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## live170: the old songs stay out under Unstoppable Heat's voice (2026-12-29, 7:30 PM PT)
+- A hole in live169's fix, found by a long Ultra run: under that voice the chase's two songs were decoded again and could stay (76 MB). Now Heat 5's song plays on, low, under the voice (`Game.ts` hotLow), and the two are let go whenever a heat song is all the way in.
+- On this build: score-memory 10/10, types clean, phone shell 20/20, purchases buy group 13/13, sound 17 to 34 MB in Heat 5 and Unstoppable Heat, music after a restart. On live169: Ultra Free Drive over 280 s and Ultra Pursuit over 360 s level off (graphics about 200 MB at 1x). On live168: Vega & Vinnie's, Ultra, four trips PASS (1.11 MB a trip).
+- The owner's crash: cause still NOT PROVEN. NOT RUN: an iPhone, the full regression suite. RED, open: Vega & Vinnie's at night in chat-glass.
+
 ## live169: Pursuit's music holds only the song you hear (2026-12-29, 7:21 PM PT)
 - The owner's phone "looked like it crashed after 5-7 minutes". Which part of the game: not known. No iPhone log, so the cause is NOT PROVEN.
 - Found: four decoded songs were held by Unstoppable Heat (92 MB). Now a heat song coming in lets the chase's two go; they are decoded again when it is over (`audio/Score.ts`). In the real page: 92 to 18 MB, and music after a restart.
