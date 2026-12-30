@@ -2960,3 +2960,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "No that's why, so how much longer to play that app on the phone not including heat 6?": wants tonight's work in the phone app, not version 1 as it stood; everything but Unstoppable Heat goes onto claude/pursuit-one for the Mac.
 - "Speed it up!!!"
 - (the mystery car's fire) "Make the flames look more like he ah [heavy] thicker flames": thick fire with tongues licking up, still one smooth trail. Also "I need all this in the next 5 minutes!!"
+- "Thicker flames still lkke real thick heavy fire": a real body of fire (worked out per pixel, rolling upward), not drawn shapes.
+- "Speed it up!!!" (again)
