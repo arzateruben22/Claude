@@ -14,7 +14,7 @@
 6. **While it processes**: paste the words from `store-listing-final.txt`, add the six pictures from
    `owner-refs/images/chatgpt-launch-2026-12-28/19-store-final/en`, then the privacy label and age rating (Part 9).
 7. **Real test**: Part 10 or TestFlight (Part 12). Buy each item, delete the app, install again, tap **Restore Purchases**.
-8. **Send to Apple**: needs the privacy page and support page online (the `oc-ultra-site` repository). Select all three products, then **Add for Review**.
+8. **Send to Apple**: the privacy and support pages are online. Select all three products, then **Add for Review**.
 9. **Friend's Mac**: Xcode > Settings > Accounts, remove your account; Keychain Access, delete your "Apple Development" and "Apple Distribution" certificates; sign out of App Store Connect in Safari.
 
 ---
@@ -255,13 +255,10 @@ Create these three and nothing else. A Product ID can never be changed or reused
 
 None of this blocks TestFlight for yourself. All of it is needed before outside testers or the real release.
 
-50. **Privacy policy URL. TODO (owner).** The corrected policy text is `owner-refs/launch/privacy-policy-final.md`.
-    It is **not on a public web address yet**. The name (Ruben Arzate) and the support address (ocultrasupport@gmail.com)
-    are in; one blank is left, the effective date, which is the day the game goes on the App Store. The steps to host a page are in `PROJECT_OC_WEBSITE.md`. Once it is hosted,
-    paste its address at **App Privacy > Privacy Policy URL**. Do not paste an address that does not open in Safari.
-    Do not type an example address from the notes. Three older privacy pages are in the project
+50. **Privacy policy URL.** Paste `https://arzateruben22.github.io/oc-ultra-site/privacy.html` at
+    **App Privacy > Privacy Policy URL**. It is online since 2026-12-29. Open it in Safari once first. Three older privacy pages are in the project
     (`ios-app/pages/privacy.html`, `site/privacy.html`, `owner-refs/launch/01-privacy-policy`). They disagree with
-    the corrected one. Host the corrected one only.
+    it. Use the address above only.
 51. **Privacy label.** Left column **App Privacy > Get Started**.
     - "Do you or your third-party partners collect data from this app?" Answer **No, we do not collect data from this app**.
     - Result: **Data Not Collected**. Tracking: **No**.
@@ -282,7 +279,7 @@ None of this blocks TestFlight for yourself. All of it is needed before outside 
     | Medical or treatment information | None |
     | Simulated gambling | None |
     | Contests | None |
-    | Loot boxes (paid random items) | No, because version 1 sells no gems and no paid cases. **Your call (TODO):** the game still gives free cases with random items, earned by playing. If Apple's question is not only about paid ones, ask the chat first. Change it to Yes if cases are ever sold. |
+    | Loot boxes (paid random items) | No. Version 1 has no gems and no cases, free or paid. Change it to Yes if cases come back in an update. |
     | Unrestricted web access | No |
     | User-generated content | No |
     | Messaging and chat | No |
@@ -383,13 +380,11 @@ The most likely place for a first error is `OCStore.swift`, the purchase code, b
 ## Open points for the owner (TODO)
 
 - **The purchase code.** On `claude/pursuit-one` since 2026-12-28, 3:30 PM PT. Step 9 confirms it on your copy.
-- **Privacy policy address.** Not hosted yet. The policy also needs its effective date (the name and the support address are in).
-- **Support URL.** Same: `ios-app/pages/support.html` needs a public address before the real release.
+- **Support URL.** `https://arzateruben22.github.io/oc-ultra-site/support.html` (online).
 - **The name.** `Top Speed OC: Ultra` or `OC Ultra: Top Speed`. Pick one before the real release (step 44). The
   listing and the privacy policy use `OC Ultra: Top Speed` today.
 - **Copyright line and review contact.** The legal name on the developer account, and a name, phone and email for
   App Review.
 - **Paid Apps agreement.** It was "Processing" on 2026-12-15. Check it is Active (step 42).
-- **Loot box answer.** Step 52.
 - **Screenshots.** The 24 in `ios-app/store/screenshots/` are old. Retake them before the real release. Any picture
   taken in Ultra must say "Ultra graphics sold separately".
