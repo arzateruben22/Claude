@@ -6,6 +6,12 @@
 .comic-drive, .comic-who, .comic-facts { position: absolute; inset: 0; }
 .comic-drive { clip-path: polygon(5% 4%, 95.5% 1.8%, 91.5% 49%, 4% 60%); background: #ff1428; }
 .comic-drive canvas { position: absolute; left: 3%; top: 1.5%; width: 94%; height: 59%; object-fit: cover; object-position: 50% 58%; }
+/* the aircraft over the drive: ink with a paper edge */
+.comic-sky { position: absolute; inset: 0; }
+.comic-air { position: absolute; overflow: visible; fill: #08070b; stroke: #fffdf4; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.comic-air .fire { fill: #ffe23d; } .comic-air .glint { fill: #fffdf4; stroke: none; }
+.comic-air.j1 { left: 73%; top: 17.5%; width: 19%; rotate: 14deg; } .comic-air.j2 { left: 77%; top: 27%; width: 12%; rotate: 8deg; }
+.comic-air.h1 { left: 8.5%; top: 18%; width: 20%; rotate: 6deg; } .comic-air.h2 { left: 10%; top: 27.5%; width: 12%; rotate: 3deg; }
 .comic-who { clip-path: polygon(7% 64.5%, 55% 58%, 61.5% 95.5%, 4% 97.6%); background: repeating-conic-gradient(from 3deg at 42% 92%, #ff1428 0 8deg, #fffdf4 0 16deg); }
 .comic-who > div { position: absolute; left: 3%; top: 63%; width: 58%; height: 34.5%; }
 .comic-who canvas { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -23,6 +29,8 @@
 @media (orientation: landscape) {
   .comic-drive { clip-path: polygon(3.8% 6.5%, 97.6% 3.7%, 94.8% 48.5%, 2% 61.8%); }
   .comic-drive canvas { left: 1.5%; top: 3%; width: 97%; height: 60%; object-position: 50% 62%; }
+  .comic-air.j1 { left: 81%; top: 26%; width: 10%; } .comic-air.j2 { left: 71%; top: 36%; width: 6.5%; }
+  .comic-air.h1 { left: 9%; top: 35%; width: 11%; } .comic-air.h2 { left: 24%; top: 38%; width: 7%; }
   .comic-who { clip-path: polygon(3.4% 70%, 65.4% 60%, 69% 92%, 5% 95.6%); background: repeating-conic-gradient(from 3deg at 20% 90%, #ff1428 0 7deg, #fffdf4 0 14deg); }
   .comic-who > div { left: 5.5%; top: 64%; width: 20%; height: 33%; }
   .comic-who canvas { object-position: 50% 6%; }
