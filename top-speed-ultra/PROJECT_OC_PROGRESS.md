@@ -1,9 +1,12 @@
 # Project OC: progress log
 
+## live174: voice 3 (2026-12-29, 8:48 PM PT)
+- Owner: "Something like voice 3", and a prompt for ChatGPT to try for a better one (`owner-refs/briefs/2026-12-29-unstoppable-heat-voice-prompt.txt`). Voice 3 is in; the page's stop is 3.25 s. unstoppable-heat 12/12, shell 20/20. Purchases, all parts at once over http: buy 13/13 four times, again 5/5, edge 5/5, store and sheet 10/10. NOT RUN: an iPhone, the full suite.
+
 ## live173: Unstoppable Heat without spikes, a livelier voice (2026-12-29, 8:39 PM PT)
 - Owner: no road spikes once it is on (no brakes to answer them with). Those on the road and on their way go as it begins, none come after; Heat 5 and below keep theirs (`Chase.goSix`).
 - The voice: "a tad bit faster" was made (live172, 2.6 s, not shown on the links), then "less deep or more natural, to match the upbeat gameplay". Four choices sent (`owner-refs/audio/heat6-2026-12-29/upbeat/`), made from old takes (no ElevenLabs credits). Number 2 is in until the owner picks. The page's stop is 3.1 s.
-- The purchases RED explained (seen on live171 and live172 runs, caught on live173): on a busy machine the test's own browser came back with an old copy of its whole storage after a reload; the test's own writes were missing too, and the recorder shows the game never wrote an empty list after the purchases. `iap-v1.mjs` now closes the page before it opens it again, and tells the ledger's story when that check fails. A phone that does lose its list gets it from Apple at launch (its own check, "a clean install ... with no tap").
+- The purchases RED explained (live171 to live174 runs, one of them alone or nearly): the test's browser forgets what a page opened as a FILE wrote when it is opened again. A blank page with no game does it too: 76 of 151 reloads on a busy machine; the same page over http: 0 of 137. The recorder shows the game wrote every purchase. `iap-v1.mjs` now serves the page as http://localhost, and tells the ledger's story if that check ever fails. (Closing the page first did not help and was taken out.) Other tests that reload a file page can be fooled the same way. A phone that does lose its list gets it from Apple at launch (its own check, "a clean install ... with no tap").
 - On this build: unstoppable-heat 12/12 (one check new), shell 20/20, types clean. NOT RUN: an iPhone, the full suite.
 
 ## live171: the Garage's swipe and the hypercar's fire (2026-12-29, 8:25 PM PT)
