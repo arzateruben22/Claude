@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { NxIco } from './icons';
 
-const GROUPS = [['activities', 'map', 'homes'], ['profile', 'goals', 'cast'], ['store'], ['settings', 'feedback', 'loop', 'credits']];
+const GROUPS = [['bar', 'ride'], ['activities', 'map', 'homes'], ['profile', 'goals', 'cast'], ['store'], ['settings', 'feedback', 'loop', 'credits']];
 export function MorePage({ items, onSettings, onCredits }: { items: { key: string; node: ReactNode }[]; onSettings: () => void; onCredits: () => void }) {
   const all = [...items, { key: 'settings', node: <button type="button" onClick={onSettings}><NxIco name="sliders" />Settings</button> },
     // (owner, 2026-12-28) the map's credit left the venues' Paused panel: the credits are one tap from More

@@ -247,6 +247,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const t0 = performance.now(), id = window.setInterval(() => setLinkTime((performance.now() - t0) / 1000), 150);
     return () => window.clearInterval(id);
   }, [directTitle, linkDriving]);
+  const [, redraw] = useState(0);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
@@ -983,7 +984,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const from = trail.length ? trail[trail.length - 1].page : null;
   const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : IOS_APP && screen === 'over' ? 'Results' : 'Paused';
   // the top bar's overflow: every screen that is not on the front page
+  // Run the bar (src/game/bar): from the menu, or from Tonight's sheet inside Vega & Vinnie's; and the drive in the Rovente it is played for
+  // (drawn again as the bar closes: its cash on the menu)
+  const roventeDrive = () => { if (game.current?.takeBarRide()) drive('free', undefined); };
   const moreItems: { key: string; node: ReactNode }[] = [
+    ...(screen === 'menu' ? [{ key: 'bar', node: <button type="button" data-bar-open onClick={() => { setPanel(null); game.current?.openBar(roventeDrive, () => redraw((n) => n + 1)); }}><Ico name="career" />Run the Bar<small>Serve, grow it, take cash home</small></button> }] : []),
+    ...(screen === 'menu' && game.current?.barRides ? [{ key: 'ride', node: <button type="button" data-bar-ride onClick={roventeDrive}><Ico name="go" />Drive the Rovente<small>One drive, won in the bar</small></button> }] : []),
     { key: 'profile', node: <button type="button" onClick={() => { setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },
     { key: 'map', node: <button type="button" onClick={() => { setPanel('map'); }}><Ico name="map" />World Map</button> },
     { key: 'homes', node: <button type="button" onClick={() => { setPanel('homes'); }}><Ico name="home" />Homes</button> },
@@ -1120,6 +1126,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Brand hero />
             {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
             <div className="nx-top">
+              {/* (owner, 2026-12-29) "in the main menu, it should display how much cash you have"; a tap shows what it buys */}
+              {game.current && <button type="button" className="mp-cash" onClick={() => setPanel('homes')} aria-label={`${Math.floor(game.current.profile.p.credits).toLocaleString('en-US')} cash. See the homes it buys`}><i aria-hidden="true" /><b data-menu-cash>{Math.floor(game.current.profile.p.credits).toLocaleString('en-US')}</b></button>}
               <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? closeSheet() : setPanel('settings'))}><NxIco name="sliders" /></button>
               {/* the profile button is the character (owner, 2026-12-07 "a new character display icon on the main menu";
                   2026-12-09 the new style puts it top right, and it pops in): the portrait, Tyrone by default; a tap opens

@@ -1154,6 +1154,7 @@ async function main(page: Embed, options: MountOptions) {
     compileVenue(renderer, scene, camera);
   };
   const more: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
+  let resting = false;                          // (under Run the bar)
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
@@ -1184,6 +1185,7 @@ async function main(page: Embed, options: MountOptions) {
     if (embed && !crew && frames >= 4 && !embed.crossing?.active) {
       crew = offerCrew({ renderer, get car() { return mine.group; }, driver: choice, get reduced() { return reduced; } });
     }
+    if (document.documentElement.dataset.bar) { if (!resting) { resting = true; sound.rest(true); } lastT = now; return; } if (resting) { resting = false; sound.rest(false); }     // Run the bar (src/game/bar) is over the room: it waits
     if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     frameBody(dt, now);
