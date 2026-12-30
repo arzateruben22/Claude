@@ -12,6 +12,7 @@ What that is:
 7. The feel: chase, flight and winning in equal parts, with real danger behind.
 
 Open, to settle with the owner before building:
-- The name. "America's Most Wanted" is a TV show's name. The owner's idea: the voice says "He's America's most wanted" ("She's" for the women). Suggested: the screen says HEAT 6. Not settled yet.
+- The name: SETTLED. Heat 6; the voice says "Unstoppable heat. There's no going back." The TV show's name is not used.
+- (owner) "the 5 heat level icon gets removed and the game menu shows a wider screen to showcase the fighter jets": at Heat 6 the heat icon goes, and the view pulls back wide.
 - Cars that top out near 225 mph (the Rossini GT is 255; check the slowest).
 - What a crash or a wall does when the car can't slow down.
