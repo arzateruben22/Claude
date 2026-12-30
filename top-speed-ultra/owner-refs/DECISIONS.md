@@ -2888,3 +2888,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** (the bar game) "Expand the game more like make it look more fun and bigger space and have a soundtrack to match the atmosphere". Bigger rooms, two new ones, more going on in them, and its own music.
 - **2026-12-29:** "Also in the main menu, it should display how much cash you have and should we make a transfer of x amount of cash per gems to then buy the rovente". The cash on the menu: being built. Cash for gems: a question,
   answered with a recommendation, nothing built until the owner says.
+- **2026-12-29:** asked whether version 1 has the bar game and the cash on the menu (it has neither), and offered to upload now without them or wait for them: "Okay let's do 1". Version 1 goes to Apple as it is; both
+  come in the first update after it.
