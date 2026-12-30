@@ -2890,3 +2890,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   answered with a recommendation, nothing built until the owner says.
 - **2026-12-29:** asked whether version 1 has the bar game and the cash on the menu (it has neither), and offered to upload now without them or wait for them: "Okay let's do 1". Version 1 goes to Apple as it is; both
   come in the first update after it.
+- **2026-12-29, 4:11 PM PT:** made the public repository `schflrr/oc-ultra-site` for the website, and "let's add a business name as Scheffler Woods": the name on the privacy, support and terms pages.

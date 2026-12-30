@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Dec 29, 4:20 PM PT: the app links its privacy policy (version 1)
+
+- Apple asks for the policy inside the app (guideline 5.1.1); the app had no link. Settings' foot in the app build now has Privacy and Support, to `https://schflrr.github.io/oc-ultra-site/`. The site must be online before the review.
+- Checked in the app build at 390 and 320 wide: both show, both take a tap (44 px), no page errors. NOT RUN: an iPhone (does it open Safari), the full suite.
+- "We" on the policy is Scheffler Woods (owner). The owner's Mac passed `npm run check` 20/20 before this change: it has to be run again.
+
 ## 2026-12-29, 2:59 PM PT: LIVE, the launch version (main `1798585155-2b9d`, V&V `1798585159-f0cc`)
 
 - **The streets** (`streets-open.ts`, `anaheim/Roadblocks.ts`): only Claudina and the block round Vega & Vinnie's are open (27 of 1,658 pieces); 17 roadblocks, "ROAD CLOSED / UNDER CONSTRUCTION", on the rest.

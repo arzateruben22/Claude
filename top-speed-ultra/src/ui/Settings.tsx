@@ -22,7 +22,9 @@ import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
 // site's privacy policy and support page, which sit next to the game's index.html. Any other build has no such pages
-// beside it (a page opened from disk, the claude.ai artifact, the app), so it shows no links.
+// beside it (a page opened from disk, the claude.ai artifact), so it shows no links. The iPhone app links the game's website (Apple asks for the
+// policy inside the app, guideline 5.1.1): they open in Safari.
+const SITE = 'https://schflrr.github.io/oc-ultra-site/';
 const SITE_LINKS = String((import.meta.env as unknown as Record<string, unknown>).VITE_SITE_LINKS ?? '').trim() === 'true';
 
 export const SET_SECTIONS: [string, string, string][] = [
@@ -217,7 +219,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
       </div>
       <footer className="set-foot">
         <button type="button" className="set-fb" onClick={onFeedback}>Feedback</button>
-        {SITE_LINKS && <span className="set-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="support.html" target="_blank" rel="noopener">Support</a></span>}
+        {(SITE_LINKS || IOS_APP) && <span className="set-links"><a href={(IOS_APP ? SITE : '') + 'privacy.html'} target="_blank" rel="noopener">Privacy</a><a href={(IOS_APP ? SITE : '') + 'support.html'} target="_blank" rel="noopener">Support</a></span>}
         <button type="button" className="btn primary done" onClick={onDone}>Done</button>
       </footer>
     </div>
