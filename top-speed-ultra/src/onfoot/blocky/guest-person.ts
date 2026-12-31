@@ -93,7 +93,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
     update(dt) {
       speech.step(dt,group.rotation.y,group.userData.voiceLevel);
       anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
-      anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
+      anim.update(dt, sk.bones, sk.rest, p.eyes, group);
       face();
     },
     signature() { /* a guest wears no signature effect */ },

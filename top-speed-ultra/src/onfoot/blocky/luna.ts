@@ -135,7 +135,7 @@ export function buildLuna(o: PersonOptions): Person {
     update(dt) {
       speech.step(dt,group.rotation.y,group.userData.voiceLevel);
       anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
-      anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
+      anim.update(dt, sk.bones, sk.rest, p.eyes, group);
       mo.walk(dt, anim.gait, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)

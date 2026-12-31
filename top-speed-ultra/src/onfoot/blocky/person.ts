@@ -161,7 +161,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       speech.step(dt,group.rotation.y,group.userData.voiceLevel);
       anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
-      anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
+      anim.update(dt, sk.bones, sk.rest, p.eyes, group);
       // (2026-12-27) a hand with a glass or a basket in it stays up with it; a hand set down again goes back to the thigh, about 0.3 s
       if (hands) for (let i = 0; i < 2; i++) {
         const h = sk.bones[i ? B.handR : B.handL].userData.holds as { as: string; left: number } | undefined, to = h && h.left > 0 && (h.as === 'cup' || h.as === 'bowl') ? 0 : 1;

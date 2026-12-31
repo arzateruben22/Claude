@@ -11,6 +11,10 @@ import type { ClipName } from '../../../src/onfoot/engine/sim/clips';
 import * as DRIVE from '../../../control/gfx/onfoot-animation-2026-12-07/scripts/studio/drive';
 import { CLIP_SECONDS } from '../../../src/onfoot/engine/sim/clips';
 import { strideStep } from '../../../src/onfoot/engine/stride';
+import { STOOL_TREAD } from '../../../src/onfoot/people/furniture';
+import { GLASS, Holding } from '../../../src/onfoot/engine/hold-pose';
+import { gripAt } from '../../../src/onfoot/blocky/grip';
+import {touchSkin} from './touch';
 import { meet } from '../../../src/onfoot/people/meeting';
 import { signals, type Signal } from '../../../src/onfoot/people/gesture';
 import { CASE_CAST } from '../../../src/onfoot/cast';
@@ -24,7 +28,7 @@ const watch=new URLSearchParams(location.search);
 const filming=watch.has('capture');
 let move='walk', layout='pair', diagram=false, contacts=false, pace=1.25, run=true, spin=0;
 type Contact = 'handshake'|'high-five'|'hug'|'fist-bump';
-let pair: { person:Person; bones:THREE.Bone[]; action:Contact }|null=null;
+let pair: { person:Person; bones:THREE.Bone[]; both:[ReturnType<typeof touchSkin>,ReturnType<typeof touchSkin>]; action:Contact }|null=null;
 
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -49,6 +53,9 @@ const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 4)
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
 }
 const props = new THREE.Group(); scene.add(props);
+const glassMat=new THREE.MeshPhongMaterial({color:0x589ab3,shininess:70,specular:0xd2f1ff});
+let glass: THREE.Mesh|null=null;
+let holding: Holding|null=null;
 const propMat = new THREE.MeshLambertMaterial({ color: 0x6a4a34 }), propMat2 = new THREE.MeshLambertMaterial({ color: 0x3f4a55 });
 
 type Mode = 'player' | 'crowd';
@@ -173,6 +180,7 @@ const hooks = {
     stick = { x: 0, y: 0, run: false }; acc = 0; T = 0; camYaw0 = 0; follow = true;
     for(const m of props.children)(m as THREE.Mesh).geometry.dispose();
     props.clear();
+    glass=null;holding=null;
     DRIVE.reset?.();
     measure();
     hooks.tick(0,false);
@@ -222,6 +230,7 @@ const hooks = {
       if(npc.path && strideStep(npc as Npc & {pace:number},npc.path,pace,dt,()=>true)) npc.path=null;
       p.group.position.set(npc.x,npc.y,npc.z); p.group.rotation.y=npc.heading;
       p.group.userData.floor=0;
+      p.group.userData.seatKind=npc.seat?.kind;
       const direct=['laugh','counter','turn'].includes(move);
       if(move==='turn'){spin=sm((T-.45)/.85)*Math.PI*.8;p.group.rotation.y=spin}
       p.play(npc.path||move==='pace'?'walk':npc.seat?'sit':npc.talk?'talk':direct?move as 'laugh'|'turn'|'counter':'idle');
@@ -230,9 +239,20 @@ const hooks = {
       p.settle?.();
     }
     if (mode === 'player') clips.apply(p, dt);
+    if(holding) {
+      holding.step(p,dt,!!glass,move==='eat',clips);
+      if(glass) {
+        const h=bone('handR');
+        h.updateWorldMatrix(true,false);
+        if(!gripAt(h,'cup',GLASS.r,glass.position)) {
+          glass.position.copy(bone('fingR').position).multiplyScalar(.55).applyMatrix4(h.matrixWorld);
+        }
+        glass.quaternion.copy(holding.lean);
+      }
+    }
     if(pair){
       pair.person.update(dt);
-      meet(mesh!.skeleton.bones,pair.bones,pair.action,T-.25);
+      meet(mesh!.skeleton.bones,pair.bones,pair.action,T-.25,...pair.both);
       pair.person.group.updateMatrixWorld(true);
     }
     p.group.updateMatrixWorld(true);
@@ -260,6 +280,65 @@ const hooks = {
       footL: f[0], footR: f[1], hips: w('hips'), head: w('head'), chest: w('chest'), handL: w('handL'), handR: w('handR'), kneeL: w('shinL'), kneeR: w('shinR'),
       yaw: { hips: yawOf('hips'), chest: yawOf('chest'), head: yawOf('head') },
     };
+  },
+  /** Studio audit only. Project the actual weighted hand and clothed torso
+   * vertices onto the line between the two people. A positive gap along
+   * that line proves clearance. Overlap requires further inspection. */
+  pairSections() {
+    if(!pair||!person)return null;
+    const axis=pair.person.group.position.clone().sub(person.group.position).normalize();
+    const origin=person.group.position.clone().lerp(pair.person.group.position,.5);
+    const point=new THREE.Vector3();
+    function skin(p:Person,touch:THREE.Vector3[],faces:THREE.Triangle[]) {
+      const ranges={body:[Infinity,-Infinity,0],right:[Infinity,-Infinity,0],left:[Infinity,-Infinity,0]};
+      p.group.updateMatrixWorld(true);
+      p.group.traverseVisible(o=>{
+        const m=o as THREE.SkinnedMesh;if(!m.isSkinnedMesh)return;
+        m.skeleton.update();
+        const attrs=m.geometry.attributes, si=attrs.skinIndex, sw=attrs.skinWeight;
+        if(!si||!sw)return;
+        const patch=new Map<number,THREE.Vector3>();
+        const regions=m.skeleton.bones.map(n=>{
+          if(/^(hips|spine|chest|neck)$/.test(n.name))return ranges.body;
+          if(/^(hand|fing|thumb|index|middle|ring|little)[0-2]?R$/.test(n.name))return ranges.right;
+          if(/^(hand|fing|thumb|index|middle|ring|little)[0-2]?L$/.test(n.name))return ranges.left;
+          return null;
+        });
+        for(let i=0;i<si.count;i++){
+          let at=0;
+          for(let j=1;j<4;j++)if(sw.getComponent(i,j)>sw.getComponent(i,at))at=j;
+          const r=regions[si.getComponent(i,at)];
+          if(!r)continue;
+          m.getVertexPosition(i,point);
+          const z=point.applyMatrix4(m.matrixWorld).sub(origin).dot(axis);
+          if(r===ranges.right){
+            const v=point.clone();
+            if(Math.abs(z)<.035)touch.push(v);
+            patch.set(i,v);
+          }
+          r[0]=Math.min(r[0],z);r[1]=Math.max(r[1],z);r[2]++;
+        }
+        const index=m.geometry.index;
+        const count=index?.count??si.count;
+        for(let j=0;j+2<count;j+=3){
+          const a=patch.get(index?index.getX(j):j);
+          if(!a)continue;
+          const b=patch.get(index?index.getX(j+1):j+1);
+          const c=patch.get(index?index.getX(j+2):j+2);
+          if(b&&c&&Math.min(Math.abs(a.dot(axis)),Math.abs(b.dot(axis)),Math.abs(c.dot(axis)))<.035)faces.push(new THREE.Triangle(a,b,c));
+        }
+      });
+      return ranges;
+    }
+    const first:THREE.Vector3[]=[],second:THREE.Vector3[]=[];
+    const one:THREE.Triangle[]=[],two:THREE.Triangle[]=[];
+    const a=skin(person,first,one),b=skin(pair.person,second,two);
+    // The nearest corner can be a long way from the middle of a flat
+    // palm. Check each vertex against the opposing triangle surface.
+    let nearest=Infinity;
+    for(const u of first)for(const v of two)nearest=Math.min(nearest,u.distanceTo(v.closestPointToPoint(u,point)));
+    for(const u of second)for(const v of one)nearest=Math.min(nearest,u.distanceTo(v.closestPointToPoint(u,point)));
+    return {a,b,nearest,t:T,firstToTorso:b.body[0]-a.right[1],secondToTorso:b.right[0]-a.body[1],palmGap:b.right[0]-a.right[1]};
   },
   /** the lowest point of the seat of the body (hips and thighs) inside a box over the seat, and of the feet (skinned) */
   contact(o: { x: number; z: number; r: number }) {
@@ -299,12 +378,22 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
     other.group.position.z=move==='hug'?.58:.74;other.group.rotation.y=Math.PI;
     for(let i=0;i<50;i++)other.update(1/60);
     scene.add(other.group);
-    pair={person:other,bones,action:move};
+    pair={person:other,bones,action:move,both:[touchSkin(person!),touchSkin(other)]};
+  }
+  if(move==='drink'||move==='eat'){
+    holding=new Holding();
+    if(move==='drink'){
+      glass=new THREE.Mesh(new THREE.CylinderGeometry(GLASS.r,GLASS.r*.91,GLASS.grip+GLASS.rim,24),glassMat);
+      props.add(glass);
+    }
   }
   if(['sit','stool','rise'].includes(move)){
     const s=move==='stool'?stool:seat;
-    hooks.prop({...s,w:s===stool?.4:1.2,d:.42});
-    if(s===stool)hooks.prop({x:0,z:s.z+.21,w:.58,d:.22,y:.23,h:.055,alt:true});
+    hooks.prop({...s,w:s===stool?.4:1.2,d:.42,h:.07});
+    if(s===stool){
+      hooks.prop({x:0,z:s.z,w:.074,d:.074,y:s.y-.07,alt:true});
+      hooks.prop({x:0,z:s.z+.13,w:.4,d:.30,y:STOOL_TREAD,h:.025,alt:true});
+    } else for(const x of [-.47,.47])hooks.prop({x,z:s.z,w:.075,d:.36,y:s.y-.07,alt:true});
     if(move==='rise'){hooks.cmd({sit:seat});for(let i=0;i<144;i++)hooks.tick(1/60,false);T=0}
   }
   return meta;

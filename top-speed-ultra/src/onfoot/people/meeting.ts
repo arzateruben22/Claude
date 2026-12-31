@@ -33,7 +33,8 @@ export function reachPalm(bones: THREE.Bone[],left: boolean,where: THREE.Vector3
 
 // t is measured from the gesture start. A caller must drop the pairing if
 // either person leaves. Never drag the root, extend a bone or freeze input.
-export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number) {
+type Touch=(bones:THREE.Bone[],left:boolean,plane:THREE.Vector3,normal:THREE.Vector3,dir:number,k:number)=>void;
+export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number,touchA?:Touch,touchB?:Touch) {
   const k=smooth((t-.21)/.42)*smooth((1.98-t)/.46);
   if(!k)return;
   a[B.root].getWorldPosition(base); b[B.root].getWorldPosition(other);
@@ -51,8 +52,14 @@ export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number)
   for(let i=0;i<sides;i++) {
     const sr=i===1?1:-1;
     const width=kind==='hug'?sr*.37:0;
-    // The palms meet on the plane. Their centres stay 7 cm apart.
+    // The rig-only fixture uses two 35 mm markers. A renderer can
+    // supply the real contact patch instead.
     point.copy(base); point.x+=width*axis.z;point.z-=width*axis.x;
+    if(touchA&&touchB){
+      touchA(a,i===1,point,axis,1,k);
+      touchB(b,kind==='hug'?i===0:false,point,axis,-1,k);
+      continue;
+    }
     point.addScaledVector(axis,-.035);
     reachPalm(a,i===1,point,k);
     point.addScaledVector(axis,.07);
