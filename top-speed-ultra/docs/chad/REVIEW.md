@@ -198,3 +198,9 @@ The profile at frame 0190 showed a slight seated look as the left foot landed. T
 All 704 sampled poses passed the full rig check with zero exposed hand points in the jacket or legs. The separate bend suite found up to 3.95 mm of travel with the heel and toe both low during the sprint. In the stand from a chair it still reaches 15.15 mm. The higher support pose reduced sprint head travel at 4 m/s from 22.05 to 13.92 mm. Right wrist peak acceleration at 60 Hz dropped from 44.41 to 44.06 m/s². The hip peak during a hard stop rose from 50.81 to 51.26 m/s². The stance trace catches a deliberate 14.1 mm slide.
 
 Use `node tools/chad/walk.mjs poses11 --poses` to draw sixteen exact paired camera keys. This skips drawing between poses and still advances every tick.
+
+## Ground contact and navy under the game light
+
+[Compare Retro before and after in the same three lighting setups](review/grounded/Retro-lighting.jpg). The top row is before and the lower row is after. The original 390 × 844 game frames are [noon](review/grounded/retro/noon.png), [sunset](review/grounded/retro/sunset.png) and [night](review/grounded/retro/night.png). These capture the Low contact and exposure correction. They predate the changes to the upper sleeve.
+
+Each shot had one active people shadow batch with three additional instances for the player. The other 23, 64 and 64 crowd instances stayed in the list. The extra instances did not multiply on a second render. Both ankles were 91 mm above the ground. The suit is now visibly navy against the black wall. The shirt retains warmer detail in the sunset. The contacts are subtle and the night shot retains very little separation between the soles and pavement. No change was made to the venue sky.

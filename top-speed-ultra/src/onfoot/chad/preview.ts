@@ -1,6 +1,7 @@
 // Explicit owner preview. Never wait for the replacement in a menu and never
 // change a character already on screen while the player is interacting.
 import {resolve} from '../../ultra/wardrobe/outfits';
+import {preflight} from './maps';
 import type {PersonOptions} from '../people/params';
 import type {Person} from '../people/person';
 type Tier='ultra'|'retro';
@@ -18,9 +19,10 @@ if(tier==='ultra'||tier==='retro'){
   if(low())fail();
   else{
     const timer=setTimeout(fail,8000);
-    void import('./actor').then(async api=>{
-      if(done)return;
-      const cacheMaps=await api.preflight(tier==='ultra');
+    // Start the four required Ultra maps (two in Retro) in parallel
+    // with the optional actor chunk. Lower detail needs the lite pair.
+    // Neither resource can activate a partial or late character.
+    void Promise.all([preflight(tier==='ultra'),import('./actor')]).then(([cacheMaps,api])=>{
       if(done||low())return fail();
       cacheMaps();
       factory=api.realDriver;state.__chadState='ready';done=true;

@@ -12,9 +12,15 @@ export async function studio(out,original=false,entry="studio.ts") {
     platform:'browser',target:'es2020',format:'iife',define:{'import.meta.env':'{}'},
     loader:{'.glb':'dataurl','.webp':'dataurl','.jpg':'dataurl','.jpeg':'dataurl','.png':'dataurl','.svg':'dataurl'},
     plugins:[{name:'head-source',setup(b){
-      b.onLoad({filter:/onfoot\/chad\/maps\.ts$/},()=>({
-        contents:'export const prepared=new Map(), maps='+JSON.stringify(['portrait','surface','portrait-lite','surface-lite'].map(n=>
-          'data:image/webp;base64,'+readFileSync(resolve(root,'public/od-chad',n+'.webp')).toString('base64'))) }));
+      b.onLoad({filter:/onfoot\/chad\/maps\.ts$/},({path})=>{
+        // Keep the same map cache and preflight exports as the game. Only
+        // change where the studio gets its four portable WebP payloads.
+        const maps=['portrait','surface','portrait-lite','surface-lite'].map(n=>
+          'data:image/webp;base64,'+readFileSync(resolve(root,'public/od-chad',n+'.webp')).toString('base64'));
+        const source=readFileSync(path,'utf8'),declaration=/^export const maps=[^\n]+$/m;
+        if(!declaration.test(source))throw Error('Missing portrait map declaration');
+        return {loader:'ts',contents:source.replace(declaration,()=> 'export const maps='+JSON.stringify(maps)+';')};
+      });
       b.onResolve({filter:/[?](inline|url)$/},a=>({path:resolve(a.resolveDir,a.path.split('?')[0])}));
       b.onResolve({filter:/\/onfoot\/chad\/body$/},()=>original?{path:'no-body',namespace:'head-source'}:undefined);
       b.onResolve({filter:/\/onfoot\/chad\/head$/},()=>original?{path:'original',namespace:'head-source'}:{path:head});

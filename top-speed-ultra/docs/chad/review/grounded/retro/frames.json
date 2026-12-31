@@ -1,0 +1,145 @@
+{
+  "quality": "low",
+  "tier": "retro",
+  "records": [
+    {
+      "hour": 12,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 8410,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 6396,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 23,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 23,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": 33.393,
+        "az": 181.272,
+        "daylight": 1,
+        "city": 0
+      }
+    },
+    {
+      "hour": 16.75,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 8410,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 6396,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 64,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 64,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": 0.937,
+        "az": 241.445,
+        "daylight": 0.91,
+        "city": 0.701
+      }
+    },
+    {
+      "hour": 22,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 8410,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 6396,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 64,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 64,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": -62.447,
+        "az": 285.691,
+        "daylight": 0,
+        "city": 0.9
+      }
+    }
+  ],
+  "errors": []
+}

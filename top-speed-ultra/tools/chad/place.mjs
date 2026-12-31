@@ -1,19 +1,19 @@
 // Standalone game venues, their own renderer, lights and time controls.
-// node tools/chad/place.mjs dist/sportsbar/sportsbar.html [ultra|retro] [quality]
-// node tools/chad/place.mjs dist/onfoot/index.html [ultra|retro] [quality]
+// node tools/chad/place.mjs dist/sportsbar/sportsbar.html [ultra|retro] [quality] [--warm]
+// node tools/chad/place.mjs dist/onfoot/index.html [ultra|retro] [quality] [--warm]
 import {chromium} from 'playwright';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {resolve,basename} from 'node:path';
 import assert from 'node:assert/strict';
 const [file='dist/sportsbar/sportsbar.html',tier='ultra',quality=tier==='ultra'?'high':'low']=process.argv.slice(2);
-const bar=basename(file)==='sportsbar.html';
+const bar=basename(file)==='sportsbar.html',warm=process.argv.includes('--warm');
 assert(['retro','ultra'].includes(tier));
-const out=resolve('tests/out/chad/place',bar?'vv':'lot57',tier);
+const out=resolve('tests/out/chad/place',bar?'vv':'lot57',tier+(warm?'-warm':''));
 mkdirSync(out,{recursive:true});
 // A loopback origin keeps multi-megabyte texture reads off the browser's
 // test protocol. The driver's own preflight, timeout and fallback still run.
-const assets=new Map([['/',readFileSync(resolve(file))]]);
+const assets=new Map([['/',readFileSync(resolve(file))],['/cache',Buffer.from('<!doctype html><title>Map cache</title>')]]);
 for(const name of ['portrait','surface','portrait-lite','surface-lite','card']){
   const path='/od-chad/'+name+'.webp';
   assets.set(path,readFileSync(resolve('public'+path)));
@@ -21,8 +21,13 @@ for(const name of ['portrait','surface','portrait-lite','surface-lite','card']){
 const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   if(!assets.has(path)){res.writeHead(404).end();return}
-  if(path!=='/')note('read',path);
-  res.writeHead(200,{'content-type':path==='/'?'text/html; charset=utf-8':'image/webp'});
+  const image=path.startsWith('/od-chad/');
+  if(image)note('read',path);
+  // No outside requests. Avoid protocol interception, which disables
+  // the HTTP cache and adds a scheduling round trip to every image.
+  res.writeHead(200,{'content-type':image?'image/webp':'text/html; charset=utf-8',
+    'cache-control':image?'public,max-age=300':'no-store',
+    'content-security-policy':"default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:"});
   res.end(assets.get(path));
 });
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
@@ -32,13 +37,47 @@ const note=(...a)=>console.log(Math.round((Date.now()-began)/1000)+'s',...a);
 try{
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port;
-  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+  const page=await context.newPage();
+  note(warm?'warm cache':'cold cache');
   page.setDefaultTimeout(900000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(String(e));note('Error',String(e).slice(0,140))});
-  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  if(warm){
+    const seed=await context.newPage();
+    await seed.goto(origin+'/cache');
+    await seed.evaluate(async tier=>{
+      const names=['portrait','surface','portrait-lite','surface-lite'];
+      window.maps=await Promise.all(names.slice(tier==='ultra'?0:2).map(async name=>{
+        const img=new Image();img.crossOrigin='anonymous';img.src='/od-chad/'+name+'.webp';
+        await img.decode();return img;
+      }));
+    },tier);
+    note('maps cached');
+  }
   await page.addInitScript(tier=>{
     window.__realChad=tier;
+    const now=()=>Math.round(performance.now()),state=[],decode=[],long=[];
+    let status;
+    Object.defineProperty(window,'__chadState',{configurable:true,get:()=>status,
+      set:v=>{status=v;state.push([v,now()])}});
+    const run=HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode=function(){
+      const answer=run.call(this);
+      if(this.src.includes('/od-chad/')){
+        const record=[this.src.split('/').pop(),now()];
+        decode.push(record);
+        answer.then(()=>record.push(now()),()=>record.push('failed'));
+      }
+      return answer;
+    };
+    if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+      new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.duration>100)
+        long.push([Math.round(e.startTime),Math.round(e.duration)])}).observe({type:'longtask'});
+    }
+    window.__cost=()=>({state,decode,long:long.slice(0,12),images:performance.getEntriesByType('resource')
+      .filter(e=>e.name.includes('/od-chad/')).map(e=>[e.name.split('/').pop(),Math.round(e.startTime),
+        Math.round(e.responseEnd),e.transferSize])});
     const scenes=[];
     const tools=new EventTarget();
     tools.addEventListener('observe',e=>{if(e.detail?.isScene)scenes.push(new WeakRef(e.detail))});
@@ -62,6 +101,9 @@ try{
   note('document ready');
   assert.deepEqual(errors,[]);
   await page.waitForFunction(()=>['ready','failed'].includes(window.__chadState),null,{polling:500});
+  const cost=await page.evaluate(()=>window.__cost());
+  note('loader ms',JSON.stringify(cost));
+  writeFileSync(out+'/loading.json',JSON.stringify({quality,tier,warm,cost,errors},null,2));
   assert.equal(await page.evaluate(()=>window.__chadState),'ready','Portrait preflight fell back');
   note('portrait preflight ready');
   await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,null,{polling:1000});
@@ -91,7 +133,7 @@ try{
         light:{alt:light.alt,az:light.az,daylight:light.daylight,city:light.city}};
     },[bar,hour]);
     note(name,JSON.stringify(status));records.push(status);
-    writeFileSync(out+'/frames.json',JSON.stringify({quality,tier,records,errors},null,2));
+    writeFileSync(out+'/frames.json',JSON.stringify({quality,tier,warm,cost,records,errors},null,2));
     await page.screenshot({path:out+'/'+name+'.png'});
     assert.equal(status.chosen,'chad');assert.equal(status.actor.loader,'ready');
     assert(status.actor.candidates.some(ms=>ms.length===(tier==='ultra'?4:2)),'The requested driver was absent');
