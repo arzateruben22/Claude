@@ -92,8 +92,8 @@ function officeFront(b:Batch,f:Face,w:number,ultra:boolean) {
   face(-half+.34,half-.34,.15,.86,shadow,.035);
   if(!ultra){slope(-half,half,2.77,3.18,1.2,0,coral);return}
   box(0,.865,.14,w-.55,.11,.59,chalk);
-  const [tx,,tz]=pt(-2.17,1.92,-.023);
-  letters(b,'OFFICE',tx,1.92,tz,f.a,1.58,.285,warm);
+  const [tx,,tz]=pt(.525,1.96,.018);
+  letters(b,'OFFICE',tx,1.96,tz,f.a,1.62,.29,warm);
   face(-half-1.12,-half+.26,-.11,.073,shadow,2.64);
   box(-half-.435,2.374,2.61,1.39,.127,.177,chalk);
   for(const u of [-half+.31,-.82,1.91,half-.31])

@@ -1,3 +1,4 @@
+import { parked } from './Parked';
 import type { Batch } from '../StreetMesh';
 import { F_PARKED } from '../Kit';
 import { crowdBits,dressCode,lampCode,wardrobe } from '../Crowd';
@@ -60,7 +61,8 @@ function parking(b:Batch,x:number,z:number,n:number,ultra:boolean,seed:number){
     b.box(X,.075,z-2.21,1.5,.16,.23,0,0xcebeab);
     if((seed+k)%3===1)continue;
     const tone=[0x558e90,0xd9934f,0x9c3630,0xe9d9c4,0x374657][(k+seed)%5];
-    b.kit.put(F_PARKED,1,X,0,z+.21,.98,1,1,(seed+k)%2?Math.PI:0,tone,0,0,seed+k);
+    if(ultra && k<5 && seed!==102) parked(b,X,z+.21,tone,seed+k);
+    else b.kit.put(F_PARKED,1,X,0,z+.21,.98,1,1,(seed+k)%2?Math.PI:0,tone,0,0,seed+k);
     if(ultra)slab(b,X,z+.21,1.84,3.86,.013,0x403c3c);
   }
 }

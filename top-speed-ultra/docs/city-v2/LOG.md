@@ -126,3 +126,13 @@ The [seventh pass](workshop/seventh-light-study.jpg) keeps the counters aligned 
 Problems. At night the two standing guests block the close camera. The seated silhouettes lack visible necks. The office portico hides part of the painted sign. The background parking spots still carry the old square wheel cars. The wider skyline needs review in the real game. The preview has no store or mode changes.
 
 NEXT. Keep the street patch in sync with the isolated test source. Make the window figures a continuous profile, separate the office interior, and fit the sign between the supports. Address the cars on the entry apron and test the paving detail against this build.
+
+## 07:38 PT · Paving and entry court
+
+[Close road study](workshop/paving-day.jpg) and [fourteen studio views](workshop/eighth-light-study.jpg). The catch basins, covers, valves, stop shading and reflective lenses share the existing road shader, with no new texture. The dedicated test passed 9 drains, 6 manholes, 3 small covers, 175 markers and 4 stops. The geometry is an estimate. Maximum placement error against generated mesh 46 mm, minimum projected stripe margin 25 mm. The deliberately displaced inlet failed. Two grates outside the close-ups moved after the images and passed the CPU check again. The Retro drain crop matched the original byte for byte in the isolated paving test. Neither a shader compile time on this host nor a one-tile draw count predicts physical phone cost.
+
+The motel office legend clears the pier. The booths now have connected guest profiles and mugs. New cars on the first parking rows have tapered bodies and ten-sided tires. Retro keeps its original low-cost kit. The full staged building, clearance and sign checks passed. Ultra has 44,255 triangles in these 24 models, Retro 19,712, 44 glazed door leaves each. Both cleared 15 service paths and 21 sight rays. 170,271 Ultra road probes with 2.221 m minimum paved clearance. Two remaining close flaws are detached flower tips and hub discs that read flat. Contacts are too light at noon. Shader and mesh stability in the full game NOT PROVEN.
+
+Original plain anaheim-budget FAILED with “Did not start in Anaheim” on the frozen build. Open-street diagnostic started. No budget verdict follows from a failed start.
+
+NEXT. Tighten the flowers and parked car detailing. Reduce the GPU buffer growth by joining coplanar piers, retaining the richer south and east hotel frontage. Add an on-approach loader for the architecture. Retest the cuts and clearance. Continue monitoring the untouched matrix, parked retakes and original web suites.

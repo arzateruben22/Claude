@@ -254,7 +254,8 @@
        else this.stops.set(path,[stop]);
 --- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
-@@ -1,8 +1,10 @@
+@@ -1,8 +1,11 @@
++import { HARBOR_GATE, HARBOR_PAVING } from './city-v2/HarborPaving';
 +import { inHarbor,harborApproach } from './city-v2/HarborZone';
  import { courtNear, padRoom } from './LotSurface';
  import { roadblocks } from './Roadblocks';
@@ -265,7 +266,7 @@
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -56,6 +58,8 @@
+@@ -56,6 +59,8 @@
  export const INSIDE = 8192;
  const ROOM = { room: 0, nx: 0, nz: 0 };
  export class Batch {
@@ -274,7 +275,7 @@
    fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
    private pos: number[] = [];
    private indices: number[] = [];
-@@ -394,6 +398,8 @@
+@@ -394,6 +399,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -283,7 +284,7 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
-@@ -585,6 +591,7 @@
+@@ -585,6 +592,7 @@
      geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
      const mesh = new THREE.Mesh(geo,mat);
      mesh.receiveShadow = true;
@@ -291,7 +292,7 @@
      mesh.userData.neon = spreadNames(this.neon);
      mesh.userData.glints = this.glints;
      mesh.userData.gates = this.gates;
-@@ -594,9 +601,15 @@
+@@ -594,9 +602,15 @@
      return mesh;
    }
  }
@@ -308,7 +309,7 @@
    for (const road of graph.cells.get(id) ?? []) {
      const arms=road.departure ? [] : approaches(graph,road);
      b.road(road,id,graph,arms);
-@@ -683,6 +696,7 @@
+@@ -683,6 +697,7 @@
  export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
    const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
    mat.onBeforeCompile = shader => {
@@ -316,7 +317,7 @@
      shader.uniforms.urbanNight = night;
      shader.uniforms.urbanDetail = ultra;
      shader.uniforms.urbanWet = look.wet;
-@@ -711,6 +725,7 @@
+@@ -711,6 +726,7 @@
          if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
        #endif`);
      shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
@@ -324,7 +325,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -921,6 +936,62 @@
+@@ -921,6 +937,80 @@
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
          vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
@@ -359,20 +360,38 @@
 +          vec2 lamp=vec2(mod(mid.x+1.69,3.38)-1.69,mid.y-2.64);
 +          float shade=1.-smoothstep(.0,aa,rBox(lamp,vec2(.246,.095)));
 +          wall+=vec3(1.55,.91,.42)*(shade+.17/(1.+dot(lamp,lamp)*5.6));
-+          // A few seated guests seen in silhouette between the booths.
-+          // All shapes are behind the outer glass and the window rail.
-+          float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
-+          float seat=cHash(vec2(bay,12.));
-+          vec2 person=vec2(ux+mix(-.65,.65,step(.48,seat)),fore.y-1.39+.11*seat);
-+          float hair=length(person*vec2(1.,.83))-.127;
-+          float shoulder=length((person+vec2(.0,.51))*vec2(.8,.58))-.208;
-+          vec3 shirt=mix(vec3(.032,.064,.081),vec3(.17,.055,.021),seat);
-+          wall=mix(wall,mix(shirt,vec3(.041,.019,.012),step(-.187,person.y)),
-+            (1.-smoothstep(-.01,aa,min(shoulder,hair)))*step(.28,fract(seat*4.)));
-+          float booth=1.-smoothstep(.97,1.02+aa,fore.y+.055*abs(ux));
-+          vec3 vinyl=mix(vec3(.085,.019,.013),vec3(.45,.056,.027),smoothstep(.35,1.01,fore.y));
-+          float table=1.-smoothstep(.0,aa,rBox(vec2(ux,fore.y-.88),vec2(.47,.047)));
-+          shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),table);
++          if (cityPos.z < -8453.) {
++            // Reception has a slotted key board, teal return and brass
++            // bell on the worktop. No booths or dining guests here.
++            vec2 rack=back-vec2(-.35,1.94);
++            float keys=1.-smoothstep(.0,aa,rBox(rack,vec2(1.14,.47)));
++            vec2 hook=fract((rack+vec2(.08,.09))*vec2(4.,5.))-.5;
++            vec3 keyWood=vec3(.127,.041,.019)+vec3(.63,.37,.13)*
++              (1.-smoothstep(.1,.16+aa*4.,length(hook*vec2(1.,.57))));
++            wall=mix(wall,keyWood,keys*(1.-smoothstep(.055,.21,aa)));
++            float brass=1.-smoothstep(.091,.11+aa,length((mid-vec2(.77,1.17))*vec2(1.,1.28)));
++            shop=mix(mix(vec3(.021,.103,.084),wall,smoothstep(.99,1.04+aa,fore.y)),vec3(1.21,.72,.25),brass);
++          } else {
++            // Seated profiles face into their tables. A shared neck
++            // joins the jaw to the shoulder even at close range.
++            float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
++            float seat=cHash(vec2(bay,12.)), dir=mix(-1.,1.,step(.48,seat));
++            vec2 person=vec2(ux*dir+.65,fore.y-1.44+.13*seat);
++            float hair=length((person+vec2(.03,-.043))*vec2(1.,.92))-.127;
++            float jaw=rBox(person-vec2(.022,-.032),vec2(.087,.095));
++            float neck=rBox(person+vec2(.025,.156),vec2(.065,.097));
++            float faceH=min(min(jaw,neck),length(person-vec2(.105,-.03))-.037);
++            float shoulder=length((person+vec2(.054,.481))*vec2(.84,.61))-.203;
++            vec3 shirt=mix(vec3(.032,.064,.081),vec3(.17,.055,.021),seat);
++            vec3 figure=mix(shirt,vec3(.25,.091,.038),step(faceH,.0));
++            figure=mix(figure,vec3(.043,.021,.014),step(hair,.0)*step(person.x,.039+person.y*.71));
++            wall=mix(wall,figure,(1.-smoothstep(-.01,aa,min(faceH,min(shoulder,hair))))*step(.33,fract(seat*4.)));
++            float booth=1.-smoothstep(.96,1.0+aa,fore.y+.093*abs(ux));
++            vec3 vinyl=mix(vec3(.085,.019,.013),vec3(.45,.056,.027),smoothstep(.35,1.01,fore.y));
++            vec2 cup=vec2(ux*dir+.31,fore.y-1.004);
++            float table=min(rBox(vec2(ux,fore.y-.899),vec2(.47,.041)),rBox(cup,vec2(.051,.088)));
++            shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),1.-smoothstep(.0,aa,table));
++          }
 +          float windowF=pow(1.-min(1.,rt.z),4.);
 +          shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
 +        }
@@ -387,7 +406,17 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1111,6 +1182,54 @@
+@@ -1010,7 +1100,9 @@
+           diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
+         }
+       }
++      ${HARBOR_GATE}
+       ${DAY_SURFACE}
++      ${HARBOR_PAVING}
+       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
+       // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
+       // close to the dry road, so the night drive is no darker where the driver looks.
+@@ -1111,6 +1203,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -442,7 +471,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1343,23 @@
+@@ -1224,6 +1364,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -716,6 +745,17 @@
      if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
      if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
      const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
+--- a/top-speed-ultra/src/game/anaheim/DayStreet.ts
++++ b/top-speed-ultra/src/game/anaheim/DayStreet.ts
+@@ -117,7 +117,7 @@
+           road *= 1. - 0.46 * smoothstep(0.62, 0.93, t3.b - 0.12 * t1.r) * old;
+           // an iron cover now and then
+           vec2 mc = vec2(st / 41., lane), mf = (fract(mc) - vec2(0.5, 0.5)) * vec2(41., 3.66); float mr = length(mf);
+-          if (mr < 0.6 && dHash(floor(mc) + 9.) > 0.66) {
++          if (!hbPaving && mr < 0.6 && dHash(floor(mc) + 9.) > 0.66) {
+             float lid = 1. - smoothstep(0.36, 0.36 + fw, mr);
+             road = mix(road, vec3(0.085, 0.078, 0.072) * (0.75 + 0.5 * step(0.5, fract(mf.x * 9.)) * step(0.5, fract(mf.y * 9.))), lid) * (1. - 0.6 * dBand(abs(mr - 0.38), 0.02, fw));
+           }
 --- a/top-speed-ultra/src/game/anaheim/Skyline.ts
 +++ b/top-speed-ultra/src/game/anaheim/Skyline.ts
 @@ -1,3 +1,4 @@
