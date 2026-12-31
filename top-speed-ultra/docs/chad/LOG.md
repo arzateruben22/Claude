@@ -207,3 +207,9 @@ The final 920 × 680 H.264 clip decoded through all 12 seconds at 30 fps. Its 36
 The movement export is independent of the game download. A fresh import restored one 12-second animation, all 27 tracks, a 2048 × 1024 portrait and the four expected draws. Checked four poses. The actual web viewer retains the extra hair, hem, face and finger corrections. The 4,780,640-byte four-level file remains neutral. No changes to player speed, default cast budgets, packages or the release switch.
 
 NEXT. Review the cold game path, then test the actor in the actual venues across lighting changes. Complete the remaining Part 4 coverage in REVIEW.md, including the outfit, cockpit, car-exit and 30-second story tests. The city and general motion work remain separate.
+
+## 23:50 PT · Full production picker
+
+Built game over a local web origin, low world setting, day, owner preview explicitly set to Ultra and no test preload. All four maps returned HTTP 200. The first frame of the picker still used the original. Preflight reached ready. The test switched away and selected Chad again. It then found the replacement in the live scene on all four angles, with four meshes, 44,924 triangles, zero maps pending and no captured errors. The stage reported 397 ms for construction in this heavily loaded software browser. No claim of hitch-free or immediate replacement. The capture moves the real stage canvas out from behind menu controls. The visible head, raised shoulder line and shoe margins are intact. This is a fixed-light picker, not a venue or phone measurement.
+
+NEXT. Address the early first selection while preserving the fallback and never blocking the menu. Recheck on a physical phone, refine the jogging dip and deceleration, then proceed with venue lighting, clothing, car continuity and Parts 1–3 on their assigned branches. No merge or change to the default cast.
