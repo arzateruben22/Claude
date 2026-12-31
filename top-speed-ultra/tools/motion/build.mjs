@@ -11,6 +11,9 @@ const out=await build({root,configFile:false,base:'./',build:{target:'es2020',as
 const chunks=out.output.filter(c=>c.type==='chunk');
 if(chunks.length!==1)throw Error('Unexpected external dependencies');
 const template=readFileSync(root+'/index.html','utf8');
-const html=template.replace('<script type="module" src="./studio.ts"></script>',()=>'<script>'+chunks[0].code.replace(/<\/script/ig,'<\\/script')+'</script>');
+// This is a standalone download. Carry the bundled Three.js notice even
+// if the minifier omits legal comments in individual modules.
+const notice=readFileSync(resolve('node_modules/three/LICENSE'),'utf8');
+const html=template.replace('</head>','<!--\n'+notice+'\n--></head>').replace('<script type="module" src="./studio.ts"></script>',()=>'<script>'+chunks[0].code.replace(/<\/script/ig,'<\\/script')+'</script>');
 writeFileSync(outDir+'/index.html',html);
 console.log(outDir,Buffer.byteLength(html),'bytes');

@@ -1,0 +1,76 @@
+FAIL idle drift 2.000 cm (jas-cruz at 120) below 0.122 cm (leila-farahani at 30) gap 0.126 cm (leila-farahani at 60)
+FAIL walk drift 2.000 cm (mateo-reyes@5 poses/s at 60) below 0.152 cm (danny-tran@5 poses/s at 60) gap 0.141 cm (mateo-reyes at 30)
+FAIL side drift 2.000 cm (mateo-reyes at 60) below 0.220 cm (danny-tran at 60) gap 0.797 cm (mateo-reyes at 120)
+FAIL back drift 2.000 cm (mateo-reyes at 120) below 0.140 cm (jas-cruz at 30) gap 0.147 cm (mateo-reyes at 60)
+FAIL corner drift 2.000 cm (mateo-reyes@5 poses/s at 60) below 0.645 cm (leila-farahani at 30) gap 0.135 cm (mateo-reyes at 120)
+FAIL slope drift 2.000 cm (mateo-reyes at 120) below 0.137 cm (leila-farahani at 60) gap 0.143 cm (mateo-reyes at 30)
+FAIL curb drift 2.000 cm (mateo-reyes at 120) below 0.134 cm (leila-farahani at 60) gap 0.141 cm (mateo-reyes at 30)
+feet Sole contact failed
+
+7 !== 0
+
+549 base transitions, peak first-frame angle 57.30 degrees walk to turn neck root 0.0022 m
+blend First-frame discontinuity
+FAIL idle knee -31.5 24.9 elbow 9.8 118.1 speed 3322 marcus-bell/shinR/43 change 398592 marcus-bell/shinR/43
+FAIL walk knee -31.5 82.0 elbow 9.9 99.1 speed 5470 leila-farahani/shinR/43 change 607881 leila-farahani/shinR/43
+FAIL turn knee -31.5 67.0 elbow 9.8 118.1 speed 3853 kate-morgan/shinR/42 change 462401 kate-morgan/shinR/43
+FAIL side knee -31.5 59.6 elbow 9.9 99.1 speed 5218 jas-cruz/shinR/42 change 620426 leila-farahani/shinR/43
+FAIL back knee -31.5 71.2 elbow 9.9 99.1 speed 5079 leila-farahani/shinR/43 change 533838 leila-farahani/shinR/43
+FAIL corner knee -31.5 82.0 elbow 9.9 99.1 speed 5470 leila-farahani/shinR/43 change 607881 leila-farahani/shinR/43
+FAIL jog knee -31.5 98.9 elbow 9.9 99.1 speed 7078 leila-farahani/shinR/42 change 819797 kate-morgan/shinR/43
+joints Joint excursion or snap
++ actual - expected
+
++ [
++   {
++     ok: false,
++     scenario: 'idle'
++   },
++   {
++     ok: false,
++     scenario: 'walk'
++   },
++   {
++     ok: false,
++     scenario: 'turn'
++   },
++   {
++     ok: false,
++     scenario: 'side'
++   },
++   {
++     ok: false,
++     scenario: 'back'
++   },
++   {
++     ok: false,
++     scenario: 'corner'
++   },
++   {
++     ok: false,
++     scenario: 'jog'
++   }
++ ]
+- []
+
+input Thumb took more than 50 ms
+FAIL mateo-reyes air 45 frames, elbow 71.9 degrees, knee speed 2940 at 43 change 334284 at 43 launch 2940
+FAIL danny-tran air 42 frames, elbow 69.7 degrees, knee speed 3661 at 43 change 403290 at 43 launch 3661
+FAIL marcus-bell air 44 frames, elbow 69.1 degrees, knee speed 2768 at 43 change 325128 at 43 launch 2768
+FAIL kate-morgan air 43 frames, elbow 69.4 degrees, knee speed 6507 at 42 change 738425 at 43 launch 6507
+FAIL leila-farahani air 41 frames, elbow 70.0 degrees, knee speed 6548 at 42 change 733200 at 43 launch 6548
+FAIL jas-cruz air 44 frames, elbow 70.0 degrees, knee speed 4416 at 43 change 477092 at 43 launch 4416
+FAIL chad air 43 frames, elbow 71.4 degrees, knee speed 2734 at 43 change 318350 at 43 launch 2734
+run Outdoor start, flight or stop
++ actual - expected
+
++ [
++   'mateo-reyes',
++   'danny-tran',
++   'marcus-bell',
++   'kate-morgan',
++   'leila-farahani',
++   'jas-cruz',
++   'chad'
++ ]
+- []

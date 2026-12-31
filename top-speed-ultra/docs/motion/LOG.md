@@ -254,3 +254,7 @@ The guest key carries first name, generated appearance, venue and outfit. Using 
 ## Dec 31 · 08:02 PT · Cost preflight and reproducibility
 
 The first Node preflight lacked intermediate leg updates for moving actors and its single-order heap delta looked implausibly negative. I added the missing work and a reverse-order memory sample. This changes the load in the test, with no change to the limits. The script compares 48 animated rigs, including the gesture and speech state, with the archived original. It cannot replace a venue profile, memory measurement on an actual phone or a draw-call trace. The serial runner preserves each case independently, including failed negative controls. The patio tool now records the real first-person position after the view change, skips the redundant per-vertex diagnostic export while recording and checks the camera position on every captured frame.
+
+## Dec 31 · 08:05 PT · Phone viewer
+
+The viewer's compact controls now use equal-width columns with safe-area padding. Landscape keeps the canvas alongside the buttons as the list scrolls. The standalone Vite export carries the Three.js license. The new phone-sized check taps Pause, Step and overlays, verifies a 30 Hz step and records portrait and landscape controls on the actual single-file page. This camera is queued, not a result yet. [Test ledger](TESTS.md) records checkpoint coverage separately from the original checks.

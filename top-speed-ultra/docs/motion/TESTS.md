@@ -1,0 +1,37 @@
+# What has been measured
+
+These are development checkpoints on this branch. A pass applies only to the listed sample and the version at that checkpoint. The [original branch table](BASELINE.md) records the original game tests, interruptions and known failures. The [dated log](LOG.md) records changes made after each take and any intermediate failures.
+
+## Original tests repeated on the changed branch
+
+| Original check | Before | Later checkpoint |
+| --- | --- | --- |
+| onfoot-walkers | Pass, High 42 m backwards movement up to 22.09 cm | [12/12 passed](review/walkers.log) after intermediate leg updates, peak backward ankle movement 0.00 cm at printed precision |
+| onfoot-motion, onfoot-stride-strip, onfoot-talkwalk | See baseline | Full comparison pending |
+| sportsbar-crowd, probe-motion, walk-light, cast-perf | See baseline | Full comparison pending |
+| Luna family | Two failures before changes, remaining cases incomplete | Recheck pending |
+
+## Local animation tests
+
+All names below refer to `tests/motion-<name>.mjs`. The [runner](../../tools/motion/checks.mjs) reports standard runs separately from `--break` fault injections. An injected fault is useful only when the unchanged test detects it.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| feet | Pass, [fault detected](review/negative-walk.log) | Planted sole markers, steps, kerbs, slopes, skipped pose frames |
+| joints | [Pass](review/joints.txt), [fault detected](review/negative-walk.log) | Seven locomotion drills, local rotation and rate limits |
+| blend | Pass, [fault detected](review/negative-walk.log) | 49 base pairs and 500 seeded switches. Overlay combinations remain incomplete |
+| variety | Pass, fault detected | 20 standing traces and 20 equal-speed walks, each 60 seconds. The neighbor check uses groups of five |
+| rate | Pass, fault detected | 30, 60 and 120 Hz common output times on seven rigs |
+| contact | Pass, [fault detected](review/wave-negative.txt) | Rig markers. Separately see the [skinned handshake](review/contact-mesh-d.log). Actual door contact is unverified |
+| talk | [Pass](review/speech-timing-3.txt), fault detected | Synthetic dialogue and cue timing, no recorded voice test |
+| input and run | [Pass](review/stick.txt) | Simulation stick through the Player, with no device or screen latency |
+| drive | [Pass](review/drive.txt), fault detected | Three running paces and recovery. This check measures the runner's arm drive |
+| wave and hand | [Pass](review/props-c.log), [wave](review/wave-negative.txt) and [palm](review/hand-negative.txt) faults detected | Raised and lowered arms, delayed greeting and interrupted gestures |
+| seat | [Pass](review/seat-3.txt), [fault detected](review/seat-negative.log) | Bench approach and rise, ankles, seat anchor and high tread in a controlled scene |
+| props | [Pass](review/props-c.log), [fault detected](review/props-neg-c.log) | Three reaches and three leans, measured relative to the chest |
+| react | [Pass](review/react-a.log), [fault detected](review/react-neg.log) | Weather changes while walking. The active cue sources have not been tested in a moving car |
+| dance | [First run failed](review/dance-a.log) | The pulse and shuffle shared a head and torso signature. Retest after adjusting the movement |
+| style | Pending | Same regular in different outfits and venues |
+| cost | Pending | The first preflight omitted the additional leg work. The revised test measures the rigs, without renderer, phone or full crowd draws |
+
+No absolute frame-rate or physical touch claim follows from a CPU fixture. The original application limits remain unchanged.
