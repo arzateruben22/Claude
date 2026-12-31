@@ -65,6 +65,8 @@ export interface Npc extends ViewNpc {
   /** what the builder was last told to look at (the person, your eyes, or nothing) and how long ago, in their own
    *  animation time: it's told again only when that changes, or a few times a second to follow a moving head */
   lookSent: object | null; lookAge: number;
+  noticeStart?: number; noticeEnd?: number; noticed?: boolean;
+  notice?: THREE.Vector3;
   /** the bones the crowd poses on top of the builder's animation (looked up once) */
   bones: PoseBones;
   /** the frame their held item was last put in their hand */
@@ -235,6 +237,28 @@ export class Crowd {
   /** (2026-12-16) the party guest's dance and the others' groans and head shakes: the bar's own pose layer
    *  (engine/sim/clips.ts) over the builder's animation, applied in animate() */
   readonly clips = new ClipLayer();
+  raining=false;
+  sheltered?: (x:number,z:number)=>boolean;
+  private source=new THREE.Vector3();
+  // A world event supplies its position in venue space. Don't invent
+  // sounds or interrupt an existing exchange at a table.
+  witness(kind:'pass'|'near'|'siren'|'helicopter',x:number,y:number,z:number) {
+    if(this.reduced)return;
+    this.source.set(x,y,z);
+    const radius=kind==='near'?3.6:kind==='pass'?18:36;
+    for(const n of this.npcs) {
+      if(!n.shown||n.away||n.fan||n.speaking||n.att||n.pose==='sit'||n.group?.hush)continue;
+      if(Math.hypot(n.x-x,n.z-z)>radius||this.sheltered?.(n.x,n.z))continue;
+      const delay=kind==='near'?.05+.026*(n.id%5):.13+.057*(n.id%8);
+      n.noticeStart=this.simT+delay;n.noticeEnd=n.noticeStart+1.87;
+      n.notice=this.source;
+      if(n.held)continue;
+      if(kind==='near')n.p.gesture?.('startle',delay);
+      else if(kind==='helicopter')n.p.gesture?.('look-up',delay);
+      else if(kind==='siren'||n.id%3===0)n.p.gesture?.('cover-ear',delay);
+      else if(n.id%3===1&&!n.moving)n.p.gesture?.('film-car',delay);
+    }
+  }
   /** reduced motion (the page's): the party guest's smaller dance */
   reduced = false;
   /** (repair) the party guest is crashing a group's talk or talking to you (doings.ts sets it a frame): his arms stay
@@ -605,7 +629,8 @@ export class Crowd {
     const dx = wx - n.x, dz = wz - n.z, d = Math.hypot(dx, dz);
     // (they slow for you rather than walk through you)
     const px = player.x - n.x, pz = player.z - n.z, pd = Math.hypot(px, pz), ahead = d > 1e-3 && (px * dx + pz * dz) / d > 0;
-    const sp = n.spd * (ahead && pd < 1.1 ? 0.25 : 1);
+    const shelter=this.raining&&!this.reduced&&!this.sheltered?.(n.x,n.z);
+    const sp = n.spd * (shelter&&n.spd<1.8?1.11+.012*(n.id%5):1) * (ahead && pd < 1.1 ? 0.25 : 1);
     const k = d > 1e-6 ? Math.min(1, (sp * dt) / d) : 1;
     n.x += dx * k; n.z += dz * k;
     if (d > 0.05) { const h = Math.atan2(dx, dz), dh = wrap(h - n.heading); n.heading += dh * Math.min(1, dt * 6); }
@@ -1068,6 +1093,8 @@ export class Crowd {
     this.aim(n, step);
     const hints = n.p.group.userData;
     hints.footHeight = this.ctx?.height;
+    hints.raining=this.raining&&!this.reduced&&n.pose!=='sit'&&!n.away&&!n.fan&&!this.sheltered?.(n.x,n.z);
+    hints.witness=n.notice===this.source&&this.simT<(n.noticeEnd??0);
     hints.carrying = n.held ? n.hold : null;
     hints.party = !!n.away;
     hints.passing = 0;
@@ -1097,6 +1124,24 @@ export class Crowd {
    * smooths the head onto it). Another person's eyes are read here, not every frame.
    */
   private aim(n: Npc, step: number) {
+    if(!this.reduced&&!n.speaking&&!n.away&&!n.fan&&!n.att&&n.pose!=='sit'&&!n.group?.hush) {
+      const dx=this.you.x-n.x,dz=this.you.z-n.z,d2=dx*dx+dz*dz;
+      if(d2>13)n.noticed=false;
+      if(!n.noticed&&d2<6.25&&dx*Math.sin(n.heading)+dz*Math.cos(n.heading)>0&&
+          (n.noticeEnd??0)<this.simT&&(n.mode==='circle'||n.mode==='walker')) {
+        n.noticed=true;n.notice=this.you;
+        const wait=.11+.064*(n.id%7);
+        n.noticeStart=this.simT+wait;n.noticeEnd=n.noticeStart+.64+.095*(n.id%5);
+        if(!n.held&&!n.moving&&n.id%4===2)n.p.gesture?.('lazy-wave',wait);
+      }
+      if(n.notice&&this.simT>=(n.noticeStart??0)&&this.simT<(n.noticeEnd??0)){
+        n.lookAge+=step;
+        if(n.lookSent!==n.notice||n.lookAge>=LOOK_EVERY) {
+          n.p.lookAt(n.notice);n.lookSent=n.notice;n.lookAge=0;
+        }
+        return;
+      }
+    }
     const viaN = n.lookN !== null && n.look === n.lv;
     const key: object | null = viaN ? n.lookN : n.look === n.lv ? null : n.look;
     n.lookAge += step;

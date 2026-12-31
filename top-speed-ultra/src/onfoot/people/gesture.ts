@@ -8,7 +8,7 @@ import { holds, type HandPoseName } from '../blocky/grip';
 
 export const waves = ['small-wave','wave','high-wave','two-fingers','lazy-wave','both-hands','beckon','goodbye'] as const;
 export const signals = [...waves,'point','shrug','thumbs-up','fist-bump','handshake','high-five','hug','laugh-lean','facepalm','fold','pockets','sleeve','watch','photo','selfie',
-  'pay','tray','door','lean-wall','lean-car','lean-rail'] as const;
+  'pay','tray','door','lean-wall','lean-car','lean-rail','cover-ear','startle','look-up','film-car'] as const;
 export type Signal = typeof signals[number];
 const d=DEG;
 const aim=new THREE.Vector3();
@@ -65,6 +65,19 @@ export class Signals {
   start(name: Signal, wait=0) {
     if(this.name)return;
     this.age=-Math.max(0,wait);this.fade=1;this.name=name;
+  }
+  private shelter=0;
+  // A stationary gesture yields to walking. The rain cover can stay
+  // up while a walker changes speed or crosses a door threshold.
+  rain(b:THREE.Bone[],dt:number,outside:boolean) {
+    if(!outside&&this.shelter===0)return;
+    const want=outside&&!this.name ? 1 : 0;
+    this.shelter+=(want-this.shelter)*(1-Math.exp(-dt/(want?.28:.15)));
+    if(!want&&this.shelter<.001){this.shelter=0;return}
+    const k=s(this.shelter);
+    tilt(b[B.spine],X,5.6*k);tilt(b[B.neck],X,5.9*k);
+    tilt(b[B.clavR],Z,-6*k);tilt(b[B.clavL],Z,9*k);
+    hand(b,-1,this.rig.armAngle,k,37,95,12,67,-17,-21,'open',29);
   }
   step(b: THREE.Bone[],dt: number,move: boolean) {
     const name=this.name;
@@ -161,6 +174,25 @@ export class Signals {
           anchor(b,false,B.chest,follow,.017*size,.133*size,depth+.247+lag*.024);
         }
         break;
+      case 'cover-ear':
+        tilt(b[B.neck],Z,-7*follow);tilt(b[B.clavL],Z,7*w);
+        hand(b,-1,r,w,32,56,8,102,-21,7,'open',26);
+        anchor(b,true,B.head,follow,.224*size,.141*size,.012*size);
+        break;
+      case 'look-up':
+        tilt(b[B.spine],X,-6*w);tilt(b[B.head],X,-11*look);
+        tilt(b[B.clavL],Z,3*follow);
+        hand(b,-1,r,follow,29,76,17,70,-19,-18,'open',42);break;
+      case 'startle': {
+        // Recoil over the rear foot. Keep navigation and the planted
+        // shoes intact. Let the palms come down at different times.
+        const flinch=s((t-.11)/.24)*s((.95-t)/.52)*k, lower=s((t-.64)/.39);
+        tilt(b[B.head],X,9*flinch);
+        tilt(b[B.spine],X,-11*flinch+4*follow);tilt(b[B.chest],Y,8*flinch);
+        tilt(b[B.clavL],Z,8*flinch);tilt(b[B.clavR],Z,-7*flinch);
+        hand(b,1,r,w,23,61-28*lower,8,54+14*lower,-25,5,'open',51);
+        hand(b,-1,r,follow*(1-.72*lower),28,74,-6,42,-22,-11,'open',53);break;
+      }
       case 'pay': case 'tray': case 'door': {
         // Tap the counter, lift from a tray or turn a handle, then draw
         // the wrist back towards the hip. The head anticipates the elbow.
@@ -175,8 +207,8 @@ export class Signals {
         hand(b,1,r,w,10,51-17*back,13,39+37*back,5+13*dip,5-22*twist,
           pay?'pinch':pull?'stick':t<.62?'open':'cup',pull?32:15);
         anchor(b,false,B.chest,w,(-.16-.052*back)*size,
-          (-.092-.037*dip+(pull?-.035:pay?0:.079)*high)*size,
-          depth+(.32-.164*back)*size);
+          (-.092-.037*dip+(pull?-.035:pay?0:.138)*high)*size,
+          depth+(.343-.231*back)*size);
         break;
       }
       case 'lean-wall': case 'lean-car': case 'lean-rail': {
@@ -200,10 +232,10 @@ export class Signals {
         }
         break;
       }
-      case 'selfie': case 'photo':
+      case 'film-car': case 'selfie': case 'photo':
         tilt(b[B.head],X,-4*w);
         hand(b,1,r,w,15,64,12,name==='selfie'?41:69,-15,9,'phone');
-        if(name==='photo') {
+        if(name==='photo'||name==='film-car') {
           hand(b,-1,r,follow,11,59,25,73,-13,2,'phone');
           for(let i=0;i<2;i++)anchor(b,!!i,B.neck,i?follow:w,(i?1:-1)*.106,.061*size,.371*size);
         } else {

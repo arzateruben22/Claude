@@ -372,8 +372,8 @@ const hooks = {
 };
 
 function sm(x:number){const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
-const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace',...signals,'talk','speak','listen','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
-const acts=new Set(['walk','jog','recover','stop','back','side']);
+const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','rain','pace',...signals,'talk','speak','listen','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
+const acts=new Set(['walk','jog','recover','stop','back','side','rain']);
 let sceneLength=4, start=false, end=false;
 const stool={id:1,x:0,y:.78,z:-.55,face:0,kind:'stool',at:'studio',ax:0,az:0};
 const seat={...stool,y:.47,kind:'bench'};
@@ -414,6 +414,7 @@ function advance(dt:number,render=true){
   if(!start && T>=.25-1e-6){
     start=true;
     const run=move==='jog'||move==='recover';
+    if(move==='rain')person!.group.userData.raining=true;
     if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,run?1:move==='back'?-.78:.78],run});
     if(move==='talk'||move==='speak'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
     if(signals.includes(move as Signal)){
@@ -432,6 +433,7 @@ function advance(dt:number,render=true){
   }
   if(!end && T>=(move==='recover'?8.35:move==='stop'?1.15:(move==='talk'||move==='speak')?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
     end=true;
+    if(move==='rain')person!.group.userData.raining=false;
     if(acts.has(move))hooks.cmd({stick:[0,0],run:false});
     if(move==='talk'||move==='speak')hooks.cmd({talk:false});
     if(move==='sit'||move==='stool')hooks.cmd({stand:true});

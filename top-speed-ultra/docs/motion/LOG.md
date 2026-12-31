@@ -230,3 +230,11 @@ The lot now plays a short payment gesture at order confirmation and a distinct c
 ## Dec 31 · 07:53 PT · Lower handshake and actual shoe contact
 
 The earlier front and side looked almost like a fist bump. For the [final handshake](review/handshake-final.png), I lowered the shared contact 6.4 cm and turned the meeting plane by 1.04 radians. The thumbs are now up and the hands pass alongside each other. [Seven pairs at eight fixed instants](review/contact-mesh-d.log) reach the opposing palm within 0.26 cm. Projected overlap is at most 0.05 cm. Every hand has at least 11.23 cm clearance from the other body. The lowest weighted shoe vertex for each of the four feet stays within 0.05 cm of the floor in these samples.
+
+## Dec 31 · 07:56 PT · Cover, glance, make room
+
+The first [counter probe](review/props-a.log) found the arm hardly returned on the broadest silhouette. A longer withdrawal helped. The [second probe](review/props-b.log) found that the glass rose barely a millimetre on Jordy's shorter arm. Raising the wrist fixed that. [All six overlays](review/props-c.log) now have distinct arm tracks on all seven rigs and the three reaching actions return by more than 8 cm. The [negative](review/props-neg-c.log) drops the collecting gesture. The latest 30, 60 and 120 Hz interruption run includes all four reaction gestures too.
+
+In the lot, guests notice someone approaching from the front at different times. They make room on their existing paths. Rain makes them hunch and cover their heads, and speeds up walkers until they reach shelter. The existing shelter map, player interaction, occupied hands, conversation, fan and party states and Reduce Motion still have priority. [Weather check](review/react-a.log), [control with weather off](review/react-neg.log). At equal speed the right shoe follows the dry track exactly and the lifted arm has settled again at the end of the run.
+
+The venue now accepts a local position for a passing car, near miss, siren or helicopter through Crowd.witness and the motionEvent review hook. Responses include looking at the source, filming, covering an ear, recoiling over the back foot and putting up an open hand. This doesn't manufacture a sound, move a person past a collider, equip a phone or add these events to the driving game. The road engine does not yet send the cues. The roof character is unchanged.

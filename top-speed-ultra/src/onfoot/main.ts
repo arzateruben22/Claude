@@ -1022,6 +1022,8 @@ async function main(page: Embed, o: MountOptions) {
   let dressed = 0;
   const worldStep = (dt: number, cam: THREE.Camera | null) => {
     player.eyePos(crowd.you);
+    crowd.raining=env.weather==='rain';
+    crowd.sheltered=env.rainShelter;
     crowd.update(dt, cam, player);
     if (crowd.view.stats.lod1Built !== dressed) { dressed = crowd.view.stats.lod1Built; look.wear(crowd.view.root); }   // (a body that has just come: Low's look on it before its first frame, not after)
     doings.tick(dt);
@@ -1293,6 +1295,9 @@ async function main(page: Embed, o: MountOptions) {
   const G = (lx: number, lz: number) => { const [x, z] = toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
   const L = (gx: number, gz: number) => toLocal(gx, gz);
   const hooks = {
+    motionEvent(kind:'pass'|'near'|'siren'|'helicopter',x:number,y:number,z:number) {
+      crowd.witness(kind,x,y,z);
+    },
     /** your car's driver's door (preview/car-doors.ts state, plus a butterfly's hold beside the car) */
     carDoor: () => carDoor.state(),
     posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },

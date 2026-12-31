@@ -1,0 +1,17 @@
+PASS mateo-reyes 6 distinct overlays, 3 reaches followed by withdrawal
+PASS danny-tran 6 distinct overlays, 3 reaches followed by withdrawal
+PASS marcus-bell 6 distinct overlays, 3 reaches followed by withdrawal
+PASS kate-morgan 6 distinct overlays, 3 reaches followed by withdrawal
+PASS leila-farahani 6 distinct overlays, 3 reaches followed by withdrawal
+PASS jas-cruz 6 distinct overlays, 3 reaches followed by withdrawal
+PASS chad 6 distinct overlays, 3 reaches followed by withdrawal
+PASS mateo-reyes distinct 8 max wrist height 1.73 m
+PASS danny-tran distinct 8 max wrist height 1.71 m
+PASS marcus-bell distinct 8 max wrist height 1.86 m
+PASS kate-morgan distinct 8 max wrist height 1.73 m
+PASS leila-farahani distinct 8 max wrist height 1.66 m
+PASS jas-cruz distinct 8 max wrist height 1.58 m
+PASS chad distinct 8 max wrist height 1.95 m
+Interrupted gestures 30 Hz 1084 facepalm tick 26 deg/s, release 0.267 s
+Interrupted gestures 60 Hz 1077 facepalm tick 54 deg/s, release 0.300 s
+Interrupted gestures 120 Hz 1087 facepalm tick 109 deg/s, release 0.300 s

@@ -669,7 +669,8 @@ export class Animator {
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     this.place(bones,rest,group,dyaw);
     if (this.winded > .01 && !this.sitW && !this.trans) this.hips(bones);
-    if (this.signals.name) this.signals.step(bones,dt+this.signalLag,this.moving||!!this.trans);
+    if (this.signals.name) this.signals.step(bones,dt+this.signalLag,(this.moving&&!hints.witness)||!!this.trans);
+    this.signals.rain(bones,dt+this.signalLag,!!hints.raining&&!this.sitW&&!this.trans);
     this.signalLag=0;
     this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
     return this.gaze;
