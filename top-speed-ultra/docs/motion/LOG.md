@@ -180,3 +180,11 @@ Eight waves and fifteen other hand/arm actions are selectable in the studio. The
 Part 4 is being developed independently. A later integration must preserve its conditional realChad stride and his individual sole dimensions, then repeat the shared Animator tests on that model. This branch has the existing figure.
 
 The changed-file compiler found an impossible comparison on the ordinary cast's ID. Luna was reaching the same function through a double cast. The rig builder now accepts its actual Luna input and the cast is gone. Recheck against this signature after the camera run. The comparison reel generator also uses the full action key for each clip. New actions change only the dropdown indices in the captured metadata.
+
+## Dec 31 · 07:33 PT · Gesture camera one
+
+[Front and side](review/wave-1.jpg), [quarter speed](review/wave-1.mp4). Tyrone's regular wave points out like a push, with the hand below his eyes. His left shoulder stays put. Chad's high wave reaches above his head but turns edge-on to his friend. Danny's other hand is finishing a fidget as he greets Leila. Their heads come too close together and the camera cannot see between their torsos.
+
+A right-handed greeting should turn the palm, free the shoulder, reach eye level, move the wrist after the elbow arrives and let the other arm counterbalance. The next pass shares hand rotation with the forearm, raises the elbow and gives the gesture priority over a fidget. I kept the 58 cm paired fixture and added a 74 cm one for everything except the hug. Folded arms, looking at a watch, the sleeve, a facepalm, pockets and the two camera actions now guide hands towards body-relative points. The next check measures where each one ends up.
+
+The [negative trial](review/wave-negative.txt) removed the greeting delay, then moved a paired hand by 6 cm during contact. The wave and all four paired actions correctly failed. No errors were injected into the independent chair, glass and door trials.

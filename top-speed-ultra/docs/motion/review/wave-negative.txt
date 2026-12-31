@@ -1,0 +1,19 @@
+wave Response timing small-wave
+FAIL handshake 6.371 cm
+FAIL high-five 6.074 cm
+FAIL hug 5.953 cm
+FAIL fist-bump 6.121 cm
+PASS glass anchor 0.809 cm
+PASS door handle path 0.878 cm
+PASS chair cushion 1.904 cm
+contact Contacts over 2 cm
++ actual - expected
+
++ [
++   'handshake',
++   'high-five',
++   'hug',
++   'fist-bump'
++ ]
+- []
+
