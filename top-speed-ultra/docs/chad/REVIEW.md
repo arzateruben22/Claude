@@ -252,3 +252,9 @@ Run `node tools/chad/braking.mjs --self-test` from the game directory to check t
 | Ankle speed in the last 0.2 seconds at rest | 0.000 m/s | 0.000 m/s |
 
 The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The older 12- and 30-second films predate this correction.
+
+## The delivered animation in a fresh scene
+
+[View the eight direct GLB poses](review/Chad-GLB-poses.png). From left to right the upper row shows standing, a walk, a jog and a sprint. The lower row shows the last step at 10.05, 10.50, 10.82 and 11.38 seconds. These are independent imports at normal perspective with no ground plane, game materials, shadow or studio correction. They show the bone animation available to an external application. Use the browser studio for the coat, facial and finger controls.
+
+The importer read one 12-second clip on 27 tracks. The near model rendered 44,924 triangles in four calls. The console recorded no errors. The original GLB camera was at 5.25 m and a vertical 23° field of view. Production Vite and single-file packaging passed. The game chunk still triggers the large-chunk warning. All three embedded scripts parsed. The character chunk contained the final step and the host still referenced its callbacks. The portrait card and four map files matched their individual source bytes. The existing Rovente door geometry test passed 41 poses and tight-bay clearance on each of phone and high quality. That run did not select the optional locked garage card.
