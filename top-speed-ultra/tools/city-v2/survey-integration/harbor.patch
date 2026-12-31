@@ -1,3 +1,17 @@
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -539,7 +539,10 @@
+         #include <clipping_planes_pars_fragment>
+         void main() {
+           #include <clipping_planes_fragment>
+-          float x = vCorner.x, t = vCorner.y;
++          // Clipped subpixel streaks can extrapolate by a fraction of
++          // a pixel. A negative base raised to 1.5 or 1.2 is undefined
++          // and can contaminate a floating-point reflection mip chain.
++          float x = vCorner.x, t = clamp(vCorner.y, 0., 1.);
+           float across = 1. - x * x; across *= across;
+           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
+           float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);
 --- a/top-speed-ultra/src/game/anaheim/Banners.ts
 +++ b/top-speed-ultra/src/game/anaheim/Banners.ts
 @@ -1,7 +1,8 @@
@@ -565,7 +579,7 @@
        float roomK = 0., wallShade = 1., leafK = 0.;
        if (street.x > 0. && street.x < 0.95) {
          float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
-@@ -899,7 +984,12 @@
+@@ -899,7 +984,16 @@
        }
        // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
        // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
@@ -573,13 +587,17 @@
 +      // Both the noon glass and evening spill see the same furniture.
 +      // Bounds cover just the three ground-floor glazed storefronts.
 +      bool hbMarket = cityPos.x < -7858. && cityPos.x > -7861. && cityPos.z < -8369. && cityPos.z > -8380.;
-+      bool hbRoom = urbanHarbor && citySkin > 135.5 && cityPos.y < 3.15 && (hbMarket ||
++      // Only the public ground-floor glass of the inn. The south lobby
++      // faces Orangewood and the corner lounge wraps both short returns.
++      bool hbLounge = cityPos.x < -7909. && cityPos.x > -7924.5 && cityPos.z < -8436. && cityPos.z > -8450.;
++      bool hbHall = hbLounge || (cityPos.x < -7924.3 && cityPos.x > -7989.4 && cityPos.z < -8437. && cityPos.z > -8438.);
++      bool hbRoom = urbanHarbor && citySkin > 135.5 && cityPos.y < 3.15 && (hbMarket || hbHall ||
 +        (cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8474.));
 +      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && (hbRoom || urbanDay < 0.999) && street.x > -4095.) {
          float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
          vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
-@@ -920,7 +1010,102 @@
+@@ -920,7 +1014,142 @@
          // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
@@ -589,7 +607,47 @@
 +        // The diner and reception desk share the shop ray. Rear teak
 +        // boards, a lit service pass and a lower foreground booth slide
 +        // at independent depths. No extra pass, atlas or program.
-+        if (hbRoom && hbMarket) {
++        if (hbRoom && hbHall) {
++          // Use metre coordinates spanning the entire glazing run. A timber
++          // wall, abstract seascapes, pendant globes and a stone desk sit
++          // at four different depths. The lounge faces onto both streets.
++          vec2 anchor=hbLounge ? vec2(7910.,8436.5) : vec2(7956.8,8437.6);
++          vec2 org=vec2(dot(cityPos.xz+anchor,tg),cityPos.y);
++          vec2 offset=rt.xy/max(rt.z,.23);
++          vec2 back=org+offset*5.1, mid=org+offset*3.17, fore=org+offset*1.32;
++          float aa=clamp(fw,.009,.24);
++          float slat=(.5+.5*cos(back.x*32.))*(1.-smoothstep(.025,.126,aa));
++          vec3 wall=vec3(.153,.063,.032)+vec3(.097,.042,.012)*slat;
++          vec2 art=vec2(mod(back.x+3.2,6.4)-3.2,back.y-1.81);
++          float rim=rBox(art,vec2(1.77,.81));
++          wall=mix(wall,vec3(.64,.34,.113),1.-smoothstep(.0,aa,rim));
++          vec3 printH=mix(vec3(.96,.364,.104),vec3(.212,.449,.47),smoothstep(-.2,.89,art.y));
++          printH+=vec3(1.,.69,.22)*(1.-smoothstep(.325,.325+aa,length(art-vec2(.68,.21))));
++          float wave=art.y+.12+.13*sin(2.56*art.x);
++          printH=mix(vec3(.034,.115,.127)+.05*cos(art.y*15.),printH,smoothstep(-aa,aa,wave));
++          wall=mix(wall,max(vec3(.008),printH),1.-smoothstep(-.087,-.087+aa,rim));
++          wall=mix(wall,vec3(.44,.269,.122),smoothstep(2.85,2.85+aa,back.y));
++          float spacing=hbLounge?3.12:4.27;
++          vec2 pendant=vec2(mod(mid.x+spacing*.5,spacing)-spacing*.5,mid.y-2.38);
++          float cable=(1.-smoothstep(.009,.009+aa,abs(pendant.x)))*step(0.,pendant.y);
++          wall=mix(wall,vec3(.118,.064,.04),cable);
++          wall+=vec3(1.58,.97,.41)*((1.-smoothstep(.206,.206+aa,length(pendant)))+.22/(1.+dot(pendant,pendant)*5.));
++          if (!hbLounge && abs(mid.x)<3.13) {
++            float cap=1.-smoothstep(.049,.049+aa,abs(mid.y-1.14));
++            vec3 stone=vec3(.43,.307,.194)*(.88+.12*cNoise(mid*vec2(1.2,8.)));
++            wall=mix(stone,wall,smoothstep(1.11,1.11+aa,mid.y))+vec3(.81,.47,.194)*cap;
++            vec2 terminal=vec2(abs(mid.x)-1.41,mid.y-1.41);
++            wall=mix(wall,vec3(.016,.039,.043),1.-smoothstep(.0,aa,rBox(terminal,vec2(.363,.211))));
++          }else{
++            vec2 chair=vec2(mod(fore.x+1.62,3.24)-1.62,fore.y-.51);
++            float seat=rBox(chair,vec2(1.065,.325))-.125;
++            vec3 cloth=mix(vec3(.027,.114,.132),vec3(.112,.239,.219),smoothstep(.048,.35,chair.y));
++            wall=mix(wall,cloth,1.-smoothstep(.0,aa,seat));
++            float table=rBox(vec2(abs(chair.x)-1.43,fore.y-.58),vec2(.21,.031));
++            wall=mix(wall,vec3(.73,.424,.132),1.-smoothstep(.0,aa,table));
++          }
++          shop=mix(wall,urbanHaze*.41+urbanSky*.14,.08+.71*pow(max(0.,1.-rt.z),4.));
++        } else if (hbRoom && hbMarket) {
 +          // The back coolers are deeper than the wooden produce island.
 +          // Warm clerestory, cool glass, an aisle in front of the doors.
 +          vec2 org=vec2(dot(cityPos.xz+vec2(7859.8,8374.5),tg),cityPos.y);
@@ -683,7 +741,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1195,9 @@
+@@ -1010,7 +1239,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -693,7 +751,7 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1049,6 +1236,7 @@
+@@ -1049,6 +1280,7 @@
        #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
        #include <lights_fragment_begin>
        #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -701,7 +759,7 @@
        reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
        .replace('#include <opaque_fragment>', `
        // Cool skylight separates silhouettes from the unlit stretches.
-@@ -1111,6 +1299,54 @@
+@@ -1111,6 +1343,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -756,7 +814,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1460,23 @@
+@@ -1224,6 +1504,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)

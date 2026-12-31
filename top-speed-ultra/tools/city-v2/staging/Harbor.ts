@@ -153,7 +153,8 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
         w.face(l,r,2.2,head,0,trim);
       }else {
         w.face(l,r,low,sill,0,shutter&&!floor?trim:paint);
-        opening(w,l,r,sill,head,seed,front&&!floor,ultra&&rich);
+        const lobby=lot.id===3867&&(i===8||i===9);
+        opening(w,l,r,sill,head,seed,(front||lobby)&&!floor,ultra&&rich);
       }
       if(ultra&&rich&&k)w.face(a-.011,a+.011,low,high,.01,0x9a876d);
       if(ultra&&floor&&rich&&k%4!==3) {

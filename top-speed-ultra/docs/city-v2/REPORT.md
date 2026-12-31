@@ -1,0 +1,38 @@
+# South Harbor at Orangewood • review in progress
+
+The released streets are still closed. This is a 300 m workshop build from the original game on `codex/city-v2`. It is **not ready for release**. The remaining length of Harbor and all Diamond architecture are outstanding.
+
+## Look here first
+
+1. [Crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
+2. [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The full game comparison remains separate.
+3. [Survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
+
+## Measured so far
+
+| Check | Original | Candidate | Limit or caveat |
+| --- | ---: | ---: | --- |
+| Largest contour error against source | 20.026 m | 1.000 m | 1.000 m |
+| Directed spline to published line | — | 0.393 m | 0.500 m |
+| Worst height difference on 12 sourced roofs | — | 0 m | 0.500 m |
+| Six Retro tile buffers and added plates | 806,547 B | 803,112 B | ≤ original |
+| Same six, Retro triangles | 15,494 | 15,250 | ≤ original |
+| Six Ultra tile buffers | 806,547 B | 3,317,208 B | Whole-game peak still to check |
+
+These values use assembly 14 for buffers, before the reception change. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
+
+In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The early dry night was also too wet. An additional control pass and a separate float readback are in progress. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
+
+## Reproduce the candidate
+
+Run from `top-speed-ultra` with the game dependencies installed. Choose a fresh folder name for each reconstruction.
+
+```sh
+node tools/city-v2/assemble.mjs local-review
+cd tests/out/city-v2/local-review
+npx tsc --noEmit -p tsconfig.game.json
+npm run build
+node tools/city-v2/phone.mjs
+```
+
+The phone page at `tests/out/city-v2/phone/OC-Ultra-Streets.html` enables both roads only in that copy. Start with the motel in dry night and rain. Look for a road seam on entry, a late sign or a black body panel. Re-enter several times to check for a reload or lost context.
