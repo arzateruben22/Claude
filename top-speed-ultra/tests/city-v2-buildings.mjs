@@ -58,6 +58,16 @@ for(const ultra of [false,true]) {
   for(const m of models){
     const {lot,points,sides}=m, id=lot.id, label=tag+' '+id+' ';
     triangles+=m.triangles.length;
+    if(id===motel){
+      // Exactly one surface on the inner edge of the motel passage.
+      // A second plane competed at 0 depth difference beside the jamb.
+      for(const x of [-7851.52,-7843.14,-7847.12]){
+        const hits=section(m.triangles,1.438).filter(([[ax,az],[bx,bz]])=>
+          Math.abs(az+8478.7)<.001 && Math.abs(bz+8478.7)<.001 &&
+          x>Math.min(ax,bx)&&x<Math.max(ax,bx));
+        if(hits.length!==1)fail(label+'passage wall at '+x+' has '+hits.length+' surfaces');
+      }
+    }
     if(m.triangles.some(degenerate))fail(label+'degenerate triangle');
     const target=lot.h/10, top=Math.max(...points.filter(q=>inside(xz(q),sides)).map(q=>q[1]));
     if(!Number.isFinite(top)||top<target-.5)fail(label+'short roof, '+round(top)+' m vs '+target);

@@ -15,7 +15,7 @@ assert(!existsSync(join(root,'src/game/anaheim/city-v2')),'The city is already i
 mkdirSync(resolve(out,'..'),{recursive:true});
 mkdirSync(out);
 const copy=(file,to=file)=>cpSync(join(root,file),join(out,to),{recursive:true,errorOnExist:true,force:false});
-for(const item of ['src','index.html','package.json','vite.config.ts','public','scripts',lib,
+for(const item of ['src','index.html','package.json','vite.config.ts','public','scripts','ios-app/fonts',lib,
   ...readdirSync(root).filter(file=>/^tsconfig.*\.json$/.test(file))])copy(item);
 for(const item of readdirSync(join(root,'tests')))if(/^(city-v2-.*|gpu-mem)\.mjs$/.test(item))copy('tests/'+item);
 symlinkSync(join(root,'node_modules'),join(out,'node_modules'),'dir');

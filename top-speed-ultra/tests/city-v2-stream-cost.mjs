@@ -2,6 +2,7 @@
 // node tests/city-v2-stream-cost.mjs --before=. --src=tests/out/city-v2/assembled10
 // After integration point --before at an unmodified game tree and --src at .
 // --idle also checks the actual District warm path over 40 idle ticks.
+// --retro-budget checks all six mesh buffers plus the extra shared sign vertices.
 // Host CPU diagnostic only. No GL, GPU residency estimate, frame test or soak.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -129,7 +130,10 @@ async function run(init,name,open,ultra,links=south,idle=false){
     city.tileBounds(id,g);
     const end=cpu();
     assert.equal(mesh.userData.harborDetail,lib.approachHarbor&&open?ultra:undefined);
-    const row={id,centre:at.cell,entryZ:round(at.z),slot,
+    // StreetLights.upload combines nonindexed sign quads into its existing
+    // display mesh. Count their XYZ/UV float32 storage even without GL.
+    const plates=(args[6]??[]).filter(b=>b.harbor).map(b=>b.harbor.slot);
+    const row={id,plates,centre:at.cell,entryZ:round(at.z),slot,
       leadM:loadAt?round(at.metres-loadAt.metres):null,
       buildCpuMs:round(built-t),packCpuMs:round(packMs),boundsCpuMs:round(end-built),
       buildWallMs:round(wallMs),...buffers(g)};
@@ -177,7 +181,8 @@ async function run(init,name,open,ultra,links=south,idle=false){
   city.dispose();
   const peak=rows.reduce((a,b)=>a.buildCpuMs>b.buildCpuMs?a:b);
   if(idle)assert.equal(merges,1,'prepared hotel was not used exactly once');
-  const summary={name,merges,peakIdleCpuMs:round(peakIdleCpuMs),loadZ:loadAt?round(loadAt.z):null,peakBytes,peakCpuTile:peak.id,
+  const plates=rows.flatMap(r=>r.plates);
+  const summary={name,plateBytes:plates.length*6*5*4,allTriangles:sum(rows.map(r=>r.triangles))+plates.length*2,merges,peakIdleCpuMs:round(peakIdleCpuMs),loadZ:loadAt?round(loadAt.z):null,peakBytes,peakCpuTile:peak.id,
     peakBuildCpuMs:peak.buildCpuMs,peakBuildWallMs:Math.max(...rows.map(r=>r.buildWallMs)),
     released:rows.length};
   console.log(summary);
@@ -203,3 +208,13 @@ const hashes=run=>Object.fromEntries(run.rows.map(row=>[row.id,row.sha256]));
 assert.deepEqual(hashes(runs[0]),hashes(runs[1]),'changed closed tile buffers');
 assert.deepEqual(hashes(runs[3]),hashes(runs[5]),'direction-dependent tile buffers');
 if(idle)assert.deepEqual(hashes(runs[3]),hashes(runs[6]),'prepared vs direct tile buffers');
+
+if(process.argv.includes('--retro-budget')){
+  const base=runs[2],retro=runs[4],plates=retro.rows.flatMap(r=>r.plates);
+  assert.equal(plates.filter(k=>k===6).length,8,'missing tactile field');
+  assert.deepEqual(new Set(plates),new Set([0,1,2,3,4,5,6]),'missing label');
+  const bytes=retro.peakBytes+retro.plateBytes;
+  assert(bytes<=base.peakBytes,'Retro buffers '+bytes+' > '+base.peakBytes);
+  assert(retro.allTriangles<=base.allTriangles,'Retro triangles '+retro.allTriangles+' > '+base.allTriangles);
+  console.log('Six cells plus plates',bytes,'B and',retro.allTriangles,'triangles. Headroom',base.peakBytes-bytes,'B and',base.allTriangles-retro.allTriangles,'triangles.');
+}

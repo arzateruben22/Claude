@@ -237,7 +237,10 @@ function roof(b:Batch,p:number[][],eave:number,high:number) {
 // 18 and 19. An uninterrupted wall or foundation here blocks the court.
 function passage(b:Batch,p:number[][],ultra:boolean) {
   const P=(i:number,y:number)=>[p[i][0],y,p[i][1]], soffit=deck-.19;
-  for(const [i,j] of [[25,20],[18,26]]) {
+  // The side returns (20 to 21 and 24 to 25) already carry stucco.
+  // Finish at the inner corners. Overlapping the returns led to a
+  // flickering seam across both walls beside the service entrance.
+  for(const [i,j] of [[24,21],[17,27]]) {
     b.quad(shadow,...P(i,-.1),...P(j,-.1),...P(j,soffit),...P(i,soffit));
     b.tone(.5,.5,.82,.82);
   }

@@ -21,6 +21,17 @@ function shop(w:Wall,lot:Lot,style:Style) {
   w.pane(left,door,.1,2.2,0,lot.id,true,true);
   w.pane(door,right,.51,2.2,0,lot.id+1,!!style.legend,true);
   w.face(door-.05,door+.05,.1,2.2,-.061,style.trim);
+  if(style.legend)w.face(left+.11,door-.11,1.01,1.105,-.065,0xedc378);
+  if(lot.id===5639){
+    // One paving slab and two tilted trays of fruit in front of the glass.
+    w.face(-.39,W+.39,-.021,-.021,-.06,0xd0b89a,1.28);
+    const a=W*.75-1.24,c=a+2.48;
+    w.face(a,c,-.045,.73,.67,0x985039);
+    for(const u of [a,c])b.quad(0x703c27,w.X(u,.02),-.045,w.Z(u,.02),w.X(u,.67),-.045,w.Z(u,.67),
+      w.X(u,.67),.73,w.Z(u,.67),w.X(u,.02),1.03,w.Z(u,.02));
+    w.face(a,a+1.24,.73,1.03,.67,0xe99324,.02);
+    w.face(a+1.24,c,.73,1.03,.67,0x97ac38,.02);
+  }
   for(const u of [left,right]){
     b.quad(0x826552,w.X(u,0),.1,w.Z(u,0),w.X(u,0),2.2,w.Z(u,0),
       w.X(u,-.12),2.2,w.Z(u,-.12),w.X(u,-.12),.1,w.Z(u,-.12));
@@ -56,12 +67,35 @@ function crown(w:Wall,lot:Lot,style:Style) {
     const span=Math.min(W-.24,style.legend.length*.61+.94);
     const y=top==='visor'?3.49:2.99;
     w.face(m-span*.5,m+span*.5,y-.44,y+.44,.091,trim);
-    legends??=survey.lots.map(finishOf).flatMap(s=>s.legend?[{legend:s.legend,trim:s.trim}]:[]);
-    const slot=legends.findIndex(s=>s.legend===style.legend);
-    const corner=(u:number,v:number)=>[w.X(u,.133),v,w.Z(u,.133)];
-    const l=m-span*.5+.04,r=m+span*.5-.04;
-    const points=[corner(l,y-.41),corner(r,y-.41),corner(r,y+.41),corner(l,y+.41)];
-    w.b.harborPanels?.push({x:w.X(m,0),z:w.Z(m,0),h:w.a,ballpark:false,harbor:{slot,points,legends}});
+    sign(w,style.legend,m,y,span,.133);
+  }
+}
+
+function sign(w:Wall,name:string,m:number,y:number,span:number,reach:number) {
+  legends??=survey.lots.map(finishOf).flatMap(s=>s.legend?[{legend:s.legend,trim:s.trim}]:[]);
+  const slot=legends.findIndex(s=>s.legend===name);
+  const corner=(u:number,v:number)=>[w.X(u,reach),v,w.Z(u,reach)];
+  const l=m-span*.5+.04,r=m+span*.5-.04;
+  const points=[corner(l,y-.39),corner(r,y-.39),corner(r,y+.39),corner(l,y+.39)];
+  w.b.harborPanels?.push({x:w.X(m,0),z:w.Z(m,0),h:w.a,ballpark:false,harbor:{slot,points,legends}});
+}
+
+// Wrap the junction with a shallow canopy and a second view of the
+// same atlas sign. Set each pier inside the clear pedestrian strip.
+function porch(b:Batch,lot:Lot,name:string){
+  const d=2.74;
+  for(const i of [8,9]){
+    const w=edge(b,lot,i),end=w.width+(i===9?d:0);
+    w.face(0,end,-.024,-.024,0,0xd1b28d,i===9?6.5:7.36);
+    w.face(0,end,3.13,3.13,0,0x8d5b42,d);
+    w.face(0,end,3.13,3.99,d,0x32666c);
+    for(const u of [w.width*.24,w.width*.76]){
+      w.face(u-.23,u+.23,-.04,3.13,d-.21,0xc89268);
+      const x=w.X(u-.23,d-.21),z=w.Z(u-.23,d-.21);
+      const a=w.X(u-.23,d-.65),c=w.Z(u-.23,d-.65);
+      b.quad(0x956442,x,-.04,z,a,-.04,c,a,3.13,c,x,3.13,z);
+    }
+    if(i===9)sign(w,name,end*.5,3.56,7.25,d+.023);
   }
 }
 
@@ -100,6 +134,7 @@ export function retroFront(b:Batch,lot:Lot,style:ReturnType<typeof finishOf>) {
       }
     }
   }
+  if(lot.id===3867&&style.legend)porch(b,lot,style.legend);
   if(lot.id===2545){
     // Continuous soffit and back wall above the service road.
     const p=(i:number,y=3.62)=>[(lot.x+lot.p[2*i])*.1,y,(lot.z+lot.p[2*i+1])*.1];

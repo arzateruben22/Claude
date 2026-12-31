@@ -15,11 +15,11 @@ The released streets are still closed. This is a 300 m workshop build from the o
 | Largest contour error against source | 20.026 m | 1.000 m | 1.000 m |
 | Directed spline to published line | — | 0.393 m | 0.500 m |
 | Worst height difference on 12 sourced roofs | — | 0 m | 0.500 m |
-| Six Retro tile buffers and added plates | 806,547 B | 803,112 B | ≤ original |
-| Same six, Retro triangles | 15,494 | 15,250 | ≤ original |
-| Six Ultra tile buffers | 806,547 B | 3,317,208 B | Whole-game peak still to check |
+| Six Retro tile buffers and added plates | 806,547 B | 806,352 B | ≤ original |
+| Same six, Retro triangles | 15,494 | 15,304 | ≤ original |
+| Six Ultra tile buffers | 806,547 B | 3,318,048 B | Whole-game peak still to check |
 
-These values use assembly 14 for buffers, before the reception change. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
+These values use assembly 16 for buffers, including the reception change. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
 
 In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The early dry night was also too wet. An additional control pass and a separate float readback are in progress. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
 
