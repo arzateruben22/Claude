@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { buildPerson, Person, PersonOptions, LOD_RANGES } from '../people';
 import type { Garment } from '../people';
 import { castOf } from '../cast';
+import { carryStep } from '../people/anim';
 import { guestPerson, guestOf, seededGuest, staffGuest } from '../guests/guest';
 import { castGuest, type Near } from '../guests/wardrobe';
 import { LOT_NAMES } from '../guests/names';
@@ -1043,7 +1044,10 @@ export class Crowd {
       // planted foot slid with it, then snapped back (the walking check, tests/onfoot-talkwalk.mjs)
       const hz = n.dist < 15 || (n.moving && n.dist < 40) || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
       n.acc += dt;
-      if ((isBody(n.rep) || !camera) && n.acc >= 1 / hz - 1e-4) { this.animate(n); k++; }
+      if (isBody(n.rep) || !camera) {
+        if (n.acc >= 1 / hz - 1e-4) { this.animate(n); k++; }
+        else if (n.moving) carryStep(n.p.group,dt);
+      }
     }
     P.anim = performance.now() - t2; P.animN = k;
   }

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { actor, B, broken, cast, Three } from './motion-kit.mjs';
 
-function trace(id, walk, hz) {
+function trace(id, walk, hz, cadence=hz) {
   const p = actor(id), {anim,sk,group,dims} = p;
   const ankle = dims.ankleY, rear = id==='chad'?.096 : dims.legD*.5+.01*dims.s+.001;
   const front = id==='chad'?.216 : dims.footLen - rear + .01;
@@ -24,7 +24,8 @@ function trace(id, walk, hz) {
     group.position.z+=v*dt*(walk==='side'?0:walk==='back'?-1:Math.cos(theta));
     group.position.y=floor(group.position.x,group.position.z);
     anim.play(v>0?'walk':'idle');
-    p.update(dt);
+    if(tick%(hz/cadence)===0) p.update(tick===0 ? dt : 1/cadence);
+    else anim.carryStep(group,dt);
     if (broken && tick===3) feet[0].position.x+=.02;
     group.updateMatrixWorld(true);
     for(let j=0;j<2;j++) {
@@ -50,6 +51,9 @@ let failures=0;
 for(const walk of ['idle','walk','side','back','corner','slope','curb']) {
   const rows=[];
   for(const id of cast) for(const hz of [30,60,120]) rows.push({id,hz,...trace(id,walk,hz)});
+  if (walk==='walk' || walk==='corner') {
+    for(const id of cast) for(const cadence of [30,5]) rows.push({id:id+'@'+cadence+' poses/s',hz:60,...trace(id,walk,60,cadence)});
+  }
   const worst = key => rows.reduce((a,b)=>a[key]>=b[key]?a:b);
   const label = key => {const w=worst(key);return (100*w[key]).toFixed(3)+' cm ('+w.id+' at '+w.hz+')'};
   const ok=rows.every(r=>r.support>100 && r.drift<.01 && r.below<.01 && r.gap<.01);

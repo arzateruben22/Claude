@@ -102,3 +102,13 @@ The venue build from the third walk pass emitted 4,463.56 kB (1,914.44 kB gzip).
 The [reader page](README.md) now links to the review sheet and paired captures. The [baseline table](BASELINE.md) distinguishes partial and missing jobs from completed jobs. `tools/motion/compare.mjs` prepares a side-by-side reel from the original audit and a fresh build with matching camera and frame metadata. Only the script syntax has been checked. A complete comparison reel requires the later movement passes.
 
 Next check the planted shoes between skipped crowd poses and the intentional failure controls. Investigate the remaining jog fault during the first three steps. The failing 60 Hz trace is Leila, right shin, tick 38. The acceleration peak is Jas, left shin, tick 35. The inspection limits stay fixed.
+
+## Dec 31 · 06:49 PT · Between crowd poses
+
+The moving group used to carry its planted shoe between full poses. The next animation update pulled it back. Visible walkers in Lot 57 now advance just the six leg joints and root between scheduled poses. Full animation, cloth, gestures, faces and screening distances keep their existing frequencies. The subsequent full update deducts elapsed leg time once. Static cards, seats and hidden walkers skip this work. A weak map ties the active skeleton to the drawn group without serializing it into cloned user data. The base pose uses shared unit axes and helpers.
+
+Results from the working tree, including the first jog trial:
+
+* The unmodified `node tests/onfoot-walkers.mjs` passed 12/12. The 24 m and 42 m body probes all print 0.00 cm peak backward step at 30 and 60 fps, including the 42 m High body on 5 full poses per second. Before this change those figures reached 2.08 and 21.79 cm. This probe excludes Luna and tracks ankle motion, not every sole vertex.
+* `motion-feet` passed 175 traces including 28 extra checks of the 30/5 Hz presentation path. Highest supported point drift 0.171 cm. `motion-input` ran the player's actual 60 Hz simulation with a 30/60/120 Hz draw clock. Same path across all six cases. First movement arrived in 16.7 or 33.3 ms. Camera vertical travel was 29.79 mm normally and 0.00 with Reduce Motion. Device and touch-dispatch latency are unmeasured.
+* The interrupted pose check still passed. A first jog fix moved the acceleration failure to the stop. Keep the extra leg work provisional until a crowd timing comparison. The shortened venue recording is still loading in the software renderer.

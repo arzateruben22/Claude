@@ -10,6 +10,7 @@ export async function loadRig(src = root) {
     export { makeSkeleton } from './src/onfoot/people/skeleton';
     export { B, BONES } from './src/onfoot/people/body';
     export { Animator } from './src/onfoot/people/anim';
+    export { Player, STEP } from './src/onfoot/lot57/player';
     ${src===root ? "export { socialAct, socialStart } from './src/onfoot/people/resting';" : ""}
     export { castPerson } from './src/onfoot/cast';
     export { LOOKS } from './src/onfoot/blocky/spec';

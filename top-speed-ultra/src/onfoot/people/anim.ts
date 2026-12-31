@@ -54,7 +54,7 @@ export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn' | 'co
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
 const LEG_BONES = [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR];
 const newPose = (): Pose => ({ q: BONES.map(() => new THREE.Quaternion()), root: new THREE.Vector3() });
-const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
+const _q = new THREE.Quaternion();
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qh = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _inv = new THREE.Quaternion();
@@ -62,6 +62,24 @@ const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new TH
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const sm = (x: number) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+// All directions used below are unit vectors, including the arm axes
+// prepared in the constructor. Avoid building arrays and closures per pose.
+function rotate(p: Pose, i: number, axis: THREE.Vector3, angle: number) {
+  if (Math.abs(angle) >= 1e-6) p.q[i].multiply(_q.setFromAxisAngle(axis,angle));
+}
+function pulse(x: number, lo: number, hi: number) { return sm((x-lo)/(hi-lo)); }
+function talkArm(p: Pose, strength: number, arm: number, fore: number, hand: number, fingers: number,
+                 flex: THREE.Vector3, side: number, stroke: number, beat: number) {
+  const g = stroke*strength;
+  rotate(p,arm,X,-(5+17*g)*DEG);
+  rotate(p,arm,Z,side*7*DEG*g);
+  rotate(p,fore,flex,-(18*strength+52*g+5*beat*g)*DEG);
+  rotate(p,fore,Y,side*(6+26*g)*DEG);
+  rotate(p,hand,X,(-10*g+4*beat*g)*DEG);
+  rotate(p,hand,Z,side*9*DEG*g);
+  rotate(p,fingers,flex,(16-24*g)*DEG);
+}
 
 /** a foot: where it is planted (the point of the floor under its ankle, world) or the step it is taking */
 interface Foot {
@@ -79,6 +97,13 @@ const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 
 
 /** how a seat is entered and left: the body's travel takes the first part of a sit and the last part of a stand */
 const SIT_MOVE = 0.55, SIT_LOWER = 0.38, STAND_RISE = 0.5, STAND_MOVE = 0.3;
+
+// Keep the last pose out of userData. Cloning a group must not try to
+// serialize its own skeleton. Only a visible walker uses the bridge.
+const presenters = new WeakMap<THREE.Object3D,Animator>();
+export function carryStep(group: THREE.Object3D, dt: number) {
+  presenters.get(group)?.carryStep(group,dt);
+}
 
 export class Animator {
   anim: AnimName = 'idle';
@@ -145,6 +170,10 @@ export class Animator {
   private screen = 0;
   private passing = 0;
   private readonly styleSeed: number;
+  private drawnBones?: THREE.Bone[];
+  private rests?: THREE.Vector3[];
+  private legTime = 0;
+  private readonly basis = new THREE.Vector3();
   private readonly gaze = {yaw:0, pitch:0};
   private qThigh0 = [new THREE.Quaternion(), new THREE.Quaternion()]; private qShin0 = [new THREE.Quaternion(), new THREE.Quaternion()];
   private blocky: boolean;
@@ -462,7 +491,11 @@ export class Animator {
     this.t += dt; this.dt = dt;
     this.footHeight = group.userData.footHeight;
     const hints = group.userData;
-    if (!this.inited) this.bearing = strideStyle(hints.blocky || hints.guest, this.styleSeed);
+    if (!this.inited) {
+      this.bearing = strideStyle(hints.blocky || hints.guest, this.styleSeed);
+      this.drawnBones = bones; this.rests = rest;
+      presenters.set(group,this);
+    }
     const grip = bones[B.handR].userData.holds;
     const load = hints.carrying || (grip && grip.left > 0 && grip.as);
     this.load += ((load ? 1 : 0) - this.load)*this.ease(.16);
@@ -476,7 +509,9 @@ export class Animator {
     const paired = prev && prev.tick === this.lastStep + 2 && this.inited && !this.wasSit &&
       !this.trans && (this.anim === 'walk' || (this.moving && this.anim === 'idle')) && dt > 0 && dt < 0.1;
     if (paired) this.locomote(dt / 2, group, prev);
-    this.locomote(paired ? dt / 2 : dt, group);
+    const step = this.legTime > 0 && this.legTime < dt ? dt - this.legTime : dt;
+    this.legTime = 0;
+    this.locomote(paired ? dt / 2 : step, group);
     if (prev) this.lastStep = prev.tick;
     this.blend = Math.min(1, this.blend + dt / 0.35);
     const w = this.blend * this.blend * (3 - 2 * this.blend);
@@ -513,15 +548,42 @@ export class Animator {
     this.rotPost(B.chest, Y, this.lookTarget ? 0 : this.yaw * 0.2);
     this.rotPost(B.neck, Y, this.yaw * 0.35); this.rotPost(B.head, Y, this.yaw * (this.lookTarget ? 0.6 : 0.45));
     this.rotPost(B.neck, X, -this.pitch * 0.3); this.rotPost(B.head, X, -this.pitch * 0.6);
+    this.basis.copy(this.cur.root);
+    this.dt = step;
     this.legs(rest);
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
+    this.place(bones,rest,group,dyaw);
+    this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
+    return this.gaze;
+  }
+
+  /** On a frame between two sparse crowd poses only the relative position
+   * of the hips and shoes needs updating. Keep the upper body, clothing,
+   * expression and gestures on their own clock. */
+  carryStep(group: THREE.Object3D,dt: number) {
+    const bones = this.drawnBones, rest = this.rests;
+    if (!bones || !rest || !(dt > 0 && dt < .10) || this.trans || this.sitW) return;
+    const settling = this.moving || this.wg > .01 || !this.feet[0].down || !this.feet[1].down;
+    if (this.anim !== 'walk' && !(settling && this.anim === 'idle')) return;
+    this.dt = dt;
+    this.legTime += dt;
+    this.locomote(dt,group);
+    this.cur.root.copy(this.basis);
+    this.legs(rest);
+    bones[0].quaternion.copy(this.cur.q[0]);
+    for (let i=0;i<LEG_BONES.length;i++) {
+      const b = LEG_BONES[i];
+      bones[b].quaternion.copy(this.cur.q[b]);
+    }
+    this.place(bones,rest,group,wrap(this.vyaw-group.rotation.y));
+  }
+
+  private place(bones: THREE.Bone[],rest: THREE.Vector3[],group: THREE.Object3D,dyaw: number) {
     // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
     const gy = group.rotation.y, c = Math.cos(gy), s = Math.sin(gy), ex = this.vx - group.position.x, ez = this.vz - group.position.z;
     const cd = Math.cos(dyaw), sd = Math.sin(dyaw), r = this.cur.root;
     bones[0].position.set(rest[0].x + (c * ex - s * ez) + cd * r.x + sd * r.z, rest[0].y + (this.vy - group.position.y) + r.y, rest[0].z + (s * ex + c * ez) - sd * r.x + cd * r.z);
     if (Math.abs(dyaw) > 1e-5) bones[0].quaternion.premultiply(_q.setFromAxisAngle(Y, dyaw));
-    this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
-    return this.gaze;
   }
 
   private rotPost(i: number, ax: THREE.Vector3, ang: number) {
@@ -792,13 +854,8 @@ export class Animator {
   private tgt = [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }];
 
   private pose(n: AnimName, P: Pose) {
-    for (const q of P.q) q.identity();
+    for (let i=0;i<P.q.length;i++) P.q[i].identity();
     P.root.set(0, 0, 0);
-    const R = (i: number, ax: THREE.Vector3 | [number, number, number], ang: number) => {
-      if (Math.abs(ang) < 1e-6) return;
-      if (Array.isArray(ax)) _ax.set(ax[0], ax[1], ax[2]); else _ax.copy(ax);
-      _ax.normalize(); _q.setFromAxisAngle(_ax, ang); P.q[i].multiply(_q);
-    };
     const bd = this.body, rig = this.rig, t = this.t, ph = this.ph;
     const heavy = clamp((bd.fat - 0.55) / 0.45), post = bd.posture, soft = bd.soft;
     // ---- the base stance: arms down (heavier arms rest a little out), posture. The legs are solved to the feet
@@ -806,41 +863,41 @@ export class Animator {
     const own = this.stance, armOut = (own ? own.hang : 7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
     // the shoulder girdle takes a share of lowering the arms from the rest pose, so the shoulder line follows
     const lower = rig.armAngle - armOut;
-    R(B.clavL, [0, 0, 1], -lower * 0.2); R(B.clavR, [0, 0, 1], lower * 0.2);
-    R(B.armL, [0, 0, 1], -lower * 0.8); R(B.armR, [0, 0, 1], lower * 0.8);
-    R(B.armL, [1, 0, 0], -(own ? own.fwd : 4) * DEG); R(B.armR, [1, 0, 0], -(own ? own.fwd : 4) * DEG);
-    R(B.foreL, this.armFlexL, -((own ? own.bend : 12) + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -((own ? own.bend : 12) + 6 * soft) * DEG);
-    R(B.handL, [0, 1, 0], 8 * DEG); R(B.handR, [0, 1, 0], -8 * DEG);
+    rotate(P,B.clavL, Z, -lower * 0.2); rotate(P,B.clavR, Z, lower * 0.2);
+    rotate(P,B.armL, Z, -lower * 0.8); rotate(P,B.armR, Z, lower * 0.8);
+    rotate(P,B.armL, X, -(own ? own.fwd : 4) * DEG); rotate(P,B.armR, X, -(own ? own.fwd : 4) * DEG);
+    rotate(P,B.foreL, this.armFlexL, -((own ? own.bend : 12) + 6 * soft) * DEG); rotate(P,B.foreR, this.armFlexR, -((own ? own.bend : 12) + 6 * soft) * DEG);
+    rotate(P,B.handL, Y, 8 * DEG); rotate(P,B.handR, Y, -8 * DEG);
     // (2026-12-08) relaxed hands: the fingers curl a little at rest, breathing slowly in and out of the curl
-    R(B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); R(B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
-    R(B.spine, [1, 0, 0], (3 * post) * DEG); R(B.chest, [1, 0, 0], (9 * post + 3 * soft) * DEG);
-    R(B.neck, [1, 0, 0], (14 * post + 3 * soft) * DEG); R(B.head, [1, 0, 0], -(16 * post + 2 * soft) * DEG);
-    R(B.clavL, [0, 1, 0], -(3 + 6 * soft) * DEG); R(B.clavR, [0, 1, 0], (3 + 6 * soft) * DEG);
+    rotate(P,B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); rotate(P,B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
+    rotate(P,B.spine, X, (3 * post) * DEG); rotate(P,B.chest, X, (9 * post + 3 * soft) * DEG);
+    rotate(P,B.neck, X, (14 * post + 3 * soft) * DEG); rotate(P,B.head, X, -(16 * post + 2 * soft) * DEG);
+    rotate(P,B.clavL, Y, -(3 + 6 * soft) * DEG); rotate(P,B.clavR, Y, (3 + 6 * soft) * DEG);
     // ---- breathing (always): the chest, the shoulders, and the arms riding them
     const cycle = t * Math.PI * 2 / (3.8 + ph[0] * .15) + ph[1] + .18*Math.sin(t*.48+ph[5]);
     const br = Math.sin(cycle + .14*Math.sin(cycle)), shoulders = Math.sin(cycle-.31);
-    R(B.chest, X, -1.3 * DEG * br); R(B.clavL, [0, 0, 1], .85 * DEG * shoulders); R(B.clavR, [0, 0, 1], -.78 * DEG * shoulders);
-    R(B.spine, X, .52 * DEG * Math.sin(cycle+.28)); R(B.head, X, .6 * DEG * br);
+    rotate(P,B.chest, X, -1.3 * DEG * br); rotate(P,B.clavL, Z, .85 * DEG * shoulders); rotate(P,B.clavR, Z, -.78 * DEG * shoulders);
+    rotate(P,B.spine, X, .52 * DEG * Math.sin(cycle+.28)); rotate(P,B.head, X, .6 * DEG * br);
 
     if (n === 'idle' || n === 'talk' || n === 'turn' || n === 'laugh' || n === 'walk') {
       const k = 1 - this.wg;
       settle(P.q, P.root, ph, t, k);
-      R(B.head, Y, (2.4 * Math.sin(t * .37 + ph[4]) + 1.4 * Math.sin(t * .83 + ph[6])) * DEG * (.4 + .6*k));
-      R(B.head, [0, 0, 1], 1.2 * DEG * Math.sin(t * .23 + ph[5]));
-      R(B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * .31 + ph[7]) * k);
-      R(B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * .27 + ph[8]) * k);
+      rotate(P,B.head, Y, (2.4 * Math.sin(t * .37 + ph[4]) + 1.4 * Math.sin(t * .83 + ph[6])) * DEG * (.4 + .6*k));
+      rotate(P,B.head, Z, 1.2 * DEG * Math.sin(t * .23 + ph[5]));
+      rotate(P,B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * .31 + ph[7]) * k);
+      rotate(P,B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * .27 + ph[8]) * k);
       if (n === 'idle') {
         // Rest the wrists beside the thighs, including the side view.
         const hang = own ? 0 : 8;
         // Release the empty arm towards the trouser seam. Keep the same
         // clearance over a skirt or a wider waist.
         const tuck = (own ? 2.8 : this.modest ? 0 : 1.35*(1-heavy)) * DEG * k;
-        R(B.armL, Z, -tuck);
-        R(B.armR, Z, tuck);
-        R(B.armL, X, (hang + 1.9*Math.sin(t*.41+ph[9])) * DEG * k);
-        R(B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
-        R(B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
-        R(B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
+        rotate(P,B.armL, Z, -tuck);
+        rotate(P,B.armR, Z, tuck);
+        rotate(P,B.armL, X, (hang + 1.9*Math.sin(t*.41+ph[9])) * DEG * k);
+        rotate(P,B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
+        rotate(P,B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
+        rotate(P,B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
         fidget(P.q, ph, this.restClock, k, this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
       }
     }
@@ -851,48 +908,39 @@ export class Animator {
       // hand (the right, or the left for about a third of people) gestures more and higher, the other joins now and
       // then; on a stroke the forearm opens out, the palm turns up and the fingers open; at rest they hang relaxed
       const lead = ph[5] > Math.PI * 1.3 ? -1 : 1;
-      const pulse = (x: number, lo: number, hi: number) => { const v = clamp((x - lo) / (hi - lo)); return v * v * (3 - 2 * v); };
       const sA = pulse(0.5 + 0.5 * Math.sin(t * 0.95 + ph[6]) + 0.18 * Math.sin(t * 2.3 + ph[1]), 0.3, 0.82);
       const sB = 0.7 * pulse(0.5 + 0.5 * Math.sin(t * 0.63 + ph[7] + 1.9) + 0.15 * Math.sin(t * 1.7 + ph[2]), 0.55, 0.92);
       const sR = lead > 0 ? sA : sB, sL = lead > 0 ? sB : sA;
       const beat = Math.sin(t * 5.6 + ph[8]) * this.talkAmount;
       const gl = n === 'laugh' ? 0.3 : e;
-      const arm = (bA: number, bF: number, bH: number, bFi: number, flex: THREE.Vector3, sg: number, st: number, bt: number) => {
-        const g = st * gl;
-        R(bA, [1, 0, 0], -(5 + 17 * g) * DEG); R(bA, [0, 0, 1], sg * 7 * DEG * g);
-        R(bF, flex, -(18 * gl + 52 * g + 5 * bt * g) * DEG);
-        R(bF, [0, 1, 0], sg * (6 + 26 * g) * DEG);
-        R(bH, [1, 0, 0], (-10 * g + 4 * bt * g) * DEG); R(bH, [0, 0, 1], sg * 9 * DEG * g);
-        R(bFi, flex, (16 - 24 * g) * DEG);
-      };
-      arm(B.armL, B.foreL, B.handL, B.fingL, this.armFlexL, 1, sL, beat);
-      arm(B.armR, B.foreR, B.handR, B.fingR, this.armFlexR, -1, sR, -beat);
+      talkArm(P,gl,B.armL, B.foreL, B.handL, B.fingL, this.armFlexL, 1, sL, beat);
+      talkArm(P,gl,B.armR, B.foreR, B.handR, B.fingR, this.armFlexR, -1, sR, -beat);
       // the shoulders and chest turn a little toward the leading hand's stroke
-      R(B.chest, [0, 1, 0], lead * 3 * DEG * (sA - sB) * gl);
+      rotate(P,B.chest, Y, lead * 3 * DEG * (sA - sB) * gl);
       // nods and tilts on the beat of the speech
-      R(B.head, [1, 0, 0], (2.5 * beat + 2 * Math.sin(t * 0.9 + ph[11])) * DEG);
-      R(B.head, [0, 0, 1], 4 * DEG * Math.sin(t * 0.61 + ph[2]) * e);
+      rotate(P,B.head, X, (2.5 * beat + 2 * Math.sin(t * 0.9 + ph[11])) * DEG);
+      rotate(P,B.head, Z, 4 * DEG * Math.sin(t * 0.61 + ph[2]) * e);
     }
     if (n === 'laugh') {
       const bounce = Math.abs(Math.sin(t * 9)) * (0.6 + 0.4 * Math.sin(t * 1.3));
-      R(B.chest, [1, 0, 0], (2 + 2.5 * bounce) * DEG); R(B.spine, [1, 0, 0], 2 * DEG);
-      R(B.head, [1, 0, 0], -(10 - 3 * bounce) * DEG);
-      R(B.clavL, [0, 0, 1], 2.5 * DEG * bounce); R(B.clavR, [0, 0, 1], -2.5 * DEG * bounce);
+      rotate(P,B.chest, X, (2 + 2.5 * bounce) * DEG); rotate(P,B.spine, X, 2 * DEG);
+      rotate(P,B.head, X, -(10 - 3 * bounce) * DEG);
+      rotate(P,B.clavL, Z, 2.5 * DEG * bounce); rotate(P,B.clavR, Z, -2.5 * DEG * bounce);
       // one hand comes up toward the chest
-      R(B.armR, [1, 0, 0], -22 * DEG); R(B.armR, [0, 0, 1], 12 * DEG); R(B.foreR, this.armFlexR, -70 * DEG); R(B.foreR, [0, 1, 0], 50 * DEG);
+      rotate(P,B.armR, X, -22 * DEG); rotate(P,B.armR, Z, 12 * DEG); rotate(P,B.foreR, this.armFlexR, -70 * DEG); rotate(P,B.foreR, Y, 50 * DEG);
     }
     if (n === 'counter') {
       // At the oak bar the edge is only 35 cm ahead. Listen to the server
       // with the left elbow bent, keeping the hands below the overhang and
       // clear of the cabinet. The ordinary idle gestures reach into the top.
       const lean = (7 + Math.sin(1.2 * t + ph[5])) * DEG;
-      R(B.spine, [1, 0, 0], lean); R(B.head, [1, 0, 0], -0.8 * lean);
-      R(B.head, [0, 1, 0], 6 * DEG * Math.sin(0.8 * t + ph[2]));
-      R(B.armL, [1, 0, 0], -4 * DEG); R(B.foreL, this.armFlexL, -15 * DEG);
+      rotate(P,B.spine, X, lean); rotate(P,B.head, X, -0.8 * lean);
+      rotate(P,B.head, Y, 6 * DEG * Math.sin(0.8 * t + ph[2]));
+      rotate(P,B.armL, X, -4 * DEG); rotate(P,B.foreL, this.armFlexL, -15 * DEG);
     }
     if (n === 'sit') {
       // seated: upright with a small lean, the hands resting on the thighs (there may be no table), a slow shift
-      R(B.spine, [1, 0, 0], 3 * DEG); R(B.chest, [1, 0, 0], 4 * DEG); R(B.head, [1, 0, 0], -3 * DEG);
+      rotate(P,B.spine, X, 3 * DEG); rotate(P,B.chest, X, 4 * DEG); rotate(P,B.head, X, -3 * DEG);
       // Tuck the hands while passing the seat, then let them settle over the lap.
       const overSeat = this.trans === 2 ? 1 - this.tT / this.tD : this.tT / this.tD;
       const tuck = this.highSeat && this.trans ? 1 - sm((overSeat - 0.74) / 0.25) : 0;
@@ -900,18 +948,18 @@ export class Animator {
       // shelf sits 30 cm ahead of its stool. Taller guests need less flex
       // to settle their hands just above it (cast heights 1.60 to 1.88 m).
       const arm = (this.booth ? 20 : this.highSeat ? mix(1, -8, tuck) : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
-      R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
+      rotate(P,B.armL, X, -arm); rotate(P,B.armR, X, -arm);
       const rest = mix(82, 69, clamp((this.rig.H - 1.60) / 0.28));
       const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG + (this.stance?.sit ?? 0) * DEG;   // (a longer arm bends more to carry the same glass clear of the lap)
-      R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
-      if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
+      rotate(P,B.foreL, this.armFlexL, -forearm); rotate(P,B.foreR, this.armFlexR, -forearm);
+      if (!this.blocky) { rotate(P,B.foreL, Y, -30 * DEG); rotate(P,B.foreR, Y, 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);
-      R(B.head, [0, 1, 0], 6 * DEG * ws); R(B.chest, [0, 1, 0], 3 * DEG * ws); R(B.spine, [0, 0, 1], 1.2 * DEG * Math.sin(t * 0.21 + ph[2]));
+      rotate(P,B.head, Y, 6 * DEG * ws); rotate(P,B.chest, Y, 3 * DEG * ws); rotate(P,B.spine, Z, 1.2 * DEG * Math.sin(t * 0.21 + ph[2]));
       // lowering onto the seat and rising off it, the body leans forward over the feet
       if (this.trans) {
         const u = Math.min(1, this.tT / this.tD), x = this.trans === 1 ? (u - SIT_LOWER) / (1 - SIT_LOWER) : 1 - u / STAND_RISE;
         const ln = this.booth || this.highSeat || this.stepOver ? (this.highSeat ? 4 : 8) * DEG * Math.sin(Math.PI * this.sitW) : Math.sin(Math.PI * clamp(x)) * (this.trans === 1 ? 17 : 21) * DEG;
-        R(B.spine, [1, 0, 0], ln * 0.55); R(B.chest, [1, 0, 0], ln * 0.45); R(B.head, [1, 0, 0], -ln * 0.5);
+        rotate(P,B.spine, X, ln * 0.55); rotate(P,B.chest, X, ln * 0.45); rotate(P,B.head, X, -ln * 0.5);
       }
     }
   }
