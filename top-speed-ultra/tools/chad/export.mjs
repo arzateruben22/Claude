@@ -15,7 +15,7 @@ const imageFiles=new WeakMap();
 
 // Use the same Three module as GLTFExporter. Let the real builder choose which
 // maps and materials belong on each level. No DOM, temporary files or GPU.
-async function buildModels(body){
+export async function buildModels(body){
   const file=body?'body':'head';
   const bundle=await build({entryPoints:['src/onfoot/chad/'+file+'.ts'],bundle:true,write:false,
     format:'esm',platform:'node',plugins:[{name:'local-resources',setup(b){

@@ -1,6 +1,14 @@
-# Chad with the designer frames
+# Chad in motion
 
-The rooftop drawings in the separate portrait download are concept art. All the pictures in this folder are direct renders of the character. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
+The two rooftop drawings are concept art. The review folder shows the actual 3D model. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
+
+## What to look for
+
+Watch [the motion study](review/rooftop/Chad-walk-jog.mp4) with the front and profile in sync. He starts walking at 0.35 s, eases into a jog around 4 s, accelerates to a sprint around 7 s, slows near 10 s and settles at 11 s. The speeds on the straight are 1.3, 2.7 and 4.1 m/s. Each image is a real pose of the same actor. The moving camera keeps him centred. The shaded floor is part of the studio.
+
+[The shoulder comparison](review/rooftop/Chad-shoulders-before-after.png) shows the previous shape on the left and the fuller traps on the right. The new slope adds up to 13 mm beside the collar, easing out before the sleeve. It leaves the shoulder span, face and height intact.
+
+The shoulder initiates the swing. The forearm and watch follow with a short delay. The fingers curve at the large and middle knuckles. A slightly different left and right carriage keeps the walk relaxed. In a jog, the hips move forward over the supporting foot. The sprint has a stronger elbow drive and higher heel recovery. The jacket vent and front locks respond to speed and step timing. None of these changes modifies player speed.
 
 ## Reuse
 
@@ -9,9 +17,12 @@ The supplied master is parametric TypeScript plus the deterministic Python textu
 ```sh
 python3 tools/chad/bake.py && node tools/chad/export.mjs --body
 node tools/chad/build.mjs
+node tools/chad/movement.mjs
 ```
 
-The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
+The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
+
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,852-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. Loading the file independently in Three.js and playing four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default and custom outfits continue using the original until approved. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -30,10 +41,18 @@ The extra Ultra passes separate the textured face, tailored suit, reflective rim
 ## Results and limits
 
 - The unmodified geometry assertions now pass across the four levels. The test catches 14 deliberate faults. The tallest neutral point measures 1,879.31 mm. The 448 mm shoulder joint spacing and 188 mm hand reach are common to the close models.
-- The body test covers the mesh at rest. The separate bend check sampled 317 skinned poses in the Ultra suit over 1,088 ticks. None of the 1,220 sampled hand vertices per pose were inside the coat or trousers. Worst projected skin clearance was 1.94 mm inside the garment. Four planted failures were caught. The lowest shoe point reached 9.90 mm below floor at a seat transition. Rise showed 14.43 mm of low heel/toe midpoint travel, which may include slip.
-- The projected silhouette mismatch spanned 0.737–1.159% by area over twelve views. A deliberately widened Retro model failed. This does not measure the maximum distance at any individual edge.
+- The body test covers the mesh at rest. The separate bend check sampled 704 skinned poses in the Ultra suit over 1,868 ticks. None of the 1,220 sampled hand vertices per pose were inside the coat or trousers. Worst projected skin clearance was 1.94 mm inside the garment. Four planted failures were caught. The lowest shoe point reached 9.90 mm below floor at a seat transition. Rise showed 14.91 mm of low heel/toe midpoint travel, which may include slip.
+- The projected silhouette mismatch spanned 0.745–1.186% by area over twelve views. A deliberately widened Retro model failed. This does not measure the maximum distance at any individual edge.
 - The static cost test passed and caught four deliberate defects. Eight moods, twelve speech shapes plus rest, blink, gaze, lip closure and disposal passed in the face control test. The far face is static.
-- The fallback test passed thirteen CPU cases with simulated decode and time. Its earlier twelve-case run caught eight deliberate failures. A timeout previously held four decoded images. Failed preflight now retains zero. The additional case verifies that the unsupported game file origin requests no external texture.
-- The nine-second study shows the rig at 60 simulation steps per second, captured at 20 fps. It predates the hidden seam closure and final neck weighting. It does not include the requested car exit, buttoning or a venue. The original and replacement faces are compared in [the equal-distance head study](review/rooftop/Head-comparison.png). The paired artwork is the style reference. The model still needs softer hair shading, a more natural gaze, looser fingers and a better transition from neck to shoulders.
+- The fallback test passed thirteen CPU cases with simulated decode and time. The run also caught eight deliberate failures. A timeout previously held four decoded images. Failed preflight now retains zero. The additional case verifies that the unsupported game file origin requests no external texture.
+- The 12-second recording has 360 frames at 30 fps and uses a 60 Hz simulation. Its source page matches the interactive study byte for byte. The touch check exercised the viewer at 390 × 844 and 844 × 390, including Walk, Jog and Run at both sizes. It checked the controls and framing. The movie is the better way to judge motion.
+- The isolated in-game picker showed the complete 3D actor at four angles on Ultra and Retro. The smallest margin above or below the figure was 21 pixels in an 880-pixel image.
+- The host measurements for Ultra averaged 0.282 ms walking, 0.053 ms jogging and 0.115 ms sprinting per update, excluding rendering and uploads. One 60-frame Ultra talk batch averaged 1.530 ms and a Retro jog batch reached 1.326 ms. The 1 ms phone budget has not been proved.
+- The production build completed with a large-chunk warning. All three packaged script blocks parsed, the production actor chunk contains the final forward shift and the four packed maps match their sources. The unchanged cabin and door test passed 32 cases. The fan core passed 26. The default motion studio passed 42 dances and 14 turns after a Chromium launch retry. These default tests do not exercise the opt-in rig.
+- At both 30 and 60 Hz the new stride check rejected a locked wrist, frozen elbow, same-side foot timing, lost shoulder rotation, loss of sprint drive and movement after settling. The original and replacement faces are compared in [the equal-distance head study](review/rooftop/Head-comparison.png).
 
-Remaining work includes the wardrobe, cockpit and door continuity, cloth and hair dynamics, actor-specific habits, every appearance and lighting combination, fully reviewed 30-second film, all-device measurements and the full unchanged regression suite. Keep the replacement opt-in.
+## Still open
+
+A small dip at jogging contact and a very steady front view of the sprint are still noticeable. The roughly 0.6-second hard stop has a brief hip acceleration spike at 60 Hz. The chair transfer needs better shoe contact. The hair still reads as sculpted in places. Sleeve and lapel deformation, long-walk variation and the gaze need more work. The study is a straight-line studio test. It does not cover turning in a venue, getting out of a car or fastening the jacket.
+
+Remaining work includes the wardrobe, cockpit and door continuity, fuller cloth and hair dynamics, actor-specific habits, every appearance and lighting combination, the 30-second story film, real-device measurements and the full unchanged regression suite. Keep the replacement opt-in.
