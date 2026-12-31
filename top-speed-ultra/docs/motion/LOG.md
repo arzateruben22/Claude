@@ -276,3 +276,9 @@ Integration note. The separate Real Chad branch adds a guarded driverStride reco
 ## Dec 31 · 08:15 PT · Source checks
 
 The scoped TypeScript pass checked all changed on-foot files without a diagnostic. It found 12 errors in the separate viewer. I changed the two newer JavaScript methods to ES2020 equivalents and read skin channels through getX/Y/Z/W, which are available on both ordinary and interleaved attributes. The recheck is queued. The separate project build still has to run. The first combined CPU runner stopped at the initial Git subprocess with EPERM, before any test ran. The rerun has subprocess access and the runner can now also receive the current revision through MOTION_REVISION. No failing case has been counted as passing.
+
+## Dec 31 · 08:20 PT · Offline controls and crowd
+
+I opened the single-file studio with network requests monitored and checked the [portrait](review/phone-portrait.png) and [landscape](review/phone-landscape.png) pages. No controls overflow horizontally at 375 × 667 or 667 × 375. There are 233 people and 77 movements. The page scrolls slightly vertically. With the view paused at quarter speed, one Step advanced 1/30 second. I also checked the side view with the skeleton and feet overlays. I see speckling on the original black suit under software rendering. The test ran in mobile Chromium. I have not tested Safari or physical hardware. This exported file's SHA-256 is `76d5996657426514e1ce7d07eb8aff704fa7bd4966e75fd999e25f433e098bbd`. It predates the later ES2020 helper edits.
+
+The original [sportsbar crowd](review/sportsbar-after.log) checks passed. The corrected reaction test's peak arm speed is 462°/s across the seven people. The 48-actor CPU fixture failed with a +1.062 ms median difference, above the +0.5 ms budget. The original CPU median was 2.092 ms and the new one was 3.155 ms. The next pass needs to avoid repeated rotation work without skipping the in-between planted leg updates.

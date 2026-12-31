@@ -39,3 +39,9 @@ Run the full CPU suite with `node --expose-gc tools/motion/checks.mjs`. Start an
 For the skinned pair check, run `node tools/motion/contacts.mjs tests/out/motion/site handshake` after building the studio. To record the matched comparison, put the archived camera clips under `tests/out/motion/audit/clips` and run `node tools/motion/compare.mjs tests/out/motion/site compare`. The script verifies actor, action, duration and sampling clocks from both exports. Reusing an existing tag after changing the build fails deliberately.
 
 The patio recorder uses the real venue's camera and fixed simulation clock. Build the venue using `npx vite build --config src/onfoot/vite.sportsbar.config.ts` and run `node tools/motion/venue.mjs patio 60 still 10`. The recorder checks camera drift and retains the individual frames and metadata even if interrupted.
+
+## Phone controls
+
+Open the single HTML export directly in a browser or serve it as static HTML. No game server, account or network requests are needed. Select the person, then their movement, then the camera. Pause before using Step. The frame-rate menu changes simulation time per step. The playback menu slows the view. The recorded [portrait](review/phone-portrait.png) and [landscape](review/phone-landscape.png) pages show the controls and skeleton. These are full-page screenshots, including the text below the initial viewport. Rotate or scroll to reach it.
+
+To check the export on a desktop, run `node tools/motion/phone.mjs tests/out/motion/site` after the studio build. The check uses a touch-enabled Chromium context. A physical iPhone still needs testing.

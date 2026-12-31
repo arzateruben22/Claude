@@ -8,7 +8,8 @@ These are development checkpoints on this branch. A pass applies only to the lis
 | --- | --- | --- |
 | onfoot-walkers | Pass, High 42 m backwards movement up to 22.09 cm | [12/12 passed](review/walkers.log) after intermediate leg updates, peak backward ankle movement 0.00 cm at printed precision |
 | onfoot-motion, onfoot-stride-strip, onfoot-talkwalk | See baseline | Full comparison pending |
-| sportsbar-crowd, probe-motion, walk-light, cast-perf | See baseline | Full comparison pending |
+| sportsbar-crowd | Pass | [Pass](review/sportsbar-after.log) on the updated crowd |
+| probe-motion, walk-light, cast-perf | See baseline | Full comparison pending |
 | Luna family | Two failures before changes, remaining cases incomplete | Recheck pending |
 
 ## Local animation tests
@@ -29,9 +30,9 @@ All names below refer to `tests/motion-<name>.mjs`. The [runner](../../tools/mot
 | wave and hand | [Pass](review/props-c.log), [wave](review/wave-negative.txt) and [palm](review/hand-negative.txt) faults detected | Raised and lowered arms, delayed greeting and interrupted gestures |
 | seat | [Pass](review/seat-3.txt), [fault detected](review/seat-negative.log) | Bench approach and rise, ankles, seat anchor and high tread in a controlled scene |
 | props | [Pass](review/props-c.log), [fault detected](review/props-neg-c.log) | Three reaches and three leans, measured relative to the chest |
-| react | [First pass](review/react-a.log), [fault detected](review/react-neg.log), [second run failed](review/cast-b.log) | The higher hand exceeded the arm rate threshold. Waiting on the revised hand motion |
+| react | [First pass](review/react-a.log), [fault detected](review/react-neg.log), [second run failed](review/cast-b.log) | The higher hand exceeded the arm rate threshold. The revised hand motion passed at 358–462°/s on seven people |
 | dance | [Pass after adjustment](review/cast-b.log), [fault detected](review/cast-neg-b.log) | The [first check](review/dance-a.log) found identical head and torso signatures. All eight are now different at 96 and 118 BPM |
 | style | [Pass](review/cast-b.log), [fault detected](review/cast-neg-b.log) | 225 regulars in different outfits and venues, ten fixed profiles |
-| cost | Pending | The first preflight omitted the additional leg work. The revised test measures the rigs, without renderer, phone or full crowd draws |
+| cost | First corrected run failed at +1.062 ms per frame | The first preflight omitted the additional leg work. The revised test measures the rigs, without renderer, phone or full crowd draws |
 
 No absolute frame-rate or physical touch claim follows from a CPU fixture. The original application limits remain unchanged.
