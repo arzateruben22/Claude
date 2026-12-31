@@ -1,0 +1,7 @@
+mateo-reyes minimum taps 0 opening 0.394 m, penetration 0.0000 m, normal -1.00 peak 5.90 rad/s 4.12 m/s
+danny-tran minimum taps 0 opening 0.367 m, penetration 0.0000 m, normal -1.00 peak 5.99 rad/s 4.11 m/s
+marcus-bell minimum taps 0 opening 0.451 m, penetration 0.0000 m, normal -1.00 peak 5.94 rad/s 4.51 m/s
+kate-morgan minimum taps 0 opening 0.370 m, penetration 0.0000 m, normal -1.00 peak 5.98 rad/s 4.19 m/s
+leila-farahani minimum taps 0 opening 0.319 m, penetration 0.0000 m, normal -1.00 peak 5.99 rad/s 4.02 m/s
+jas-cruz minimum taps 0 opening 0.348 m, penetration 0.0000 m, normal -1.00 peak 5.99 rad/s 3.80 m/s
+chad minimum taps 0 opening 0.429 m, penetration 0.0000 m, normal -1.00 peak 6.21 rad/s 5.34 m/s

@@ -308,3 +308,9 @@ The project exposes its animation timer in Lot 57 through `crowdParts.anim`. I a
 ## Dec 31 · 08:52 PT · Production output
 
 [`npm run build`](review/production-979.txt) finished. The project TypeScript check succeeded. Vite transformed 993 modules, with a warning about chunks over 4,000 kB. The resulting page grew by 34,597 bytes against the archived original. [Exact sizes and hashes](TESTS.md). The standalone venue page is now compiling for the fixed camera. The role of the separate driver branch remains unchanged.
+
+## Dec 31 · 09:05 PT · Patio startup and hand contact
+
+The game build reported exit 0. The [standalone venue](review/patio-build.txt) built in 3m 6s. I checked [the first frame](review/patio-start.jpg). Both sides of the aisle are occupied. The guest nearest the camera faces away. Distant figures are dark and the wall edges show visible aliasing on Low. First person, Saturday 21:00, camera height 1.78625 m. The full 600-frame recording is in progress. No completed minute or timing verdict yet.
+
+The [pre-change hand probe](review/clap-markers-before.txt), using the same compiled rig as the solver check, saw zero moments when the block palms came within 2 cm on every tested actor. The normal column is the initial sentinel when there are no touches. A local experiment with an elbow-guided approach in chest space brought Tyrone's inner palm markers together four times at 60 Hz. That experiment has not yet been applied to the game, drawn or tested against the other bodies.
