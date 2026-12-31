@@ -17,6 +17,9 @@ export class ChadStride{
   private lean=0;
 
   impact=0;
+  // Carry the hips through the stance, most on a light jog. At sprint
+  // speed the long trailing leg needs the extra room for toe-off.
+  advance=0;
   get swing(){return this.drive}
   get effort(){return this.pump>.001?this.pump:0}
 
@@ -49,6 +52,7 @@ export class ChadStride{
     this.pump+=(g*run-this.pump)*(1-Math.exp(-dt/.114));
     const pump=this.pump,energy=Math.min(1,speed/1.25);
     const sprint=clamp((speed-2.65)/1.45,0,1)*pump;
+    this.advance=forward*(.05*pump-.038*sprint);
     const wave=-Math.cos(2*Math.PI*(phase+.027+.067*pump))*g*forward;
     const swing=sw+(.69*energy)*(wave-sw);
     this.drive+=(swing-this.drive)*(1-Math.exp(-dt/.043));
@@ -56,7 +60,7 @@ export class ChadStride{
     this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.073));
     this.roll+=(clamp(height/.072,-1,1)*g-this.roll)*(1-Math.exp(-dt/.062));
     const {drive,roll}=this;
-    const load=forward*(1.4*g+10.3*pump+4.3*sprint+clamp(accel*.86,-3,4.1)*g);
+    const load=forward*(1.4*g+13.5*pump+2.9*sprint+clamp(accel*.86,-3,4.1)*g);
     this.lean+=(load-this.lean)*(1-Math.exp(-dt/.109));
     const lean=this.lean*DEG;
     // Counter-rotate through the spine. Let the eyes keep the road level
@@ -65,14 +69,14 @@ export class ChadStride{
     R(B.hips,Z,roll*1.48*DEG);
     R(B.spine,Z,(-.86*roll-3*lateral*g)*DEG);
     R(B.spine,Y,-3.35*drive*DEG);
-    R(B.chest,Y,-(7.85+2.35*pump)*drive*DEG);
-    R(B.chest,Z,(-1.28*roll+.55*drive)*DEG);
+    R(B.chest,Y,-(9.7+.5*pump)*drive*DEG);
+    R(B.chest,Z,(-1.28*roll+(.55-1.24*(1-pump))*drive)*DEG);
     R(B.spine,X,.62*lean);
     R(B.chest,X,.38*lean-1.52*g*DEG);
     R(B.neck,X,-.47*lean);
     R(B.head,X,-.31*lean-(1.75*g-.97*pump)*DEG);
-    R(B.neck,Y,(5.55+2.1*pump)*drive*DEG);
-    R(B.head,Z,(.64*roll-.4*drive)*DEG);
+    R(B.neck,Y,(7.4+.25*pump)*drive*DEG);
+    R(B.head,Z,(.64*roll-(.4-1.02*(1-pump))*drive)*DEG);
     for(let i=0;i<2;i++){
       const side=i?-1:1,arm=i?B.armR:B.armL;
       const reach=drive*side,follow=this.follow*side,trail=this.trail*side;
@@ -80,10 +84,10 @@ export class ChadStride{
       const ahead=Math.max(0,reach),behind=Math.max(0,-reach);
       // Each arm has a slightly different carriage. The upper arm reverses
       // first, the elbow folds on the return and the watch follows last.
-      R(arm-1,Y,side*(3.9*g-(2.9+pump)*reach)*DEG);
-      R(arm-1,Z,side*(-1.36*g+1.55*reach+.76*(reach-follow))*DEG);
-      R(arm,Z,side*(1.65*g+5.2*pump+2.7*behind+.8*sprint)*DEG);
-      R(arm,X,((i?4.9:6.5)*g+(3.1+2.4*behind)*pump-sweep*reach)*DEG);
+      R(arm-1,Y,side*(3.9*g-(4.5-.6*pump)*reach)*DEG);
+      R(arm-1,Z,side*(-1.36*g+1.55*reach+2.75*(reach-follow))*DEG);
+      R(arm,Z,side*(1.85*g+5.35*pump+3.1*behind+.8*sprint)*DEG);
+      R(arm,X,((i?4.9:6.5)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
       R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);
       const walk=(i?8.4:11.6)*g+9.3*follow+2.6*(follow-reach);
       const chase=71.2+11.6*reach+7.1*follow+3.6*sprint;

@@ -187,3 +187,13 @@ The full npm run build completed successfully, including game TypeScript, Vite a
 The isolated cast picker test before the trap adjustment showed all eight front, angle, side and rear views across Ultra and Retro, with at least 21 pixels above and below. The menu now asks for the cast module after loading finishes, only on a requested Chad preview. The production build before the motion change passed. CPU-only benchmark with this motion on this host averaged 0.225, 0.087 and 0.127 ms per frame for Ultra walk, jog and sprint. One 60-frame talk batch averaged 1.401 ms. These figures omit drawing and uploads and do not prove phone performance.
 
 NEXT. Review the new film and touch controls, verify the new build, then check appearance and movements in game. All remaining Part 4 work is listed in REVIEW.md.
+
+## 23:43 PT · Follow-up on the jog
+
+An independent frame review called out the upper body sitting back at foot contact in the light jog and the remaining square shoulder line from the front. The driver now carries his hips up to 50 mm forward on a light jog, tapering to 12 mm at full speed to leave the trailing leg room. The ankle constraints still use the same ground points. Counter-rotation is distributed through the upper spine, clavicles, neck and wrists. The standing model, side part, stubble, adult proportions, collar, suit and face are unchanged from the last review.
+
+The walk now turns the shoulder line from −10.75 to +10.76 degrees. The 2.7 m/s jog measured 158.52 steps per minute. The 4 m/s sprint measured 179.41. A separate 30 Hz run agreed within one step per minute throughout. Six deliberately damaged sets of measured tracks were rejected at each rate, covering frozen elbow, locked wrist, mismatched foot timing, identical jog and sprint sweep, rigid shoulders and motion after settling. The expanded 704-pose circuit still passed and measured zero hand vertices inside the coat or trouser legs, with 58.5% of the smallest knee section preserved in the worst sampled bend. These checks cannot grade style.
+
+Five remaining movement concerns are the quick-stop impulse at 60 Hz, the shoe at the seat, a slightly open hand in parts of the walk, the limited response of the lapels and a need for more natural variation on long walks. Host CPU measurements vary with process load. This pass measured 0.282 / 0.053 / 0.115 ms per frame for the Ultra walk, light jog and sprint. The highest 60-tick averages reached 1.53 ms talking on Ultra and 1.326 ms jogging on Retro. These are software-side figures in Node without drawing. No device cost claim.
+
+NEXT. Finish reviewing the synchronized two-camera capture, build, turntable and remaining regressions.

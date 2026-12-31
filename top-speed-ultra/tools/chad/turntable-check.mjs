@@ -41,6 +41,9 @@ try{
   await tap('Retro');await shot('retro');
   await page.setViewportSize({width:844,height:390});
   for(const m of ['Mid','Far','Ultra']){await tap(m);await shot('wide-'+m.toLowerCase())}
+  for(const m of ['Walk','Jog','Run']){
+    await tap(m);await shot('wide-'+m.toLowerCase());
+  }
   await page.goto(pathToFileURL(root+'/index.html').href+'?capture=1&body=1&match=1');
   await page.waitForFunction(()=>window.__chad&&window.__chadMaps===0);
   const shotA=await page.evaluate(()=>window.__chad.frame(480,560,true,0,0));

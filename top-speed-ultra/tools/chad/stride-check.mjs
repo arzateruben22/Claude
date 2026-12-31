@@ -1,4 +1,4 @@
-// GOMAXPROCS=1 nice -n 8 node tools/chad/stride-check.mjs
+// GOMAXPROCS=1 nice -n 8 node tools/chad/stride-check.mjs [--self-test]
 // Each line is a measured window of the opt-in Ultra actor, not a gait target.
 // Body frame +Z forward, +X left. No browser, maps, input clips or output files.
 import assert from 'node:assert/strict';
@@ -82,7 +82,29 @@ function report(hz,phase,frames,steady){
     };
   }
   console.log(JSON.stringify(row));
+  return row;
 }
+// These checks describe movement visible in the real joint tracks. A
+// swinging shoulder cannot disguise a frozen elbow or a locked wrist.
+const span=([lo,hi])=>hi-lo;
+function check([walk,jog,run,settled]){
+  assert(walk.spm<jog.spm&&jog.spm<run.spm,'cadence');
+  for(const r of [walk,jog,run]){
+    assert(r.counter<-.7,'opposite foot');
+    assert(span(r.shoulderYaw)>8,'shoulder turn');
+    for(const side of sides){
+      const a=r[side];
+      assert(span(a.elbow)>(r===walk?10:20),'elbow flexion');
+      assert(span(a.wristPitch)>5,'wrist motion');
+      if(r!==walk)assert(a.elbow[0]<90&&a.elbow[1]>90,'running arm carriage');
+    }
+  }
+  for(const side of sides){
+    assert(span(run[side].swing)>span(jog[side].swing)+4,'sprint drive');
+    assert(settled[side].peakMps<.1,'stop');
+  }
+}
+const rates=[];
 for(const hz of [30,60]){
   const actor=realDriver({...castPerson('chad'),lod:0},'ultra');
   const root=actor.group,sk=root.getObjectByName('Tailoring')?.skeleton;
@@ -91,13 +113,14 @@ for(const hz of [30,60]){
   actor.play('idle');
   for(let i=0;i<hz;i++)tick(0);
   actor.play('walk');
+  const steady=[];
   let previous=0;
   for(const speed of [1.3,2.7,4]){
     for(let i=1;i<=hz;i++)tick(previous+(speed-previous)*i/hz);
     for(let i=0;i<hz;i++)tick(speed);
     const frames=[];
     for(let i=0;i<6*hz;i++){tick(speed);frames.push(sample(sk,root))}
-    report(hz,speed+'m/s',frames,true);
+    steady.push(report(hz,speed+'m/s',frames,true));
     previous=speed;
   }
   // Stop over 0.6 s and inspect the first second after stopping. Include the
@@ -107,6 +130,23 @@ for(const hz of [30,60]){
   actor.play('idle');
   for(let i=0;i<2*hz;i++){tick(0);stop.push(sample(sk,root))}
   report(hz,'stop',stop.slice(0,1.6*hz+1),false);
-  report(hz,'settled',stop.slice(-hz),false);
+  const rows=[...steady,report(hz,'settled',stop.slice(-hz),false)];
+  check(rows);
+  rates.push(steady.map(r=>r.spm));
+  if(process.argv.includes('--self-test')){
+    for(const [fault,edit] of [
+      ['elbow flexion',r=>r[0].L.elbow=[159,159]],
+      ['wrist motion',r=>r[1].R.wristPitch=[1,1]],
+      ['opposite foot',r=>r[1].counter*=-1],
+      ['sprint drive',r=>r[2].L.swing=r[1].L.swing],
+      ['shoulder turn',r=>r[0].shoulderYaw=[0,0]],
+      ['stop',r=>r[3].R.peakMps=1]
+    ]){
+      const copy=structuredClone(rows);edit(copy);
+      assert.throws(()=>check(copy),e=>e.message===fault);
+      console.error(hz+' Hz detected '+fault);
+    }
+  }
   actor.dispose();
 }
+assert(rates[0].every((v,i)=>Math.abs(v-rates[1][i])<1),'Step rate changed with sampling rate');

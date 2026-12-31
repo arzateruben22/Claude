@@ -515,6 +515,7 @@ export class Animator {
     };
     if (this.driverStride) {
       this.driverStride.pose(R, this.dt, sw, g, run, this.spd, this.accel, F[1].h - F[0].h, this.forward, this.lateral, this.phase);
+      this.cur.root.z += this.driverStride.advance;
       return;
     }
     const spdK = Math.min(1, this.spd / 1.3);
