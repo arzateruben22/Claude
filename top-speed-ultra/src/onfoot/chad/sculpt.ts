@@ -31,7 +31,7 @@ export const skull=[
 const dorsum=[[59,0,11],[65,5,6.8],[68,9,8.3],[71,15,9],[76,20,10],[80,22,10],
   [88,17,9.5],[99,12,8.4],[110,8,8],[119,4,9],[129,0,9]];
 export const partAt=(z:number)=>.555-.25*(.81-z)+.045*Math.sin((.81-z)*3);
-const fringe=[[0,170],[.18,172],[.37,173],[.60,170],[.79,161],[.96,150],[1.09,145],[1.2,131],[1.32,108],[1.62,102],[1.94,82],[2.45,66],[Math.PI,61]];
+const fringe=[[0,170],[.18,172],[.37,173],[.60,170],[.79,160],[.96,145],[1.09,135],[1.14,116],[1.21,91],[1.31,82],[1.42,85],[1.59,93],[1.75,88],[1.9,76],[2.1,67],[2.45,59],[Math.PI,56]];
 export function lipSeam(x:number){return 44.2+2.8*sq(x/27)+.044*x+.43*Math.cos(x/4)}
 export function portrait(theta:number,h:number):Point {
   const sin=Math.sin(theta),cos=Math.cos(theta),a=Math.abs(theta),face=step(1.55,1.24,a);
@@ -45,29 +45,29 @@ export function portrait(theta:number,h:number):Point {
     const eye=110+.052*(x-31)+sin*1.2;
     const corner=lipSeam(X);
     z+=face*(
-      4.4*g(x-42,18)*g(h-91,13) - 1.26*g(x-52,13)*g(h-62,17)
-      -6.6*g(x-31,18)*g(h-eye,10) - 2.9*g(x-35,16)*g(h-101,5)
-      +6.2*g(x-25,19)*g(h-124-.05*x,6)+2*g(x,12)*g(h-125,14)
+      4.8*g(x-42,18)*g(h-90,14.5) - 1.26*g(x-52,13)*g(h-62,17)
+      -5.65*g(x-31,18)*g(h-eye,9.4) - 1.82*g(x-35,16)*g(h-101,4.9)
+      +5.1*g(x-25,19)*g(h-124-.05*x,6)+2*g(x,12)*g(h-125,14)
       +spline(dorsum,h,1)*g(x,spline(dorsum,h,2))
       +8.7*g(x-12,6.7)*g(h-72,6.6)+1.3*g(x-4,5)*g(h-75,6)-2.9*g(x-18,3.1)*g(h-74,5)
       -1.8*g(x,2.8)*g(h-60,6)+2*g(x-4.3,2.6)*g(h-57,6.8)
       -1.9*g(x-18-(68-h)*.44,3.4)*g(h-56,16)
-      +(4.3*g(h-corner-3.1,3.9)+5.1*g(h-corner+3.7,4.5)-2*g(h-corner,1.15))*g(x,19)
+      +(4.55*g(h-corner-3.38,4.35)+5.55*g(h-corner+3.9,4.78)-2*g(h-corner,1.15))*g(x,19)
       -2*g(x-25,5)*g(h-corner,4)-2.2*g(x,15)*g(h-31,4.9)
       +1.3*g(x,19)*g(h-17,9) - .75*g(x,3.5)*g(h-17,5)
       +.86*sin*g(h-70,61));
     X+=.7*g(h-75,21)*g(x,13)*face;
-    y+=.26*sin*g(h-99,40)+1.1*g(X-26,13)*g(h-46,11);
+    y+=.26*sin*g(h-99,40)+0.62*g(X-26,13)*g(h-46,11);
   }
   const R=Math.sqrt((226-h)/50),u=R*sin,v=R*cos,d=u-partAt(v);
   const fall=step(-.28,-.10,v);
-  const loft=step(-3,12+55*step(.85,1.6,a),h-spline(fringe,a,1));
+  const loft=step(-3,12+28*step(.85,1.6,a),h-spline(fringe,a,1));
   const lift=loft*(.65+.35*step(124,191,h))*(1-.32*g(d,.043)*fall);
   const reach=Math.max(-d,0);
   const sweep=d<0?(v-.225*reach+.57*reach*reach)/(1+.47*reach):v+.72*d+.35*d*d;
   const comb=step(0,.05,Math.abs(d))*step(1.36,.84,R)*(.34*Math.sin(sweep*46+.82*Math.sin(sweep*15))+.21*Math.cos(sweep*28+.5*u));
   const height=15.6+comb+5.6*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
-  const extra=lift*step(225.99,209,h)*(5.7+3.9*g(u+.32,.6)*g(v-.73,.57));
+  const extra=lift*step(225.99,209,h)*(3.9+5.35*g(u+.32,.6)*g(v-.73,.57));
   y+=lift*step(127,215,h)*height;
   X+=extra*sin-3.2*lift*step(190,226,h);
   z+=extra*cos;

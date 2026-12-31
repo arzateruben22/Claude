@@ -47,6 +47,8 @@ import { DEG, clamp, rng } from './math';
 import { boothDuration, boothPose, FOOTREST, type Booth } from './booth';
 import { BENCH_TREAD, BENCH_SECONDS, benchPose, STOOL_TREAD, mountPose, MOUNT_SECONDS, isStool } from './furniture';
 
+import type {ChadStride} from '../chad/stride';
+
 export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn' | 'counter';
 
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
@@ -108,6 +110,7 @@ export class Animator {
   /** (2026-12-23) the thigh faces the way its knee bends, whatever its angle. On a stool's foot plate the thigh points almost where the foot does, and past that
    *  the frame below turned it half round: nothing to see on a block leg, a knot in the cloth at a soft knee (Chad's trousers). For the two with soft knees */
   hinge = false;
+  driverStride?: ChadStride;
   /** (Chad, 2026-12-28: his own skeleton, blocky/spec.ts `frame`) a stance of one's own: the arms `hang` degrees out, the upper arm `fwd` forward, the elbow
    *  bent `bend`; `knees` 1: straight legs standing still. null: everybody's */
   stance: { hang: number; fwd: number; bend: number; knees: number; sit?: number } | null = null;
@@ -180,7 +183,7 @@ export class Animator {
   private home(i: number, out: THREE.Vector3) {
     // a foot's place under its hip (world): narrower while walking, on one line while running
     // (a blocky figure's feet stay under its hips: its square legs slanting in met each other)
-    const narrow = this.blocky ? 0 : 0.22 * this.wg + 0.3 * this.runW;
+    const narrow = this.driverStride ? this.wg * (.23 + .04 * this.runW) : this.blocky ? 0 : 0.22 * this.wg + 0.3 * this.runW;
     const w = this.homeX * (1 - narrow) * (i ? -1 : 1), c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
     return out.set(this.vx + c * w, 0, this.vz - s * w);
   }
@@ -330,6 +333,7 @@ export class Animator {
     const Lg = this.legL, sC = Math.min(spd, 3.6);
     const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.blocky ? 0.32 : 0.38, this.runW);
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
+    if (this.driverStride) Tc = this.driverStride.cycle(sC, this.runW);
     // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
     // Shorter steps as travel moves across the body or behind the heel.
@@ -340,7 +344,7 @@ export class Animator {
       this.lateral = (this.velX * c - this.velZ * s) / spd;
     }
     const stride = 1 - 0.46 * this.lateral ** 2 - 0.22 * Math.max(0, -this.forward);
-    const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg * stride;
+    const maxLen = (this.driverStride ? mix(1.02, .98, this.runW) : this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg * stride;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
     // On a tight walking turn the inside leg can pull the pelvis down in a single frame.
     // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
@@ -357,7 +361,7 @@ export class Animator {
       for (const f of F) if (!f.down) f.dur = 0;
     }
     if (this.moving) this.phase = (this.phase + dist / (Math.max(spd, 0.2) * Tc)) % 1;
-    const liftMax = mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
+    const liftMax = this.driverStride ? mix(.022 + .026 * Math.min(spd, 1.6), .149 + .04 * (sC - 2.5), this.runW) : mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
       for (let i = 0; i < 2; i++) {
@@ -393,7 +397,8 @@ export class Animator {
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
-          f.pitch = mix(f.pitch0, -this.forward * (this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 9 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          if (this.driverStride) f.pitch += this.forward * this.runW * 21 * DEG * Math.sin(Math.PI * f.s);
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {
@@ -492,6 +497,10 @@ export class Animator {
       if (Array.isArray(ax)) _ax.set(ax[0], ax[1], ax[2]); else _ax.copy(ax);
       _ax.normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
     };
+    if (this.driverStride) {
+      this.driverStride.pose(R, this.dt, sw, g, run, this.spd, this.accel, F[1].h - F[0].h, this.forward, this.lateral);
+      return;
+    }
     const spdK = Math.min(1, this.spd / 1.3);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
     // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
@@ -548,14 +557,14 @@ export class Animator {
         const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
         const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
-        const toeUp = this.blocky ? 6 : 16, heelUp = this.blocky ? 22 : 58;
+        const toeUp = this.driverStride ? 9 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 29 : this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
         pitch *= this.forward >= 0 ? this.forward : 0.45 * this.forward;
         f.pitch = pitch;
       }
-      const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const pz = this.driverStride ? (pitch >= 0 ? .198 : -.080) : pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
       // ankle = pivot + Rx(pitch) (0, ankleH, -pz), turned by the foot's yaw
       const ay = this.ankleH * cp + pz * sp, az = pz + this.ankleH * sp - pz * cp, cy = Math.cos(lyaw), sy = Math.sin(lyaw);
       o.x = lx + sy * az; o.y = floor + f.h + ay; o.z = lz + cy * az; o.yaw = lyaw; o.pitch = pitch; o.splay = 0;

@@ -1,0 +1,27 @@
+// Real mesh, no retouching. Long lens to judge eyebrows, stubble and comb direction.
+import {chromium} from 'playwright';
+import {pathToFileURL} from 'node:url';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {studio} from './build.mjs';
+import assert from 'node:assert/strict';
+const set=process.argv[2]||'look-01';
+const dir=resolve('tests/out/chad',set);
+mkdirSync(dir,{recursive:true});await studio(dir,false);
+const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
+  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
+try{
+  const page=await browser.newPage();page.setDefaultTimeout(180000);
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(String(e));console.log(String(e).slice(0,200))});
+  await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&portrait=1');
+  await page.waitForFunction(()=>window.__portrait&&window.__chadMaps===0);
+  for(const [title,...shot] of [
+    ['chad',-.44,true,'smirk',false],['clear',-.44,false,'smirk',false],['eyes',0,false,'calm',true],
+    ['front',0,true,'calm',true],['profile',-.98,true,'calm',true],['laugh',.36,false,'laugh',true]
+  ]){
+    const png=await page.evaluate(input=>window.__portrait(...input),shot);
+    assert.deepEqual(errors,[]);writeFileSync(dir+'/'+title+'.png',Buffer.from(png,'base64'));
+    console.log(title);
+  }
+}finally{await browser.close()}

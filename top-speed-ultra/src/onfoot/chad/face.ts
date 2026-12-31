@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,.8,0,.4,1.55,.95,.1,.3,.93,0],
+  smirk:    [0,.94,.05,.65,1.04,1.2,.23,.21,.91,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.55,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -32,7 +32,7 @@ const speech:Record<Viseme,number[]>={
   oh:[9.4,-4.3,2.7,.21,0,0], oo:[4.35,-5.5,4,.06,0,0],
 };
 const vRow=[0,.085,.23,.42,.57,.62,.83,.95,1];
-const depth=[0,1.6,3.1,6,4.2,2.65,2.3,1.15,0];
+const depth=[0,1.6,3.1,5.25,3.2,1.55,1.55,1.12,0];
 const paint=[0x622e25,0x481a16,0x954939,0x300f0d,0x2c110c,0xc6af95,0xe1d3bc,0x6b3127,0x562620];
 const square=(x:number)=>x*x;
 const aperture=(t:number)=>Math.max(0,1-t*t);
@@ -100,6 +100,13 @@ export function attachFace(group:THREE.Group){
   const geo=mesh.geometry,ranges=geo.userData.ranges as Ranges;
   const find=(part:string)=>ranges.find(r=>r.part===part);
   const skin=find('skin')!, lower=find('lower lip'),upper=find('upper lip'),oral=find('oral');
+  // Set a forward facing enamel normal. At rest the mouth is only 0.13 mm
+  // wide and its recess otherwise bakes near-horizontal normals into a smile.
+  if(oral){
+    const n=geo.getAttribute('normal');
+    for(let i=oral.start;i<oral.end;i++)n.setXYZ(i,0,.04,.9992);
+    n.needsUpdate=true;
+  }
   const position=geo.getAttribute('position') as THREE.BufferAttribute;
   const color=geo.getAttribute('color') as THREE.BufferAttribute;
   const p=position.array,c=color.array,base=new Float32Array(p),original=new Float32Array(c);
@@ -181,8 +188,8 @@ export function attachFace(group:THREE.Group){
           // shrinking it into a horizontal dash.
           const dx=t*14*sign-3.8*gx,dy=y-110.35-2.3*gy;
           const d=dx*dx+dy*dy,iris=step(37,26,d),pupil=step(7,3,d);
-          const shine=step(1.9,0,square(dx+1.6)+square(dy-1.55))*.52;
-          const lit=.7+.3*step(3,-6,dy);
+          const shine=step(1.6,0,square(dx+1.52)+square(dy-1.68))*.76+.18*step(1.1,0,square(dx-1.8)+square(dy+.62));
+          const lit=.75+.25*step(3,-6,dy);
           c[j]=(.63*(1-iris)+.087*iris*(1-.88*pupil))*lit+shine;
           c[j+1]=(.53*(1-iris)+.039*iris*(1-.88*pupil))*lit+shine;
           c[j+2]=(.44*(1-iris)+.019*iris*(1-.88*pupil))*lit+shine;

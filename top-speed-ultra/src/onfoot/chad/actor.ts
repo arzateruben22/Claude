@@ -4,6 +4,7 @@ import {B} from '../people/body';
 import type {Person} from '../people/person';
 import type {PersonOptions} from '../people/params';
 import {chadBody} from './body';
+import {ChadStride} from './stride';
 import {frame} from './frame';
 import {attachFace,MOODS,type Mood,type Viseme} from './face';
 import type {Level} from './mesh';
@@ -25,6 +26,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   const group=new T.Group(),rig=frame(),anim=new Animator(rig,o.body,o.seed);
   group.name=o.name??'Chad';group.userData.realChad=true;
   anim.hinge=true;
+  anim.driverStride=new ChadStride();
   anim.stance={hang:5.4,fwd:-1.6,bend:3.4,knees:.86};
   let figure:T.Group|null=null,bones:T.Bone[]=[],rest:T.Vector3[]=[];
   let face:ReturnType<typeof attachFace>|null=null;

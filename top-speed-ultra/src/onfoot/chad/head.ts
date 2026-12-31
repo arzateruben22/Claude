@@ -70,13 +70,13 @@ function ear(s:Surface,sd:number,q:Level) {
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
   if(q!=='far'){
-    s.oval('naris',[sd*9.7,68.8,94.15],[3.6,1.2,2.3],0x6d3d2a,hi?12:7,hi?6:4,-.48);
+    s.oval('naris',[sd*9.1,68.8,94.14],[3.05,1.05,2.2],0x7b4d38,hi?12:7,hi?6:4,-.48);
     const n=hi?24:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
       const t=2*u-1,x=sd*(31+14*t);
       const y=110+t+((v-.45)*10.6)*(1-t*t);
-      const z=portrait(Math.asin(x/73),y)[2]+.4+3.5*(1-t*t)*Math.sin(Math.PI*v);
+      const z=portrait(Math.asin(x/73),y)[2]+.4+2.9*(1-t*t)*Math.sin(Math.PI*v);
       return [x,y,z];
     };
     s.patch('eye',n,hi?10:6,socket,(u,v)=>{
@@ -86,7 +86,7 @@ function features(s:Surface,sd:number,q:Level) {
     if(hi)for(const top of [0,1]){
       const edge:Point[]=[];
       for(let i=0;i<=12;i++)edge.push(socket(i/12,top));
-      s.cord('lid',edge,1,top?1.4:.86,top?0x764026:0xce8969,5);
+      s.cord('lid',edge,1,top?1.06:.74,top?0x69422f:0xd39171,5);
     }
   }
 }
@@ -105,11 +105,12 @@ function glasses(s:Surface,lens:Surface,q:Level) {
       const [a,b]=sections[Math.round(v*(sections.length-1))];return shape(u,a,b);
     },black,d>0);
     const center:Point=[37*d,105.8,96.3];
-    const p=lens.patch('glass',n,2,(u,v)=>{
-      const [x,y,z]=shape(u,.65,.55);
-      return [center[0]+v*(x-center[0]),105.8+v*(y-105.8),center[2]+(z-center[2])*v*v];
+    const bands=q==='ultra'?5:2;
+    const p=lens.patch('glass',n,bands,(u,v)=>{
+      const [x,y]=shape(u,.65,.55);
+      return [center[0]+v*(x-center[0]),105.8+v*(y-105.8),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-105.8)/15*v-2.4*sq((y-105.8)/15*v)];
     },0x1e2430,d>0);
-    lens.cap(p+2*(n+1),n,[37*d,105.8,92.7],0x101419,d>0);
+    lens.cap(p+bands*(n+1),n,[37*d,105.8,92.7],0x101419,d>0);
     s.cord('arm',[[64*d,117,86],[71*d,117,84],[75*d,117,65],[77*d,116,12],[78*d,114,-14],[77*d,108,-32]],2.35,3.85,black,sides);
     if(q!=='far'){
       s.cord('hinge',[[77.15*d,117,56],[77.7*d,117,43]],1.1,1.65,0x717884,sides);
@@ -128,6 +129,6 @@ export function chadHead(q:Level) {
   glasses(far?skin:rim,q==='ultra'?lens:far?skin:rim,q);
   group.add(skin.finish('Portrait',complexion(q)));
   if(!far)group.add(rim.finish('Acetate',new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.18})));
-  if(q==='ultra')group.add(lens.finish('Lenses',new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.35,transparent:true,opacity:.966})));
+  if(q==='ultra')group.add(lens.finish('Lenses',new T.MeshStandardMaterial({vertexColors:true,roughness:.30,metalness:.18,transparent:true,opacity:.966})));
   return group;
 }

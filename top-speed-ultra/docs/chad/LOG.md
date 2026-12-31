@@ -109,3 +109,19 @@ The new local face test exercised all eight expressions and 12 visemes plus rest
 Static GLB check passed at 4,773,356 bytes. Ultra/Retro/mid/far have 40,193/12,071/8,873/2,276 triangles and 4/2/2/1 primitives. Cost self-tests caught four deliberate faults. The strict body boundary test is red. It counts open sheets including tapered whiskers, shirt edges, hair, eyes, lapel and cuff rims. Do not waive the failure. No phone performance result. The GLB viewer export contains all four scenes and includes JPEG fallbacks. Its size is not the app download measurement.
 
 The owner switch is window.__realChad = 'ultra' or 'retro' before load. Only the unmodified default suit is eligible so far. The original remains the sole default, and handles disabled, pending, failed, low-memory, staff, fans and wardrobe cases. The four WebP files live in public/od-chad for explicit loading instead of being inlined into the shipping HTML. Warmup on an explicit preview request and the 8 second timeout are provisional. A command session interruption ended the first build without an exit code, the long city capture after 34 images and the motion movie sweep in the second clip. Their completed items are preserved. Restarted the Chad build in build-game2.log. Check actual results before any claims.
+
+## 23:03 PT · Body and suit 3, pre-rooftop portrait
+
+The official game build ended with status 0 on the prior body. New local touch turntable completed its original/candidate, four detail levels, portrait and motion controls run before the newest gait. Another build and live test are due. Added a front/side motion recording rig and gave the candidate its own walk, with shoulder timing tied to the opposite foot, a smaller step width, elbow flex increasing into jog and ankle pivots measured from the suit shoes. Only the candidate sets driverStride. No change to player speed.
+
+1. Chad? Yes, with the old low part, thicker side hair and stubble. The new rooftop portrait now supersedes the earlier haircut and eyewear direction.
+2. Human? The black silhouette and throat are cleaner. The eyes still look too flat in the neutral studio.
+3. Part? Clear across the forehead.
+4. Stubble? Taper into the dark sideburns reads as hair. The lower lip needs stronger shading.
+5. Body? Open shirt and peak lapels have a cleaner junction in the front and three-quarter views.
+6. Face? Skin is still flatter than the user's latest portrait and needs its blue iris.
+7. Suit? Cleaner, but the collar returns can look thin in profile.
+8. In motion? Front and side gait capture started. No claim until reviewed.
+9. Five issues. Plain hair volume, too-narrow shades, dark irises, overly straight hand pose and unverified knee recovery.
+
+NEXT. Match the owner's new original illustrated references, including the wavy forelock, dark sides, blue eyes and heavy black designer frames. Deliver the two portraits separately from the unretouched game mesh. Check ankle reach, pressure at the collar and the elbow line in motion. Retest both the game and the standalone viewer.

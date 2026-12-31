@@ -7,6 +7,8 @@ import {keepFaces,facesReady} from '../../src/onfoot/blocky';
 // esbuild links the new model only on a candidate build.
 import {chadHead} from '../../src/onfoot/chad/head';
 import {chadBody} from '../../src/onfoot/chad/body';
+import {realDriver} from '../../src/onfoot/chad/actor';
+import {MOODS,VISEMES,attachFace} from '../../src/onfoot/chad/face';
 const hasHead=typeof chadHead==='function';
 type Level='ultra'|'retro'|'mid'|'far';
 type Mode='original'|'candidate';
@@ -30,11 +32,20 @@ const focus=new THREE.Vector3(), look=new THREE.Vector3();
 const track=new THREE.Group();
 rig.add(track);
 let action='idle',time=0;
+let expression:ReturnType<typeof attachFace>|null=null,glasses=true;
+let mood=0,vowel=0;
+function lenses(){
+  for(const part of ['Acetate','Lenses']){
+    const mesh=model.getObjectByName(part);
+    if(mesh)mesh.visible=glasses;
+  }
+}
 const qArm=new THREE.Quaternion(), axis=new THREE.Vector3();
 const status=window as Window&{__chadMaps?:number};
 keepFaces(['chad']);
 async function load(next:Mode,q:Level){
   if(model){
+    expression?.dispose();expression=null;glasses=true;mood=0;vowel=0;
     track.remove(model);
     if(actor)actor.dispose();
     else model.traverse(o=>{
@@ -47,7 +58,11 @@ async function load(next:Mode,q:Level){
   actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
   if(next==='candidate'){
     if(!hasHead)throw Error('Candidate unavailable');
-    model=whole?chadBody(q):chadHead(q);
+    if(whole&&(!capture||args.has('walk'))){
+      actor=realDriver({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0},q==='ultra'?'ultra':'retro');
+      model=actor.group;
+      if(q!=='far')expression=attachFace(model);
+    }else model=whole?chadBody(q):chadHead(q);
   } else {
     actor=buildPerson({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0});
     actor.play('idle');
@@ -64,7 +79,7 @@ async function load(next:Mode,q:Level){
   rig.updateMatrixWorld(true);
   // The original neutral stance leans to his right. Locate the physical
   // centre of the skull once, then orbit that fixed point for all angles.
-  if(actor){
+  if(actor&&mode==='original'){
     const bounds=new THREE.Box3(), pt=new THREE.Vector3();
     model.traverseVisible(m=>{
       if(!(m instanceof THREE.SkinnedMesh))return;
@@ -85,7 +100,12 @@ function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   camera.aspect=w/h;camera.updateProjectionMatrix();
   rig.rotation.y=angle;
   const scale=original?.4:.243;
-  if(headOnly)look.copy(focus).applyAxisAngle(axis.set(0,1,0),angle);
+  if(headOnly&&actor&&mode==='candidate'){
+    rig.updateMatrixWorld(true);
+    actor.eyes(look);
+    const b=model.getObjectByName('head')!;
+    look.set(0,.069,.027).applyMatrix4(b.matrixWorld);
+  }else if(headOnly)look.copy(focus).applyAxisAngle(axis.set(0,1,0),angle);
   else look.set(0,.94,0);
   const distance=headOnly?scale*3.36*Math.max(1,.84/camera.aspect):5.07*Math.max(1,.52/camera.aspect);
   const elev=headOnly?tilt:.043;
@@ -98,6 +118,54 @@ async function begin(){
   await load(mode,(args.get('level')??'ultra') as Level);
   if(capture){
     if(mode==='candidate')draw(480,560,true,0,0);
+    if(args.has('walk')&&actor){
+      const dst=document.createElement('canvas');
+      const w=460,h=680;
+      dst.width=2*w;dst.height=h;
+      const ctx=dst.getContext('2d')!;
+      const grid=new THREE.GridHelper(18,36,0x9fa4b1,0xa7abb4);
+      rig.add(grid);
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:0xb8bdc7}));
+      floor.rotation.x=-Math.PI/2;floor.position.y=-.002;rig.add(floor);
+      const ease=(t:number,d:number)=>THREE.MathUtils.smoothstep(time,t,t+d);
+      actor.setExpression('smirk');
+      Object.assign(window,{__walk:()=>{
+        for(let i=0;i<3;i++){
+          time+=1/60;
+          const pace=(1.3*ease(.35,.53)+1.9*ease(4.3,.63))*(1-ease(7.25,.8));
+          actor!.play(pace?'walk':'idle');model.position.z+=pace/60;
+          track.position.z=-model.position.z;grid.position.z=track.position.z%.5;
+          actor!.update(1/60);
+        }
+        draw(w,h,false,0,0);ctx.drawImage(canvas,0,0);
+        draw(w,h,false,Math.PI/2,0);ctx.drawImage(canvas,w,0);
+        return dst.toDataURL('image/jpeg',.94).split(',')[1];
+      }});
+    }
+    if(args.has('portrait')){
+      expression=attachFace(model);
+      camera.fov=15;
+      // Portrait camera keeps a long focal length. Directional lights and
+      // environment are shared across all angles, including the bare eyes.
+      const skull=model.getObjectByName('head')!;
+      scene.background=new THREE.Color(0xcac8d0);
+      const fill=new THREE.DirectionalLight(0xffddc0,.34);
+      fill.position.set(0,-1.8,3.5);scene.add(fill);
+      const rim=new THREE.DirectionalLight(0xddecff,2.08);
+      rim.position.set(2,2,-3);scene.add(rim);
+      const bounce=new THREE.HemisphereLight(0xf9f3ed,0x92838a,.42);scene.add(bounce);
+      Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean)=>{
+        const h=close?800:1024,w=close?700:820;
+        renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+        glasses=shades;lenses();
+        expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.3)),.035]);
+        rig.rotation.y=angle+.09;skull.rotation.set(.036,-.09,.012);
+        look.set(.019*Math.sin(angle),close?1.748:1.661,.008);
+        camera.position.set(0,look.y+.039,close?1.235:1.905);
+        camera.lookAt(look);renderer.render(scene,camera);
+        return canvas.toDataURL('image/png').split(',')[1];
+      }});
+    }
     Object.assign(window,{__chad:{mode,frame:(w:number,h:number,head:boolean,yaw:number,pitch:number)=>{
       const info=draw(w,h,head,yaw,pitch);
       return {info,png:canvas.toDataURL('image/png').split(',')[1]};
@@ -118,10 +186,18 @@ async function begin(){
     controls.replaceChildren();
     button('Original body',!head&&mode==='original',async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
     button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
-    if(hasHead&&mode==='candidate')button(head?'Full body':'Face',false,()=>{head=!head;pitch=0});
+    if(hasHead&&mode==='candidate')button(head?'Full body':'Face',false,()=>{
+      head=!head;pitch=0;mood=0;vowel=0;action='idle';time=0;
+      if(!head){expression?.pose();glasses=true;lenses()}
+    });
     if(hasHead)for(const q of ['ultra','retro','mid','far'] as const)
       button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=false;pitch=0});
-    if(actor&&!head)for(const item of ['idle','walk','run','wave','talk'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
+    if(head&&expression){
+      button(MOODS[mood],false,()=>{mood=(mood+1)%MOODS.length;vowel=0;expression!.pose(MOODS[mood])});
+      button('Mouth · '+VISEMES[vowel],false,()=>{vowel=(vowel+1)%VISEMES.length;expression!.pose(MOODS[mood],VISEMES[vowel],vowel?1:0)});
+      if(level==='ultra')button('Glasses',glasses,()=>{glasses=!glasses;lenses()});
+    }
+    if(actor&&!head)for(const item of ['idle','walk','run','wave','talk','sit'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
       action=item;time=0;
       if(item==='talk')actor!.say('One more drive. See you out there.',3.5);
     });
@@ -145,10 +221,10 @@ async function begin(){
       time+=dt;
       model.position.z+=pace*dt;
       track.position.z=-model.position.z;
-      actor.play(pace?'walk':action==='talk'?'talk':'idle');
+      actor.play(pace?'walk':action==='talk'?'talk':action==='sit'?'sit':'idle');
       actor.update(dt);
       if(action==='wave'&&time>.25&&time<2.45)
-        armPose(actor,'R',Math.sin((time-.25)*Math.PI/2.2),40+25*Math.sin(time*9),125,qArm,axis);
+        armPose(actor,'R',Math.sin((time-.25)*Math.PI/2.2),22+11*Math.sin(time*6),112,qArm,axis);
       actor.settle?.();
       if((action==='wave'||action==='talk')&&time>4){action='idle';ui()}
       repaint();
@@ -156,6 +232,7 @@ async function begin(){
     maps=next;
     last=t;requestAnimationFrame(tick);
   };
+  Object.assign(window,{__turntable:true});
   ui();repaint();window.onresize=repaint;requestAnimationFrame(tick);
 }
 begin().catch(e=>{stats.textContent=String(e);console.error(e)});
