@@ -17,8 +17,9 @@ import type { Venue, Seat, CounterSpot } from './venue';
 import type { ColliderSet } from './collide';
 import type { Hud } from './hud';
 import { Items, ItemId, MENUS, Counter, itemName, isDrink, formOf } from './items';
-import { Crowd, Group, Npc, holdPose, placeHeld } from './npcs';
+import { Crowd, Group, Npc, holdPose, placeHeld, poseBones, type PoseBones } from './npcs';
 import { blocksSight } from './sight';
+import { bring } from '../engine/hold-pose';
 import type { Person } from '../people';
 
 export type ActLabel = 'Studio' | 'Decorate' | 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
@@ -279,6 +280,8 @@ export class Doings {
     const n = this.staffOf(o.c), post = n ? this.c.crowd().post(n) : null;
     if (n && post) { n.tx = post.workX; n.tz = o.z; n.th = post.workFace; n.look = null; }
     this.staffSay(o.c, o.c.id === 'bar' ? 'Coming right up.' : 'You got it.');
+    const avatar=this.c.player;
+    if(!this.held&&!avatar.reducedMotion&&!avatar.seat)avatar.person?.gesture?.('pay');
     this.log.push(`pick ${id}`);
     return true;
   }
@@ -290,10 +293,24 @@ export class Doings {
     this.order = null;
   }
   private goHome(cs: CounterSpot) { const n = this.staffOf(cs); if (!n) return; const post = this.c.crowd().post(n); n.tx = post.x; n.tz = post.z; n.th = post.face; n.look = null; }
+  private pickupAge=2;
+  private readonly counterItem=new THREE.Vector3();
+  private readonly gripGoal=new THREE.Vector3();
+  private heldBy: Person|null=null;
+  private heldBones?: PoseBones;
   pickUp(): boolean {
     const o = this.order; if (!o || !this.canPick() || !o.item) return false;
-    if (o.served) { o.served.removeFromParent(); }
+    if (o.served) { this.counterItem.copy(o.served.position); o.served.removeFromParent(); }
     this.hold(o.item);
+    const avatar=this.c.player;
+    const dx=this.counterItem.x-avatar.x,dz=this.counterItem.z-avatar.z;
+    // A remote interaction stays instant. Never pull an arm across a
+    // table or delay a player who is already leaving.
+    if(!avatar.reducedMotion&&!avatar.seat&&avatar.person?.gesture&&avatar.speed<.04&&
+       Math.hypot(dx,dz)<.72&&dx*Math.sin(avatar.heading)+dz*Math.cos(avatar.heading)>.13) {
+      avatar.person.gesture('tray');
+      this.pickupAge=0;
+    }
     this.staffSay(o.c, isDrink(o.item) ? 'Cheers.' : 'Enjoy.', false);
     o.doneT = 2.5; o.stage = 'ready'; o.served = null;
     const c = o.c; this.order = null;
@@ -303,6 +320,7 @@ export class Doings {
   }
   /** hold an item: a copy in the corner of the first-person view, another in your avatar's right hand */
   hold(id: ItemId | null) {
+    this.pickupAge=2; this.heldBy=null; this.heldBones=undefined;
     if (this.held) { this.held.fp.removeFromParent(); this.held.tp.removeFromParent(); this.held = null; }
     if (!id) return;
     const fp = this.c.items.make(id, 'held-first'), tp = this.c.items.make(id, 'held-third');
@@ -512,6 +530,10 @@ export class Doings {
 
   // ------------------------------------------------------------------------------------------ the frame
   tick(dt: number) {
+    if(this.pickupAge<2) {
+      this.pickupAge+=dt;
+      if(this.c.player.speed>.07||this.c.player.seat)this.pickupAge=Math.max(this.pickupAge,1.14);
+    }
     const P = this.c.player;
     this.facingTick(dt);
     if (!this.chat?.open) this.visits.tick(dt, !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
@@ -591,9 +613,29 @@ export class Doings {
   /** after the avatar's animation: the right hand holds the item (third person, and its shadow in first) */
   poseAvatar(p: Person, heading: number, show: boolean) {
     const h = this.held; if (!h) return;
-    holdPose(p, 1, this._q, this._ax);
+    // The grip follows the reaching arm. Blend back into the travelling
+    // carry without interrupting a thumb movement or delaying collection.
+    if(this.heldBy!==p){this.heldBy=p;this.heldBones=poseBones(p)}
+    const f=clamp((this.pickupAge-1.13)/.56,0,1);
+    const k=Math.max(f*f*(3-2*f),clamp(this.c.player.speed/1.15,0,1));
+    holdPose(p,k,this._q,this._ax,0,this.heldBones);
     h.tp.visible = show;
-    if (show) placeHeld(p, h.tp, heading, this._v, this._w);
+    if (!show)return;
+    const b=this.heldBones;
+    placeHeld(p,h.tp,heading,this._v,this._w,b);
+    if(this.pickupAge<1.1&&b?.armR&&b.foreR&&b.handR){
+      // Close the fingers on the actual served item. Move the grip first,
+      // then carry the prop with it. Keep the glass level.
+      const t=this.pickupAge;
+      const reach=clamp((t-.18)/.40,0,1),lift=clamp((t-.67)/.43,0,1);
+      const w=reach*reach*(3-2*reach)*(1-lift*lift*(3-2*lift));
+      this.gripGoal.subVectors(this.counterItem,h.tp.position).multiplyScalar(w);
+      this.gripGoal.y+=.055*Math.sin(Math.PI*lift);
+      b.handR.getWorldPosition(this._v);
+      bring(b.armR,b.foreR,b.handR,this.gripGoal.add(this._v));
+      placeHeld(p,h.tp,heading,this._v,this._w,b);
+      h.tp.position.lerp(this.counterItem,1-reach*reach*(3-2*reach));
+    }
   }
 
   /** the hooks' view of an order */

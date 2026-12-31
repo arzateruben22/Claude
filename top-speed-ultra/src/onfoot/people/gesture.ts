@@ -7,7 +7,8 @@ import { DEG } from './math';
 import { holds, type HandPoseName } from '../blocky/grip';
 
 export const waves = ['small-wave','wave','high-wave','two-fingers','lazy-wave','both-hands','beckon','goodbye'] as const;
-export const signals = [...waves,'point','shrug','thumbs-up','fist-bump','handshake','high-five','hug','laugh-lean','facepalm','fold','pockets','sleeve','watch','photo','selfie'] as const;
+export const signals = [...waves,'point','shrug','thumbs-up','fist-bump','handshake','high-five','hug','laugh-lean','facepalm','fold','pockets','sleeve','watch','photo','selfie',
+  'pay','tray','door','lean-wall','lean-car','lean-rail'] as const;
 export type Signal = typeof signals[number];
 const d=DEG;
 const aim=new THREE.Vector3();
@@ -160,6 +161,45 @@ export class Signals {
           anchor(b,false,B.chest,follow,.017*size,.133*size,depth+.247+lag*.024);
         }
         break;
+      case 'pay': case 'tray': case 'door': {
+        // Tap the counter, lift from a tray or turn a handle, then draw
+        // the wrist back towards the hip. The head anticipates the elbow.
+        const pay=name==='pay', pull=name==='door', high=s((t-.88)/.41), back=s((t-1.0)/.48);
+        const dip=pay?s((t-.58)/.28)*s((1.06-t)/.14):0;
+        tilt(b[B.head],X,(pull?11:16)*look);
+        tilt(b[B.spine],X,(7-5*back)*w);
+        tilt(b[B.chest],Y,14*w);
+        tilt(b[B.clavR],Y,(-12+6*back)*w);
+        tilt(b[B.foreL],X,-12*follow);
+        const twist=pull?s((t-.53)/.23)*s((1.41-t)/.24):0;
+        hand(b,1,r,w,10,51-17*back,13,39+37*back,5+13*dip,5-22*twist,
+          pay?'pinch':pull?'stick':t<.62?'open':'cup',pull?32:15);
+        anchor(b,false,B.chest,w,(-.16-.052*back)*size,
+          (-.092-.037*dip+(pull?-.035:pay?0:.079)*high)*size,
+          depth+(.32-.164*back)*size);
+        break;
+      }
+      case 'lean-wall': case 'lean-car': case 'lean-rail': {
+        const wall=name==='lean-wall', rail=name==='lean-rail';
+        tilt(b[B.spine],Z,(wall?8:rail?-1:5)*w);
+        tilt(b[B.spine],X,(wall?-5:rail?13:8)*w);
+        tilt(b[B.neck],X,(wall?3:-7)*follow);
+        tilt(b[B.head],Y,(wall?19:9)*follow);
+        tilt(b[B.clavR],Z,(-5-3*lag)*w);
+        if(wall) {
+          hand(b,1,r,w,37,-24,4,34,-4,-11,'open');
+          hand(b,-1,r,follow,12,-9,11,36,4,2,'lap');
+        } else if(rail) {
+          hand(b,1,r,w,14,40,14,40,-13,4,'open');
+          hand(b,-1,r,follow,25,39,24,52,-10,1,'open');
+          anchor(b,false,B.chest,w,-.235*size,-.162*size,depth+.291*size);
+          anchor(b,true,B.chest,follow,.189*size,-.162*size,depth+.279*size);
+        } else {
+          hand(b,1,r,w,43,3,1,33,-18,-12,'open');
+          hand(b,-1,r,follow,10,-15,18,56,8,0,'lap');
+        }
+        break;
+      }
       case 'selfie': case 'photo':
         tilt(b[B.head],X,-4*w);
         hand(b,1,r,w,15,64,12,name==='selfie'?41:69,-15,9,'phone');

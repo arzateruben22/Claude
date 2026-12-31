@@ -1,0 +1,18 @@
+FAIL bench mateo-reyes cm threshold 8.4 at 148 floor -0.00 seat 9.09 tread 0.00
+FAIL bench danny-tran cm threshold 8.0 at 148 floor -0.00 seat 9.16 tread 0.00
+FAIL bench marcus-bell cm threshold 10.7 at 148 floor -2.19 seat 9.06 tread 0.00
+FAIL bench kate-morgan cm threshold 8.5 at 148 floor -0.15 seat 9.15 tread 0.00
+FAIL bench leila-farahani cm threshold 5.9 at 148 floor -0.29 seat 9.20 tread 0.00
+FAIL bench jas-cruz cm threshold 5.9 at 148 floor -0.00 seat 9.23 tread 0.00
+FAIL bench chad cm threshold 10.7 at 148 floor -2.41 seat 9.07 tread 0.00
+FAIL stool mateo-reyes cm threshold n/a at 0 floor -0.00 seat 9.39 tread 10.00
+FAIL stool danny-tran cm threshold n/a at 0 floor -0.00 seat 9.48 tread 10.00
+FAIL stool marcus-bell cm threshold n/a at 0 floor -0.00 seat 9.30 tread 10.00
+FAIL stool kate-morgan cm threshold n/a at 0 floor -0.00 seat 9.45 tread 10.00
+FAIL stool leila-farahani cm threshold n/a at 0 floor -0.00 seat 9.54 tread 10.00
+FAIL stool jas-cruz cm threshold n/a at 0 floor -0.00 seat 9.61 tread 10.00
+FAIL stool chad cm threshold n/a at 0 floor -0.00 seat 9.31 tread 10.00
+seat Foot, seat or shin clearance
+
+14 !== 0
+
