@@ -47,6 +47,8 @@ export async function geometry(staging) {
     assert.deepEqual(input.slice(0,2),[lot.x,lot.z],'Lot no longer matches the source '+lot.id);
     const starts=[],glaze=b.glazing,solids=[],box=b.box;
     b.box=function(x,y,z,w,h,d,a,...args) {
+      assert(Number.isFinite(a)&&Number.isInteger(args[0])&&Math.abs(args[0])<=0xffffff,
+        lot.id+' missing angle or paint at '+[x,y,z].join(','));
       const c=Math.cos(a),s=Math.sin(a);
       solids.push(([u,v],level)=>Math.abs(level-y)<=h/2 && Math.abs((u-x)*c-(v-z)*s)<=w/2 &&
         Math.abs((u-x)*s+(v-z)*c)<=d/2);

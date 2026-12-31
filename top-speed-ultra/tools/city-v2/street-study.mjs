@@ -11,6 +11,7 @@ const dir=resolve('tests/out/city-v2',flag('out','study'));
 mkdirSync(dir,{recursive:true});
 const script=await build({stdin:{resolveDir:resolve(flag('src','.')),contents:`
 import * as T from 'three';
+import {StreetLights} from './src/game/anaheim/Signals';
 import {StreetGraph,TILE} from './src/game/anaheim/StreetGraph';
 import {Kit} from './src/game/anaheim/Kit';
 import {Trees} from './src/game/anaheim/Trees';
@@ -28,16 +29,26 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(51,2,.14,290),
 look.retro.value=ultra.value?0:1;
 const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight();
 scene.add(hemi,sun);
-const detail=${flag('kit','on')==='on'},tiles=new Map();
+const detail=${flag('kit','on')==='on'},tiles=new Map(),banners=new Map(),approaches=new Map();
 const plants=detail?new Planting({...look,sunColor:{value:sun.color}}):null;
 const trees=detail?new Trees({night:n,look}):null;
 const kit=detail?new Kit({night:n,detail:ultra,look,signs:{value:null}}):null;
 if(kit)scene.add(kit.group,plants.group,trees.group);
 for(let j=-54;j<=-53;j++)for(let i=-50;i<=-49;i++) {
- const mesh=tile(graph,i*TILE,j*TILE,mat,[],false,[],ultra.value);
+ const group=[],signs=[],id=i+1000*j;
+ const mesh=tile(graph,i*TILE,j*TILE,mat,group,false,signs,ultra.value);
+ approaches.set(id,group);banners.set(id,signs);
  scene.add(mesh);tiles.set(i+1000*j,mesh);
  console.log('tile',i,j,mesh.geometry.index.count/3,mesh.userData.harborDetail);
 }
+// These plates share the actual street sheet, including Retro static signs.
+const lights=new StreetLights(graph,n,look.day);
+lights.update(approaches,banners);
+lights.animate(1);
+scene.add(lights.group);
+const labels=[...banners.values()].flat().filter(b=>b.harbor?.legends);
+if(!ultra.value && (!labels.length || !lights.sheetReady))throw Error("Missing Retro street sheet");
+console.log('Street sheet',labels.length,'Retro sign plates');
 window.view=(v,t)=>{
   let d=t==='noon',night=t==='night'||t==='wet';
   look.dusk.value=d?0:night?1:.48;look.wet.value=t==='wet'?1:0;n.value=d?0:night?1:.26;

@@ -1,5 +1,6 @@
 // Run from top-speed-ultra after npm run build. node tools/city-v2/camera.mjs --set=before
 // Optional --game=<file> --match='^harbor-0[1-4]' --frames=3 --redo. Does not open the shipping build.
+import {probeHealth} from './probe-health.mjs';
 import {openBrowser,launch} from './boot.mjs';
 import {mkdirSync,writeFileSync,existsSync,readFileSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -8,7 +9,8 @@ import {createHash} from 'node:crypto';
 import {stations,lights,sizes} from './points.mjs';
 const option=(key,def)=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)??def;
 const set=option('set','trial'), match=new RegExp(option('match','.*')), frames=Number(option('frames','2'));
-const selected=option('list','');
+const selected=option('list',''),auditProbe=process.argv.includes('--probe-log');
+if(auditProbe && ['before','after','parked','aligned'].includes(set))throw Error('Use a diagnostic folder for probe reads');
 const requested=selected?new Set(JSON.parse(readFileSync(selected,'utf8'))):null;
 const out=resolve('tests/out/city-v2',set), game=resolve(option('game','dist/top-speed-ultra.html'));
 const file=readFileSync(game), gameBytes=file.length, gzipBytes=gzipSync(file).length, hash=createHash('sha256').update(file).digest('hex');
@@ -96,6 +98,10 @@ try {
       const png=await page.screenshot({type:'png',timeout:240000});
       if(png.readUInt32BE(16)!==width*3||png.readUInt32BE(20)!==height*3||errors.length)throw Error('Bad capture '+name);
       writeFileSync(out+'/'+name+'.png',png);
+      if(auditProbe){
+        row.probe=await page.evaluate(probeHealth);
+        log(name,'probe',JSON.stringify(row.probe));
+      }
       writeFileSync(out+'/'+name+'.tmp',JSON.stringify({name,...v,...row,shape,lighting,gameBytes,gzipBytes,hash},null,1)+'\n');
       renameSync(out+'/'+name+'.tmp',out+'/'+name+'.json');
       log(name,row.calls,row.tris,row.gpu.total,row.frameMs.toFixed(1),row.style);

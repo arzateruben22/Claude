@@ -263,7 +263,7 @@ function passage(b:Batch,p:number[][],ultra:boolean) {
   }
   // Continuous wall wash and two lamps fitted flush above the drive.
   for(const u of [-7845.36,-7850.14]){
-    b.box(u,soffit-.019,-8484.9,.267,.034,1.37,0x664334);
+    b.box(u,soffit-.019,-8484.9,.267,.034,1.37,0,0x664334);
     flat(u-.091,u+.091,-8485.51,-8484.29,soffit-.039,-0xffdda7);
     b.lamps.push({x:u,z:-8484.9});
   }

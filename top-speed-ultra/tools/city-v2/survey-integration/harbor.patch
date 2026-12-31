@@ -1,3 +1,80 @@
+--- a/top-speed-ultra/src/game/anaheim/Banners.ts
++++ b/top-speed-ultra/src/game/anaheim/Banners.ts
+@@ -1,7 +1,8 @@
+ // Original street banners for the resort corridor and Platinum Triangle.
+ // The two panels are rotated onto rows 22–23 of the existing sign canvas.
+ import { paintStores, storePanels, type Shop } from './Shopfronts';
+-export interface Banner { x:number; z:number; h:number; ballpark:boolean; shop?:Shop }
++import { harborPanel, type HarborPanel } from './HarborPanels';
++export interface Banner { x:number; z:number; h:number; ballpark:boolean; shop?:Shop; harbor?:HarborPanel }
+
+ export function paintBanners(c:CanvasRenderingContext2D) {
+   paintStores(c);
+@@ -42,8 +43,9 @@
+   }
+ }
+
+-export function bannerPanels(banners:Banner[],pos:number[],uv:number[]) {
++export function bannerPanels(banners:Banner[],pos:number[],uv:number[],sheetReady=false) {
+   for(const banner of banners) {
++    if(banner.harbor){if(sheetReady)harborPanel(banner.harbor,pos,uv);continue;}
+     if (banner.shop) { storePanels(banner,banner.shop,pos,uv); continue; }
+     const {x,z,h,ballpark}=banner;
+     const c=Math.cos(h),s=Math.sin(h);
+--- /dev/null
++++ b/top-speed-ultra/src/game/anaheim/HarborPanels.ts
+@@ -0,0 +1,51 @@
++import type { Texture } from 'three';
++import { ownPixels } from '../render/own-pixels';
++
++// Retro only. Six shop signs and a repeated field of warning dots share
++// the gap between the speed plates and their metal back on the street sheet.
++export interface Legend { legend:string; trim:number }
++export interface HarborPanel {
++  slot:number;
++  points:number[][];
++  legends?:Legend[];
++}
++const X=300,Y=800,W=696,H=76;
++export const DOTS=6;
++function cell(slot:number) {
++  return slot===DOTS ? [628,4,68,68] : [slot%3*208,2+Math.floor(slot/3)*36,206,34];
++}
++
++// One small temporary canvas on first approach, copied to the owned pixels
++// so a context restore uses exactly the same labels. No new GL texture.
++export function paintHarborSheet(texture:Texture,limits:Map<number,number>,labels:Legend[]) {
++  const image=texture.image as ImageData;
++  if(labels.length!==DOTS||!image.data||image.width!==1024||image.height!==1024)return false;
++  for(const x of limits.values())if(x+56>X)return false;
++  const ink=ownPixels(W,H,c=>{
++    c.fillStyle='#095d4a';c.fillRect(0,0,W,H);
++    c.textAlign='center';c.textBaseline='middle';c.font='900 21px sans-serif';
++    labels.forEach(({legend,trim},slot)=>{
++      const [x,y,w,h]=cell(slot);
++      c.fillStyle='#'+trim.toString(16).padStart(6,'0');c.fillRect(x,y,w,h);
++      c.fillStyle='#ffe4ba';c.fillText(legend,x+w/2,y+h/2+1,w-12);
++    });
++    const [x,y,w,h]=cell(DOTS);
++    c.fillStyle='#f0b62c';c.fillRect(x,y,w,h);
++    c.fillStyle='#9d6922';
++    for(let i=0;i<5;i++)for(let j=0;j<4;j++){
++      c.beginPath();c.arc(x+w*(i+.5)/5,y+h*(j+.5)/4,3.3,0,Math.PI*2);c.fill();
++    }
++  },true);
++  if(!ink)return false;
++  for(let y=0;y<H;y++) image.data.set(ink.data.subarray(4*y*W,4*(y+1)*W),4*((Y+y)*1024+X));
++  texture.needsUpdate=true;
++  return true;
++}
++
++export function harborPanel({points,slot}:HarborPanel,pos:number[],uv:number[]) {
++  const [x,y,w,h]=cell(slot);
++  for(const i of [0,1,2,0,2,3]){
++    pos.push(...points[i]);
++    uv.push((X+x+(i===1||i===2?w-1:1))/1024,1-(Y+y+(i<2?h-1:1))/1024);
++  }
++}
 --- a/top-speed-ultra/src/game/anaheim/StreetGraph.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetGraph.ts
 @@ -177,7 +177,15 @@
@@ -19,7 +96,14 @@
        points[(i - 2) * 1.5] = d[at] / 10;
 --- a/top-speed-ultra/src/game/anaheim/Signals.ts
 +++ b/top-speed-ultra/src/game/anaheim/Signals.ts
-@@ -11,7 +11,18 @@
+@@ -1,5 +1,6 @@
+ import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
+ import { bannerPanels, paintBanners, type Banner } from './Banners';
++import { paintHarborSheet } from './HarborPanels';
+ import { CLOSED_SIGN, paintClosed, roadblockSigns } from './Roadblocks';
+ import { paintTaproom, taproomSigns } from './Lot57';
+ import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
+@@ -11,7 +12,18 @@
  import type { Batch } from './StreetMesh';
  import { isVenueRoad, shownRoad } from '../venue-names';
 
@@ -38,7 +122,7 @@
  export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
  const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
  export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
-@@ -38,7 +49,9 @@
+@@ -38,7 +50,9 @@
    // before reaching across a parallel road on a longer cantilever.
    // At a widened split the sidewalk can start just behind the zebra.
    const last=wide ? STOP-.5 : 15.5;
@@ -49,7 +133,7 @@
      const s=path.len-left, edge=road.halfWidth(back ? left : s);
      for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
        const d=side*(edge+.65+extra), pt=path.at(s,d);
-@@ -59,7 +72,7 @@
+@@ -59,7 +73,7 @@
  function crossing(graph:StreetGraph,road:Link,p:Path,back:boolean,mast:Mast) {
    const existing=crossings.get(p);
    if (existing) return existing;
@@ -58,7 +142,7 @@
    function landing(side:number) {
      let best=-Infinity, point=p.at(s,side*(p.edgeR+1.35)), paint=side*p.edgeR;
      for(let u=s;u>=Math.max(0,s-25);u-=.5) {
-@@ -161,13 +174,14 @@
+@@ -161,13 +175,14 @@
 
  export function junctionMesh(b:Batch,a:Approach) {
    const p = a.path, {s,d} = a.mast, h = p.heading(s);
@@ -75,6 +159,29 @@
    }
    const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
    b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
+@@ -256,6 +271,7 @@
+   private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
+   private readonly limits:ReturnType<typeof paintLimits>;
+   private readonly atlas: THREE.Texture;
++  private sheetReady=false;
+   private readonly matrix = new THREE.Matrix4();
+   private readonly color = new THREE.Color();
+   private readonly active:number[] = [];
+@@ -364,7 +380,13 @@
+       if (!row) this.grid.set(id,row=gridPanels(this.graph,id));
+       gridPanelMesh(row,this.signs,this.limits,pos,uv);
+     }
+-    for(const row of banners.values()) bannerPanels(row,pos,uv);
++    if(!STREETS_CLOSED&&!this.sheetReady){
++      find: for(const row of banners.values())for(const b of row)if(b.harbor?.legends){
++        this.sheetReady=paintHarborSheet(this.atlas,this.limits,b.harbor.legends);
++        break find;
++      }
++    }
++    for(const row of banners.values()) bannerPanels(row,pos,uv,this.sheetReady);
+     roadblockSigns(this.graph,id=>apps.has(id),this.signs,pos,uv);
+     courtGuideNames(apps,pos,uv);
+     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
 --- a/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
 +++ b/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
 @@ -7,7 +7,7 @@
@@ -297,11 +404,63 @@
  import { ROOMS_GLSL } from './Rooms';
  import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
  import { STEP_U } from '../CabinStep';
-+import { harborReturns } from './HarborCorners';
++import { harborReturns, harborTiles } from './HarborCorners';
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -56,6 +61,21 @@
+@@ -45,6 +50,51 @@
+   }
+   geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
+ }
++// Only the flat street and the fine paint/kerb runs can share these corners.
++// Keep all upright quads consecutive for Shine. Compare after lamp baking
++// and normal quantisation, and leave the order of every triangle unchanged.
++function shareRoad(g:THREE.BufferGeometry,fine:number[]) {
++  if(!fine.length)return;
++  const a=g.attributes as Record<string,THREE.BufferAttribute>;
++  const p=a.position.array as Float32Array, bits=new Uint32Array(p.buffer,p.byteOffset,p.length);
++  const c=a.color.array,l=a.streetLamp.array,v=a.paving.array,s=a.skin.array,n=a.normal.array;
++  const count=l.length, remap=new Uint32Array(count);
++  let size=1;
++  while(size<2*count)size*=2;
++  const table=new Uint32Array(size);
++  for(const i of fine)remap[i]=1;
++  let next=0;
++  for(let i=0;i<count;i++){
++    const u=3*i;
++    if(remap[i] || (p[u+1]===0 && v[i*2]>=8)){
++      let k=(Math.imul(bits[u],73856093)^Math.imul(bits[u+2],19349663))&(size-1);
++      while(table[k]){
++        const j=table[k]-1,t=3*j;
++        if(bits[u]===bits[t]&&bits[u+2]===bits[t+2]&&bits[u+1]===bits[t+1]&&
++           l[i]===l[j]&&s[i]===s[j]&&v[2*i]===v[2*j]&&v[2*i+1]===v[2*j+1]&&
++           c[u]===c[t]&&c[u+1]===c[t+1]&&c[u+2]===c[t+2]&&
++           n[u]===n[t]&&n[u+1]===n[t+1]&&n[u+2]===n[t+2])break;
++        k=(k+1)&(size-1);
++      }
++      if(table[k]){remap[i]=remap[table[k]-1];continue;}
++      table[k]=i+1;
++    }
++    remap[i]=next++;
++  }
++  if(next===count)return;
++  const ix=g.index!.array;
++  for(let i=0;i<ix.length;i++)ix[i]=remap[ix[i]];
++  for(const name of Object.keys(a)){
++    const {array,itemSize,normalized}=a[name];
++    const out=array.slice(0,next*itemSize);
++    for(let i=0,j=0;i<count;i++)if(remap[i]===j){
++      for(let k=0;k<itemSize;k++)out[j*itemSize+k]=array[i*itemSize+k];
++      j++;
++    }
++    g.setAttribute(name,new THREE.BufferAttribute(out,itemSize,normalized));
++  }
++}
++
+ // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
+ // and the group is translated by the floating origin when it changes.
+ /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
+@@ -56,6 +106,23 @@
  export const INSIDE = 8192;
  const ROOM = { room: 0, nx: 0, nz: 0 };
  export class Batch {
@@ -319,11 +478,32 @@
 +    }
 +  }
 +  harborDetail=false;
++  harborPanels?:Banner[];
++  private farShell=false;
 +  surveyed=false;
    fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
    private pos: number[] = [];
    private indices: number[] = [];
-@@ -394,6 +414,8 @@
+@@ -178,7 +245,9 @@
+   walls(seed:number,build:()=>void) {
+     this.skin=16+Math.abs(seed)%60; this.roles=[];
+     const tag=-2-(Math.abs(seed)%2000), lists=[this.indices,this.trim], from=lists.map(l=>l.length);
++    this.farShell=!!this.harborPanels;
+     build();
++    this.farShell=false;
+     this.skin=0;
+     // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
+     // tag is one value across the face; a flat piece on the ground stays ground)
+@@ -198,6 +267,8 @@
+   // Close-up trim is appended to the same index buffer as the kerb
+   // strips. Beyond the existing tile range it costs no submitted faces.
+   near(build:()=>void) {
++    // The Retro tile already has its solid walls and four-frond far palms.
++    if(this.farShell || (this.harborPanels&&this.skin===1))return;
+     const saved=this.indices;
+     this.indices=this.trim;
+     try { build(); } finally { this.indices=saved; }
+@@ -394,6 +465,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -332,15 +512,18 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
-@@ -585,6 +607,7 @@
+@@ -583,8 +656,10 @@
+     const packed=new Int8Array(normal.array.length);
+     for(let i=0;i<packed.length;i++) packed[i]=Math.round(normal.array[i]*127);
      geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
++    if(this.harborPanels)shareRoad(geo,this.fine);
      const mesh = new THREE.Mesh(geo,mat);
      mesh.receiveShadow = true;
 +    if(this.surveyed) mesh.userData.harborDetail=this.harborDetail;
      mesh.userData.neon = spreadNames(this.neon);
      mesh.userData.glints = this.glints;
      mesh.userData.gates = this.gates;
-@@ -594,9 +617,15 @@
+@@ -594,9 +669,16 @@
      return mesh;
    }
  }
@@ -348,6 +531,7 @@
 +export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[],detail=false) {
    const id = key(x+1,z+1), b = new Batch();
 +  b.harborDetail=detail;
++  if(!detail&&harborBuilding&&harborTiles.has(id))b.harborPanels=banners;
    b.fronts = planFrontage(b,graph,id);
 +  // Remove the old procedurally added shops before allocating their props.
 +  for(const [k,f] of b.fronts){
@@ -357,7 +541,7 @@
    for (const road of graph.cells.get(id) ?? []) {
      const arms=road.departure ? [] : approaches(graph,road);
      b.road(road,id,graph,arms);
-@@ -683,6 +712,7 @@
+@@ -683,6 +765,7 @@
  export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
    const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
    mat.onBeforeCompile = shader => {
@@ -365,7 +549,7 @@
      shader.uniforms.urbanNight = night;
      shader.uniforms.urbanDetail = ultra;
      shader.uniforms.urbanWet = look.wet;
-@@ -711,6 +741,7 @@
+@@ -711,6 +794,7 @@
          if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
        #endif`);
      shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
@@ -373,7 +557,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -734,6 +765,7 @@
+@@ -734,6 +818,7 @@
        float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
        if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
        vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
@@ -381,7 +565,7 @@
        float roomK = 0., wallShade = 1., leafK = 0.;
        if (street.x > 0. && street.x < 0.95) {
          float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
-@@ -899,7 +931,12 @@
+@@ -899,7 +984,12 @@
        }
        // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
        // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
@@ -395,7 +579,7 @@
          float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
          vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
-@@ -920,7 +957,102 @@
+@@ -920,7 +1010,102 @@
          // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
@@ -499,7 +683,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1142,9 @@
+@@ -1010,7 +1195,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -509,7 +693,7 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1049,6 +1183,7 @@
+@@ -1049,6 +1236,7 @@
        #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
        #include <lights_fragment_begin>
        #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -517,7 +701,7 @@
        reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
        .replace('#include <opaque_fragment>', `
        // Cool skylight separates silhouettes from the unlit stretches.
-@@ -1111,6 +1246,54 @@
+@@ -1111,6 +1299,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -572,7 +756,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1407,23 @@
+@@ -1224,6 +1460,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -598,16 +782,18 @@
              else refl *= 0.75;
 --- /dev/null
 +++ b/top-speed-ultra/src/game/anaheim/HarborCorners.ts
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,72 @@
 +// The only surveyed kerb points here are the four ramp lips. Round each
 +// return to the neighbouring sidewalk estimate, shortening the tight axis
 +// where the road envelope comes closer. See docs/city-v2/SURVEY.md.
 +import harborSurvey from '../../data/anaheim/harbor-v2.json';
 +import { STREETS_CLOSED } from '../streets-open';
 +import { key, type StreetGraph } from './StreetGraph';
++import { DOTS } from './HarborPanels';
 +import type { Batch } from './StreetMesh';
 +
 +type P = [number,number,number];
++export const harborTiles=new Set(harborSurvey.lots.map(l=>key(l.x/10,l.z/10)));
 +const mix=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 +
 +export function harborReturns(b:Batch,id:number,g:StreetGraph) {
@@ -649,11 +835,17 @@
 +          // Flush warning field follows both halves of the lowered lip.
 +          const tile=(u:number,v:number,h:number)=>mix(a.at(v,h),d.at(v,h),u);
 +          quad(0xf0b62c,tile(0,.06,.005),tile(0,.68,.005),tile(1,.68,.005),tile(1,.06,.005));
-+          for(let k=0;k<5;k++) for(let l=0;l<4;l++) {
++          if(b.harborPanels){
++            // Face upward in all four quadrants on the one-sided sign mesh.
++            const points=[tile(0,.06,.011),tile(1,.06,.011),tile(1,.68,.011),tile(0,.68,.011)];
++            const [p,q,r]=points;
++            if((q[2]-p[2])*(r[0]-p[0])<(q[0]-p[0])*(r[2]-p[2]))points.reverse();
++            b.harborPanels.push({x,z,h:0,ballpark:false,harbor:{slot:DOTS,points}});
++          }else for(let k=0;k<5;k++) for(let l=0;l<4;l++) {
 +            const u=.06+k*.2,v=.11+l*.15;
 +            quad(0x9d6922,tile(u,v,.011),tile(u,v+.055,.011),tile(u+.08,v+.055,.011),tile(u+.08,v,.011));
 +          }
-+        } else {
++        } else if(!b.harborPanels) {
 +          // Score the slab at the joint and shade the narrow reveal.
 +          quad(0x918779,a.at(.2,.003),a.at(1.85,.003),mix(a.at(1.85,.003),d.at(1.85,.003),.018),
 +            mix(a.at(.2,.003),d.at(.2,.003),.018));

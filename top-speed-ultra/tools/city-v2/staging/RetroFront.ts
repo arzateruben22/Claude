@@ -1,9 +1,11 @@
 import type { Batch } from '../StreetMesh';
-import type { finishOf } from './Harbor';
-import { letters } from './Lettering';
+import { finishOf } from './Harbor';
+import survey from '../../../data/anaheim/harbor-v2.json';
+import type { Legend } from '../HarborPanels';
 import { edge, type Lot, Wall } from './Wall';
 
 type Style=ReturnType<typeof finishOf>;
+let legends:Legend[]|undefined;
 
 // A single recessed shop bay. Leave the opening clear behind both glass
 // panels. The existing glazing coordinates divide the long pane into bays.
@@ -28,8 +30,7 @@ function shop(w:Wall,lot:Lot,style:Style) {
   w.face(left,door,.1,.1,-.12,0xc3b09c,0);
 }
 
-// Keep each roof's silhouette in the far batch. Only the stroke lettering
-// drops out with the other near trim, leaving the solid marquee behind.
+// Keep each roof's silhouette and the solid marquee in the far batch.
 function crown(w:Wall,lot:Lot,style:Style) {
   const W=w.width,m=W*.5,h=lot.h*.1,{trim,top}=style;
   if(top==='tile'){
@@ -55,9 +56,12 @@ function crown(w:Wall,lot:Lot,style:Style) {
     const span=Math.min(W-.24,style.legend.length*.61+.94);
     const y=top==='visor'?3.49:2.99;
     w.face(m-span*.5,m+span*.5,y-.44,y+.44,.091,trim);
-    w.b.near(()=>{
-      if(style.legend)letters(w.b,style.legend,w.X(m,.133),y,w.Z(m,.133),w.a,span-.51,.55,0xffe4ba);
-    });
+    legends??=survey.lots.map(finishOf).flatMap(s=>s.legend?[{legend:s.legend,trim:s.trim}]:[]);
+    const slot=legends.findIndex(s=>s.legend===style.legend);
+    const corner=(u:number,v:number)=>[w.X(u,.133),v,w.Z(u,.133)];
+    const l=m-span*.5+.04,r=m+span*.5-.04;
+    const points=[corner(l,y-.41),corner(r,y-.41),corner(r,y+.41),corner(l,y+.41)];
+    w.b.harborPanels?.push({x:w.X(m,0),z:w.Z(m,0),h:w.a,ballpark:false,harbor:{slot,points,legends}});
   }
 }
 
