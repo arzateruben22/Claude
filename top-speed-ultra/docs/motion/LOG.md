@@ -296,3 +296,7 @@ Revisiting the fourth item from the original audit, [six successive samples](rev
 ## Dec 31 · 08:27 PT · Solver gate
 
 [All five checks passed](review/solver-979.txt) on the optimized solver. The CPU preflight changed from +1.062 ms to −0.540 ms, with the 0.5 ms budget unchanged. The corrected fixture now needs independent repeats to see how stable that is. Planted drift remains 0.171 cm maximum. Joint limits, dance and the time-step checks are green. The production build is now running. The recorder reads the actual view and will collect the last frame's project counters after all frames are saved. It has a separate full-duration and stillness check.
+
+## Dec 31 · 08:30 PT · Measuring the original venue
+
+The project exposes its animation timer in Lot 57 through `crowdParts.anim`. I added a before/after recorder for that timer, separate from the rig fixture. It checks both pages at the first group in the same view, records the number of posed and drawn people as well as timing, and keeps each picture for comparison. The recorder has not run yet. I also changed the archive preparation to feed Git's tar directly to the extractor, so later tests need space only for the frozen tree and their own results.

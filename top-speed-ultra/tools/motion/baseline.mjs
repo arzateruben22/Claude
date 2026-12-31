@@ -37,11 +37,13 @@ if(v.prepare){
   const from=sha(game);
   mkdirSync(logs,{recursive:true});
   mkdirSync(copy);
-  const archive=join(logs,'source.tar');
-  run('git',['archive','-o',archive,rev,'src','tests','scripts','ios-app/fonts','public','package.json',
+  // Only the extracted tree is needed. Avoid retaining an additional
+  // uncompressed tar alongside each set of generated venue recordings.
+  const archive=run('git',['archive',rev,'src','tests','scripts','ios-app/fonts','public','package.json',
     'package-lock.json','index.html','vite.config.ts','tsconfig.json','tsconfig.game.json',
-    'control/gfx/onfoot-animation-2026-12-07/scripts','control/gfx/freeway-pass4/scripts']);
-  run('tar',['-xf',archive,'-C',copy]);
+    'control/gfx/onfoot-animation-2026-12-07/scripts','control/gfx/freeway-pass4/scripts'],
+    {stdio:['ignore','pipe','inherit'],maxBuffer:256*1024*1024});
+  run('tar',['-xf','-','-C',copy],{input:archive,stdio:['pipe','inherit','inherit']});
   symlinkSync(join(root,'node_modules'),join(copy,'node_modules'));
   // Read-only import used by the original Luna ledger test. No server runs.
   symlinkSync(join(root,'server'),join(copy,'server'));

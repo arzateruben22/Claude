@@ -47,3 +47,9 @@ Open the single HTML export directly in a browser or serve it as static HTML. No
 To check the export on a desktop, run `node tools/motion/phone.mjs tests/out/motion/site` after the studio build. The check uses a touch-enabled Chromium context. A physical iPhone still needs testing.
 
 After a complete minute run `node tools/motion/venue-proof.mjs patio` with the same label. It checks the camera drift, time of day, frame count, distinct images and encoded duration, then makes a review sheet at five-second intervals.
+
+### Full scene measurement
+
+Use two folders with game and Lot 57 builds of the same respective revisions. The original baseline archive contains both. From the project, run `node tools/motion/venue-cost.mjs lot57-cost tests/out/motion/frozen .` to compare it to the local builds. The recorder uses the two venues' own `crowdParts.anim` counters at the same Diamond Boulevard viewpoint on Low. Each recording starts a fresh browser, settles for 24 ticks, then captures 90 samples at 30 simulation ticks per second. It records worker errors, animation time, how many people were posed, draw calls, triangles, JavaScript heap after garbage collection, and the raw and compressed game sizes. Keep the photographs beside the record to check the scene.
+
+Run `node tests/motion-scene.mjs tests/out/motion/lot57-cost/measurement.json` to check the result and add `--break` to inject a 50 ms delay. The check reports the median, 95th percentile and peak. It uses the median for differences in frame measurements. The script records the JavaScript heap separately because it excludes GPU storage and does not establish the device's memory footprint. No claims about physical iPhone performance can be made from these samples.
