@@ -26,7 +26,6 @@ import { Game, Result, CORNER_PX, type Graphics3D } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { pursuitResult } from './pursuitResult';
-import { ComicPage, comicFace, warmComic, type Comic } from './ComicPage';
 import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
 import { ActivityChooser, ActivityHUD, type ActivityHandle } from './Activities';
@@ -46,8 +45,6 @@ import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
 import { HYPERCAR_MYSTERY, MYSTERY_NAME, isMystery } from '../game/mystery';
 import { MysteryCar } from './MysteryCar';
 import { CastPicker, PORTRAITS } from './CastPicker';
-import { closestCharacter } from '../onfoot/cast';
-import { SKINS } from '../game/drivers';
 import { playableCharacter, packOffer } from '../game/castPack';
 import { carById, garageCars, paintForEdition } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
@@ -123,8 +120,6 @@ const ProximityChat = lazy(() => import('./ProximityChat'));
 // neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
 if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
-// the face on the comic page: the character being played, or the one nearest the old look
-const driverFace = (s: Settings) => comicFace(playableCharacter(s)?.id ?? closestCharacter(s.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, s.skin))]));
 const FASTEST = 'The heat rises fast, to Heat 5 in about a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
@@ -316,7 +311,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [boardMode, setBoardMode] = useState<Mode>('survival');
   const [navTarget, setNavTarget] = useState<string | null>(null);
   const [exitRoad, setExitRoadState] = useState<string | null>(null);    // the Start panel: which carriageway's exits are listed
-  const [comic, setComic] = useState<Comic | null>(null);            // Unstoppable Heat's comic page, while it is up
   const [radioOpen, setRadioOpen] = useState(false);                  // the radio card beside the controls while driving
   // Auto-drive (Game.setAutoDrive): offered with a route in Free Drive, and whether it drives; from the HUD's readouts,
   // set only when one of them changes
@@ -477,13 +471,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     let g: Game;
     try {
       g = new Game(host.current, settings, {
-        hud: (h) => { lastHud.current = h; if ((h.pursuit?.held ?? 0) > 25) warmComic(driverFace(settingsRef.current)); hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+        hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.id === n.id && v.label === n.label && v.sub === n.sub) ? v : n; });
           if (promptSeen.current && promptSeen.current.startsWith('exit') === !!game.current?.inAnaheim) promptSeen.current = '';   // (on the streets the last exit is old news, and off them the way back)
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
-        comic: (shot, secs) => setComic(shot ? { shot, secs } : null),
         power: (id) => {
           if (game.current?.testRide) return false;         // (the test ride leaves nothing behind, a first time included)
           const t = powerTip(id, matchMedia('(pointer: coarse)').matches);
@@ -1029,7 +1022,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
       {/* Unstoppable Heat begins: over the drive, never over the pause screen or the results */}
-      {playing && comic && <ComicPage comic={comic} portrait={driverFace(settings)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} say={(t) => toast(t, 'info', 'result', 2000)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&

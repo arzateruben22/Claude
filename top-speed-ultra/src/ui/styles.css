@@ -1965,6 +1965,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; width: 262px; padding: 7px 10px; border: 1px solid #566178; border-radius: 8px; color: var(--ink); background: var(--scan), rgba(8, 13, 24, 0.94); font: 700 12px/1.15 var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: uppercase; pointer-events: none; }
 .hud-heat[hidden] { display: none; }
 .hud-heat b { color: #ffb08d; white-space: nowrap; }
+/* the driver's thought as Unstoppable Heat begins (owner, 2026-12-31): a cloud over the car, two puffs down to it */
+.hud-thought { position: absolute; z-index: 6; transform: translate(-50%, calc(-100% - 34px)); pointer-events: none; animation: thought-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both; filter: drop-shadow(0 3px 8px rgb(0 0 0 / 0.45)); }
+.hud-thought[hidden] { display: none; }
+.hud-thought p { position: relative; margin: 0; padding: 12px 18px; width: max-content; max-width: min(60vw, 250px); border-radius: 26px; background: #fff; color: #14161c; font-size: 16px; line-height: 1.2; font-weight: 800; text-align: center; text-wrap: balance; box-shadow: -16px 5px 0 -7px #fff, 16px -4px 0 -7px #fff, -22px -9px 0 -11px #fff, 24px 9px 0 -11px #fff; }
+.hud-thought p::before, .hud-thought p::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; background: #fff; }
+.hud-thought p::before { width: 42px; height: 34px; left: 20%; top: -11px; } .hud-thought p::after { width: 54px; height: 38px; right: 18%; top: -14px; }
+.hud-thought i { position: absolute; border-radius: 50%; background: #fff; } .hud-thought i:nth-of-type(1) { width: 14px; height: 12px; left: 50%; bottom: -17px; } .hud-thought i:nth-of-type(2) { width: 8px; height: 7px; left: calc(50% - 7px); bottom: -28px; }
+@keyframes thought-in { from { opacity: 0; scale: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .hud-thought { animation: none; } }
 .hud-heat[data-six] > :is(b, .heat-pips) { display: none !important; }      /* (Unstoppable Heat: the five-level icon is gone) */
 .app:has(.hud-heat[data-six]:not([hidden])) .pedal.brake { opacity: 0.4; filter: grayscale(1); }      /* (and the brakes are cut) */
 .hud-heat[data-six] em { grid-column: 1 / -1; text-align: center; white-space: normal !important; text-transform: uppercase; font-weight: 800; }

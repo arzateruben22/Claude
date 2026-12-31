@@ -46,7 +46,7 @@ const ROTOR_HZ = 11.5;                     // blade beats a second
 export const distance = (m: number) => (m < 0 ? 0.16 : clamp(1 / (1 + (m / 45) ** 1.5), 0.16, 1));
 
 /** Unstoppable Heat's effects: their levels, and s from the slam to the voice */
-export const SIX = { cut: 0.9, slam: 0.75, riser: 0.28, fly: 0.5, planes: 0.13, wait: 0.5 };
+export const SIX = { cut: 0.9, riser: 0.28, fly: 0.5, planes: 0.13, wait: 0.5 };
 /** `b`, its last 0.7 s faded into its first: a loop with no seam (the encoder's silence at both ends left out) */
 export function round(ctx: BaseAudioContext, b: AudioBuffer) {
   const sr = b.sampleRate, a = Math.round(0.06 * sr), x = Math.round(0.7 * sr), n = b.length - 2 * a - x, out = ctx.createBuffer(b.numberOfChannels, n, sr);
@@ -179,8 +179,8 @@ export class PursuitSound {
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), one = { src, gain }; gain.gain.value = level; src.buffer = clip; src.connect(gain); gain.connect(to); src.start(at, from);
     this.shots.push(one); src.onended = () => { const i = this.shots.indexOf(one); if (i >= 0) this.shots.splice(i, 1); };
   }
-  /** the line is cut (its snap is 0.8 s into the file), and the page slams down on it */
-  six() { if (this.dead) return; const t = this.ctx.currentTime, to = this.over.to; this.shot('brake-line-cut', to, SIX.cut, t, 0.74); this.shot('comic-slam', to, SIX.slam, t + 0.02, 0.2); }
+  /** the line is cut (its snap is 0.8 s into the file) */
+  six() { if (this.dead) return; const t = this.ctx.currentTime, to = this.over.to; this.shot('brake-line-cut', to, SIX.cut, t, 0.74); }
   /** the jets come over you from behind */
   flyover() { if (!this.dead) this.shot('fighter-flyover', this.out, SIX.fly, this.ctx.currentTime, 0.1); }
   /** the planes overhead: the recording's end laid over its own start, so it goes round without a seam */
@@ -230,7 +230,7 @@ export class PursuitSound {
     };
     if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
       S.setTargetAtTime(0, t, 0.005);
-      if (id === 'heat6') { wait += SIX.wait; this.shot('heat6-riser', this.over.to, SIX.riser, t + wait - 0.3); }      // (the snap and the slam first; the riser swells under it)
+      if (id === 'heat6') { wait += SIX.wait; this.shot('heat6-riser', this.over.to, SIX.riser, t + wait - 0.3); }      // (the snap first; the riser swells under it)
       this.play(clip, this.shout, t + wait);
       const secs = done(wait + clip.duration); if (id === 'heat5') this.reply(t + secs + 0.3); return secs;
     }
