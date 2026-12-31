@@ -14,7 +14,7 @@ import { strideStep } from '../../../src/onfoot/engine/stride';
 import { STOOL_TREAD } from '../../../src/onfoot/people/furniture';
 import { GLASS, Holding } from '../../../src/onfoot/engine/hold-pose';
 import { gripAt } from '../../../src/onfoot/blocky/grip';
-import {touchSkin} from './touch';
+import {touchSkin,value} from './touch';
 import { meet, PALM_TURN } from '../../../src/onfoot/people/meeting';
 import { signals, type Signal } from '../../../src/onfoot/people/gesture';
 import { CASE_CAST } from '../../../src/onfoot/cast';
@@ -141,7 +141,7 @@ function measure() {
     const want = [names.indexOf('foot' + sd), names.indexOf('toe' + sd)];
     let y0 = 9, z0 = 9, z1 = -9, x = 0, n = 0;
     for (let i = 0; i < pos.count; i++) {
-      let w = 0; for (let k = 0; k < 4; k++) if (want.includes(si.getComponent(i, k))) w += sw.getComponent(i, k);
+      let w = 0; for (let k = 0; k < 4; k++) if (want.includes(value(si,i,k))) w += value(sw,i,k);
       if (w < 0.6) continue;
       footVerts.push(i);
       y0 = Math.min(y0, pos.getY(i)); z0 = Math.min(z0, pos.getZ(i)); z1 = Math.max(z1, pos.getZ(i)); x += pos.getX(i); n++;
@@ -151,7 +151,7 @@ function measure() {
     foot.push({ bone: b, heel: new THREE.Vector3(x - J[0], y0 - J[1], z0 + 0.015 - J[2]), ball: new THREE.Vector3(x - J[0], y0 - J[1], z0 + (z1 - z0) * 0.72 - J[2]) });
   }
   const seatBones = ['hips', 'thighL', 'thighR'].map((n2) => names.indexOf(n2));
-  for (let i = 0; i < pos.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (seatBones.includes(si.getComponent(i, k))) w += sw.getComponent(i, k); if (w > 0.6) lowVerts.push(i); }
+  for (let i = 0; i < pos.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (seatBones.includes(value(si,i,k))) w += value(sw,i,k); if (w > 0.6) lowVerts.push(i); }
 }
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -310,8 +310,8 @@ const hooks = {
         });
         for(let i=0;i<si.count;i++){
           let at=0;
-          for(let j=1;j<4;j++)if(sw.getComponent(i,j)>sw.getComponent(i,at))at=j;
-          const r=regions[si.getComponent(i,at)];
+          for(let j=1;j<4;j++)if(value(sw,i,j)>value(sw,i,at))at=j;
+          const r=regions[value(si,i,at)];
           if(!r)continue;
           m.getVertexPosition(i,point);
           point.applyMatrix4(m.matrixWorld);
@@ -429,7 +429,7 @@ function advance(dt:number,render=true){
     if(move==='corner')hooks.cmd({path:[[0,1.7],[2,1.7],[3.2,2.4]]});
     if(move==='sit'||move==='stool')hooks.cmd({sit:move==='sit'?seat:stool});
     if(move==='rise')hooks.cmd({stand:true});
-    if(Object.hasOwn(CLIP_SECONDS,move)) clips.play(person!,move as ClipName,{jump:['cheer','party'].includes(move)?.07:0});
+    if(Object.prototype.hasOwnProperty.call(CLIP_SECONDS,move)) clips.play(person!,move as ClipName,{jump:['cheer','party'].includes(move)?.07:0});
   }
   if(!end && T>=(move==='recover'?8.35:move==='stop'?1.15:(move==='talk'||move==='speak')?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
     end=true;
@@ -447,7 +447,7 @@ Object.assign(window,{__studio:studio});
 function options(id:string,items:string[][]){const menu=document.querySelector<HTMLSelectElement>('#'+id)!;
   for(const [value,title] of items)menu.add(new Option(title,value))}
 options('who',[...studio.people,...guest.map(n=>['guest:'+n,n+' · guest'])]);
-options('move',actions.map(a=>[a,a==='pace'?'Free speed':a==='rise'?'Stand up':a[0].toUpperCase()+a.slice(1).replaceAll('-',' ')]));
+options('move',actions.map(a=>[a,a==='pace'?'Free speed':a==='rise'?'Stand up':a[0].toUpperCase()+a.slice(1).replace(/-/g,' ')]));
 el('move').value='walk';
 let last=0, pending=0;
 function begin() {

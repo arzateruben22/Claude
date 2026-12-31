@@ -12,7 +12,8 @@ const kinds=['feet','joints','blend','variety','contact','talk','rate','cost',
   'input','run','drive','seat','wave','hand','props','react','style','dance'];
 const selected=names.length?names:kinds;
 assert(selected.every(k=>kinds.includes(k)),'Unknown motion check');
-const head=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim();
+const head=process.env.MOTION_REVISION||execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim();
+assert(/^[a-f0-9]{7,40}$/i.test(head),'Expected a commit hash');
 const out='tests/out/motion/checks/'+head+'-'+(broken?'broken':'normal')+'-'+Date.now();
 mkdirSync(out,{recursive:true});
 console.log(out);

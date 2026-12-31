@@ -272,3 +272,7 @@ Integration note. The separate Real Chad branch adds a guarded driverStride reco
 ## Dec 31 · 08:10 PT · Retest after the camera adjustments
 
 [Dance, style and weather results](review/cast-b.log). All eight head and torso traces differ at both venue tempi. The support ankle stays at sole height. The name check passes 225 distinct regulars through two venues and outfit changes as well as ten fixed profiles. [Fault injection](review/cast-neg-b.log) raises the supporting shoe by 4 cm, then changes a regular's identity. Both checks detect the defects. The higher hand on the rain pass made the first actor's arm rotate at 1,090°/s, over the test's 18 radians/s limit. I removed the unnecessary point solve over the head and let the elbow hinge guide a slower rise and return. The next suite will include this revision.
+
+## Dec 31 · 08:15 PT · Source checks
+
+The scoped TypeScript pass checked all changed on-foot files without a diagnostic. It found 12 errors in the separate viewer. I changed the two newer JavaScript methods to ES2020 equivalents and read skin channels through getX/Y/Z/W, which are available on both ordinary and interleaved attributes. The recheck is queued. The separate project build still has to run. The first combined CPU runner stopped at the initial Git subprocess with EPERM, before any test ran. The rerun has subprocess access and the runner can now also receive the current revision through MOTION_REVISION. No failing case has been counted as passing.

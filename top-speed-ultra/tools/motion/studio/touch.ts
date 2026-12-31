@@ -6,6 +6,10 @@ import type {Person} from '../../../src/onfoot/people';
 import {B} from '../../../src/onfoot/people/body';
 import {handPoint,reachPalm} from '../../../src/onfoot/people/meeting';
 
+// Four skin weights or indices, including interleaved attributes.
+export function value(a:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,k:number){
+  return k===0?a.getX(i):k===1?a.getY(i):k===2?a.getZ(i):a.getW(i);
+}
 const v=new THREE.Vector3(), desired=new THREE.Vector3(), delta=new THREE.Vector3();
 function surface(p:Person,left:boolean) {
   const hands:{m:THREE.SkinnedMesh,indices:number[]}[]=[];
@@ -18,8 +22,8 @@ function surface(p:Person,left:boolean) {
     const indices:number[]=[];
     for(let i=0;i<si.count;i++) {
       let at=0;
-      for(let j=1;j<4;j++)if(sw.getComponent(i,j)>sw.getComponent(i,at))at=j;
-      if(selected[si.getComponent(i,at)])indices.push(i);
+      for(let j=1;j<4;j++)if(value(sw,i,j)>value(sw,i,at))at=j;
+      if(selected[value(si,i,at)])indices.push(i);
     }
     if(indices.length)hands.push({m,indices});
   });
