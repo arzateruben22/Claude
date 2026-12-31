@@ -3006,3 +3006,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - On the bubble over the car (built, never on the links): "Make it look more like a cloud"; "And make sure it doesn't distract the driver as heat level 6 is intense": a small round-puffed cloud up in the sky beside the road, never over the road ahead, fading softly, 2.8 s.
 - On sample 7: "A little deeper and a little slower / extended": sample 8 (pitch 0.71, 11% slower, a longer echo on the last word).
 - On sample 8: "Slightly slower still and add in more voice effect but not deeper": sample 9 (the same pitch, 7% slower, the effect up by half).
+- "Yes": sample 9's voice goes into the game (`radio/heat6.mp3`, made by `tools/heat6-club.py voice`), with the song it already has coming in as the last echo fades. The jets wait for it (3.8 s).

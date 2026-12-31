@@ -13,7 +13,7 @@ export const LINES = {
   heat3: { from: 'Unit 7', text: 'Spikes are going down. Everybody clear.' },
   heat4: { from: 'Air One', text: 'Eyes on the suspect.' },
   heat5: { from: 'Command', text: 'Heat five! SWAT is moving in!', shout: true, show: 2.8 },     // (said, its recording talks for 2.75 s)
-  heat6: { from: 'OC', text: "Unstoppable heat. There's no going back.", shout: true, show: 4.4 },     // (Chase.six: not the police: the game's own voice)
+  heat6: { from: 'OC', text: "Unstoppable heat. There's no going back.", shout: true, show: 4.8 },     // (Chase.six: not the police: the game's own voice)
   jets: { from: 'Dispatch', text: 'Falcon flight, cleared for a low pass.' },
   outran: { from: 'Dispatch', text: 'That car just beat the jets!' },
   spikes: { from: 'Unit 7', text: 'Spikes on the far left.' },

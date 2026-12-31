@@ -81,25 +81,25 @@ const js = (await build({ stdin: { resolveDir: root, loader: 'ts', contents: `ex
 const uri = (f) => `data:audio/mpeg;base64,${readFileSync(join(root, f)).toString('base64')}`, clips = { './radio/heat6.mp3': uri('src/game/audio/radio/heat6.mp3') }; for (const f of ['brake-line-cut', 'heat6-riser', 'fighter-flyover', 'spyplane-overhead']) clips[`./heat/${f}.mp3`] = uri(`src/game/audio/heat/${f}.mp3`);
 const args = ['--no-sandbox'], browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })), page = await browser.newPage(); page.on('pageerror', (e) => { fail++; console.log('  FAIL  page error', String(e)); });
 await page.setContent('<p>heat</p>'); await page.addScriptTag({ content: js });
-/** 9 s: at 1 s it begins; at 3.9 s the voice is out and the jets are heard. `loud`: every slider at its end */
+/** 9 s: at 1 s it begins; at 4.8 s the voice is out and the jets are heard. `loud`: every slider at its end */
 const run = (o) => page.evaluate(async ({ clips, SR, o }) => {
   const SECS = 9, raw = new OfflineAudioContext(2, SR * SECS, SR); Object.defineProperty(raw, 'state', { get: () => 'running' }); const go = raw.resume.bind(raw); window.AudioContext = function () { return raw; };
   let q = 7; Math.random = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const E = new PS.AudioEngine(); E.vol = o.loud ? { master: 1, engine: 1, ambient: 1 } : { master: 0.8, engine: 0.6, ambient: 0.7 }; E.start(); E.beginPursuit(); const P = E.pursuit; await P.load(clips, (p) => /([^/]+)\.mp3$/.exec(p)[1]); const DT = 0.05, L = PS.LINES.heat6, got = {};
   for (let k = 0; k * DT < SECS - 1e-6; k++) { const t = k * DT, f = () => {
-    if (k === 20 && !o.none) { E.chaseSound('six'); got.secs = E.radioSay('heat6', L.from, L.text, 2, true); got.loaded = P.clips.size; } if (k === 78 && !o.none) E.chaseSound('flyover');
-    E.update(DT, { rpm: 7000, throttle: 1, speed: 100, slip: 0, limiter: false, scrape: 0, cockpit: false }); E.hearPursuit(DT, { heat: 5, near: 25, side: 0, units: 7, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 100, six: k > 78 && !o.none && !(o.end && k > 130) }); got.planes = !!P.planes; };
+    if (k === 20 && !o.none) { E.chaseSound('six'); got.secs = E.radioSay('heat6', L.from, L.text, 2, true); got.loaded = P.clips.size; } if (k === 96 && !o.none) E.chaseSound('flyover');
+    E.update(DT, { rpm: 7000, throttle: 1, speed: 100, slip: 0, limiter: false, scrape: 0, cockpit: false }); E.hearPursuit(DT, { heat: 5, near: 25, side: 0, units: 7, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 100, six: k > 96 && !o.none && !(o.end && k > 130) }); got.planes = !!P.planes; };
     if (!k) f(); else void raw.suspend(t).then(() => { f(); go(); }); }
   const b = await raw.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1); let peak = 0; for (let i = 0; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
   const rms = (a, z) => { let e = 0; for (let i = a * SR | 0; i < z * SR; i++) e += l[i] ** 2; return 10 * Math.log10(e / ((z - a) * SR) + 1e-12); };
   const s = PS.round(raw, P.clips.get('spyplane-overhead')), d = s.getChannelData(0); let usual = 0, low = 1; for (let i = 1; i < d.length; i++) usual = Math.max(usual, Math.abs(d[i] - d[i - 1]));
   for (let i = 0; i + 4800 <= d.length; i += 2400) { let e = 0; for (let j = 0; j < 4800; j++) e += d[i + j] ** 2; low = Math.min(low, Math.sqrt(e / 4800)); }
-  return { ...got, peak: 20 * Math.log10(peak), page: rms(1, 1.4), voice: rms(1.7, 3.6), fly: rms(4.4, 6), loop: { secs: s.duration, jump: Math.abs(d[0] - d[d.length - 1]), usual, low } };
+  return { ...got, peak: 20 * Math.log10(peak), page: rms(1, 1.4), voice: rms(1.7, 4.5), fly: rms(5.8, 7.4), loop: { secs: s.duration, jump: Math.abs(d[0] - d[d.length - 1]), usual, low } };
 }, { clips, SR, o });
 const on = await run({}), none = await run({ none: true }), loud = await run({ loud: true }), end = await run({ end: true }); await browser.close();
 await check('the line is cut, the voice over everything, the jets as it ends', () => {
-  expect(on.loaded === 5, `${on.loaded} of 5 recordings decoded`); expect(on.page - none.page > 0, `the snap: ${f1(on.page - none.page)} dB over the mix`); expect(on.voice - none.voice > 3, `the voice: ${f1(on.voice - none.voice)} dB`); expect(on.secs < six.roar + 0.35, `the voice is out after ${on.secs.toFixed(2)} s, the jets at ${six.roar}`); expect(on.fly - none.fly > 1, `the jets: ${f1(on.fly - none.fly)} dB`);
-  return `snap +${f1(on.page - none.page)} dB, voice +${f1(on.voice - none.voice)} dB (out at ${on.secs.toFixed(2)} s the jets at ${six.roar}), jets +${f1(on.fly - none.fly)} dB over the mix`;
+  expect(on.loaded === 5, `${on.loaded} of 5 recordings decoded`); expect(on.page - none.page > 0, `the snap: ${f1(on.page - none.page)} dB over the mix`); expect(on.voice - none.voice > 3, `the voice: ${f1(on.voice - none.voice)} dB`); expect(on.secs < six.roar + 1.1, `its last echo is out after ${on.secs.toFixed(2)} s, the jets at ${six.roar}`); expect(on.fly - none.fly > 1, `the jets: ${f1(on.fly - none.fly)} dB`);
+  return `snap +${f1(on.page - none.page)} dB, voice +${f1(on.voice - none.voice)} dB (its last echo out at ${on.secs.toFixed(2)} s the jets at ${six.roar}), jets +${f1(on.fly - none.fly)} dB over the mix`;
 });
 await check('never over the ceiling, with every slider up too', () => { expect(on.peak <= -1 && loud.peak <= -1, `${f1(on.peak)}, ${f1(loud.peak)} dBFS`); return `${f1(on.peak)} dBFS, turned up ${f1(loud.peak)}`; });
 await check('the planes\' loop has no seam and stops with the level', () => { const L = on.loop; expect(L.jump < L.usual && L.low > 0.1, `a jump of ${L.jump.toFixed(3)}, down to ${L.low.toFixed(3)}`); expect(on.planes && !end.planes, 'it plays on after it'); return `${L.secs.toFixed(2)} s round, never under ${L.low.toFixed(2)}`; });

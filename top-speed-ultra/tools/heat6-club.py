@@ -32,7 +32,7 @@ def lines(voice):                                           # the take, low, dry
     def ends(x, s=0.004): k = int(s * SR); x = x.copy(); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); return x
     A, Bv = ends(A), ends(Bv, .01); print(f'voice: first line {len(A) / SR:.2f} s, second {len(Bv) / SR:.2f} s')
     return A, Bv, ends
-def over(voice, out, fx=1.0, bars=16):
+def over(voice, out, fx=1.0, bars=16, alone=False):
     """the voice over the song the game already has (owner, 2026-12-31: "try mixing the original heat level 6 soundtrack we have into the voice
     effect ... using sample 4. Just slightly add in the voice effect more"): the song's last four bars, muffled and opening, then its start"""
     song = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', 'src/game/audio/music/heat6-edm.m4a', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
@@ -51,6 +51,9 @@ def over(voice, out, fx=1.0, bars=16):
     say(A, 4 * bar + 8 * bar, .35, .9); say(Bv, 4 * bar + 8 * bar + 5.5 * B, .4, .9)
     n = int(1.9 * SR); hall = np.stack([F(rng.standard_normal(n), 'band', [250, 5500]) * np.exp(-np.arange(n) / (.42 * SR)) for _ in '..'], 1)
     wet = np.stack([fftconvolve(V[:, c] + .5 * S[:, c], hall[:, c])[:tot] for c in (0, 1)], 1) * (.14 * fx / 9)
+    if alone:                                                  # the game's own file: only the voice; the song comes in as its last echo goes
+        i, n = int(.5 * B * SR) - 240, int(4.2 * SR); y = (.95 * V + S + wet)[i:i + n]; f = int(.7 * SR); y[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5; y = np.tanh(y * .95); y *= .3 / np.abs(y).max()      # (-14 LUFS: the voice before it was -18)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-ar', '44100', '-b:a', '128k', out], input=y.astype(np.float32).tobytes(), check=True); return
     e = np.sqrt(np.convolve(V.mean(1) ** 2, np.ones(4800) / 4800, 'same')); e = np.clip(e * 3.2, 0, 1)[:, None]; y = y * (1 - .28 * e) - .4 * F(y, 'band', [400, 3500], 1) * e
     y = y + .95 * V + S + wet; f = int(1.5 * SR); y[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5; y = np.tanh(y * .95); y *= .87 / np.abs(y).max()
     r = lambda a, a0, a1: 20 * np.log10(np.sqrt((a[int(a0 * SR):int(a1 * SR)] ** 2).mean()) + 1e-9); t2 = 12 * bar
@@ -146,5 +149,5 @@ def main(voice, out, bpm, bars):
     y = y - .45 * F(y, 'low', 52, 1) + dr * (1.0 * F(y, 'high', 1400, 1) + .35 * F(y, 'band', [180, 900], 1)); m_, s_ = y.mean(1), (y[:, 0] - y[:, 1]) / 2; s_ = F(s_, 'high', 160) * 1.7; y = np.stack([m_ + s_, m_ - s_], 1)
     y = y * (0.8 + .2 * dr); y = np.tanh(1.15 * y / np.percentile(np.abs(y), 99.7)); y /= np.abs(y).max()
     p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'alimiter=limit=0.87:attack=2:release=60:level=false', '-ar', '44100', '-b:a', '256k', out], input=y.astype(np.float32).tobytes()); print(out, f'{tot / SR:.1f} s'); p.check_returncode()
-if __name__ == '__main__' and sys.argv[1] == 'over': over(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
+if __name__ == '__main__' and sys.argv[1] in ('over', 'voice'): over(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, alone=sys.argv[1] == 'voice')
 elif __name__ == '__main__': main(sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 12)
