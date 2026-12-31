@@ -180,3 +180,21 @@ node tools/chad/movement.mjs
 ```
 
 The motion worktree also changes the common animator. This driver still uses its own path when opted in. Recheck the realChad guard and both arm and foot paths when the two branches are integrated.
+
+## Weight transfer and sleeve shape after the paired film
+
+The profile at frame 0190 showed a slight seated look as the left foot landed. The shoe stayed attached to the floor. The shoulders and hips were late moving over it. I moved the hip forward and up through support, tilted the torso forward and kept the neck counter-rotation. The upper sleeve is now a little flatter and hangs from the clavicle while the arm rotates beneath it. The raised trapezius and the 448 mm distance between the shoulder joints have not changed.
+
+| World-space observation | Paired film | Revised rig |
+| --- | ---: | ---: |
+| Landing at tick 478, ankle ahead of hip | 175.00 mm | 142.01 mm |
+| Landing, shoulder centre behind vertical from ankle | 4.42° | 2.15° |
+| Landing, torso pitch from pelvis to shoulder centre | 8.65° | 11.09° |
+| Mid-contact, hip height above pavement | 943.27 mm | 954.13 mm |
+| Mid-contact, knee flexion | 41.79° | 39.41° |
+| Mid-contact, shoulder centre ahead of vertical from ankle | 10.01° | 12.03° |
+| Greatest flat-outsole movement across the 12-second recording | 1.01 mm | 1.01 mm |
+
+All 704 sampled poses passed the full rig check with zero exposed hand points in the jacket or legs. The separate bend suite found up to 3.95 mm of travel with the heel and toe both low during the sprint. In the stand from a chair it still reaches 15.15 mm. The higher support pose reduced sprint head travel at 4 m/s from 22.05 to 13.92 mm. Right wrist peak acceleration at 60 Hz dropped from 44.41 to 44.06 m/s². The hip peak during a hard stop rose from 50.81 to 51.26 m/s². The stance trace catches a deliberate 14.1 mm slide.
+
+Use `node tools/chad/walk.mjs poses11 --poses` to draw sixteen exact paired camera keys. This skips drawing between poses and still advances every tick.

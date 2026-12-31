@@ -39,7 +39,9 @@ export function skinSuit(geo:T.BufferGeometry){
     const arm=x>0?B.armL:B.armR,leg=x>0?B.thighL:B.thighR;
     let a=B.hips,b=B.spine,t=step(1.025,1.21,y);
     if(/^sleeve|^cuff/.test(part)){
-      if(y>1.406){ a=arm;b=arm-1;t=.93*step(1.412,1.57,y)*step(.287,.135,Math.abs(x)) }
+      // The top of a tailored sleeve hangs from the clavicle. Let the
+      // arm turn below the seam without rolling the cap up as a unit.
+      if(y>1.406){ a=arm;b=arm-1;t=.91*step(1.406,1.55,y)*step(.335,.18,Math.abs(x)) }
       else{a=arm;b=arm+1;t=step(1.24,1.108,y)}
     }else if(/^hand|^watch/.test(part)){
       a=arm+1;b=arm+2;t=step(.914,.86,y);

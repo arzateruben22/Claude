@@ -1,4 +1,4 @@
-// node tools/chad/walk.mjs [take] [--quarter]  60 Hz actor, simultaneous cameras.
+// node tools/chad/walk.mjs [take] [--quarter] [--poses]  60 Hz actor, simultaneous cameras.
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -7,7 +7,11 @@ import {resolve} from 'node:path';
 import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
 const dir=resolve('tests/out/chad',process.argv[2]||'walk');
-const quarter=process.argv.includes('--quarter'),fps=quarter?24:30,frames=fps*12;
+const poses=process.argv.includes('--poses'),quarter=poses||process.argv.includes('--quarter');
+const fps=quarter?24:30,frames=fps*12;
+// Match the full film exactly at heel strike, support and toe-off. Jump
+// through simulation ticks only. Avoid redrawing intervening poses.
+const keys=poses?[0,20,44,84,119,130,154,178,188,190,192,194,197,227,251,286]:Array.from({length:frames},(_,i)=>i);
 mkdirSync(dir,{recursive:true});await studio(dir,false);
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
@@ -17,14 +21,13 @@ try{
   page.on('pageerror',e=>{errors.push(String(e));console.log(String(e).slice(0,200))});
   await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&walk=1'+(quarter?'&quarter=1':''));
   await page.waitForFunction(()=>window.__walk&&window.__chadMaps===0);
-  for(let i=0;i<frames;i+=6){
-    const images=await page.evaluate(([i,fps])=>{
-      const tick=k=>Math.round(k*60/fps);
-      return Array.from({length:6},(_,j)=>window.__walk(tick(i+j+1)-tick(i+j)));
-    },[i,fps]);
+  const end=i=>i<0?0:Math.round((keys[i]+1)*60/fps);
+  for(let i=0;i<keys.length;i+=6){
+    const ticks=keys.slice(i,i+6).map((_,j)=>end(i+j)-end(i+j-1));
+    const images=await page.evaluate(batch=>batch.map(count=>window.__walk(count)),ticks);
     assert.deepEqual(errors,[]);
-    images.forEach((jpeg,j)=>writeFileSync(dir+'/'+String(i+j).padStart(4,'0')+'.jpg',Buffer.from(jpeg,'base64')));
+    images.forEach((jpeg,j)=>writeFileSync(dir+'/'+String(keys[i+j]).padStart(4,'0')+'.jpg',Buffer.from(jpeg,'base64')));
     if(i%24===0)console.log(i);
   }
 }finally{await browser.close()}
-execFileSync('ffmpeg',['-y','-loglevel','error','-threads','1','-filter_threads','1','-framerate',String(fps),'-i',dir+'/%04d.jpg','-frames:v',String(frames),'-c:v','libx264','-threads','1','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',dir+(quarter?'/Chad-three-quarter.mp4':'/Chad-walk-jog.mp4')]);
+if(!poses)execFileSync('ffmpeg',['-y','-loglevel','error','-threads','1','-filter_threads','1','-framerate',String(fps),'-i',dir+'/%04d.jpg','-frames:v',String(frames),'-c:v','libx264','-threads','1','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',dir+(quarter?'/Chad-three-quarter.mp4':'/Chad-walk-jog.mp4')]);

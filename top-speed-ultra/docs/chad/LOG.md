@@ -297,3 +297,11 @@ NEXT. Finish the frame and decode checks. Test weight transfer and sleeve shape 
 A separate Low world capture using intercepted image responses reached the old driver after the 8-second preflight expired. The original avatar stayed available. A new attempt uses a local loopback HTTP server for the actual map bytes. No player timer or assertion was changed.
 
 NEXT. Compare the support phase and sleeve cap on the exact same poses. Complete contact, build and test work in the order in REVIEW.md.
+
+## Dec 31, 07:55 PT · Higher hips under load
+
+The profile revealed a low pelvis and a raised outer sleeve when the arm swung back. I reshaped the cap, widened the seam underneath it a few millimetres, and moved more of the upper ring's skin weight to the clavicle. The top of the coat now carries more of the sleeve. The raised trapezius is unchanged. I kept both soles planted in the same places, moved the pelvis forward 33 mm at full speed, raised support and added forward inclination. See the exact measurements in REVIEW.md.
+
+The revised gait and skin weights passed all 704 bend poses and all from-rest, steady-speed and stop tests at both 30 and 60 Hz, including the deliberate faults. The maximum flat-sole movement on the film trajectory was 1.01 mm. The left contact spanning pictures 190 to 195 showed 0.00 mm to the displayed precision. At the second tick of contact the ankle is still ahead of the hip while the shoulders incline less far behind that ankle. The midpoint hip is 10.86 mm higher. Peak hip acceleration during the hard stop is slightly worse. The lower head motion during the sprint needs visual review.
+
+NEXT. Capture the sixteen matched pairs, check the unchanged geometry and contact limits, compare the full wardrobe and review the game pictures. The cold Ultra attempt on the dedicated loopback host also timed out, while Retro decoded its two images successfully. The opt-in map and actor imports are being checked for overlap. The deadline and required maps remain unchanged.

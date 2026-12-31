@@ -47,7 +47,7 @@ export class ChadStride{
     const drop=.5+.5*Math.cos(4*Math.PI*(phase+.054));
     // Load the knee as he lands, then let the toe finish the push.
     const support=.5+.5*Math.cos(4*Math.PI*(phase-.086));
-    return g*(drop*drop*(walking+running)+.009*run*support);
+    return g*(drop*drop*(walking+running)-.004*run*support);
   }
   relaxed(R:Rotate,t:number,weight:number){
     for(let i=0;i<2;i++){
@@ -66,7 +66,7 @@ export class ChadStride{
     this.pump+=(g*run-this.pump)*(1-Math.exp(-dt/.114));
     const pump=this.pump,energy=Math.min(1,speed/1.25);
     const sprint=clamp((speed-2.65)/1.45,0,1)*pump;
-    this.advance=forward*(.05*pump-.038*sprint);
+    this.advance=forward*(.058*pump-.013*sprint);
     const wave=-Math.cos(2*Math.PI*(phase+.027+.067*pump))*g*forward;
     const swing=sw+(.69*energy)*(wave-sw);
     this.drive+=(swing-this.drive)*(1-Math.exp(-dt/.043));
@@ -74,7 +74,7 @@ export class ChadStride{
     this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.079));
     this.roll+=(clamp(height/.072,-1,1)*g-this.roll)*(1-Math.exp(-dt/.062));
     const {drive,roll}=this;
-    const load=forward*(1.4*g+13.5*pump+2.9*sprint+clamp(accel*.86,-3,4.1)*g);
+    const load=forward*(1.4*g+16.5*pump+4.1*sprint+clamp(accel*.86,-3,4.1)*g);
     this.lean+=(load-this.lean)*(1-Math.exp(-dt/.109));
     const lean=this.lean*DEG;
     // Counter-rotate through the spine. Let the eyes keep the road level
@@ -87,8 +87,8 @@ export class ChadStride{
     R(B.chest,Z,(-1.28*roll+(.55-1.24*(1-pump))*drive)*DEG);
     R(B.spine,X,.62*lean);
     R(B.chest,X,.38*lean-1.52*g*DEG);
-    R(B.neck,X,-.47*lean);
-    R(B.head,X,-.31*lean-(1.75*g-.97*pump)*DEG);
+    R(B.neck,X,-.49*lean);
+    R(B.head,X,-.33*lean-(1.75*g-.97*pump)*DEG);
     R(B.neck,Y,(7.4+.25*pump)*drive*DEG);
     R(B.head,Z,(.64*roll-(.4-1.02*(1-pump))*drive)*DEG);
     for(let i=0;i<2;i++){
