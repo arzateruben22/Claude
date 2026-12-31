@@ -1,0 +1,36 @@
+// Explicit owner preview. Never wait for the replacement in a menu and never
+// change a character already on screen while the player is interacting.
+import type {PersonOptions} from '../people/params';
+import type {Person} from '../people/person';
+type Tier='ultra'|'retro';
+const state=globalThis as typeof globalThis & {
+  __realChad?:Tier;__chadState?:'loading'|'ready'|'failed';__chadShown?:number;
+  __chadLowMemory?:boolean;
+};
+let factory:((opts:PersonOptions,near:Tier)=>Person)|undefined;
+const tier=state.__realChad;
+const low=()=>state.__chadLowMemory||((typeof navigator!=='undefined'&&(navigator as Navigator & {deviceMemory?:number}).deviceMemory)||8)<3;
+if(tier==='ultra'||tier==='retro'){
+  state.__chadState='loading';
+  let done=false;
+  const fail=()=>{done=true;state.__chadState='failed'};
+  if(low())fail();
+  else{
+    const timer=setTimeout(fail,8000);
+    void import('./actor').then(async api=>{
+      if(done)return;
+      await api.preflight(tier==='ultra');
+      if(done||low())return fail();
+      factory=api.realDriver;state.__chadState='ready';done=true;
+    }).catch(fail).finally(()=>clearTimeout(timer));
+  }
+}
+export function previewChad(o:PersonOptions) {
+  if(!factory||!tier||!state.__realChad||low()||/:(crowd|staff)$/.test(o.name??'')||
+    o.wardrobePreview||Object.keys(o.wardrobe?.slots??{}).length)return null;
+  try{
+    const model=factory(o,tier);
+    state.__chadShown=(state.__chadShown??0)+1;
+    return model;
+  }catch{factory=undefined;state.__chadState='failed';return null}
+}

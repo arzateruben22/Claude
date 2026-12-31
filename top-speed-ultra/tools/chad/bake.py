@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 import math, random
-dst=Path('src/onfoot/chad')
+dst=Path('public/od-chad')
+dst.mkdir(parents=True,exist_ok=True)
 W,H=2048,1024
 rng=np.random.default_rng(1121)
 r=random.Random(8183)

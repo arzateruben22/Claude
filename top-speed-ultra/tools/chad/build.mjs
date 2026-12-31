@@ -12,6 +12,9 @@ export async function studio(out,original=false) {
     platform:'browser',target:'es2020',format:'iife',define:{'import.meta.env':'{}'},
     loader:{'.glb':'dataurl','.webp':'dataurl','.jpg':'dataurl','.jpeg':'dataurl','.png':'dataurl','.svg':'dataurl'},
     plugins:[{name:'head-source',setup(b){
+      b.onLoad({filter:/onfoot\/chad\/maps\.ts$/},()=>({
+        contents:'export const prepared=new Map(), maps='+JSON.stringify(['portrait','surface','portrait-lite','surface-lite'].map(n=>
+          'data:image/webp;base64,'+readFileSync(resolve(root,'public/od-chad',n+'.webp')).toString('base64'))) }));
       b.onResolve({filter:/[?](inline|url)$/},a=>({path:resolve(a.resolveDir,a.path.split('?')[0])}));
       b.onResolve({filter:/\/onfoot\/chad\/body$/},()=>original?{path:'no-body',namespace:'head-source'}:undefined);
       b.onResolve({filter:/\/onfoot\/chad\/head$/},()=>original?{path:'original',namespace:'head-source'}:{path:head});

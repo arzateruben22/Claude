@@ -43,7 +43,9 @@ export function skinSuit(geo:T.BufferGeometry){
       else{a=arm;b=arm+1;t=step(1.24,1.108,y)}
     }else if(/^hand|^watch/.test(part)){
       a=arm+1;b=arm+2;t=step(.914,.86,y);
-      if(y<.818){a=arm+2;b=arm+3;t=step(.818,.77,y)}
+      if(part.startsWith('watch')){a=arm+1;b=a;t=0}
+      else if(part.includes('thumb')){a=arm+2;b=arm+4;t=step(.855,.819,y)}
+      else if(y<.818){a=arm+2;b=arm+3;t=step(.818,.77,y)}
     }else if(part.startsWith('shoe')){
       a=leg+2;b=leg+3;t=step(.112,.172,pos.getZ(i));
     }else if(part.startsWith('trouser')){

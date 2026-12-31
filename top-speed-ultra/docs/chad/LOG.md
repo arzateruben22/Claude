@@ -93,3 +93,19 @@ The new local face test exercised all eight expressions and 12 visemes plus rest
 7. Weight? Some at the shoe break. The lower left lapel floats in profile.
 8. In motion? Rig exported but only neutral views reviewed so far.
 9. Five worst. Hips protrude through the coat, neck pokes through the back of the skull, lapel tip hangs off in profile, rounded shoulders look bolted on, fingers and posture are too straight.
+
+## 22:51 PT · Body and suit 2, owner preview
+
+1. Chad? Yes, sharper shoulder line, six buttons, white square, silver left watch and lower open shirt.
+2. Human or doll? The limbs are human length but the neutral pose is very stiff.
+3. Part? Yes at phone scale, especially in front.
+4. Stubble? Reads at portrait scale. The density still needs checking in live shade.
+5. Body? The hip cloth stays behind the coat in these four stills. The fingers need relaxation and the knee break looks too symmetrical.
+6. Face? The rear neck no longer protrudes into the scalp. The neck still looks too long.
+7. Suit? Collar wraps around the neck and front edges sit closer to the chest. More elbow compression and cloth response needed.
+8. Motion? The present animator now has an adapter on the separate 26-joint rig. Neutral framing does not prove the animation.
+9. Five faults. Neck length, very straight hands, insufficient lapel thickness, no validated sitting clearance, unverified lighting in the game.
+
+Static GLB check passed at 4,773,356 bytes. Ultra/Retro/mid/far have 40,193/12,071/8,873/2,276 triangles and 4/2/2/1 primitives. Cost self-tests caught four deliberate faults. The strict body boundary test is red. It counts open sheets including tapered whiskers, shirt edges, hair, eyes, lapel and cuff rims. Do not waive the failure. No phone performance result. The GLB viewer export contains all four scenes and includes JPEG fallbacks. Its size is not the app download measurement.
+
+The owner switch is window.__realChad = 'ultra' or 'retro' before load. Only the unmodified default suit is eligible so far. The original remains the sole default, and handles disabled, pending, failed, low-memory, staff, fans and wardrobe cases. The four WebP files live in public/od-chad for explicit loading instead of being inlined into the shipping HTML. Warmup on an explicit preview request and the 8 second timeout are provisional. A command session interruption ended the first build without an exit code, the long city capture after 34 images and the motion movie sweep in the second clip. Their completed items are preserved. Restarted the Chad build in build-game2.log. Check actual results before any claims.

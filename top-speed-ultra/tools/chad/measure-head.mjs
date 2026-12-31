@@ -15,7 +15,7 @@ for(const [level,limit] of [['ultra',45000],['retro',15000],['mid',12000],['far'
   const b=new Box3().setFromObject(root),mm=b.getSize(new Vector3()).multiplyScalar(1000).toArray().map(x=>+x.toFixed(2));
   const meshes=root.children.map(m=>[m.name,m.geometry.index.count/3]);
   const faces=meshes.reduce((t,p)=>t+p[1],0);
-  const bytes=['portrait','surface'].reduce((t,n)=>t+statSync('src/onfoot/chad/'+n+(level==='ultra'?'':'-lite')+'.webp').size,0);
+  const bytes=['portrait','surface'].reduce((t,n)=>t+statSync('public/od-chad/'+n+(level==='ultra'?'':'-lite')+'.webp').size,0);
   assert.ok(mm.every(Number.isFinite));
   const v=root.children[0].geometry.attributes.position;
   const index=root.children[0].geometry.index;

@@ -3,19 +3,21 @@ import {groom} from './groom';
 import * as T from 'three';
 import {Surface,budget,type Level} from './mesh';
 import {portrait,tau,sq,type Point} from './sculpt';
-import color from './portrait.webp?inline';
-import colorSmall from './portrait-lite.webp?inline';
-import surface from './surface.webp?inline';
-import surfaceSmall from './surface-lite.webp?inline';
+import {maps,prepared} from './maps';
 
 function complexion(q:Level){
   const loader=new T.TextureLoader();
   const state=globalThis as typeof globalThis & {__chadMaps?:number};
   state.__chadMaps=(state.__chadMaps||0)+2;
   const ready=()=>{state.__chadMaps=Math.max(0,(state.__chadMaps??1)-1)};
-  const map=loader.load(q==='ultra'?color:colorSmall,ready);
+  const load=(index:number)=>{
+    const url=maps[index],img=prepared.get(url);
+    if(!img)return loader.load(url,ready);
+    const tex=new T.Texture(img);tex.needsUpdate=true;ready();return tex;
+  };
+  const map=load(q==='ultra'?0:2);
   map.colorSpace=T.SRGBColorSpace;
-  const bake=loader.load(q==='ultra'?surface:surfaceSmall,ready);
+  const bake=load(q==='ultra'?1:3);
   const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.98,roughnessMap:bake,
     bumpMap:q==='ultra'?bake:null,bumpScale:.000049});
   mat.addEventListener('dispose',()=>{map.dispose();bake.dispose()});

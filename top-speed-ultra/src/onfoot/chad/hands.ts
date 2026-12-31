@@ -1,7 +1,7 @@
 // Wrist-local sculpt in millimetres. X runs from palm to knuckles, +Z to
 // the index finger. The reflection for the right hand also reverses winding.
 import { Surface, budget, type Level } from './mesh';
-import { g, tau, type Point } from './sculpt';
+import { g, tau } from './sculpt';
 
 type Ring = [x:number,y:number,z:number,depth:number,width:number,tilt?:number];
 type Paint = (row:number,out:number,across:number)=>number;

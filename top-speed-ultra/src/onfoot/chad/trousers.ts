@@ -7,7 +7,7 @@ const leg=[
   [92,66,78,-2],[104,69,81,1],[123,73,84,3],[139,69,79,0],[160,68,76,-1],
   [220,65,74,-5],[310,68,83,-13],[380,71,88,-11],[430,72,85,-3],[479,73,78,3],
   [510,74,80,7],[531,73,82,8],[560,75,84,5],[616,78,91,2],[714,86,101,0],
-  [814,94,111,0],[884,98,114,1],[950,100,116,0],[1030,94,113,0]
+  [814,94,111,0],[884,91,106,1],[950,89,104,0],[1030,81,98,0]
 ];
 export function trousers(s:Surface,d:number,q:Level) {
   const side=d>0?'L':'R';
@@ -18,7 +18,7 @@ export function trousers(s:Surface,d:number,q:Level) {
     const t=tau*u,sn=Math.sin(t),cs=Math.cos(t),h=ys[Math.round(v*(ys.length-1))];
     const fold=6*Math.cos(.122*(h-128)+1.45*sn*d)*g(h-129,36)+3.8*Math.sin((h-503)*.101+1.8*sn*d)*g(h-509,36);
     const seam=4.2*g(sn,.14)*step(112,197,h);
-    const x=(spline(leg,h,1)+fold*.48)*sn+d*(103-10*step(550,960,h));
+    const x=(spline(leg,h,1)+fold*.48)*sn+d*(103-16*step(550,960,h));
     const z=spline(leg,h,3)+(spline(leg,h,2)+fold+seam+5.5*g(h-524,34)*step(0,1,cs))*cs;
     return [x,h+step(178,91,h)*(6*sn*d+11*cs),z];
   },(u)=>Math.abs(Math.sin(tau*u))<.06?0x252633:0x22232b);

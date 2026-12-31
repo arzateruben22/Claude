@@ -8,6 +8,7 @@ import type { Person } from './person';
 import type { PersonOptions } from './params';
 import { blockyFor, buildBlocky } from '../blocky';
 import { buildGuest } from '../blocky/guest-person';
+import {previewChad} from '../chad/preview';
 import { guestOf } from '../guests/guest';
 
 export function buildPerson(o: PersonOptions): Person {
@@ -15,6 +16,7 @@ export function buildPerson(o: PersonOptions): Person {
   const g = guestOf(o);
   if (g) return buildGuest(o, g);
   const id = blockyFor(o);
+  if(id==='chad')return previewChad(o)??buildBlocky(o,id);
   return id ? buildBlocky(o, id) : buildRealistic(o);
 }
 export { buildRealistic };
