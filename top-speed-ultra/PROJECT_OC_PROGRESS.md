@@ -1,5 +1,12 @@
 # Project OC: progress log
 
+## The App Store upload folder (2026-12-31)
+
+`owner-refs/launch/apple-upload-2026-12-31/`: the six App Store pictures (1290 x 2796; 3, 4 and 5 retaken from live177),
+one picture for each of the three items with its US price (`node tests/iap-v1.mjs <app page> --only=review --shots=<folder>`, a
+stand-in App Store, not Apple), and `3-paste-this.txt`. Checked: iap-v1 static 5/5, all pictures looked at. The game itself is
+unchanged, so the links stay at live177. NOT DONE: nothing is uploaded or created at Apple; that is the owner's step on the Mac.
+
 ## 2026-12-31, 11:15 AM PT: live177, the owner's voice for Unstoppable Heat
 
 - Voice 9 of the owner's nine samples is in (`src/game/audio/radio/heat6.mp3`, stereo, 4.2 s with its echo; `tools/heat6-club.py voice <take> <out> 1.5`). The song is the one it had.

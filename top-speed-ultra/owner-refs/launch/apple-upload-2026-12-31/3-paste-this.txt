@@ -1,0 +1,154 @@
+OC ULTRA: EVERYTHING TO PASTE INTO APP STORE CONNECT
+
+===== THE APP =====
+
+Name
+OC Ultra: Top Speed
+
+Primary language
+English (U.S.)
+
+Bundle ID
+com.topspeedoc.ultra
+
+SKU
+topspeedocultra
+
+Subtitle
+First-Person Freeway Driving
+
+Privacy Policy URL
+https://arzateruben22.github.io/oc-ultra-site/privacy.html
+
+
+===== THE THREE ITEMS (type: Non-Consumable) =====
+
+Reference Name
+Chad Pack
+
+Product ID
+com.topspeedoc.ultra.chad_pack
+
+Price
+$12.99
+
+Display Name
+Chad Pack
+
+Description
+Chad to play as and the Rovente to drive.
+
+Review screenshot
+2-item-pictures/chad-pack.jpg
+
+Review notes
+Unlocks one playable character, Chad (a look only), and one car, the Rovente, in the player's garage. The Rovente is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune level with the best car a player can earn. The pack is for players 18 and over: the store asks for a month and year of birth, does not offer it to anyone under 18, and asks the buyer to tick "I'm 18 or over". No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
+
+----------
+
+Reference Name
+Ultra graphics
+
+Product ID
+com.topspeedoc.ultra.ultra_graphics
+
+Price
+$9.99
+
+Display Name
+Ultra graphics
+
+Description
+The full-detail picture mode. Looks only.
+
+Review screenshot
+2-item-pictures/ultra-graphics.jpg
+
+Review notes
+One payment, no subscription. It turns on Ultra, the game's full-detail picture mode. It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. Where: Settings > Graphics > Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when it has run well, so nobody pays for a picture their phone can't draw. No account needed. Restore Purchases is on the same sheet and on the Store screen.
+
+----------
+
+Reference Name
+Founders Package
+
+Product ID
+com.topspeedoc.ultra.founders_package
+
+Price
+$4.99
+
+Display Name
+Founders Package
+
+Description
+Five finishes for every car, badge, frame
+
+Review screenshot
+2-item-pictures/founders-package.jpg
+
+Review notes
+Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
+
+----------
+
+
+===== THE VERSION 1.0 PAGE =====
+
+Promotional Text
+Take the wheel on Orange County's real freeways. Pick an exit in Free Drive or see how long you can stay ahead as the heat rises.
+
+Description
+Blue lights fill your mirror.
+Three lanes split ahead. Which one do you take?
+
+Take the wheel in OC Ultra: Top Speed, a first-person driving game set on the real freeways of Orange County, California.
+
+In Free Drive, follow I-5 through Anaheim or take an exit you usually pass. Watch the lane markings slip under the hood and the city lights stretch across the windshield.
+
+In a police pursuit, every fork is a decision. Watch your mirrors, grab a pickup, time its ability and pick your next lane as the heat level climbs.
+
+Head to the garage. Start in the Rossini GT, then earn more original cars by driving, including the Folata and the Vela E.
+
+When you're ready to slow down, pull into Vega & Vinnie's, park and step out. Explore on foot after dark, then get back behind the wheel for one more stretch of freeway.
+
+GOOD TO KNOW
+- No account needed. Your progress stays on your phone.
+- The Chad Pack, Ultra graphics and the Founders Package are optional one-time purchases.
+- The Chad Pack is Chad, a driver to play as, and the Rovente, a car. It is for players 18 and over.
+- The Ultra graphics upgrade is sold separately. It only changes how the game looks. Every road, car and mode works with the free graphics.
+- Some freeway billboards in Free Drive show ads. The Founders Package turns them off.
+- Traffic and weather are simulated, not live.
+
+Map data (c) OpenStreetMap contributors, via Overture Maps, ODbL.
+
+Keywords
+simulator,california,police,chase,car,traffic,garage,night,orange,county,anaheim,pursuit,highway
+
+Support URL
+https://arzateruben22.github.io/oc-ultra-site/support.html
+
+Marketing URL
+https://arzateruben22.github.io/oc-ultra-site/
+
+Copyright
+2026 (then the name on your Apple Developer account)
+
+Notes for App Review
+Hello App Review team,
+
+No login is needed. Tap Store in the bottom bar of the main menu to find the three optional one-time in-app purchases.
+
+• Chad Pack ($12.99), for players 18 and over
+• Ultra graphics ($9.99)
+• Founders Package ($4.99)
+
+Ultra graphics has a free 3-minute try. On devices known to run it well, the Buy button shows right away. On others, use the free try first: the Buy button appears once Ultra has run well. The Store does not sell Ultra graphics on devices that run it slowly.
+
+The Chad Pack has one playable character (a look only) and one car, the Rovente. The store asks for a month and year of birth, does not sell the pack to anyone under 18, and asks the buyer to tick "I'm 18 or over". The locked cars named "???" in the garage are a mystery inside the game and are not for sale.
+
+To restore a purchase, tap “Restore purchases” in the Store.
+
+Some roadside billboards in Free Drive show ads built into the game: our own, and sponsors we chose. No ad network runs in version 1 and nothing is tracked.
+
+For review questions, please contact ocultrasupport@gmail.com.

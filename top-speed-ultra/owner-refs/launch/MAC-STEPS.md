@@ -11,8 +11,9 @@
 3. **Run it on your phone** (the triangle). Buy the three items (free, it is Xcode's pretend store) and screenshot each one's page: Part 6.
 4. **Make the app**: Part 7, name `OC Ultra: Top Speed`. **Make the three products**: Part 8.
 5. **Upload it**: Part 11. Apple takes 10 to 60 minutes to process it.
-6. **While it processes**: paste the words from `store-listing-final.txt`, add the six pictures from
-   `owner-refs/images/chatgpt-launch-2026-12-28/19-store-final/en`, then the privacy label and age rating (Part 9).
+6. **While it processes**: everything to paste is in `owner-refs/launch/apple-upload-2026-12-31/`: the words in
+   `3-paste-this.txt`, the six App Store pictures in `1-app-pictures`, one picture for each item in `2-item-pictures`.
+   Then the privacy label and age rating (Part 9).
 7. **Real test**: Part 10 or TestFlight (Part 12). Buy each item, delete the app, install again, tap **Restore Purchases**.
 8. **Send to Apple**: the privacy and support pages are online. Select all three products, then **Add for Review**.
 9. **Friend's Mac**: Xcode > Settings > Accounts, remove your account; Keychain Access, delete your "Apple Development" and "Apple Distribution" certificates; sign out of App Store Connect in Safari.
