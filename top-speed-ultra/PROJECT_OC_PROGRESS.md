@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## 2026-12-30, 11:46 PM PT: live175, the picked color on the driven car only
+
+- **Garage:** a wrap you put on shows on the car you drive; every other car stands in its own color (small card, big card, Paint page). Drive another
+  car and it wears the wrap. A plain color put on a car you aren't driving no longer takes the wrap off. Home's row already worked this way.
+- **Garage swipe:** the owner's Rossini screenshot had the card resting about 26 px left of the middle. The row is now looked at again 0.6 s and 1.3 s after it
+  rests, and put back. What moved it on the iPhone is NOT PROVEN; the test nudges the row silently and it returns.
+- Tests: `tests/garage-own-colors.mjs` (new) 7/7, `tests/garage-swipe.mjs` 20/20 (one new check), app shell 20/20, tsc clean. NOT RUN: an iPhone, the full suite.
+- Four briefs for ChatGPT's coding agent (`owner-refs/briefs/OC-Ultra-*-PART-*.txt`, `OC-Ultra-MAX-REALISM-MEGA-PROMPT.txt`): its branches are `codex/*`; review before merging.
+
 ## live174: voice 3 (2026-12-29, 8:48 PM PT)
 - Owner: "Something like voice 3", and a prompt for ChatGPT to try for a better one (`owner-refs/briefs/2026-12-29-unstoppable-heat-voice-prompt.txt`). Voice 3 is in; the page's stop is 3.25 s. unstoppable-heat 12/12, shell 20/20. Purchases, all parts at once over http: buy 13/13 four times, again 5/5, edge 5/5, store and sheet 10/10. NOT RUN: an iPhone, the full suite.
 
