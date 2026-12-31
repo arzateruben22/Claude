@@ -16,7 +16,9 @@ function singleFile(): Plugin {
   return {
     name: 'sportsbar-single-file',
     enforce: 'post',
-    generateBundle(_o, bundle) {
+    // Dynamic imports such as the optional Chad rig need Vite to finish
+    // resolving its preload markers before we inline and remove the chunk.
+    generateBundle: { order: 'post', handler(_o, bundle) {
       const html = Object.values(bundle).find((b) => b.type === 'asset' && b.fileName.endsWith('.html'));
       if (!html || html.type !== 'asset') return;
       let src = String(html.source);
@@ -28,7 +30,7 @@ function singleFile(): Plugin {
         delete bundle[name];
       }
       html.source = src;
-    },
+    } },
   };
 }
 

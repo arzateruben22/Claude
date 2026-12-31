@@ -23,3 +23,9 @@ The source master here is code. The profile, analytical facial muscles, longitud
 The review builds are isolated from the release. Real iPhone thermal limits, color and performance must be checked separately.
 
 The owner supplied two rooftop illustrations as the latest art direction. OpenAI image generation was used for the separately delivered concept portrait edits. Those images are outside the game and Git source tree. The wave curves, original frames, hinge forms, joints and face controls in the game are authored geometry. No scan, external asset library or celebrity likeness was used. Local FFmpeg with libx264 encodes review films only. FFmpeg's configured GPL components and x264 are not distributed as part of the game.
+
+The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/rooftop/designer.png.
+
+```sh
+magick docs/chad/review/rooftop/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
+```

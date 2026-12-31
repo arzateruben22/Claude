@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
-const root=resolve('tests/out/chad/turntable');
+const root=resolve(process.argv[2] || 'tests/out/chad/turntable');
 mkdirSync(root,{recursive:true});
 await studio(root,false);
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,

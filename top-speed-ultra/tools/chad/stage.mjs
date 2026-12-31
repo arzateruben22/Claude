@@ -25,10 +25,10 @@ assert(!venue||['lot57','stoppage'].includes(venue));
 const out=resolve(output),game=resolve(file);
 let url=pathToFileURL(game),server;
 if(!values['file-url']){
-  // Only the requested built page and its four known maps are served.
+  // Only the requested built page and its four known maps and portrait still are served.
   server=createServer((req,res)=>{
     const path=new URL(req.url,'http://localhost').pathname;
-    const page=path==='/top-speed-ultra.html',map=/^\/od-chad\/(portrait|surface)(-lite)?\.webp$/.test(path);
+    const page=path==='/top-speed-ultra.html',map=/^\/od-chad\/(portrait|surface|card)(-lite)?\.webp$/.test(path);
     if(req.method!=='GET'||(!page&&!map)){res.writeHead(404).end();return}
     const source=page?game:join(dirname(game),path.slice(1));
     if(!existsSync(source)){res.writeHead(404).end();return}

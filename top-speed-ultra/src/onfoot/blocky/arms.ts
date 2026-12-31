@@ -1,4 +1,4 @@
-import {matchingArms,tan,wool,white} from '../chad/palette';
+import {chadPreviewReady,tan,wool,white} from '../chad/palette';
 // The driving view's arms as the blocky figures' (owner, 2026-12-06: "yes make the hands blocky"; the brief's item 4,
 // owner-refs/briefs/blocky-cast-build-2026-12-06.md). The realistic arms' contract (src/preview/hands.ts
 // buildDriverArms, DriverArms), so PlayerCar takes one or the other: both hands on the rim at ten and two (on a car's
@@ -81,7 +81,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.sleeves ?? o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : o.kind === 'coat' ? o.rib : undefined, edge: o.sleeves === undefined ? o.edge : 0xffffff, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    const match = character === 'chad' && matchingArms();
+    const match = character === 'chad' && chadPreviewReady();
     if (match && !L.pieces?.top) { sleeve.color = wool; sleeve.cuff = white; }
     return { skin: match ? tan : L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale };
   }

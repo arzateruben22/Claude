@@ -1,5 +1,9 @@
 # Chad in motion
 
+[30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
+
+The silent scene uses the actual Rossini body and butterfly door, the current arm and cloth rig, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
+
 The two rooftop drawings are concept art. The review folder shows the actual 3D model. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
 
 ## What to look for
@@ -70,3 +74,29 @@ node tools/chad/stride-check.mjs --self-test
 The CPU checks passed 120 outfit poses across the two close models. The sill and steering checks rejected 30 deliberately incorrect material samples. The independent fallback check passed 13 cases including an unowned item. An early gesture interfered with the stop test. The watch check and jacket adjustment now wait through settling and blend out on movement. Both 30 and 60 Hz stride tests passed after this correction.
 
 Still open are action-by-action cloth fit, finer accessories, the camera match through the entire door transition, a full scene and lighting matrix, real-device measurements and the complete unchanged regression suite. Keep the replacement opt-in.
+
+
+## Where Chad appears
+
+| Surface | What was checked | Remaining work |
+| --- | --- | --- |
+| Driver page and model picker | Previous production capture, four angles after reselecting. Opt-in prefetch now starts when the menu sees Chad selected. | Verify first selection on a physical phone. |
+| Menu icon, garage, store and pack card | These all read the same portrait table. A new 320 × 400 still from the real 3D portrait only replaces Chad after the opt-in model and still are valid. | Capture the four actual UI surfaces in both orientations. |
+| Menu film | No film replacement in this round. | Check visible driver identity in the published cut. |
+| Vega & Vinnie’s and Lot 57 | The selected third-person preview keeps one close model across camera switches. It receives the venue's fill. | Verify the complete production path at each tier and time. |
+| Wardrobe | Captured all ten Classic outfits in Ultra and Retro. Checked the core six poses and tier budgets. | Compare trims and gloves in each moving pose. |
+| Car seat seen from outside | The review movie stages the real rig in a Rossini. | No blanket replacement of the separate exterior driver. Verify every car. |
+| First-person arms, entry and exit | The real wheel and sill arm material is checked against the face palette. The cabin test passed. | Test the entire transition through the live camera. |
+| Photos, results, Unstoppable Heat page | No claim that the new body appears in their saved pictures. | Capture and compare each actual output. |
+| Crowd and staff | Both exclusion cases passed in the CPU fallback suite. | No pixel-for-pixel assertion about the entire cast. |
+
+To reproduce the scene and venue captures from the game directory, use the same Playwright and FFmpeg installations as for the other reviews.
+
+```sh
+node tools/chad/sequence.mjs seq-02
+node node_modules/vite/bin/vite.js build --config src/onfoot/vite.sportsbar.config.ts
+node tools/chad/place.mjs dist/sportsbar/sportsbar.html ultra low
+node tools/chad/place.mjs dist/sportsbar/sportsbar.html retro low
+```
+
+The second argument after the page specifies actor tier. The last argument is world quality. The standalone venue page serves the four maps and portrait over a controlled local origin. A WebGL capture on a shared host cannot establish the 1 ms phone limit.

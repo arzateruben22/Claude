@@ -6,7 +6,7 @@ import type {Person} from '../people/person';
 type Tier='ultra'|'retro';
 const state=globalThis as typeof globalThis & {
   __realChad?:Tier;__chadState?:'loading'|'ready'|'failed';__chadShown?:number;
-  __chadLowMemory?:boolean;
+  __chadLowMemory?:boolean;__chadCard?:string;
 };
 let factory:((opts:PersonOptions,near:Tier)=>Person)|undefined;
 const tier=state.__realChad;
@@ -24,6 +24,15 @@ if(tier==='ultra'||tier==='retro'){
       if(done||low())return fail();
       cacheMaps();
       factory=api.realDriver;state.__chadState='ready';done=true;
+      // Keep the original portrait on screen until this optional still is
+      // valid. A missing still must never take down a working 3D model.
+      if(typeof document!=='undefined'){
+        const card=new Image();
+        card.onload=()=>{
+          if(card.naturalWidth===320&&card.naturalHeight===400)state.__chadCard=card.src;
+        };
+        card.src='./od-chad/card.webp';
+      }
     }).catch(fail).finally(()=>clearTimeout(timer));
   }
 }
