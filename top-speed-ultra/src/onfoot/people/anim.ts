@@ -350,7 +350,9 @@ export class Animator {
     // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
     const turn = this.blocky ? sm((Math.abs(this.yawRate) - 0.5) / 2.5) * (1 - this.runW) : 0;
     const stanceLen = (1 - 0.3 * turn) * spd * duty * Tc;
-    const lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    // Chad rolls off a long Oxford toe. A centred stride makes the front
+    // knee lock at heel strike and tugs the entire body down by 8 cm.
+    const lead = this.driverStride ? mix(.411, .45, this.runW) * stanceLen : this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
@@ -392,12 +394,17 @@ export class Animator {
           f.s = Math.max(f.s, s);
           // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
           // body for the first third of a long jogging swing while the body ran on)
-          const rem = (1 - f.s) * (1 - duty) * Tc, e = this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
+          // The advancing ankle decelerates before planting. Subtract the
+          // portion of the final simulation tick spent past contact, too.
+          const after = this.driverStride && stance && f.s >= 1 ? Math.min(ph * Tc, dt) : 0;
+          const rem = (1 - f.s) * (1 - duty) * Tc - after;
+          const e = this.driverStride ? f.s + .87 * f.s ** 3 * (1 - f.s)
+            : this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
           const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
-          f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 9 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 11 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
           if (this.driverStride) f.pitch += this.forward * this.runW * 21 * DEG * Math.sin(Math.PI * f.s);
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
@@ -453,6 +460,15 @@ export class Animator {
       this.cur.root.copy(this.a.root);
     }
     this.gaitPose();
+    // Keep Chad’s thumb outside his upper thigh as the hips pass the
+    // seat edge. The elbows return close to the body once settled.
+    if (this.driverStride && this.sitW > 0) {
+      const open = (6.5 * this.sitW + 8.5 * Math.sin(Math.PI * this.sitW)) * DEG;
+      this.rotPost(B.armL, [0, 0, 1], open);
+      this.rotPost(B.armR, [0, 0, 1], -open);
+      this.rotPost(B.armL, [0, 1, 0], 3.8 * DEG * this.sitW);
+      this.rotPost(B.armR, [0, 1, 0], -3.8 * DEG * this.sitW);
+    }
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
     const dyaw = wrap(this.vyaw - group.rotation.y);
     let ty = 0, tp = 0;
@@ -557,7 +573,7 @@ export class Animator {
         const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
         const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
-        const toeUp = this.driverStride ? 9 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 29 : this.blocky ? 22 : 58;
+        const toeUp = this.driverStride ? 11 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 38 : this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
@@ -624,7 +640,8 @@ export class Animator {
     this.solveLegs(rest, this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.
-    if (this.blocky && this.lastStep && !this.trans && !sit && (this.forward < 0.85 || this.spd < 0.4)) this.py = P.root.y;
+    if (this.driverStride && !this.trans && !sit) this.py = P.root.y;
+    else if (this.blocky && this.lastStep && !this.trans && !sit && (this.forward < 0.85 || this.spd < 0.4)) this.py = P.root.y;
   }
 
   /** After a dance rotates the hips, reuse the ankle targets from this frame's update.

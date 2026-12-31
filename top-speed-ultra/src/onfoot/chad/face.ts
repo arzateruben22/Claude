@@ -180,7 +180,7 @@ export function attachFace(group:THREE.Group){
         const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?25:13;
         for(let i=r.start;i<r.end;i++){
           const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
-          const line=110+t-1.7*span;
+          const line=110+1.8*t-1.7*span;
           const y=line+(1000*base[j+1]-line)*open;
           p[j+1]=y*.001;
           p[j+2]=base[j+2]-.0037*span*(1-open);
@@ -189,10 +189,11 @@ export function attachFace(group:THREE.Group){
           const dx=t*14*sign-3.8*gx,dy=y-110.35-2.3*gy;
           const d=dx*dx+dy*dy,iris=step(37,26,d),pupil=step(7,3,d);
           const shine=step(1.6,0,square(dx+1.52)+square(dy-1.68))*.76+.18*step(1.1,0,square(dx-1.8)+square(dy+.62));
-          const lit=.75+.25*step(3,-6,dy);
-          c[j]=(.63*(1-iris)+.087*iris*(1-.88*pupil))*lit+shine;
-          c[j+1]=(.53*(1-iris)+.039*iris*(1-.88*pupil))*lit+shine;
-          c[j+2]=(.44*(1-iris)+.019*iris*(1-.88*pupil))*lit+shine;
+          const lit=.74+.26*step(3,-6,dy);
+          const steel=(.45+.55*step(30,15,d))*(1-.94*pupil);
+          c[j]=(.63*(1-iris)+.057*iris*steel)*lit+shine;
+          c[j+1]=(.53*(1-iris)+.127*iris*steel)*lit+shine;
+          c[j+2]=(.44*(1-iris)+.21*iris*steel)*lit+shine;
         }
         for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];

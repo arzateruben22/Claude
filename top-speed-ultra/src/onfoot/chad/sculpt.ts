@@ -66,7 +66,7 @@ export function portrait(theta:number,h:number):Point {
   const reach=Math.max(-d,0);
   const sweep=d<0?(v-.225*reach+.57*reach*reach)/(1+.47*reach):v+.72*d+.35*d*d;
   const comb=step(0,.05,Math.abs(d))*step(1.36,.84,R)*(.34*Math.sin(sweep*46+.82*Math.sin(sweep*15))+.21*Math.cos(sweep*28+.5*u));
-  const height=15.6+comb+5.6*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
+  const height=11.9+comb+4.8*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
   const extra=lift*step(225.99,209,h)*(3.9+5.35*g(u+.32,.6)*g(v-.73,.57));
   y+=lift*step(127,215,h)*height;
   X+=extra*sin-3.2*lift*step(190,226,h);

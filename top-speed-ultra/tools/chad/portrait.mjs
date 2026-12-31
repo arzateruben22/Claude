@@ -17,6 +17,7 @@ try{
   await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&portrait=1');
   await page.waitForFunction(()=>window.__portrait&&window.__chadMaps===0);
   for(const [title,...shot] of [
+    ['designer',0,true,'smirk',false],['no-frames',0,false,'smirk',false],
     ['chad',-.44,true,'smirk',false],['clear',-.44,false,'smirk',false],['eyes',0,false,'calm',true],
     ['front',0,true,'calm',true],['profile',-.98,true,'calm',true],['laugh',.36,false,'laugh',true]
   ]){

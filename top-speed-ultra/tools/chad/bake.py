@@ -116,13 +116,13 @@ stream=.58*np.cos(38*wave+.4*streak)+.38*np.cos(70*wave+.8*u)
 shine=g(v+.064+.24*u,.39)*g(u+.18,.84)
 hair=20+2.2*tone+2*fleck+3.6*pore+6*strands+stream*4.4+shine*7
 clipper=side*s(162,108,y)
-hair=hair*(1-.29*clipper)+clipper*(6.5+4.2*np.sin(sideflow*3)+6*pore+4.1*np.sin(sideflow*1.7))
+hair=hair*(1-.29*clipper)+clipper*(6.5+6.1*np.sin(sideflow*3)+5*pore+5.3*np.sin(sideflow*1.7))
 hair=np.maximum(5,hair)
 hair*=.64+.36*fade
 part=g(partition+.00135*fleck,.019)*peak
 cap=sat(fade*(1-.94*part))
 paint(np.stack([hair*.87,hair*.91,hair*1.04],2),cap)
-rough+=cap*(-12+8*strands+8*stream+7*pore-12*shine)
+rough+=cap*(24+6*strands+6*stream+5*pore-12*shine)
 relief+=cap*(16*strands+12*stream)-part*38
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
@@ -169,7 +169,7 @@ for sign in [-1,1]:
     for j in range(910):
         f=r.random()
         mm=10+47*f
-        z=123.4+5.35*math.sin(1.85*f)-4*f**7+sign*.54*f+r.gauss(0,1.51)*(1-.33*f)
+        z=120.8+7.26*math.sin(1.85*f)-4*f**7+sign*.54*f+r.gauss(0,2.04)*(1-.33*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
         dots.line((pos,h,pos+sign*(4+f*14+r.random()*5),h-10*(1-f)+f*4+r.uniform(-3,3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))

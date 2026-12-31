@@ -1,3 +1,4 @@
+import {wavesOfHair} from './waves';
 import {mouth} from './face';
 import {groom} from './groom';
 import * as T from 'three';
@@ -43,8 +44,9 @@ function headSurface(s:Surface,q:Level) {
     s.cap(rim,n,center,color,flip);
   };
   seal(first,[0,1.5,63],0xa56951,true);
-  seal(first+(n+1)*(heights.length-1),[-3.2,242.15,-7],0x131417,false);
+  seal(first+(n+1)*(heights.length-1),[-3.2,238.4,-7],0x131417,false);
   if(q==='ultra')groom(s,n,heights);
+  wavesOfHair(s,q);
 }
 
 function ear(s:Surface,sd:number,q:Level) {
@@ -75,49 +77,57 @@ function features(s:Surface,sd:number,q:Level) {
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
       const t=2*u-1,x=sd*(31+14*t);
-      const y=110+t+((v-.45)*10.6)*(1-t*t);
+      const y=110+1.8*t+((v-.45)*9.35)*(1-t*t);
       const z=portrait(Math.asin(x/73),y)[2]+.4+2.9*(1-t*t)*Math.sin(Math.PI*v);
       return [x,y,z];
     };
     s.patch('eye',n,hi?10:6,socket,(u,v)=>{
       const r=Math.hypot((u-.5)*28,(v-.5)*10.6);
-      return r<2.55?0x16110b:r<5.85?0x48301e:0xd5c0ad;
+      return r<2.55?0x16110b:r<5.85?0x365571:0xd5c0ad;
     },sd<0,false);
     if(hi)for(const top of [0,1]){
       const edge:Point[]=[];
       for(let i=0;i<=12;i++)edge.push(socket(i/12,top));
-      s.cord('lid',edge,1,top?1.06:.74,top?0x69422f:0xd39171,5);
+      s.cord('lid',edge,1,top?1.24:.9,top?0x462619:0xbe8365,5);
     }
   }
 }
 
 function glasses(s:Surface,lens:Surface,q:Level) {
-  const black=0x101114, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
-  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.33);
+  const black=0x0a0a10, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
+  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.38);
   for(const d of [-1,1]){
     const shape=(u:number,dr:number,depth:number):Point=>{
       const a=u*tau,x=exp(Math.cos(a)),y=exp(Math.sin(a));
-      const t=37+(26+dr)*x+2.8*x*y;
-      return [d*t,105.8+(13.7+dr)*y+1.95*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
+      const t=35.7+(23+dr)*x+3.1*x*y;
+      return [d*t,105.8+(12.85+dr)*y+2.17*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
     };
-    const sections=q==='ultra'?[[0,-2],[0,2],[.9,3],[3.7,3],[4.65,2.2],[4.65,-2],[3.9,-2.75],[.45,-2.7],[0,-2]]:[[0,-2],[0,2],[4.5,2],[4.5,-2],[0,-2]];
+    const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.85,4.15],[6.55,4.15],[7.78,2.85],[7.78,-3.55],[6.84,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[7.7,3],[7.7,-3],[0,-3]];
     s.patch('frame',n,sections.length-1,(u,v)=>{
       const [a,b]=sections[Math.round(v*(sections.length-1))];return shape(u,a,b);
     },black,d>0);
-    const center:Point=[37*d,105.8,96.3];
+    const center:Point=[35.7*d,105.8,96.3];
     const bands=q==='ultra'?5:2;
     const p=lens.patch('glass',n,bands,(u,v)=>{
       const [x,y]=shape(u,.65,.55);
       return [center[0]+v*(x-center[0]),105.8+v*(y-105.8),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-105.8)/15*v-2.4*sq((y-105.8)/15*v)];
     },0x1e2430,d>0);
-    lens.cap(p+bands*(n+1),n,[37*d,105.8,92.7],0x101419,d>0);
-    s.cord('arm',[[64*d,117,86],[71*d,117,84],[75*d,117,65],[77*d,116,12],[78*d,114,-14],[77*d,108,-32]],2.35,3.85,black,sides);
-    if(q!=='far'){
-      s.cord('hinge',[[77.15*d,117,56],[77.7*d,117,43]],1.1,1.65,0x717884,sides);
+    lens.cap(p+bands*(n+1),n,[35.7*d,105.8,92.7],0x101419,d>0);
+    const arm:Point[]=[[65*d,115,87],[70*d,115,83],[73*d,115,70],[76*d,116,36],[78*d,116,7],[78*d,113,-14],[77*d,106,-32]];
+    if(q==='far')s.cord('arm',arm.slice(0,5),3,6,black,sides);
+    else{
+      // Wide carved acetate near the hinge, tapering behind the ear.
+      const base=s.patch('arm',sides,arm.length-1,(u,v)=>{
+        const [x,y,z]=arm[Math.round(v*(arm.length-1))];
+        return [x+3.14*exp(Math.cos(u*tau)),y+(8.9-5.6*v)*exp(Math.sin(u*tau)),z];
+      },black,true);
+      s.cap(base,sides,arm[0],black);s.cap(base+(arm.length-1)*(sides+1),sides,arm[arm.length-1],black,true);
+      s.cord('hinge',[[62.4*d,115,93.1],[67.5*d,115,91.25]],.81,1.36,0xc19a61,sides);
+      s.cord('hinge',[[75.8*d,115,69],[76.8*d,115,58]],.94,1.24,0xb9976f,sides);
       s.oval('nose pad',[d*9.5,104,92.1],[2.1,5.6,4.8],0x19191e,sides,4);
     }
   }
-  s.cord('bridge',[[-12,116,98.6],[-5,117,99.2],[5,117,99.2],[12,116,98.6]],2.9,3.5,black,sides);
+  s.cord('bridge',[[-11,116,98.6],[-5,114.8,98.9],[5,114.8,98.9],[11,116,98.6]],4.1,6.4,black,sides);
 }
 export function chadHead(q:Level) {
   const skin=new Surface(),rim=new Surface(),lens=new Surface(),group=new T.Group();

@@ -155,13 +155,19 @@ async function begin(){
       rim.position.set(2,2,-3);scene.add(rim);
       const bounce=new THREE.HemisphereLight(0xf9f3ed,0x92838a,.42);scene.add(bounce);
       Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean)=>{
-        const h=close?800:1024,w=close?700:820;
+        const rooftop=name==='smirk'&&Math.abs(angle)<.2;
+        const h=rooftop?1350:close?800:1024,w=rooftop?900:close?700:820;
         renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
         glasses=shades;lenses();
         expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.3)),.035]);
         rig.rotation.y=angle+.09;skull.rotation.set(.036,-.09,.012);
         look.set(.019*Math.sin(angle),close?1.748:1.661,.008);
         camera.position.set(0,look.y+.039,close?1.235:1.905);
+        if(rooftop){
+          skull.rotation.set(.092,-.01,.148);
+          rig.rotation.y=.012;
+          look.set(0,1.63,.008);camera.position.set(0,1.704,2.2);
+        }
         camera.lookAt(look);renderer.render(scene,camera);
         return canvas.toDataURL('image/png').split(',')[1];
       }});
@@ -188,10 +194,11 @@ async function begin(){
     button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
     if(hasHead&&mode==='candidate')button(head?'Full body':'Face',false,()=>{
       head=!head;pitch=0;mood=0;vowel=0;action='idle';time=0;
-      if(!head){expression?.pose();glasses=true;lenses()}
+      if(!head){expression?.pose();lenses()}
     });
     if(hasHead)for(const q of ['ultra','retro','mid','far'] as const)
       button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=false;pitch=0});
+    if(!head&&expression&&level==='ultra')button('Glasses',glasses,()=>{glasses=!glasses;lenses()});
     if(head&&expression){
       button(MOODS[mood],false,()=>{mood=(mood+1)%MOODS.length;vowel=0;expression!.pose(MOODS[mood])});
       button('Mouth · '+VISEMES[vowel],false,()=>{vowel=(vowel+1)%VISEMES.length;expression!.pose(MOODS[mood],VISEMES[vowel],vowel?1:0)});

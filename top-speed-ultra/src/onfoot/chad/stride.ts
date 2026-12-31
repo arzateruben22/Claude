@@ -50,15 +50,17 @@ export class ChadStride{
       const sweep=(15*energy+18*pump)*(i?1:.96);
       R(arm-1,Y,side*(4.1*g-1.65*reach)*DEG);
       R(arm-1,Z,side*(-.86*g+.85*reach)*DEG);
-      R(arm,Z,side*(.7*g+2.1*pump)*DEG);
-      R(arm,X,(2.5*g+7.4*pump-sweep*reach)*DEG);
-      R(arm,Y,-side*11.8*pump*DEG);
+      R(arm,Z,side*(.97*g+4.9*pump)*DEG);
+      R(arm,X,(2.5*g+4.1*pump-sweep*reach)*DEG);
+      R(arm,Y,-side*(3.1+7.5*Math.max(0,reach))*pump*DEG);
       // The forearm is already flexed 13 degrees in the master. Close the
       // elbow by another ~68 degrees in a jog. Let the hand lag the wrist.
       R(arm+1,X,-(2.2*g+6*Math.max(0,follow)+65*pump+6*pump*reach)*DEG);
       R(arm+2,X,(-3.8*follow+1.6*g+3.1*pump)*DEG);
       R(arm+2,Y,side*(2.7*follow-7*pump)*DEG);
-      R(arm+3,X,-(6*g+23*pump)*DEG);
+      R(arm+3,X,-(9*g+4*pump)*DEG);
+      R(arm+3,Z,-side*(3*g+29*pump)*DEG);
+      R(arm+4,Z,-side*(3*g+7*pump)*DEG);
     }
   }
 }

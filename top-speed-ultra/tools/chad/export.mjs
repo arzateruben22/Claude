@@ -155,7 +155,7 @@ function pack(json,files){
     const name=basename(file,'.webp'),source=readFileSync(file);
     // A core glTF reader can use JPEG. Extension-aware readers receive
     // the exact WebP bytes used by the game, including packed roughness.
-    const jpeg=execFileSync('magick',['-limit','thread','1',file,'-strip','-sampling-factor','4:4:4','-quality','83','jpeg:-'],
+    const jpeg=execFileSync('magick',['-limit','thread','1',file,'-strip','-sampling-factor','4:2:0','-quality','75','jpeg:-'],
       {stdio:['ignore','pipe','pipe'],maxBuffer:16*1024*1024});
     const fallback=image(name+' fallback','image/jpeg',jpeg);
     const original=image(name,'image/webp',source);
@@ -206,7 +206,7 @@ function check(glb,scenes){
     const orig=doc.images[tex.extensions.EXT_texture_webp.source],jpg=doc.images[tex.source];
     assert.equal(jpg.mimeType,'image/jpeg');assert.equal(view(jpg.bufferView).readUInt16BE(),0xffd8);
     assert.equal(orig.mimeType,'image/webp');
-    assert(view(orig.bufferView).equals(readFileSync('src/onfoot/chad/'+orig.name+'.webp')));
+    assert(view(orig.bufferView).equals(readFileSync('public/od-chad/'+orig.name+'.webp')));
     sourceBytes+=view(orig.bufferView).length;
     fallbackBytes+=view(jpg.bufferView).length;
   }

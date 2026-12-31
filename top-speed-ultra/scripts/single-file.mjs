@@ -52,6 +52,17 @@ const exportsOf = (code) => {
 const handOver = (names) => `{${names.map(([local, out]) => `${JSON.stringify(out)}:${local}`).join(',')}}`;
 function foldChunk(name, code) {
   let rest = code, deps = [], pre = [];
+  // A nested lazy import (the optional Chad rig) can place Vite's preload
+  // helper before the ES imports. CSS is already in the document. Strip
+  // only a verified CSS-only helper, never a dependency on an unknown file.
+  const preload = /^const __vite__mapDeps=[^\n;]*m\.f=(\[[^\]\n]*\])[^\n;]*;/.exec(rest);
+  if (preload) {
+    const paths = JSON.parse(preload[1]);
+    if (!paths.every(p => p.endsWith('.css') && files.includes(p.replace(/^\.\//, ''))))
+      throw new Error(`single-file: unhandled preload dependency in ${name}`);
+    pre.push('const __vite__mapDeps=()=>[];');
+    rest = rest.slice(preload[0].length);
+  }
   for (;;) {
     rest = rest.replace(/^\s+/, '');
     let m = /^import\s*\{([^}]*)\}\s*from\s*["']\.\/([^"']+)["']\s*;?/.exec(rest);

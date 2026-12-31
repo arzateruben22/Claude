@@ -1,7 +1,7 @@
 import {Surface,budget,type Level} from './mesh';
 import {g,step,spline,tau,type Point} from './sculpt';
 
-const wool=0x262730, seam=0x13141c, black=0x17181e, satin=0x35353e;
+const wool=0x242634, seam=0x13141c, black=0x17181e, satin=0x303446;
 const white=0xf5f4f1, edge=0xd7d9df;
 // Very restrained changes in the dye. The key light still supplies the folds.
 function shade(tint:number,k:number){
@@ -222,8 +222,8 @@ export function jacket(s:Surface,q:Level) {
   const pocket=(x:number,y:number):Point=>[x,y,front(x,y)+9];
   if(q!=='far'){
     for(const [x,y] of [[116,1425],[135,1432],[150,1426]]){
-      const k=s.point(pocket(x-14,1403),white);
-      s.point(pocket(x+12,1408),edge);s.point(pocket(x+6,y),white);s.i.push(k,k+1,k+2);
+      const k=s.point(pocket(x-14,1403),0x5f151f);
+      s.point(pocket(x+12,1408),0x310c14);s.point(pocket(x+6,y),0x942c39);s.i.push(k,k+1,k+2);
     }
     s.cord('welt',[pocket(98,1401),pocket(129,1405),pocket(167,1411)],3,3.8,satin,6);
     const hem:Point[]=[];

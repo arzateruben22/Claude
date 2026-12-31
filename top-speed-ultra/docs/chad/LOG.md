@@ -125,3 +125,23 @@ The official game build ended with status 0 on the prior body. New local touch t
 9. Five issues. Plain hair volume, too-narrow shades, dark irises, overly straight hand pose and unverified knee recovery.
 
 NEXT. Match the owner's new original illustrated references, including the wavy forelock, dark sides, blue eyes and heavy black designer frames. Deliver the two portraits separately from the unretouched game mesh. Check ankle reach, pressure at the collar and the elbow line in motion. Retest both the game and the standalone viewer.
+
+## 23:10 PT · New reference and designer sunglasses
+
+The owner supplied the illustrated party portrait, then the matching glasses version, then asked for thicker designer sunglasses. Those visual changes supersede the earlier straight hair instructions. Two separate illustrated portraits are delivered outside the repository. They are concept art. The pictures in review/rooftop/ are studio renders made directly from the model. The illustration has not been projected onto the mesh.
+
+1. Chad? Yes. Same jaw and dark stubble, with wavy dark side hair, swept forelock, blue irises, midnight suit, burgundy pocket square, black acetate, carved bridge and wide temples with small warm metal pins.
+2. Human? Recognisably an adult man. He still reads as a stylised model under neutral lighting.
+3. Part? An opening in front. Less visible from behind the overlapping waves.
+4. Stubble? Fine texture at normal distance. Still needs light transport and clumping work at macro range.
+5. Body? The full-height Ultra mesh measures 1,879.31 mm in its neutral stance. The underlying head is 7.87 to one body. Shoulder joint centres are 448 mm apart, fingertips about 60% down the upper legs. The collar is now continuous over the throat.
+6. Face? Both versions have the same smirk and features. The bare eyes are less warm and natural than the supplied illustration.
+7. Suit? Front hem now lifts with the legs. The shoulders and sleeves still need cloth simulation, and the pocket square looks thin.
+8. Motion? Original preview gait bob was 80.9 mm in the walk. Shortening the forward reach while keeping cadence and the rear roll reduced it to 40.1 mm. With revised ankle deceleration the 31-pose walking sample spans 48.84 mm. Jog elbow range 73–94°. Thumb collisions up to 60 mm in the first jog/stop pass are gone in the updated clearance check. Rising from a chair still showed finger strikes after the first seat change, then passed on the next. A denser 317-pose test now measures 1,220 exposed hand vertices per pose, none inside the coat or trousers. Three-dimensional gap to the projected neck/shirt opening reached −0.84 mm. Minimum sole height −9.90 mm. Measured flat heel-toe midpoint travel 0.03 mm walking, 2.01 mm jogging, 14.43 mm during rise. The last may indicate slip. Test coverage is one suit, Ultra only.
+9. Five issues. Scalloped hair highlights, hard eye rims, open surfaces, floor contact at seat transitions, game coverage beyond this outfit.
+
+Asset export with 26-joint rig and four levels including compatibility images measured 4,778,008 bytes. 44,649 / 14,297 / 10,589 / 2,436 triangles at 4 / 2 / 2 / 1 primitives. Estimated decoded texture allocations with mipmaps 13,981,016 and 3,495,256 bytes. Static cost self-tests passed. CPU on the phone is unmeasured. Fourteen deliberate defects detected in the body self-test. Actual body geometry failed due to boundaries and some reversed local normals, particularly at the shirt and hair. The face test passed before the final eyelid adjustment.
+
+A successful npm build did not guarantee boot. A Vite CSS preload helper ahead of the import in a nested optional chunk left an illegal static import inside a function. The single-file script now folds that helper when every dependency is CSS already in the document. The repacked game boots into actual loading and exposes its game instance. Full UI and final build verification are still in progress.
+
+NEXT. Verify the new build and test the new hair and frames on the moving actor, close the reported open surfaces and address folded normals. Recheck the turntable, all four detail levels, fallback and animated hand clearance. The requested full location film, outfits, every game appearance, real device measurements and combined Part 3 integration are outstanding.

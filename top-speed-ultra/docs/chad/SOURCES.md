@@ -21,3 +21,5 @@ The source master here is code. The profile, analytical facial muscles, longitud
 | ImageMagick | join renders and scale contact sheets for review | ImageMagick license |
 
 The review builds are isolated from the release. Real iPhone thermal limits, color and performance must be checked separately.
+
+The owner supplied two rooftop illustrations as the latest art direction. OpenAI image generation was used for the separately delivered concept portrait edits. Those images are outside the game and Git source tree. The wave curves, original frames, hinge forms, joints and face controls in the game are authored geometry. No scan, external asset library or celebrity likeness was used. Local FFmpeg with libx264 encodes review films only. FFmpeg's configured GPL components and x264 are not distributed as part of the game.

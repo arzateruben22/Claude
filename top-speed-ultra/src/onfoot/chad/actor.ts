@@ -27,7 +27,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   group.name=o.name??'Chad';group.userData.realChad=true;
   anim.hinge=true;
   anim.driverStride=new ChadStride();
-  anim.stance={hang:5.4,fwd:-1.6,bend:3.4,knees:.86};
+  anim.stance={hang:5.4,fwd:-1.6,bend:3.4,knees:.86,sit:28};
   let figure:T.Group|null=null,bones:T.Bone[]=[],rest:T.Vector3[]=[];
   let face:ReturnType<typeof attachFace>|null=null;
   let mood:Mood='calm',lod=-1,tris=0,calls=0,t=0,blinkIn=2.4;

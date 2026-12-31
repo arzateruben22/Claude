@@ -76,6 +76,20 @@ export class Surface {
       const v=new T.Vector3().fromBufferAttribute(normal,a).add(new T.Vector3().fromBufferAttribute(normal,b)).normalize();
       for(const i of [a,b])normal.setXYZ(i,v.x,v.y,v.z);
     }
+    // Fine hair scatters across a group of strands. Bias the lit face
+    // of each raised wave toward the skull so the crown reads as one mass.
+    const radial=new T.Vector3(),dir=new T.Vector3();
+    for(const part of this.ranges)if(part.part==='wave'){
+      for(let i=part.start;i<part.end;i++){
+        radial.fromBufferAttribute(geom.attributes.position,i);
+        radial.y-=.13;radial.normalize();
+        dir.fromBufferAttribute(normal,i);
+        if(dir.dot(radial)>-.2){
+          dir.lerp(radial,.44).normalize();
+          normal.setXYZ(i,dir.x,dir.y,dir.z);
+        }
+      }
+    }
     // The collapsed ends of an eye patch have unused vertices where both
     // lid margins meet. Keep valid glTF normals even on those unused points.
     for(let i=0;i<normal.count;i++)if(!normal.getX(i)&&!normal.getY(i)&&!normal.getZ(i))normal.setXYZ(i,0,0,1);
