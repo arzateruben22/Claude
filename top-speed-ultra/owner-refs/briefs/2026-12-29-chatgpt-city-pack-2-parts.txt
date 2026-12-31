@@ -1,0 +1,24 @@
+The look is right. Keep this exact style, these names, colors and materials. But these are finished scenes, and I need the PARTS so they can go on 3D buildings in the game. Use your 4 pictures as the reference and turn each one into game parts.
+
+FOR EACH OF THE 4 BUILDINGS, SEPARATE PNG FILES
+
+1. wall-day: only the front wall, from the ground to just under the roof, unrolled flat like an architect's elevation drawing. Camera dead center, zero perspective, all vertical lines vertical, all horizontal lines horizontal. It fills the image edge to edge, 2048 x 1024.
+   Include: walls, windows, doors, shop interiors seen through the glass, and flat window lettering.
+   Leave out: sky, roof, palm trees, plants, people outside, cars, sidewalk, street, reflections, awnings and the big sign.
+   Light: soft, even, neutral daylight. No sunset, no shadows from anything left out.
+2. wall-glow: the same wall, pixel for pixel the same layout, pure black everywhere except what gives off light at night (window interiors, lamps, light strips).
+3. sign: the main sign alone, straight on, transparent background, bulbs and letters lit.
+4. side-wall: a plain matching wall that repeats left to right without a visible seam, 1024 x 1024.
+5. roof: the roof material alone, straight on, repeating in both directions without a visible seam, 1024 x 1024.
+6. awning, only if the building has one: the fabric pattern alone, flat, transparent background.
+
+FIX THESE
+- Art gallery: nobody holds a drink. No wine or champagne glasses anywhere.
+- Motel office: remove the castle poster. Use a plain orange grove poster.
+- No real brands, logos, car badges or real places anywhere.
+
+DO ONE BUILDING FIRST: the Cometa Diner. Then stop and show me all its files.
+Check before you send: lay a straight grid over wall-day. If any window or door leans or narrows, redo it. Lay wall-glow over wall-day. If the windows don't line up, redo it, or tell me you can't and send wall-day alone.
+Send the real PNG files in a zip, not one picture with everything on it.
+
+Names: harbor-diner-wall-day.png, harbor-diner-wall-glow.png, harbor-diner-sign.png, harbor-diner-side-wall.png, harbor-diner-roof.png.

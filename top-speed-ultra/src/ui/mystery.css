@@ -1,0 +1,20 @@
+/* the "???" car: black, from behind, in a private showing (tools/mystery-reveal.py) */
+.myst { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.myst > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.myst > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+#nx .mp-car.locked .mp-car-img > .myst { opacity: 1; filter: none; }
+#nx .mp-car .mp-car-img .myst > img { object-fit: cover; }
+#gx#gx .myst.gx-mini { display: block; filter: none; }
+#gx#gx .car-stage .myst { position: absolute; inset: 0; width: auto; height: auto; }
+#gx#gx .myst > :is(img, canvas) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: cover; object-position: 50% 60%; }
+/* the miles card that stands where Founders' Road stood */
+#nx .pgx.nextcar .pg-meters { padding-left: 0; }
+#nx .pgx.nextcar .pg-meter .pg-bar { position: static; width: 100%; height: 6px; clip-path: none; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
+#nx .pgx.nextcar .pgx-car { width: 52%; right: -8px; }
+/* the Chad Pack's card in the Store: the car and the driver side by side */
+.store .store-chad .sc-pic { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 6px; height: 168px; }
+.store .store-chad .sc-pic img { display: block; width: 100%; height: 168px; object-fit: cover; border-radius: 6px; background: #04050c; }
+.store .store-chad .sc-chad { object-position: 50% 14%; }
+/* the Store's buttons: the width of their card (owner, 2026-12-29: "organize it") */
+html .overlay.store :is(.store-act, .store-account .row) > .btn:not(#_) { width: 100%; margin-left: 0; margin-right: 0; }
+.cast-myst .cast-card.locked img { filter: none; }   /* (Luna in the dark: her picture is dark already) */

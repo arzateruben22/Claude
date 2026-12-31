@@ -1,6 +1,7 @@
 // Rewards > Wallet's shop (owner, 2026-12-23): gem packs with a heap that grows, small top-ups apart, the first-pack extra said
 // once, and the two offers with what is in them as a list. Prices, bonuses and "most gems per dollar" are worked out from rules.ts.
 import {clubWrap,FIRST_PACK_PERCENT,item,PRODUCTS,type Ledger,type Product} from './rules';
+import {DEMO_STORE} from '../store/config';
 import {CaseArt,GemPile,ItemArt,Rw} from './RewardArt';
 import {ClubCrest} from './WalletArt';
 import diamond from './ultra-gem.webp';
@@ -27,7 +28,7 @@ export function GemPacks({s,buy}:{s:Ledger;buy:(p:Product)=>void}){
     </section>;
   };
   return <>
-    <div className="ur-shop-title"><h3>Gem packs</h3><span>US test prices</span></div>
+    <div className="ur-shop-title"><h3>Gem packs</h3><span>{DEMO_STORE?'US test prices':'US prices'}</span></div>
     {first&&<p className="uw-first" data-first-pack><Rw name="gift" size={24}/><span><b>{FIRST_PACK_PERCENT}% extra on your first gem pack</b> Any size, one time</span></p>}
     <div className="uw-packs">{PACKS.map((p,k)=>pack(p,k))}</div>
     <h3 className="ur-head">Small top-ups</h3>

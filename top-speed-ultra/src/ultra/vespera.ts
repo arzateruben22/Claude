@@ -14,9 +14,10 @@ import type { CarDoor } from '../preview/car-doors';
 import { stepGround } from '../preview/step-ground';
 import { butterflyPose } from './door-pose';
 import { gridGeo, two } from './surf';
-import { bodySide, bodyTop, buildShell, canY, DONOR, FACE_LAMP, SIDES, TAIL_LAMP, v } from './vespera-body';
+import { bodySide, bodyTop, boxes, shellSteps, canY, DONOR, FACE_LAMP, SIDES, TAIL_LAMP, v } from './vespera-body';
 import { buildCabin, doorCard, wheel, WHEEL } from './vespera-cabin';
 import { tone, vesperaMats, type Cell } from './vespera-mats';
+import { finish } from '../onfoot/engine/slices';
 
 export { DONOR };
 export const VESPERA = 'oc_vespera';
@@ -55,21 +56,27 @@ export function vesperaWheel(high: boolean, out: 1 | -1, front: boolean, hub: T.
 
 /** drive: the drive scene's body (its wheels are the car's own, vesperaWheel). parked: the walking pages' (the lamps off).
  *  Both keep the driver's door a leaf of its own; the showroom's opens both */
-export function buildVespera(high: boolean, drive = false, parked = false) {
+export const buildVespera = (high: boolean, drive = false, parked = false) => finish(vesperaSteps(high, drive, parked));
+/** the same with places to leave it (onfoot/engine/slices.ts): the walk's own is built while you drive up in the other */
+export function* vesperaSteps(high: boolean, drive = false, parked = false) {
   const M = vesperaMats(high), group = new T.Group(); group.name = VESPERA;
   group.userData.plateAt = [0.312, 2.2905, -0.06];
-  const sh = buildShell(high);
+  yield;
+  const sh = yield* shellSteps(high);
   for (const s of SIDES) doorCard(s, sh, high);
   const to: Record<string, { cell: Cell } | { key: string }> = { shell: { key: 'paint' }, ...(drive && !high ? { carbon: { cell: 'weave' as Cell } } : {}), ...(parked ? { ice: { cell: 'iceOff' as Cell }, tail: { cell: 'rubyDark' as Cell } } : {}) };
   const k = new Bin(to), leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
   k.ao = cabinShade;
+  yield;
   sh.body.pour(k);
+  yield; boxes(high);
   buildCabin(k, high);
+  yield; boxes(high);
   for (const s of SIDES) { leaf[s].ao = shade; sh.leaf[s].pour(leaf[s]); }
   if (!drive) {
     wheel(k, high, WHEEL());
     const w = new Bin(WHEEL_KEYS(high));
-    for (const [z, track, wd, front] of TRACKS) for (const s of SIDES) addWheel(w, { q: high ? 'high' : 'phone', front, style: 'turbine', w: wd, brand: 'oc', plain: !high }, mat(s * track, A.r, z), s);
+    for (const [z, track, wd, front] of TRACKS) for (const s of SIDES) { yield; boxes(high); addWheel(w, { q: high ? 'high' : 'phone', front, style: 'turbine', w: wd, brand: 'oc', plain: !high }, mat(s * track, A.r, z), s); }
     w.pour(k);
   }
   // only the doors that open are parts of their own: the driver's everywhere, both in the showroom
@@ -77,7 +84,8 @@ export function buildVespera(high: boolean, drive = false, parked = false) {
   if (live.length === 1) leaf[1].pour(k);
   const tail = M.tail.clone();
   const mats = { ...M, tail } as unknown as Record<string, T.Material>, shadow = (id: string) => id === 'paint' || id === 'tyre' || id === 'carbon' || id === 'champ';
-  const built = k.build(mats, group, { shadow });
+  yield;
+  const built = yield* k.buildSteps(mats, group, { shadow });
   let steering: T.Group | null = null;
   if (drive) {
     // the rim the driver's hands turn, seen through the glass
@@ -147,11 +155,11 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
       a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
       amount = a; butterflyPose(hinge, a, true); for (const f of followers) butterflyPose(f, a, true); d.partner?.set(a);
     },
-    lighten(k: number) {
-      stones?.show(k); d.partner?.lighten(k);   // (the partner's: the ground as the seat sees it)
+    lighten(k: number, keep = STEP_PATCH) {
+      stones?.show(k); d.partner?.lighten(k, keep);   // (the partner's: the ground as the seat sees it)
       // (the drive hangs the patch on this body, the walking pages beside it: atelier.ts parkedCoach)
       if (!patch) { const m = ((group.getObjectByName('contact-shadow') ?? group.parent?.getObjectByName('contact-shadow')) as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
-      patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
+      patch.m.opacity = patch.o * (1 - (1 - keep) * k);
     },
     ground() { if (!stones) { stones = stepGround(); group.add(stones.group); } },
     state() { const p = at(corner, amount); return { kind: 'butterfly', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(1.165 * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, Math.min(p.y, 0.9)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },

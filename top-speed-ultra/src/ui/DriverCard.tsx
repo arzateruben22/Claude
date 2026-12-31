@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { ALIASES, CLUBS, COLOURS, clubProfile, raceAlias, saveClub, type ClubProfile } from '../game/clubProfile';
 import { ACHIEVEMENTS } from '../game/profile';
 import type { Game } from '../game/Game';
-import { loadMark, shareImage } from './runCard';
+import { founderBadge, loadMark, shareImage } from './runCard';
+import { has } from '../store/entitlements';
+
+const FOUNDER = 'badge-founder-26';                  // (the Founders Package's badge, on the card and on the picture you share)
 
 async function card(p: ClubProfile, car: string, badges: string[]) {
   const c = document.createElement('canvas'), mark = await loadMark();
@@ -18,6 +21,7 @@ async function card(p: ClubProfile, car: string, badges: string[]) {
   if (mark) g.drawImage(mark, 60, 64, 240, 85.5); else text('OC ULTRA', 136, 58);
   g.textAlign = 'right'; g.font = '700 30px sans-serif'; g.fillStyle = accent;
   g.fillText('OC ULTRA    /    DRIVER CARD', 1018, 124); g.textAlign = 'left';
+  if (has(FOUNDER)) founderBadge(g, 1018, 168);
   text(CLUBS[p.crew].name.toUpperCase(), 250, 36, accent);
   text(raceAlias(p), 364, 104); text(car, 460, 54);
   g.fillStyle = '#425066'; g.fillRect(62, 536, 956, 2);
@@ -43,6 +47,7 @@ export function DriverCard({game}: {game: Game}) {
       <small>{CLUBS[p.crew].name} · Driver card</small>
       <h3>{raceAlias(p)}</h3>
       <strong>{car}</strong>
+      {has(FOUNDER) && <em className="driver-founder">Founder ’26</em>}
       <span>{badges.length ? badges.join(' · ') : 'Earn driving badges in Profile'}</span>
     </header>
     <div className="club-actions">

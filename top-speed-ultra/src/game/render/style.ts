@@ -23,8 +23,10 @@
 // can import RetroStyle and drive it the same way: attach(scene, roots), render(scene, camera, world), detach().
 
 import * as THREE from 'three';
+import type { SkyTone } from '../env/skyTone';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../StepHold';
 import { drawnFrom, isDrawn, isWaiting } from './own-pixels';
 
 export interface RetroOptions {
@@ -69,10 +71,13 @@ export interface RetroWorld {
   cloudDark?: number;
   sky?: THREE.Object3D | null;  // the realistic sky, hidden while this one shows
   hemi?: THREE.HemisphereLight | null;
+  asDrive?: boolean;            // a walking page under the drive's own light (Environment.setVenueTime): it keeps the drive's sky
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
   flare?: THREE.Object3D | null; // a lens flare drawn over the finished frame: a camera's artefact, kept off here
   sun?: THREE.DirectionalLight | null;  // the light that casts the shadows (its shadow camera's depth range)
   // (Pursuit, crazier) the heat's own turn of the sky, laid over the hour and the weather (src/game/pursuit/show/airSky.ts)
+  /** (the running clock) the owner's sky for the hour (env/skyTone.ts) */
+  tone?: SkyTone;
   mood?: { mood: { k: number; high: THREE.Color; cloud: THREE.Color; dark: number } } | null;
 }
 
@@ -699,6 +704,7 @@ export class RetroSky {
     uGold: { value: 0 }, uDisc: { value: 0.9995 }, uBands: { value: 9 },
     uCloud: { value: new THREE.Color(1, 1, 1) }, uCloudShade: { value: new THREE.Color(0.8, 0.85, 0.95) }, uFar: { value: new THREE.Color(0.6, 0.66, 0.75) },
     uCloudK: { value: 0.6 }, uDrift: { value: 0 }, tClouds: { value: null as THREE.Texture | null },
+    uFoot: { value: 0 }, uTop: { value: 0.75 },      // (where the horizon's colour ends, and how much of the sky the rest takes)
     uNight: { value: 0 }, uNightBody: { value: SKY.nightBody.clone() }, uNightBase: { value: SKY.nightBase.clone() }, uRim: { value: SKY.nightRim.clone() },
   };
   private cloudTex: THREE.Texture | null = null;
@@ -708,7 +714,7 @@ export class RetroSky {
       vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
 uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing, uCloud, uCloudShade, uFar, uNightBody, uNightBase, uRim;
-uniform float uGold, uDisc, uBands, uCloudK, uDrift, uNight;
+uniform float uGold, uDisc, uBands, uCloudK, uDrift, uNight, uFoot, uTop;
 uniform sampler2D tClouds;
 #ifdef RETRO_OVER
 uniform sampler2D tOver;
@@ -724,7 +730,7 @@ void main() {
   // flat bands, thin near the horizon and wider overhead; each band's upper edge breaks into the next through an
   // ordered dither (freeway pass 1: on an upright phone the sky is a third of the picture, and four hard arcs of
   // blue read as a striped dome; dithered, the same bands read as a sky)
-  float t = pow(h / 0.75, 0.6) * uBands;
+  float t = pow(max(h - uFoot, 0.0) / uTop, 0.6) * uBands;
   float bi = floor(t) + step(bayer4(gl_FragCoord.xy) + 0.03, smoothstep(0.55, 1.0, fract(t)));
   float b = clamp(bi / (uBands - 1.0), 0.0, 1.0);
   vec3 c = b < 0.5 ? mix(uHorizon, uHigh, b * 2.0) : mix(uHigh, uZenith, b * 2.0 - 1.0);
@@ -800,7 +806,9 @@ void main() {
   // horizon: the fog's colour as it will reach the screen, so far things fade into the bottom band
   update(camera: THREE.Camera, w: RetroWorld, horizon: THREE.Color) {
     const u = this.u, day = w.daylight, overcast = Math.max(0, Math.min(1, (1 - w.saturation) / 0.15));
-    const sunY = w.sunDir.y, gold = day > 0.3 ? Math.min(1, 1.5 * Math.max(0, 1 - Math.max(0, sunY) / 0.3)) * day * (1 - overcast) : 0;
+    // (sunDir is the moon's under half daylight: with the clock running the gold has gone by then, not cut off on one frame)
+    const last = w.tone && w.tone.k > 0 ? THREE.MathUtils.smoothstep(day, 0.5, 0.66) : 1;
+    const sunY = w.sunDir.y, gold = day > 0.3 ? last * Math.min(1, 1.5 * Math.max(0, 1 - Math.max(0, sunY) / 0.3)) * day * (1 - overcast) : 0;
     u.uHorizon.value.copy(horizon);
     u.uZenith.value.copy(SKY.nightZenith).lerp(SKY.dayZenith, day).lerp(SKY.goldZenith, gold * 0.6).lerp(SKY.grey, overcast * 0.8);
     u.uHigh.value.copy(horizon).lerp(SKY.dayHigh, day * 0.7).lerp(u.uZenith.value, 0.25 + 0.4 * (1 - day)).lerp(SKY.grey, overcast * 0.7);
@@ -818,6 +826,13 @@ void main() {
     u.uCloudK.value = (0.2 + 0.32 * day) + 0.4 * overcast;
     u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - SKY_T0) / 1000) * 0.0016;
     u.uFar.value.copy(horizon).lerp(u.uHigh.value, 0.5).lerp(SKY.farRange, 0.35 * day);
+    const tone = w.tone, tk = tone?.k ?? 0;
+    u.uFoot.value = 0.05 * tk; u.uTop.value = 0.75 - 0.27 * tk;
+    if (tone && tk > 0) {
+      const low = tk * Math.min(1, day * 2.5) * (day > 0.5 ? 1 - THREE.MathUtils.smoothstep(sunY, 0.1, 0.35) : 1); u.uCloud.value.lerp(tone.low, 0.55 * low);
+      u.uZenith.value.lerp(tone.top, tk); u.uHigh.value.lerp(tone.mid, tk); u.uHorizon.value.lerp(tone.low, tk);
+      u.uCloudShade.value.lerp(tone.mid, 0.3 * tk * day); u.uRing.value.lerp(tone.low, 0.5 * tk);
+    }
     // (freeway pass 3) the weather's own sky. Under rain the heaps go a rain grey with darker bases, under the sky's
     // tone rather than bright over it, and the last of the blue goes out of the sky (pass 2's rain frame: pale grey
     // cumulus, 164,169,173, on a slate blue, 77,94,132, a fair day with grey in it). In fog and mist the sky closes in
@@ -874,7 +889,10 @@ export class RetroSkyOver {
     const u = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms;
     u.tOver.value = depth; u.uOverK.value = k;
   }
-  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+  /** `stars`: the page's stars, drawn on black, stay where they are brighter than this sky */
+  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number, stars = false) {
+    const m = this.sky.mesh.material as THREE.ShaderMaterial;
+    m.blending = stars ? THREE.CustomBlending : THREE.NormalBlending; m.blendEquation = stars ? THREE.MaxEquation : THREE.AddEquation;
     this.aim(r, camera, w, fog, depth, k);
     const auto = r.autoClear, shadows = r.shadowMap.autoUpdate;
     r.autoClear = false; r.shadowMap.autoUpdate = false;
@@ -960,6 +978,7 @@ uniform vec2 uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -994,6 +1013,7 @@ void main() {
   // the palette, with a 4x4 ordered dither
   float t = bayer4(gl_FragCoord.xy);
   c = floor(c * (uLevels - 1.0) + t) / (uLevels - 1.0);
+  ${stepHoldMix('c')}
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -1021,7 +1041,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() }, ...STEP_HOLD.uniforms,
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,

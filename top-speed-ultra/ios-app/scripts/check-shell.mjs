@@ -18,7 +18,7 @@ ok(/webDir: 'www'/.test(cfg), 'capacitor.config.ts: the web dir is www/');
 
 const plist = read('ios', 'App', 'App', 'Info.plist');
 ok(!!plist, 'the Xcode project exists (ios/)', 'run npx cap add ios');
-ok(/<key>CFBundleDisplayName<\/key>\s*<string>Top Speed OC: Ultra<\/string>/.test(plist), 'Info.plist: the name under the icon');
+ok(/<key>CFBundleDisplayName<\/key>\s*<string>OC Ultra<\/string>/.test(plist), 'Info.plist: the name under the icon');
 ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist), 'Info.plist: no export-compliance question (the app uses no encryption of its own)');
 ok(/<key>UIStatusBarHidden<\/key>\s*<true\/>/.test(plist), 'Info.plist: the status bar hidden (a full-screen game)');
 ok(/UIInterfaceOrientationPortrait<\/string>[\s\S]*UIInterfaceOrientationLandscapeLeft[\s\S]*UIInterfaceOrientationLandscapeRight/.test(plist), 'Info.plist: upright and both sideways');

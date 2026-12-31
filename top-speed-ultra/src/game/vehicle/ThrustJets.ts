@@ -227,6 +227,8 @@ export class ThrustJets {
     cm.visible = flow > 0.02;
   }
   private time = 0;
+  /** in the warm-up's unseen frames (on), and away again: a phone's chip finishes a program at its first draw, which was the first hop */
+  warm(on: boolean) { if (this.live > 0 || this.puffT > 0) return; this.mesh.visible = coneMaterial().visible = on; }
 
   clear() { this.age.fill(LIFE); this.acc = 0; this.puffT = 0; this.live = 0; this.mesh.visible = false; coneMaterial().visible = false; coneMaterial().uniforms.uFlow.value = 0; }
 }

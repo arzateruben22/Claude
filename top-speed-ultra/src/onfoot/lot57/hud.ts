@@ -21,7 +21,6 @@ export class Hud {
   onView: (v?: View) => void = () => {};
   onPause: (open: boolean) => void = () => {};
   onQuality: (q: 'low' | 'hd' | 'ultra') => void = () => {};
-  onClock: (c: { live: true } | { live: false; day: number; hour: number }) => void = () => {};
   onMotion: (reduced: boolean) => void = () => {};
   /** Escape while paused: true if the page handled it (the bar's settings step back a page); Lot 57's sheet has none */
   escapePause: () => boolean = () => false;
@@ -63,13 +62,6 @@ export class Hud {
     }
     $('segView').addEventListener('click', (e) => { const v = (e.target as HTMLElement).dataset.v as View | undefined; if (v) this.onView(v); });
     $('segQ').addEventListener('click', (e) => { const q = (e.target as HTMLElement).closest('button')?.dataset.q as 'low' | 'hd' | 'ultra' | undefined; if (q) this.onQuality(q); });
-    $('segClock').addEventListener('click', (e) => {
-      const c = (e.target as HTMLElement).dataset.c; if (!c) return;
-      if (c === 'live') this.onClock({ live: true }); else this.onClock({ live: false, day: Number($<HTMLSelectElement>('day').value), hour: Number($<HTMLInputElement>('hour').value) });
-    });
-    const setClock = () => this.onClock({ live: false, day: Number($<HTMLSelectElement>('day').value), hour: Number($<HTMLInputElement>('hour').value) });
-    $('day').addEventListener('change', setClock);
-    $('hour').addEventListener('input', setClock);
     $('segMotion').addEventListener('click', (e) => { const m = (e.target as HTMLElement).dataset.m; if (m) this.onMotion(m === 'reduced'); });
     // "Clear glass" (chatGlass.ts): the chat boxes see-through, or solid and dark; one choice for the game and both pages
     const glassNow = (on: boolean) => { for (const b of $('segGlass').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.g === 'on') === on)); };
@@ -105,21 +97,20 @@ export class Hud {
   }
   pause(on: boolean) { this.paused = on; this.sheet('pause', on); this.onPause(on); }
 
-  setPlace(clock: string, hours: string) { $('clock').textContent = clock; $('hours').textContent = hours; }
+  /** (owner, 2026-12-28: venues open at every hour) `plain`: the place's name alone, no weekday, time or hours. `room`: with the room's */
+  setPlace(clock: string, hours: string, plain = false, room = false) {
+    $('clock').textContent = clock; $('hours').textContent = hours;
+    $('clockBit').hidden = plain; $('hoursBit').hidden = plain && !room;
+  }
   setCrowd(level: CrowdLevel) { $('crowdText').textContent = level === 'Closed' ? 'Simulated crowd · Closed' : `Simulated crowd · ${level}`; }
   setView(v: View) {
     $('viewLabel').textContent = v === 'first' ? '3rd' : '1st';
     $('viewBtn').setAttribute('aria-label', v === 'first' ? 'Switch to third person' : 'Switch to first person');
     for (const b of $('segView').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   }
-  setQuality(q: string) { for (const b of $('segQ').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.q === q)); }
-  setClockMode(live: boolean, day: number, hour: number) {
-    for (const b of $('segClock').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.c === 'live') === live));
-    $<HTMLSelectElement>('day').value = String(day);
-    $<HTMLInputElement>('hour').value = String(Math.round(hour * 4) / 4);
-    const h = Math.floor(hour), m = Math.round((hour - h) * 60);
-    $('hourOut').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  }
+  /** (owner, 2026-12-28) two choices, Low and Ultra. HD stays in the code (the tests, the owner's copy, the step down from Ultra): drawn
+   *  in HD with Ultra open, Ultra is the pressed side, as the drive's Settings show its High (settings.ts graphicsOf) */
+  setQuality(q: string) { for (const b of $('segQ').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.q === q || (q === 'hd' && b.dataset.q === 'ultra' && !b.dataset.locked))); }
   setMotion(reduced: boolean) {
     document.body.classList.toggle('rm', reduced);
     for (const b of $('segMotion').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.m === 'reduced') === reduced));
@@ -158,6 +149,8 @@ export class Hud {
   }
   /** the chat box is up: the chips step aside */
   typing(on: boolean) { this.root.classList.toggle('typing', on); }
+  /** where the talk's panel begins, px from the top (read while it is up; it grows with a long line) */
+  panelTop() { return this.talkEl?.getBoundingClientRect().top ?? innerHeight; }
   get repliesShown() { return this.chipsEl.classList.contains('on'); }
   openOrder(c: Counter, staff: string) {
     this.orderOpen = true; this.orderItems = c.items.map((i) => i.id);

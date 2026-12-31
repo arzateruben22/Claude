@@ -55,6 +55,7 @@ export const STEP = {
   capSeen: 0.9,       // a cap is ruled out once this device showed frames faster than this share of its interval
   probeS: 1,          // a suspected cap's probe: the whole ladder down for this long once its window is full (about 2.5 s in all)
   probeFaster: 0.85,  // ... and frames faster than this share of the cap's interval prove it was load
+  phoneUpS: 12,       // a phone: headroom this long before a step up (times 4 per bounce); a rung that bounced once is blocked
 };
 const WIN = 30;       // frames in the rolling window (half a second at 60)
 export const RING = 240;   // frames kept for the overlay's graph and 1 % low (4 s at 60)
@@ -78,8 +79,12 @@ export class FrameGovernor {
   bounces = 0;
   capMs = 0;                         // a display/browser cap the frames sit at (ms), confirmed by a probe, or 0: judged against it
   capOk = 0;                         // the cap (ms) a probe confirmed on this device (kept per device by the game: seedDisplay)
-  // a phone (2026-12-22, the owner's iPhone: "glitchy" on Ultra): a suspected cap is probed with one step, not the whole
-  // ladder (that dropped every effect for 2.5 s, and putting them back asked for about 100 MB of new targets at once)
+  // a phone (2026-12-22, the owner's iPhone: "glitchy" on Ultra): a suspected cap is not probed with the whole ladder at
+  // once (that dropped every effect for 2.5 s, and putting them back asked for about 100 MB of new targets at once).
+  // (2026-12-28, "ultra graphics are still laggy") but a deep one: the game draws at half its resolution while the probe runs
+  // (Game.applyGov). A display that shows a frame every 1/60 s holds a chip at 30 ms and one at 20 ms at the same steady 30,
+  // so a plain step proved nothing: the chip was taken for a 30 fps display and Ultra was put back in full, for good (the
+  // verdict was kept on the device).
   gentle = false;
   probe = 0;                         // the cap interval (ms) being probed now, or 0
   private probeFrom = 0; private probeT = 0;
@@ -116,6 +121,10 @@ export class FrameGovernor {
     if (!same) { this.bounces = 0; this.rb.fill(0); this.blockUntil.fill(0); this.sinceUp = 1e9; this.upHeld = false; this.heldT = 0; }
     this.restart();
   }
+  // start `level` steps down, where an earlier visit settled (a phone): the first try back up waits as after one bounce
+  recall(level: number) { this.level = Math.min(level, this.rungs.length); this.bounces = Math.max(this.bounces, 1); }
+  /** seconds since the last action (since the start, if there has been none) */
+  get steady() { return this.clock - Math.max(0, this.lastAt); }
   // forget what this display has shown (a test feeding made-up frames from a clean slate)
   forgetDisplay() { this.minMean = 1e9; this.capMs = 0; this.capOk = 0; this.probe = 0; this.ri = 0; this.rn = 0; this.rsum = 0; }
   // what this device showed before (a saved visit, the graphics check's rounds): the fastest frames' mean (ms) and a
@@ -224,7 +233,8 @@ export class FrameGovernor {
         this.level++;
         if (this.upHeld && this.sinceUp < STEP.quietS) {
           this.bounces++;
-          if (i < MAXR && ++this.rb[i] >= 2) this.blockUntil[i] = this.clock + STEP.blockS * Math.pow(2, Math.min(4, this.rb[i] - 2));
+          // (a phone after one: each try is a second or two of missed frames and a new set of targets, seen both times)
+          if (i < MAXR && ++this.rb[i] >= (this.gentle ? 1 : 2)) this.blockUntil[i] = this.clock + STEP.blockS * Math.pow(2, Math.max(0, Math.min(4, this.rb[i] - 2)));
         }
         this.upHeld = false;
         this.act(rung.text, mean);
@@ -236,7 +246,7 @@ export class FrameGovernor {
       }
       return 0;
     }
-    const need = STEP.upS * Math.pow(4, Math.min(3, this.bounces));
+    const need = (this.gentle && !this.capMs ? STEP.phoneUpS : STEP.upS) * Math.pow(4, Math.min(3, this.bounces));
     if (this.underT >= need && this.level > 0 && !this.blocked(this.level - 1)) {
       this.level--;
       this.sinceUp = 0; this.upHeld = true; this.heldT = 0;

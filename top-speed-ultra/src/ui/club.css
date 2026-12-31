@@ -21,6 +21,7 @@
 .club .driver-card header h3 { color: white; font-size: 27px; overflow-wrap: anywhere; }
 .club .driver-card header strong { color: #dfe8fa; font: 600 16px/1.2 var(--f-ui); }
 .club .driver-card header span { margin-top: 6px; font: 600 13px/1.2 var(--f-ui); }
+.club .driver-card header .driver-founder { justify-self: start; margin-top: 4px; padding: 5px 13px; border-radius: 99px; background: linear-gradient(90deg, #ffb347, #e8622c); color: #1a0b05; font: 800 12px/1.2 var(--f-ui); letter-spacing: .05em; text-transform: uppercase; }
 .club label { display: grid; gap: 6px; min-width: 0; color: var(--ink); font: 600 14px/1.25 var(--f-ui); }
 .club select { min-width: 0; width: 100%; min-height: 44px; padding-inline: 5px; border: 1px solid #617188; background: #111b2a; color: #eff7ff; font: 500 16px/1.2 var(--f-ui); }
 .club .club-colours { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; }

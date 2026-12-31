@@ -3,6 +3,7 @@
 // for the right thumb; one line at a time; the paint at the edges of your view when you are splashed; the result.
 // Plain DOM with inline styles, because the game's stylesheets are off while a venue's page is up (progressVenue.ts
 // does the same). The round itself is Game.tagRoundFor's; this only shows it.
+import { distanceUS, feet } from './units';
 import { clock, money } from '../game/copsRobbers';
 
 export interface TagFootView {
@@ -129,7 +130,7 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
         : v.slow ? 'Splashed · slowed'
         : !v.robber && v.phase === 'car' ? (drive ? 'Tap Drive' : 'Back to your car')
         : v.took && v.robber ? (drive ? '+$500 · Tap Drive' : running ? '+$500 · Back to car' : '+$500 · Tap Car')
-        : v.stash !== null ? `${running ? 'Stash' : 'Tap Stash'} · ${Math.round(v.stash)} m`
+        : v.stash !== null ? `${running ? 'Stash' : 'Tap Stash'} · ${feet(v.stash)} ft`
         : v.robber && v.copEta !== null ? `Cop in ${Math.ceil(v.copEta)} s`
         : v.robber ? 'Back to your car' : v.walking ? '3 splashes pop the bag' : '';
       const live = !v.over && v.walking, tank = Math.round(v.tank * 25);
@@ -146,7 +147,7 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
       drops.setAttribute('aria-label', `${v.count} of 3 splashes on ${v.robber ? 'you' : 'the Robber'}`);
       drop.forEach((d, i) => { d.style.background = i < v.count ? BLUE : 'transparent'; });
       to.style.visibility = v.to && (v.chase || v.loose) ? 'visible' : 'hidden'; to.style.color = v.loose || !v.robber ? GOLD : BLUE;
-      if (v.to) { arrow.style.transform = `rotate(${v.to.turn}rad)`; far.textContent = (v.robber && !v.loose ? 'Cop ' : 'Bag ') + v.to.metres + ' m'; }
+      if (v.to) { arrow.style.transform = `rotate(${v.to.turn}rad)`; far.textContent = (v.robber && !v.loose ? 'Cop ' : 'Bag ') + distanceUS(v.to.metres); }
       note.textContent = status;
       note.style.color = v.lost || v.slow || (v.robber && v.copEta !== null && v.copEta <= 0) ? '#ff8a3d' : v.took && v.robber ? GOLD : side;
       key.style.display = live ? 'flex' : 'none';

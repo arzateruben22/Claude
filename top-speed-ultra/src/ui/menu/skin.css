@@ -58,9 +58,9 @@ html .overlay .toggle input:not(#_) { width: 50px; height: 30px; border-radius: 
 html .overlay .toggle input:checked:not(#_) { background: radial-gradient(circle at 35px 50%, #05060a 11.5px, transparent 12.5px), linear-gradient(90deg, #7af0ff, #b6a6ff); box-shadow: none; }
 html .overlay input[type="range"]:not(#_)::-webkit-slider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
 html .overlay input[type="range"]:not(#_)::-webkit-slider-runnable-track { border-radius: 2px; }
-html .overlay :is(.s-pick, .s-tab, .store-field input, .store-field select, textarea):not(#_) { border-radius: 10px; font-style: normal; }
+html .overlay :is(.s-tab, .store-field input, .store-field select, textarea):not(#_) { border-radius: 10px; font-style: normal; }
 html .overlay .field > label:not(#_) { font: 600 13px/1.3 var(--f-ui); color: #fff; }
-html .overlay :is(.set-foot .done, .set-fb, .s-main .s-title, .s-pick select):not(#_) { font-style: normal; }
+html .overlay :is(.set-foot .done, .set-fb, .s-main .s-title):not(#_) { font-style: normal; }
 html .overlay .set-foot .done:not(#_) { font: 700 17px/1 var(--f-display); letter-spacing: 0.03em; }
 html .overlay .set-fb:not(#_) { font: 600 15px/1 var(--f-ui); color: #6feaff; }
 html .overlay .chip:not(#_) { padding: 5px 10px; font: 600 12px/1.2 var(--f-ui); }

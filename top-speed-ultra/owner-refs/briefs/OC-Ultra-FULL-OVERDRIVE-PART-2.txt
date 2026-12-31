@@ -1,0 +1,299 @@
+PROJECT OC ULTRA: FULL OVERDRIVE
+PART 2, THE ADD-ON. THE WHOLE GAME AT MAXIMUM.
+
+==================================================================
+0. HOW THIS FITS WITH PART 1
+==================================================================
+Part 1 is "PROJECT OC ULTRA: MAXIMUM REALISM", the brief for Harbor and Diamond. Every rule in Part 1 still applies here: how you work, what you may never touch, licenses, honesty, tests, logs, speed limits. If you do not have Part 1, say so and stop: this file is not complete without it.
+
+Part 1 upgrades two streets. Part 2 upgrades everything the player sees, hears and feels everywhere else: the picture, the cabin, the cars, the freeways, Orange County itself, sky, weather, traffic, the police chase, people, camera, sound and the interface.
+
+WHEN TO START
+- Part 1 through its first finished hero block comes first.
+- After that, run Part 1 and Part 2 side by side if you have several workers. If you are one worker, finish Part 1's streets, then do Part 2 in the order below.
+- Do not redo Part 1 work.
+
+BRANCHES
+- One branch per workstream, from claude/pursuit-one: codex/od-frame, codex/od-cabin, codex/od-cars, and so on.
+- One joining branch: codex/overdrive. Merge a workstream into it only when it passes its own gate. It must always build and run.
+- Never push to main or claude/pursuit-one. Never force-push. My other developer reviews and merges.
+
+LOG
+top-speed-ultra/docs/overdrive/LOG.md, same rules as Part 1. Anyone must be able to continue from it.
+
+==================================================================
+1. THE STANDARD
+==================================================================
+The question for every frame: "Is this a phone game?" The answer should be a surprised "wait, this runs in a phone app?"
+
+WHAT WINS, IN THIS ORDER
+1. It never crashes and never stutters.
+2. It feels incredible to drive.
+3. It looks real in motion. Stills are second.
+4. It looks real standing still, up close.
+5. It sounds real.
+Never trade a higher line for a lower one.
+
+LOCKED. ALREADY APPROVED BY ME. DO NOT CHANGE THE DESIGN
+- the characters: block style for everyone, with Chad and Luna the only ones with real hands
+- the OC Hypercar's mystery card with mirrors and tire flames, the blacked-out cars, Luna's silhouette
+- Vega & Vinnie's: blacked-out glass, black patio chairs, white exotic lights, the cheetah on the roof and how he moves
+- the menu film, the menu and chase songs, the Unstoppable Heat voice and comic page
+- car names, prices, the garage, what each car is allowed to do, the odds, the store
+- the heat levels and their rules: no brakes, 225 mph minimum and no road spikes in Unstoppable Heat
+You may make these run faster, load sooner or be lit better. You may not redesign them.
+
+KNOWN WEAK SPOTS. START FROM THESE, THEY ARE REAL
+- On an iPhone, Ultra is drawn at a lower size and stretched up to the screen. Thin things crawl, gauges are soft.
+- An earlier Ultra upgrade was built and paused: branch claude/ultra-graphics-fable-2026-12-27. Study it first, with its plan (owner-refs/briefs/ultra-graphics-fable-plan-2026-12-27.md) and before and after pictures (control/gfx/ultra-before-after-2026-12-28/).
+  It was better at: smooth edges, the sun's shadow in the cabin, rain at speed.
+  It was worse at: far lane lines faded, the yellow edge line broken up, wet Harbor at night blurred and blocky, a ragged edge on the car's shadow from behind, freeway lamps misshapen at night.
+  Its code was taken out by the commit "Ultra graphics upgrade set aside". Merging the branch alone brings nothing back: read the handoff row about it. Keep what was better, fix every one of the five faults, or build something better.
+- The game looked like it crashed on an iPhone after 5 to 7 minutes. A memory fix shipped. The cause was never proven.
+- No speed number from a real iPhone exists. Everything so far is a model or a software renderer.
+- Getting out of a parked car freezes for about 3 seconds in the software test (the limit is 250 ms), less on a phone.
+- The first moment at Lot 57 can take 269 to 312 ms (the limit is 250).
+- At night at Vega & Vinnie's one automated check does not see the speech bubbles, and the reply box did not open in third person.
+
+==================================================================
+2. PHASE 0: MEASURE THE WHOLE GAME
+==================================================================
+Build one tool, tools/overdrive-views.mjs, with 60 fixed cameras and 12 moving shots:
+- 20 on freeways: every freeway in the map, interchanges, bridges, toll roads, hills, coast side
+- 10 in the cabin, every car, day and night
+- 12 of the cars from outside, near and far, moving and parked
+- 8 in a police chase, Heat 1 to 5 and Unstoppable Heat
+- 6 at Vega & Vinnie's
+- 4 in the menu and garage
+Each at noon, golden hour, night and rain where it makes sense, Ultra and Retro, iPhone upright and sideways.
+Record memory, draw calls, triangles, programs, frame time and the longest hitch. These are BEFORE.
+Then write TOP-50.md: the 50 worst things you can see or feel, ranked by how much of the player's time they are on screen. Work that list. Update it every phase.
+
+==================================================================
+3. WORKSTREAM A: THE FRAME (codex/od-frame)
+==================================================================
+Everything else is judged through this, so it goes first.
+- sharp at the phone's real size: rebuild detail over time from a cheaper drawing, with exact motion for the world, your car, the cabin, traffic and police
+- no ghosts, no smear, no crawling on wires, rims, lane lines, gauges, fences, palms, blinds
+- text, gauges and the interface are drawn at full sharpness, always
+- one light model for the whole game: one sun, one sky, matching exposure
+- exposure that adapts under bridges, out of tunnels, at night, in police lights, in a way the eye believes
+- a film curve that keeps color in bright signs, brake lights and sunsets
+- contact shade that is soft and stable
+- reflections: paint, glass and wet road read the same surroundings
+- motion blur only where it helps speed, with a switch to turn it off
+- quality that steps down so gently that nobody sees it, and steps back up
+GATE: beats BEFORE in stills AND in motion in all 60 cameras. All five old faults gone. No more memory than BEFORE.
+
+==================================================================
+4. WORKSTREAM B: THE CABIN (codex/od-cabin)
+==================================================================
+More than half of the screen in the driver's view. It must feel like sitting in a million dollar car.
+- leather with grain, stretch and stitching; Alcantara that changes with the light; carbon with a real weave and clear coat; brushed and polished aluminum; glass with a faint edge
+- the sun's shadow sliding across dash, wheel, seats and arms as the road turns
+- light from outside passing through the cabin: lamps overhead at night, tunnel lights, police red and blue, sunset through the side window
+- the dash reflected in the windscreen at the correct angles, never hiding the road
+- gauges with depth, needles with mass, lighting that comes on properly, readable in full sun
+- small movement: belts, wheel tremble, a slight shake of the dash over joints, all tied to the real physics
+- rain on the glass that runs with speed, wipers that clear it correctly, a little fog at the edges
+- mirrors that show the true road behind, sharp enough to see a police car
+- each car's cabin feels like its own car
+GATE: a close-up of any 200 pixel square of the cabin still looks like a real material.
+
+==================================================================
+5. WORKSTREAM C: THE CARS (codex/od-cars)
+==================================================================
+My cars: Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente, Vespera, OC Halo. All fictional. Keep each design. Never move one toward a real brand.
+- bodies: clean flowing reflections with no dents or steps in the highlight, panel gaps with depth, soft real edges
+- paint: base, flake and clear coat. Solid, metallic, pearl and matte that behave differently as you move around them
+- lamps with real depth: lens, reflector, light pipe; brake lights that fall on the road and the car behind
+- wheels and tires: spokes with thickness, brake discs that glow after hard use, calipers in the player's color, sidewalls with fictional lettering, tire bulge, true contact with the road
+- underside, vents, grilles and exhaust that are not black holes
+- road grime and rain that build up slowly and wash off
+- active wings, suspension movement, lean and dive, all from the physics
+- real distance steps with no visible pop
+TRAFFIC: at least 14 fictional bodies: sedans, small cars, SUVs, pickups, vans, taxis, buses, box trucks, big rigs. Believable color mix, dirt, roof racks, plates with invented numbers, drivers inside, correct lights and signals.
+GATE: park any car, walk the camera around it at 2 meters by day and by night. No fault visible.
+
+==================================================================
+6. WORKSTREAM D: THE FREEWAYS (codex/od-freeways)
+==================================================================
+Where players spend most of their time.
+- concrete slabs with grooves, joints, patches, tire marks, oil down the lane center, worn paint, reflective markers; asphalt on toll roads
+- true Caltrans sizes for lanes, shoulders, stripes, barriers, signs, lamps, bridges, checked against public Caltrans standards
+- overpasses with girders, bearings, expansion joints, stains, fences and shade; interchanges that read as huge
+- sound walls of different kinds, ivy, planting, ramps with real edges, call boxes, gantries, cameras, ramp meters
+- green signs with correct letters, retroreflective in headlights
+- power lines, billboards (my own invented ads only), light poles that throw real pools of light
+- barriers and walls that rush past with clear detail at 250 mph and no shimmer
+- a real sense of speed: near things fast, far things slow
+GATE: 10 minutes on the I-405, I-5, 91, 55 and 73 with no repeated stretch you can notice.
+
+==================================================================
+7. WORKSTREAM E: ORANGE COUNTY (codex/od-county)
+==================================================================
+Use the same open survey data and rules as Part 1.
+- real terrain from USGS elevation: Santa Ana Mountains, Puente and Chino Hills, San Joaquin Hills, Newport's bluffs. Correct skyline from every freeway.
+- land that changes as you drive: old Santa Ana and Anaheim streets, Irvine's planned villages and office glass, Costa Mesa shops, Newport's water, Laguna's canyon, the hills on the toll roads
+- houses that look like Orange County houses: stucco, tile, garages, driveways, yards, fences, pools seen from bridges
+- plants that belong: palms, eucalyptus, jacaranda, sycamore, oak, coastal sage, golden grass in summer, green after rain
+- offices, warehouses, malls, schools, fields and parks with their correct shape from map data, no real names
+- distant places drawn with care: the county should feel endless
+- at night, a carpet of city lights with real pattern from the street map
+GATE: someone from Orange County can name the area from a picture with the signs hidden.
+
+==================================================================
+8. WORKSTREAM F: SKY, TIME AND WEATHER (codex/od-sky)
+==================================================================
+- true sun, moon and star positions for the date, hour and place
+- layered clouds that move, take color at sunset and shade the ground
+- marine layer in the morning, dry Santa Ana wind days with sharp far hills, light smog at sunset, rare rain
+- sunsets worth stopping for. Different every evening.
+- rain with weight: streaks, splashes, spray from trucks, puddles, slick reflections, wipers, a wet sound
+- after rain: steam off the road, clear air, wet shine that dries in the wheel paths first
+- the fast day and night cycle stays. Light must never jump.
+Do not claim live weather anywhere.
+GATE: a full day in time lapse with no pop, band or flicker.
+
+==================================================================
+9. WORKSTREAM G: THE POLICE CHASE (codex/od-chase)
+==================================================================
+The heart of the game. Rules and balance stay. The show goes to another level.
+- each heat looks and feels different at a glance: more units, more light, more noise, more damage
+- police cars with correct light bars that really light the road, walls, traffic and your cabin
+- pursuit driving that looks human: they brake, slide, bump, spin and recover
+- crashes with weight: sparks, glass, smoke, parts, dust, tire marks that stay
+- roadblocks, trucks and SWAT that look staffed and planned
+- the helicopter's light with a real cone, dust and moving shadows
+- Heat 5: the city against you
+- Unstoppable Heat: fighter jets and black spy planes with real shape, heat haze, vapor, sound that arrives after the plane, shadows crossing the road; a wide view; dread and triumph together
+- never unfair: no hit the player could not see coming, no effect that hides the road
+GATE: play Heat 1 to Unstoppable 20 times with the project's test drivers. Difficulty within 5 % of BEFORE. Worst frame no worse than BEFORE.
+
+==================================================================
+10. WORKSTREAM H: PEOPLE AND PLACES (codex/od-places)
+==================================================================
+- people keep the block style, but move like people: weight, turning, looking at you, reacting to a loud car, talking in groups, no sliding feet
+- clothes with folds and cloth movement where it is seen
+- Vega & Vinnie's: better light on the approved design, reflections in the black glass, softer patio light, richer night
+- the bar game: smoother, livelier crowd, same rules, sodas and mocktails only
+- fix the two night faults named in section 1
+- stepping out of the car: find the freeze and get under 250 ms
+GATE: 5 minutes on foot at night with nothing broken, floating, blinking or empty.
+
+==================================================================
+11. WORKSTREAM I: HOW IT DRIVES AND HOW IT FEELS (codex/od-feel)
+==================================================================
+- keep top speeds, tunes and the limits in CLAUDE.md. Improve feel, not power.
+- steering with weight and a clear center; front grip you can sense; slides you can catch
+- suspension that reads the real road: joints, crowns, bridge humps, painted markers
+- camera with a little body: leans into turns, settles after a bump, pulls back with speed, never makes anyone sick
+- the 250 mph Ultra Realism moment: heartbeat, narrow view, silence and wind. Make it unforgettable.
+- haptics on iPhone: joints, gear shifts, near misses, impacts. Light, with a switch.
+- touch controls that never miss a finger. Measure the time from touch to picture and shorten it.
+GATE: a blind test plan I can run with 5 friends, old build against new. Physics tests all pass.
+
+==================================================================
+12. WORKSTREAM J: SOUND (codex/od-sound)
+==================================================================
+Use sounds you make in code, or recordings with a clear commercial license, listed in SOURCES.md. No voices of real people. No new songs: mine stay.
+- each engine its own: idle, load, lift, limiter, gear shift, intake, exhaust crackle, electric whine for the Vela E
+- the sound changes with place: open road, bridge, tunnel, walls, city, inside or outside the car
+- tires by surface and slip, wind by speed, rain by strength, trucks passing with a real whoosh
+- sirens with distance, echo and pitch change; helicopter blades you feel
+- a mix with room in it: voices, warnings and the car always clear, never harsh, never clipping
+GATE: loudness and peak tests pass. 20 minutes on headphones with nothing tiring.
+
+==================================================================
+13. WORKSTREAM K: SCREENS (codex/od-screens)
+==================================================================
+Keep my layout and style. Make it feel expensive.
+- every tap answers within 100 ms, every slide is smooth, nothing jumps
+- type at least 12 points, tap areas at least 44 points, strong contrast, works with Reduce Motion
+- the driving display: less of it, better placed, readable in half a second
+- loading that hides itself: no loading screens inside a drive
+- results screen worth a screenshot
+GATE: every screen at 6 iPhone sizes, upright and sideways, nothing cut off or overlapping.
+
+==================================================================
+14. WORKSTREAM L: IT NEVER BREAKS (codex/od-solid). RUNS THE WHOLE TIME
+==================================================================
+- find every way memory can grow: textures, buffers, sound, canvases, listeners, workers, saved data. Prove each is bounded.
+- a 60 minute soak: Free Drive, chase, restart, Vega & Vinnie's, garage, again and again. Memory must level off.
+- behave well when the phone is hot, low on memory, interrupted by a call, locked, switched away, or loses its graphics context
+- saves can never be lost or half written
+- a small on-device report the player can choose to share: phone model, frame times, longest hitch, memory estimate, what they were doing. Nothing is sent by itself.
+- a private test page for my iPhone that runs a fixed 3 minute drive and shows the numbers in large type, so I can send you a screenshot. This is how we finally get real numbers.
+GATE: 60 minutes, zero errors, flat memory, no hitch over 50 ms in normal driving.
+
+==================================================================
+15. LIMITS FOR ALL OF PART 2 TOGETHER
+==================================================================
+- GPU memory in the worst place: no higher than BEFORE
+- JS memory: no higher than BEFORE plus 10 MB
+- draw calls: no more than 10 % over BEFORE in the worst view
+- download: at most 12 MB more for all of Part 2, loaded only when needed
+- time to the menu: no slower than BEFORE
+- Ultra: aim at 60 frames a second, never under 45. Retro: as light as BEFORE
+If a workstream needs more, it must first find the same amount somewhere else.
+
+==================================================================
+16. THE LOOP. REPEAT UNTIL THE SCORES ARE THERE
+==================================================================
+For every piece of work:
+1. pick the highest item in TOP-50.md
+2. write what "done" looks like, in one line
+3. build it
+4. render the fixed cameras, before and after
+5. attack it: list 10 things still wrong
+6. fix the worst 5
+7. repeat 4 to 6 at least 3 times
+8. run the tests it touches
+9. measure memory and speed
+10. commit, log, next
+Every tenth item, stop and drive the game for 10 minutes with the test driver. Watch it all. Write down what feels wrong. Put it on the list.
+
+SCORECARD, 0 TO 10, AFTER EACH WORKSTREAM
+sharpness / calm in motion / light / materials / cabin / cars / freeway / county / sky / rain / night / chase / people / feel / sound / screens / speed / stability
+Score BEFORE and AFTER with a picture or number as proof. No score rises without proof. Target: nothing under 8, and an average of 9.
+
+==================================================================
+17. ORDER
+==================================================================
+1. Phase 0, measuring, and Workstream L's memory hunt
+2. A, the frame
+3. B, the cabin
+4. D, the freeways
+5. C, the cars
+6. F, sky and weather
+7. G, the chase
+8. E, the county
+9. I, feel
+10. J, sound
+11. H, people and places
+12. K, screens
+13. Everything joined, full tests, 60 minute soak
+Finish each one before you spread out. Three finished workstreams beat twelve started ones.
+
+ONLY IF ALL OF THAT IS DONE AND PASSES
+14. A first piece of new road, from open survey data, not opened to players: 3 km of coast highway by the ocean, with water, sand, cliffs, cafes and a sunset that sells the game. Same standard as Part 1.
+
+==================================================================
+18. WHAT YOU GIVE ME
+==================================================================
+1. codex/overdrive pushed, building, tested, with each workstream in its own clean commits
+2. docs/overdrive/REPORT.md: one page, plain words, what got better, what did not, what to look at first
+3. 60 cameras before and after, unedited, plus the 10 weakest named as such
+4. six 20 second clips from the real game: cabin at sunset, freeway at 250 mph, rain at night, Heat 5, Unstoppable Heat, Vega & Vinnie's
+5. the scorecard with proof
+6. BEFORE, AFTER and LIMIT for memory, speed, draw calls, download
+7. every test and its true result, with NOT RUN written where it was not run
+8. one HTML page for my iPhone, and the 3 minute phone test
+9. a merge plan: the order to merge, the conflicts to expect, how to undo each piece
+10. PROGRESS and HANDOFF updated
+
+==================================================================
+START
+==================================================================
+Read Part 1 again, then this. If Part 1's hero block is finished, begin Phase 0 of this file now. If not, finish it first, then begin without asking me. No plan, no questions. Show me results.
+If a session ends, commit, write the next step in LOG.md, and tell me to type "continue".

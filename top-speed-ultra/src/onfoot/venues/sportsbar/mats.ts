@@ -12,6 +12,7 @@ import { wordmarkTex, bladeTex, testCardTex, signsAtlas, barFloorTex, barConcret
 import { streakTex, type StreetMats } from '../../engine/streets';
 import { canvasTex } from '../../engine/geom';
 import { leafAtlasTex } from './leaves';
+import { clubGlass } from './blackout';
 
 const WARM_A = new THREE.Color(1.0, 0.7, 0.42);      // the pergola's warm linear lights, about 2400 K
 const WARM_B = new THREE.Color(1.0, 0.86, 0.68);     // 3000 K LED street and lot heads
@@ -61,7 +62,8 @@ export function makeBarMats() {
     ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0x8fa880, roughness: 1 }), 4),
     asphalt: stepGround(offset(std({ map: asphaltMap, roughness: 0.9 }), -1), 'bar'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
-    marking: stepPaint(offset(std({ roughness: 0.65 }), -4)),
+    marking: stepPaint(offset(std({ roughness: 0.65, depthWrite: false }), -4)),   // (a decal: drawn after the ground, main.ts, and no depth of its own, so the lamps' sheet of light lies over it from every angle)
+    bays: stepPaint(offset(std({ roughness: 0.65 }), -4)),   // (the accessible stalls' blue: a large fill, it keeps its depth, or by night the neon's reflection and the lamps' sheet lay over it and it was no longer blue)
     tilt: std({ map: T.tiltupTex(), roughness: 0.88 }),
     plainWall: std({ roughness: 0.9 }),
     roofs: std({ roughness: 0.92 }),
@@ -93,6 +95,9 @@ export function makeBarMats() {
     signsLit: new THREE.MeshStandardMaterial({ map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.5 }),
     exitSign: new THREE.MeshBasicMaterial({ map: atlas, color: 0xffffff }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff }),
+    mirror: clubGlass(),                                 // (the blacked-out front, 2026-12-29)
+    darkStone: std({ map: atlas, color: 0x4a4653, roughness: 0.7 }),
+    slab: std({ roughness: 0.16, metalness: 0.15, envMapIntensity: 0.9 }),      // the patio's polished black stone
     wordmark: new THREE.MeshStandardMaterial({ map: word, emissiveMap: word, emissive: 0xffb487, emissiveIntensity: 0.1, transparent: true, alphaTest: 0.05, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     blade: new THREE.MeshStandardMaterial({ map: blade.tex, emissiveMap: blade.tex, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.5 }),
     plant: std({ roughness: 0.85, side: THREE.DoubleSide }),
@@ -109,7 +114,7 @@ export function makeBarMats() {
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
     // Neutral-white spill on asphalt (2026-12-23: a flat cream one read as sand at night), under the amber lamp cores;
     // litGrain keeps the asphalt's own grain in it and holds its middle back.
-    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),   // (the asphalt's own depth offset and no more, so their heights alone decide: with none the light went under the street from 7 m on; with the paint's -4 it came in front of a low sill (the Rovente) and of shoes. The paint under it writes no depth)
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)

@@ -1,7 +1,8 @@
+import { STREETS_CLOSED } from '../game/streets-open';
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import type {Game} from '../game/Game';
 import {IOS_APP} from '../platform';
-import {CONFIG} from '../store/config';
+import {CASE_WAYS,CONFIG,DEMO_STORE} from '../store/config';
 import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
@@ -14,10 +15,9 @@ import closed from './after-hours-closed.webp';
 import opened from './after-hours-open.webp';
 import coin from './style-credit.webp';
 import diamond from './ultra-gem.webp';
-import packs from './ultra-gem-bundle.webp';
 import './rewards.css';
 
-import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
+import {NightDrive,WalletGem} from './WalletArt';
 import {CaseStack,GOAL_ICON,ItemArt,RewardDefs,rideMasks,Rw,slotName,type RwIcon} from './RewardArt';
 import {PassPage} from './PassPage';
 import {GemPacks,OfferCard} from './WalletPage';
@@ -44,10 +44,13 @@ const TAB_ICON:Record<Tab,RwIcon>={Tonight:'tonight',Projects:'projects',Cases:'
 type Review={action:Intent;label:string;rev:number;cost:number;product?:Product};
 const dollars=(c:number)=>'$'+(c/100).toFixed(2);
 const amount=(n:number)=>n.toLocaleString('en-US');
-const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
+// Nothing is sold where checkout is closed: the public site, the owner's copy, and the iPhone app's first version (owner, 2026-12-28).
+// There gems are only ever earned, so a gem price has no dollars beside it. (The app sells through Apple once a server wallet is there.)
+const checkoutClosed=()=>IOS_APP?!authority():CONFIG.closed;
+const gems=(n:number)=>n.toLocaleString('en-US')+' gems'+(checkoutClosed()?'':' · ≈'+dollars(n));
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const dm=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
-const goalList=Object.keys(GOALS) as Goal[];
+const goalList=(Object.keys(GOALS) as Goal[]).filter(g=>!STREETS_CLOSED || g!=='lot57');
 /** what the Garage shows on a card or a car of its own */
 const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_vespera'||id===HALO.item;
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
@@ -60,10 +63,10 @@ const haloLine=(game:Game)=>{const h=haloHow(game);return h.now+'. '+h.next;};
 // `cases`: this player may buy cases; to anyone else the line says how they are earned instead of naming them among what gems buy)
 const gemTerms=(cases:boolean)=>{
   const buys=['cosmetic licences',...(LUNA.on?['one character, Luna']:[]),...(ROOFTOP_KEY.on?['one place key']:[]),...(cases?['cases']:[])],last=buys.pop()!;
-  return 'Gem values use 1¢ each for comparison. Pack rates vary. Gems buy '+(buys.length?buys.join(', ')+' and '+last:last)+', nothing else. '+(cases?'':'Cases are earned: one at 3 weekly goals, one at 6. ')+'No cash value or trading.';
+  return (checkoutClosed()?'Gems are earned by playing. ':'Gem values use 1¢ each for comparison. Pack rates vary. ')+'Gems buy '+(buys.length?buys.join(', ')+' and '+last:last)+', nothing else. '+(cases?'':'Cases are earned: one at 3 weekly goals, one at 6. ')+'No cash value or trading.';
 };
 // A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
-const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+(HALO.on?'and two cars, the Tempesta and the OC Halo':'and one car, the Tempesta')+'. No cash value or trading.';
+const caseTerms=()=>(checkoutClosed()?'':'Gem values use 1¢ each for comparison. Pack rates vary. ')+'Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+(HALO.on?'and two cars, the Tempesta and the OC Halo':'and one car, the Tempesta')+'. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
 // The Tempesta's disclosure (owner, 2026-12-17 and 2026-12-23; CLAUDE.md "Never sell power"): before every case purchase and
 // open, its exact chance on the next case, the real-money cost, and that no number of cases is sure to bring it.
@@ -105,7 +108,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   ].filter(Boolean);
   const free=tempestaFree(buy), once='It comes once: after that, no case can bring it again.';
   const extra=[review?free:'',review?once:'',...notes].filter(Boolean);
-  const label='Tempesta, Epic, rarity 3 of 4. Chance '+figure+rest+'. '+(buy?'One case: '+gems(ONE)+', '+money+'.':'Earned cases only for you. Paid cases are US only, ages 13+.')+
+  const label='Tempesta, Epic, rarity 3 of 4. Chance '+figure+rest+'. '+(buy?'One case: '+gems(ONE)+', '+money+'.':checkoutClosed()?'Cases are earned free.':'Earned cases only for you. Paid cases are US only, ages 13+.')+
     ' No guarantee: '+never+'. Never sold directly for money, gems or credits.';
   // The card: the chance, the cost, the free route and "no guarantee" stay on screen without a tap; only the explanations
   // sit in "How it works". The screen-reader sentence above carries the whole disclosure.
@@ -118,7 +121,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
         <div className="ur-stat ur-stat-wide" data-tempesta-cost>
           <Rw name="cases" size={22}/><small>One case</small>
           {buy?<><b>{amount(ONE)} gems</b><span className="ur-fig">≈{dollars(ONE)}</span><span>{money}</span></>
-            :<><b>Earned only</b><span>Paid cases are US only, ages 13+</span></>}
+            :<><b>{checkoutClosed()?'Free':'Earned only'}</b><span>{checkoutClosed()?'You earn it by driving':'Paid cases are US only, ages 13+'}</span></>}
         </div>
         <div className="ur-stat" data-tempesta-never><Rw name="dice" size={22}/><small>Guarantee</small><b>None{old?' on a new case':''}</b><span>{'Every '+(old?'new ':'')+'case has the same '+ODDS[TIERS.indexOf(TEMPESTA.tier)]/100+'% for an Epic'}</span></div>
         <div className="ur-stat"><Rw name="gift" size={22}/><small>Free route</small><b>Earned cases</b><span>Weekly goals 3 and 6 each give one</span></div>
@@ -129,7 +132,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
     <details className="ur-how"><summary>How it works</summary>
       <p>{free}</p>
       <p>{once}</p>
-      <p>No number of {old?'new ':''}cases is sure to bring it. Bought and earned cases roll the same odds; spending never changes them.</p>
+      <p>No number of {old?'new ':''}cases is sure to bring it. {checkoutClosed()?'Every case rolls the same odds.':'Bought and earned cases roll the same odds; spending never changes them.'}</p>
     </details>
   </section>;
 }
@@ -157,14 +160,14 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
     </aside>
     {review?<>
     <ul className="ur-prices" aria-label="Case prices">
-      <li><small>One case</small><b>{amount(ONE)} gems</b><span>≈{dollars(ONE)}</span></li>
-      <li><small>Ten cases</small><b>{amount(CASE_PRICES[10])} gems</b><span>≈{dollars(CASE_PRICES[10])}</span></li>
-      {next&&<li><small>Next in line</small>{next.source==='earned'?<b>Earned free</b>:next.source==='starter'?<b>In the $2.99 starter pack</b>:<><b>{amount(next.cost)} gems</b><span>≈{dollars(next.cost)}</span></>}</li>}
+      {!checkoutClosed()&&<><li><small>One case</small><b>{amount(ONE)} gems</b><span>≈{dollars(ONE)}</span></li>
+      <li><small>Ten cases</small><b>{amount(CASE_PRICES[10])} gems</b><span>≈{dollars(CASE_PRICES[10])}</span></li></>}
+      {next&&<li><small>Next in line</small>{next.source==='earned'?<b>Earned free</b>:next.source==='starter'?<b>{checkoutClosed()?'Yours already':'In the $2.99 starter pack'}</b>:<><b>{amount(next.cost)} gems</b>{!checkoutClosed()&&<span>≈{dollars(next.cost)}</span>}</>}</li>}
     </ul>
-    <p className="ur-fine">{next?'Opening costs $0.00. ':''}{caseTerms}</p>
+    <p className="ur-fine">{next?'Opening costs $0.00. ':''}{caseTerms()}</p>
     <details className="ur-how"><summary>How a case works</summary>
-      <p>Earned and bought cases roll the same odds, and spending never changes them. A tier’s share splits evenly over its items you don’t own; a completed tier gives Style Credits. You have {s.cases.length} unopened.</p>
-    </details></>:<p className="ur-fine">Review costs and odds before each purchase or open.</p>}
+      <p>{checkoutClosed()?'Every case rolls the same odds.':'Earned and bought cases roll the same odds, and spending never changes them.'} A tier’s share splits evenly over its items you don’t own; a completed tier gives Style Credits. You have {s.cases.length} unopened.</p>
+    </details></>:<p className="ur-fine">{checkoutClosed()?'You see the odds again before you open one.':'Review costs and odds before each purchase or open.'}</p>}
   </section>;
 }
 function offer(p:Product,s:Ledger,now:number){
@@ -175,11 +178,6 @@ function offer(p:Product,s:Ledger,now:number){
     case 'pack':return s.firstPack?'One-time top-up.':'First gem pack · '+FIRST_PACK_PERCENT+'% extra, '+(p.gems*FIRST_PACK_PERCENT/100)+' bonus gems.';
   }
 }
-const packSizes=PRODUCTS.filter(p=>p.kind==='pack');
-// Purchases show only where they can complete in test mode. The iPhone app sells through Apple, so it shows them only
-// with the sandbox cloud wallet active (only sandbox builds have one: the server verifies Apple's sandbox receipts);
-// otherwise a device could never reach StoreKit's sandbox sheet (review 2026-12-16). The public web preview never does.
-const checkoutClosed=()=>IOS_APP?!authority():CONFIG.preview;
 export function ProfileMedal(){
   const [,refresh]=useState(0);
   useEffect(()=>onUltra(()=>refresh(v=>v+1)),[]);
@@ -188,7 +186,7 @@ export function ProfileMedal(){
   return medal?<p className="ur-medal" data-pass-badge={id}><span aria-hidden="true" style={{color:medal.hex}}>◆</span> {medal.name} · California Nights</p>:null;
 }
 export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;game:Game;back:()=>void;signIn:()=>void}){
-  const comingSoon=checkoutClosed();
+  const noShop=checkoutClosed();
   const [,bump]=useState(0),[tab,setTab]=useState<Tab>(initial?.tab??'Tonight'),[focus,setFocus]=useState(initial?.item??''),
     [review,setReview]=useState<Review|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState(''),
     [agreed,agree]=useState(false),[parent,approve]=useState(false);
@@ -212,7 +210,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   const canOpen=ctx.garage&&ctx.wardrobe&&!ctx.off?.includes('cases');
   const paid=review?.action.type==='payment'||review?.action.type==='cases'||review?.action.type==='buy'||review?.action.type==='bundle';
   const caseReview=review?.action.type==='cases'||review?.action.type==='open'||review?.product?.kind==='starter';
-  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout'),terms=gemTerms(buyCases);
+  const buyCases=!noShop&&allowedCases(ctx)&&!ctx.off?.includes('checkout'),terms=gemTerms(buyCases);
   useEffect(()=>{
     const off=onUltra(()=>bump(v=>v+1));
     const id=setInterval(()=>{checkClub();bump(v=>v+1);},30000);
@@ -280,7 +278,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       checkClub();
       if(review)funnel('complete',code(review));
       setReview(null);
-      if(action.type==='payment'||action.type==='cases'||action.type==='bundle')setNote(comingSoon?'Saved to your collection.':'Test complete. See Wallet for the receipt.');
+      if(action.type==='payment'||action.type==='cases'||action.type==='bundle')setNote(noShop?'Saved to your collection.':DEMO_STORE?'Test complete. See Wallet for the receipt.':'Done. See Wallet for the receipt.');
       if(action.type==='pin')setNote(action.item?'Milestones assigned.':'Project paused. Your discount is saved.');
       if(action.type==='open'||action.type==='dismiss')setFocus('');
     }catch(e){
@@ -295,16 +293,13 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <ItemArt i={i}/>{i.tier&&<Rarity tier={i.tier}/>}
       <span><b>{i.name}</b><small className="ur-kind">{slotName(i)}</small></span>
       {have?<small className="ur-have"><Rw name="check" size={15}/>{on?'Equipped':'Owned'}</small>:
-        <small className="ur-price">{i.caseOnly?'Cases only · not sold directly':i.gems?<><img src={diamond} alt=""/><span>{amount(price(s,i.id))}<span className="ur-sr"> gems</span> · ≈{dollars(price(s,i.id))}</span></>:<><img src={coin} alt=""/><span>{i.credits} Style Credits</span></>}</small>}
+        <small className="ur-price">{i.caseOnly?'Cases only · not sold directly':i.gems?<><img src={diamond} alt=""/><span>{amount(price(s,i.id))}<span className="ur-sr"> gems</span>{!noShop&&<> · ≈{dollars(price(s,i.id))}</>}</span></>:<><img src={coin} alt=""/><span>{i.credits} Style Credits</span></>}</small>}
     </button>;
   }
   const toReview=(p:Product)=>ask({type:'payment',product:p.id},p.name,0,p);
   function product(p:Product){
     const done=p.kind==='club'?club:s.starter;
-    if(comingSoon&&!done)return <section key={p.id} className="ur-deal ur-preview" data-kind={p.kind}>
-        <span className="ur-product-art">{p.kind==='club'?<ClubCrest/>:<img src={closed} alt=""/>}</span>
-        <div><h3>{p.name}</h3><p>{p.kind==='starter'?'500 gems, a wrap and a case':'Monthly wrap and daily sign-in gems'}</p></div>
-      </section>;
+    if(noShop&&!done)return null;       // (nothing to buy here, so nothing about it)
     return <OfferCard key={p.id} p={p} now={ctx.now} state={done?p.kind==='club'?'Active until '+pt(s.clubUntil):'Owned':''}
       renews={s.clubRenew} disabled={p.kind==='starter'&&!canOpen} look={id=>go(tab,id)} buy={toReview}/>;
   }
@@ -324,14 +319,15 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
       {(r.action.type==='buy'||r.action.type==='redeem')&&r.action.item===HALO.item&&<p data-halo-speed>{haloLine(game)} Looks only: buying it adds no speed. {haloHow(game).where}</p>}
-      {p?<p>Test only. No real charge. {caseReview?caseTerms:terms}</p>:paid&&<p>{caseReview?caseTerms:terms}</p>}
+      {p?<p>{DEMO_STORE&&'Test only. No real charge. '}{caseReview?caseTerms():terms}</p>:paid&&<p>{caseReview?caseTerms():terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
-      {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
-      {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
+      {caseReview&&paid&&!noShop&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
+      {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term.{DEMO_STORE&&' In this test, cancel in Wallet. No real renewal.'}</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
         <label><input type="checkbox" checked={agreed} onChange={e=>agree(e.target.checked)}/> I agree to automatic renewal at $4.99 per month.</label></section>}
       {stale?<p>Wallet changed. Return and review the updated terms.</p>:
+       short&&noShop?<p>Earn {cost-s.gems} more gems by playing.</p>:
        requiresAge&&!authority()?<form onSubmit={e=>{
          e.preventDefault();const v=new FormData(e.currentTarget);
          try{recordAge(Number(v.get('year')),Number(v.get('month')),String(v.get('country')));setNote('');}
@@ -342,15 +338,15 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <input name="year" type="number" placeholder="Year" aria-label="Year" required min="1900" max={new Date().getFullYear()}/>
         <select required name="country" aria-label="Storefront region" defaultValue=""><option value="">Storefront region</option><option value="US">United States</option><option value="BE">Belgium</option><option value="other">Other region</option></select><button>Continue</button>
        </form>:
-       invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
+       invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':(noShop?'Spending gems is for ages 13 and over.':'Purchases are for ages 13+. '+(DEMO_STORE?'Test packs':'Gem packs')+' are limited to the US.')}</p>:
        p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>The App Store isn’t available right now. Nothing was charged.</p>:
-       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed right now.</p>:
+       (p||adult)&&(noShop||(CONFIG.live&&!authority()))?<p>Checkout is closed right now.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
-       short&&comingSoon?<p>Earn {cost-s.gems} more gems by playing.</p>:short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
+       short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
        <>
         {paid&&ctx.age<18&&<label><input type="checkbox" checked={parent} onChange={e=>approve(e.target.checked)}/> My parent or guardian agrees to this purchase.</label>}
         <button data-confirm className="ur-main" disabled={busy||!!bank||!!(renew&&!agreed)||!!(paid&&ctx.age<18&&!parent)} onClick={()=>void act(r.action,r.rev)}>
-          {busy?'Working…':r.action.type==='open'?'Open now · $0.00':paid?(comingSoon?'Use gems':'Confirm test purchase'):'Confirm'}
+          {busy?'Working…':r.action.type==='open'?'Open now · $0.00':paid?(noShop?'Use gems':DEMO_STORE?'Confirm test purchase':'Confirm purchase'):'Confirm'}
         </button>
        </>}
       <button onClick={()=>go(tab,focus)} disabled={busy}>Cancel</button>
@@ -360,7 +356,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     if(i.caseOnly)return <>
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
       <div className="ur-show"><ItemArt i={i}/></div>
-      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: earned free, or opened with gems. No number of '+(quote(s).old?'new ':'')+'cases is sure to bring it.'}</p>
+      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: '+CASE_WAYS.replace('free or','free, or')+'. No number of '+(quote(s).old?'new ':'')+'cases is sure to bring it.'}</p>
       <button onClick={()=>preview(i)}>See it in the Garage</button>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
@@ -407,7 +403,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {(i.slot==='award'||external)&&<div className="ur-show"><ItemArt i={i}/></div>}
       {external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
         <FinishPreview game={game} id={i.id}/>}
-      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.ownerMode&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, earned free or opened with gems.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
+      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.ownerMode&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, {CASE_WAYS}.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
         <>
           {i.kind==='project'&&<section><h3>{s.projects[i.id]?.applied||0} milestones applied</h3>
             <p>Each milestone takes 100 gems off this item. Pausing keeps your progress. Pinning applies the {s.milestones} you have banked.</p>
@@ -494,7 +490,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <div className="ur-actions">
         {s.cases.length>0?<button className="ur-main ur-open" disabled={!canOpen} aria-label="Review open · Free" aria-description={'Open a case: '+s.cases.length+' ready. The exact odds come first'} onClick={()=>ask({type:'open'},'Open one case')}><Rw name="gift" size={22}/><span>Open a case</span><i>×{s.cases.length}</i></button>:
         <button className="ur-goalrow" onClick={()=>go('Tonight')}><Rw name="target" size={22}/><span>{freeDone?'Both free cases earned this week':'Free case at '+freeAt+' weekly goals'}<progress value={Math.min(count,freeAt)} max={freeAt} aria-hidden="true"/></span><b>{Math.min(count,freeAt)} / {freeAt}</b><Rw name="chev" size={18}/></button>}
-        {comingSoon?<p className="ur-fine">Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
+        {noShop?<p className="ur-fine">Weekly goals 3 and 6 each give a case. This week ends {dm(cal.nextWeek-1)} PT.</p>:<>
         {([1,10] as const).map(n=><button key={n} className="ur-count" disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',CASE_PRICES[n])}>
           <CaseStack n={n}/><b>{n===1?'1 case':'10 cases'}</b><span className="ur-sr"> · </span><span className="ur-cost"><img src={diamond} alt=""/>{amount(CASE_PRICES[n])}<span className="ur-sr"> gems · </span><small>≈{dollars(CASE_PRICES[n])}</small></span></button>)}
         <p className="ur-fine">Paid cases: US, ages 13+ (under 18 with a parent's OK). You review the odds and the cost first.</p>
@@ -508,14 +504,14 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       </>;
     }
     if(tab==='Pass'){
-      return <PassPage s={s} level={pass.level} has={pass.premium} now={ctx.now} comingSoon={comingSoon}
+      return <PassPage s={s} level={pass.level} has={pass.premium} now={ctx.now} noShop={noShop}
         through={pt(SEASON_END-1)} look={id=>go(tab,id)} buy={toReview} jump={toNext}/>;
     }
     return <>
       <div className="ur-wallet-hero">
         <NightDrive/>
         <WalletGem/>
-        <small>{ctx.signedIn?'Account':'Guest'} {comingSoon?'wallet':'test wallet'}</small>
+        <small>{ctx.signedIn?'Account':'Guest'} {DEMO_STORE&&!noShop?'test wallet':'wallet'}</small>
         <h2><b>{amount(s.gems)}</b> Ultra Gems</h2>
         <div className="ur-credit"><img src={coin} alt=""/>{amount(s.styleCredits)} Style Credits</div>
       </div>
@@ -523,19 +519,15 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <Rw name="target" size={22}/>
         <span>Weekly goals</span><span>{count} / {goalList.length}</span><Rw name="chev" size={18}/>
       </button>
-      {!comingSoon&&!ctx.signedIn&&<p className="ur-terms">Sign in at the Store before testing a pack. Your guest and account wallets are separate.</p>}
-      {!comingSoon&&<GemPacks s={s} buy={toReview}/>}
-      <div className="ur-shop-title"><h3>{comingSoon?'Wallet extras':'Club and starter pack'}</h3><span>{comingSoon?'Coming soon':'Test mode'}</span></div>
-      <div className="ur-grid ur-specials">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div>
-      {club&&(authority()?<a href="https://apps.apple.com/account/subscriptions">Manage with Apple</a>:s.clubRenew?<button onClick={()=>ask({type:'cancelClub'},'Cancel test renewal? Your wraps stay.')}>Cancel test renewal</button>:<p>Renewal cancelled</p>)}
-      {comingSoon&&<details className="ur-sizes">
-        <summary><img src={packs} alt=""/><span>Gem packs<span>{amount(packSizes[0].gems)} to {amount(packSizes[packSizes.length-1].gems)} Ultra Gems</span></span></summary>
-        <ul>{packSizes.map(p=><li key={p.id}><img src={diamond} alt=""/>{amount(p.gems)}</li>)}</ul>
-      </details>}
+      {!noShop&&!ctx.signedIn&&<p className="ur-terms">Sign in at the Store before {DEMO_STORE?'testing':'buying'} a pack. Your guest and account wallets are separate.</p>}
+      {!noShop&&<GemPacks s={s} buy={toReview}/>}
+      {(!noShop||club||s.starter)&&<><div className="ur-shop-title"><h3>{noShop?'Yours':'Club and starter pack'}</h3>{DEMO_STORE&&!noShop&&<span>Test mode</span>}</div>
+      <div className="ur-grid ur-specials">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div></>}
+      {club&&(authority()?<a href="https://apps.apple.com/account/subscriptions">Manage with Apple</a>:s.clubRenew?<button onClick={()=>ask({type:'cancelClub'},DEMO_STORE?'Cancel test renewal? Your wraps stay.':'Cancel renewal? Your wraps stay.')}>{DEMO_STORE?'Cancel test renewal':'Cancel renewal'}</button>:<p>Renewal cancelled</p>)}
       <p className="ur-terms">{terms} Your guest and account wallets are separate.</p>
       <details className="ur-history" ref={historyPanel}><summary>Transaction history · {s.history.length}</summary>
       {!s.history.length&&<p>No transactions yet.</p>}
-      {s.history.slice().reverse().map(h=><section key={h.id}><small>{pt(h.at)} PT · {dollars(h.cents)}</small>
+      {s.history.slice().reverse().map(h=><section key={h.id}><small>{pt(h.at)} PT{(!noShop||h.cents>0)&&' · '+dollars(h.cents)}</small>
         <b>{h.label}</b><p>{h.gems} gems · {h.credits} Style Credits {h.grants.map(id=>ITEMS.find(i=>i.id===id)?.name).join(' · ')}</p></section>)}</details>
     </>;
   }
@@ -543,7 +535,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true" style={rideMasks(game.bodyOn(game.carId)||game.carId)}>
       <RewardDefs/>
       <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':revealing||(focus&&!arrived)?tab:initial?.to??'Store'}</button>}<strong>Rewards</strong>
-        {(!inWallet||!comingSoon)&&<small className="ur-mode">OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
+        {(!inWallet||(DEMO_STORE&&!noShop))&&<small className="ur-mode">OC Ultra   /   {DEMO_STORE&&!noShop?'Test mode   ·   No charges':'Play to earn'}</small>}
         {inWallet?<button className="ur-receipt" onClick={showHistory} aria-label="Transaction history">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3.5 2"/>

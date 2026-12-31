@@ -71,8 +71,22 @@ const BARE = [0.35, 0.85] as const;
 const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
- *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar); and the share of its colour the painted double line keeps, for the same reason */
+ *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and STEP_STREET the same under the drive's own light; and the share of its colour the painted double line keeps, for the same reason */
 export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+/** the drive's street on foot under the drive's own light, HD and Ultra: at how much night (0 with the sun 8 degrees up or more), and
+ *  the tone there at each venue. Measured at the swap from 4 PM to 10 PM, on each preset for itself (HD's street is warmer): it falls
+ *  until just after sunset and only then rises to the night's */
+export const STEP_STREET = {
+  night: [0, 0.12, 0.5, 0.7, 0.8, 0.87, 0.945, 1],
+  high: {
+    lot: [0x4e4f4d, 0x4b493f, 0x46443d, 0x3f3f3a, 0x41403a, 0x49453d, 0x5a5147, 0x655c4d],
+    bar: [0x494947, 0x544e44, 0x594d46, 0x4b443c, 0x4a4036, 0x4b4035, 0x58483c, 0x645042],
+  },
+  ultra: {
+    lot: [0x52524f, 0x4d5249, 0x465251, 0x3d474a, 0x3f484a, 0x45504f, 0x556160, 0x5d6967],
+    bar: [0x4c4c4a, 0x55574e, 0x525b58, 0x464c4b, 0x424845, 0x474e4b, 0x565c57, 0x6f7369],
+  },
+};
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
@@ -92,24 +106,35 @@ const THIRD_MS = 1.9;
  *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
  *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
  *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
-export const STEP_LIFT = 0.2;
-export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
+export const STEP_LIFT = 0.9;
+export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
  *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
-export const STEP_GLARE = 0.165;
+export const STEP_GLARE = 0.7;
 /** the sky's light in the walking pages at the swap by night, HD and Ultra, times their own: the drive's night has a light of its
  *  own in its darks (ultraPost.ts lift) and theirs has not, so the car and the asphalt beside you went near black */
 export const STEP_SKY_NIGHT = 10;
+/** what that comes to at this hour (night 0..1, the pages' own): nearly nothing at sunset, where the pages have the drive's own evening (2026-12-28) */
+export const stepSky = (night: number, byCar: number) => 1 + (STEP_SKY_NIGHT - 1) * byCar * night ** 3;
 /** the same two on the realistic look (HD and Ultra: the drive's output pass, both walking pages' grade), and its own curve.
  *  There the darks are far darker, and what is added to a black is a veil: at the middle of the turn every tone under a
  *  tenth came out as one grey, by day over the asphalt and at night over the whole picture (2026-12-27). So the shade is
  *  multiplied: 1.8 times near black, 1.2 times in a mid shade (the asphalt), nothing at the light end, and a black stays black */
 export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
 /** and by night this share of both: the asphalt there is dark enough to take nearly the whole of it (34 and 42 % over its own) */
-export const STEP_NIGHT_HD = 0.6;
+export const STEP_NIGHT_HD = 0.58;
+/** and at sunset, where the asphalt is darkest of all (21 of 255) and a share of it shows most: with more, it stood 39 % over its own */
+export const STEP_DUSK_HD = 0.52;
+/** the share of both at this hour, by the sun's height in degrees: whole at midday and less as it sinks, for the asphalt goes dark
+ *  with it and a dark one shows more of it (at 6:48 PM the whole of it stood 50 % over the street's own); from 6 degrees down
+ *  sunset's, and then the night's. Measured at both venues at five heights */
+export const stepShare = (daylight: number, sun: number) => { const ease = (t: number) => t * t * (3 - 2 * t), low = STEP_NIGHT_HD + (STEP_DUSK_HD - STEP_NIGHT_HD) * ease(clamp01((daylight - 0.2) / 0.5)); return low + (1 - low) * clamp01((sun - 6) / 40) ** 1.2; };
 export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
+/** the drive's own share of it at this hour, HD and Ultra: under a low sun the page on foot has next to none of it beside the sill
+ *  (43 of 255 there against the drive's 26 at Vega & Vinnie's), and it laid a black band along the car */
+export const stepPatch = (daylight: number, sun: number) => { const ease = (t: number) => t * t * (3 - 2 * t); return STEP_PATCH + (0.15 - STEP_PATCH) * ease(clamp01((daylight - 0.2) / 0.5)) * (1 - clamp01((sun - 13) / 33)); };
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
 export const glide = (x: number, r = 0.25) => { const k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
 const h00 = (t: number) => 2 * t * t * t - 3 * t * t + 1, h10 = (t: number) => t * t * t - 2 * t * t + t;
@@ -273,7 +298,7 @@ export class CabinStep {
     }
     else if (waits) { /* the eye stays in the seat; the head is already turning (below) */ }
     else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + this.advance(dt) * pace * (this.outside ? 1 : now));
-    else { this.seconds += this.clock(dt); this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
+    else { this.seconds += this.clock(dt) * now; this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
     const x = clamp01(this.progress / THRESHOLD), still = this.reduced ? 0 : 1;
     const bump = Math.sin(x * Math.PI) ** 2;                    // zero, and flat, at the seat and at the step
     const half = this.way;                                      // this half's seconds (the cubic's end velocity)
@@ -304,6 +329,11 @@ export class CabinStep {
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
   }
+  /** the swap itself as the drive sees it: where drive() puts the eye at THRESHOLD */
+  atSwap(eye: PerspectiveCamera) {
+    eye.position.copy(this.low); eye.quaternion.setFromEuler(this.roll.set(this.step.pitch, this.yaw, 0, 'YXZ'));
+    eye.fov = stepFov(); eye.updateProjectionMatrix();
+  }
   private lastDriveTick: number | null = null;
   /** The final drive pose is a real frame. Retire the drive after issuing
    * that draw, before the walking page allocates its first full targets. */
@@ -312,13 +342,16 @@ export class CabinStep {
     this.lastDriveTick = now;
     this.retire();
   }
+  /** on the way out the drive has drawn its last and let its sky go: its picture stands until the walk's first (half a second at most).
+   *  A second one, without that sky, turned a silver car dark for one frame (2026-12-28) */
+  stands(now: number) { return this.active && !this.returning && !this.presented && this.lastDriveTick !== null && now - this.lastDriveTick < 500; }
   /** the drive's last draw was sent in this very tick: a program read now would wait for all of it (the walk's warm-up skips one) */
   drew(now: number) { return this.lastDriveTick === now; }
   /** Both loops get the same browser timestamp in one display tick. A
    * second full scene draw in that tick would replace the first before
    * presentation. Start the walk on the next tick in either callback order. */
-  canDrawLot(now: number) {
-    this.ready = true;
+  canDrawLot(now: number, warm = true) {
+    if (warm) this.ready = true;   // (built, and its programs read: until then the eye waits at the open door, lot-warmup.ts `done`)
     return this.lastDriveTick !== null && now !== this.lastDriveTick;
   }
   /** The walk reached the door last tick. Present the first drive frame

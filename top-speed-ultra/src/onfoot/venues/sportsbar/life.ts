@@ -5,6 +5,7 @@
 // water station, the dance spot on game nights (you only, in S2a), house tokens and saving. The engine parts live in
 // engine/sim/; this file turns them on for the bar and wires them to the page. Everything is simulated from the
 // clock and seeds; nothing is live, and nothing costs money.
+import { finish, type Steps } from '../../engine/slices';
 import * as THREE from 'three';
 import type { Frame } from '../../engine/frame';
 import type { VenueDef, P2 } from '../../engine/venue-def';
@@ -29,11 +30,11 @@ import { HousePlayer, HOUSE_NAME } from './house';
 import { loadSave, writeSave, SaveData, TOKENS_LABEL, SAVE_LABEL, GOALS, GoalId, tonightsThree, EARN } from '../../engine/sim/tokens';
 import { hash32, mulberry } from '../../engine/sim/rng';
 import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
-import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
+import { TYPES, placed, surfaces, tableTop, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
-import { Holding } from '../../engine/hold-pose';
-import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
+import { Holding, SET_S } from '../../engine/hold-pose';
+import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, UNIT, BAR } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
@@ -46,6 +47,7 @@ import { Crowd, type Npc } from './crowd';
 import { GuestVisits, outfitName } from '../../engine/guest-visits';
 import { Greeter, PartyGuest, type Circle } from '../../engine/onfoot-social';
 import { CAR_NAMES } from '../../lot57/talk';
+import { VV_SHUT } from './blackout';
 import { Guard, IdCard, idFields, portraitOf, GUARD_NAME, GUARD_NEAR_M } from './guard';
 import { ChatBox, Replies, maskLine, CHAT_MAX, CHAT_COOLDOWN_S, REPLY_DELAY_S } from './chat';
 import type { PersonOptions } from '../../people';
@@ -72,7 +74,7 @@ export interface LifeCtx {
   you?: { name: string; opts: PersonOptions; car: string };
 }
 type Slot = BarVenue['slots'][number];
-interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean }
+interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean; put?: { x: number; y: number; z: number; t: number } }
 interface Order {
   id: number; item: BarItem | null; kind: 'drink' | 'food'; where: 'bar' | 'table';
   stage: 'server-coming' | 'choosing' | 'taking' | 'making' | 'kitchen' | 'carrying' | 'ready' | 'done';
@@ -244,7 +246,9 @@ export class BarLife {
   }
 
   // ------------------------------------------------------------------------------------------------ attach to the page
-  attach(ctx: LifeCtx) {
+  attach(ctx: LifeCtx) { finish(this.attachSteps(ctx)); }
+  /** the same with places to leave it (engine/slices.ts) */
+  *attachSteps(ctx: LifeCtx): Steps {
     this.ctx = ctx;
     // (owner, 2026-12-08) speech bubbles over the speaker's head (speech.ts)
     this.speech = new Speech({
@@ -278,8 +282,10 @@ export class BarLife {
     this.broadcast = new Broadcast(this.tv, { title: BAR_NAME, line: 'Fictional leagues · simulated matches' });
     this.broadcast.setQuality(q); this.broadcast.reduced = ctx.reduced();
     this.buildScreens();
+    yield;
     // the staff (and S2b's house player)
-    this.buildCrew(q);
+    yield* this.crewSteps(q);
+    yield;
     // S2b: the games, each against the house player; where you stand to begin each is a slot of its own
     this.games = new Games({
       F: ctx.F, camera: ctx.camera, canvas: ctx.canvas, grid: ctx.grid, player: ctx.player, person: ctx.person, house: () => this.house, clips: this.clips,
@@ -308,6 +314,7 @@ export class BarLife {
     // "Not now" (or the backdrop, or Escape) drops the order its menu was opened for, and only that one
     ctx.hud.onOrderClose = () => { ctx.hud.closeOrder(); const o = this.menuFor; this.menuFor = null; if (o) this.dropOrder(o, 'not now'); bh.onSheet(bh.anySheet()); };
     this.syncClock();
+    yield;
     // S3a: the crowd (the slots, the staff plan, the room settled, the filler atlas painted before the first frame)
     this.crowd = new Crowd(this, ctx.renderer, ctx.scene);
     this.visits = new GuestVisits<Npc>({
@@ -383,7 +390,9 @@ export class BarLife {
       chips: (pair) => ctx.hud.replies(pair),
       hush: (id, on) => this.crowd.social.hush(id, 2, on),
     }, mulberry(hash32('party', 7)));
-    this.crowd.attach(q);
+    yield;
+    yield* this.crowd.attach(q);
+    yield;
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
     ctx.hud.onReply = (i) => { if (!this.greet.reply(i) && !this.party.reply(i) && !this.visits.reply(i)) this.crowd.social.reply(i); };
@@ -402,7 +411,8 @@ export class BarLife {
     this.tonight = { goals: this.save.tonight.goals, done: this.save.tonight.done };
     this.refreshHud(true);
   }
-  private buildCrew(q: Quality) {
+  private buildCrew(q: Quality) { finish(this.crewSteps(q)); }
+  private *crewSteps(q: Quality): Steps {
     const pq = q === 'low' ? 'phone' : 'high', c = this.ctx;
     const old = [this.bartender?.p, this.server?.p, this.house?.p].filter(Boolean) as Person[];
     const keepB = this.bartender, keepS = this.server, keepH = this.house;
@@ -410,8 +420,11 @@ export class BarLife {
     const idShown = this.guard?.idShown ?? false;
     this.guard?.dispose(c.scene);
     this.guard = new Guard(c.F, pq); this.guard.idShown = idShown; c.scene.add(this.guard.p.group);
+    yield;
     this.bartender = new Bartender(c.F, this.clips, pq);
+    yield;
     this.server = new Server(c.F, c.grid, this.clips, pq);
+    yield;
     this.house = new HousePlayer(c.F, c.grid, this.clips, pq);
     if (keepH) { this.house.x = keepH.x; this.house.z = keepH.z; this.house.heading = keepH.heading; if (keepH.goal) this.house.walkTo(keepH.goal, null); }
     // a rebuilt crew keeps its jobs and where it was
@@ -522,7 +535,7 @@ export class BarLife {
   }
   private clockMinute() {
     const c = this.ctx.clock();
-    if (c.live) { const l = C.liveClock(); return absMinute(this.weekNow(), l.day, l.hour); }
+    if (c.live) { const l = C.showClock(); return absMinute(this.weekNow(), l.day, l.hour); }
     return absMinute(this.weekNow(), c.day, c.hour);
   }
   /** the sim's day and hour now */
@@ -534,6 +547,7 @@ export class BarLife {
     const c = this.ctx; if (!c) return;
     // S3a: the build scheduler checks the gap here, at the top of the update and before the render
     this.crowd.frame(dt, c.visState(), c.avatarDrawn());
+    if (VV_SHUT) this.doorAsk();
     if (this.guard) { const k = c.clock(), pl = c.player; this.guard.update(c.hud.paused ? 0 : dt, { open: k.open, night: k.night, youX: pl.x, youZ: pl.z, youOutside: !this.crowd.indoorXZ(pl.x, pl.z), camX: c.camera.position.x, camZ: c.camera.position.z, say: (l) => this.sayBubble({ kind: 'staff', body: this.guard! }, GUARD_NAME, l, true) }); }
     const paused = c.hud.paused || c.barHud.isOpen('needsSheet') || c.barHud.isOpen('guide') || c.barHud.isOpen('tired');
     const realNow = performance.now() / 1000;
@@ -790,7 +804,10 @@ export class BarLife {
     const dx = x - sx, dz = z - sz, d = Math.hypot(dx, dz);
     if (d > 25 || d < 0.5 || dx * fx + dz * fz <= 0.1 * d) return false;
     if (faceYaw !== null) { const lx = Math.sin(faceYaw), lz = Math.cos(faceYaw); if ((-dx * lx - dz * lz) / d < 0.5) return false; }
-    const ex = sx + (dx / d) * 0.45, ez = sz + (dz / d) * 0.45;
+    // (the look ends 0.45 m short of the screen. The big screen and the bar's four hang over the back bar's shelf, 0.6 m deep and "tall": theirs
+    // ends in front of the shelf. Since the bar moved there, 2026-12-08, the shelf hid all five from everyone)
+    const over = s.at[0] > BAR.back, off = over ? Math.min(d, ((UNIT.partyFace - BAR.lane + 0.05) * d) / (dx * fx + dz * fz)) : 0.45;
+    const ex = sx + (dx / d) * off, ez = sz + (dz / d) * off;
     return this.ctx.set.ray(x, z, ex, ez, isTall) >= 1;
   }
   /** the best screen from an object's place (a table, the bar): the big screen first, then the nearest in view */
@@ -1252,7 +1269,7 @@ export class BarLife {
       if (h.sipT > 0) h.sipT = Math.max(0, h.sipT - dS);
       if (now >= h.next && h.left > 0) this.sip(k);
       // the empty goes down only once the last sip's (or bite's) clip has ended
-      if (h.left <= 0 && h.sipT <= 0) this.leaveEmpty(k);
+      if (h.left <= 0 && h.sipT <= 0) this.setDown(k, h, dS);
     }
   }
   /** one sip or bite now (automatic, or a tap on the second action). A sip takes its 2.4 s clip: taps while one plays
@@ -1270,12 +1287,31 @@ export class BarLife {
     this.clipYou(k === 'drink' ? 'drink' : 'eat');
     return true;
   }
+  /** the last sip taken: the arm sets the glass on the table in front of you (hold-pose.ts put), where there is one within reach; else, and
+   *  for a basket, it goes to the nearest surface as leaveEmpty has it */
+  private setDown(k: 'drink' | 'food', h: Held, dS: number) {
+    if (h.put) { h.put.t += dS; if (h.put.t < SET_S) return; const [x, y, z] = [h.put.x, h.put.y, h.put.z], p = this.ctx.player; this.hold.put = null; this.leaveEmpty(k, false, Math.hypot(x - p.x, z - p.z) < 1.1 ? { x, y, z } : null); return; }
+    const at = k === 'drink' && dS < 0.2 && this.ctx.view() !== 'first' && !this.dancing && !this.games.mine ? this.inReach() : null;
+    if (!at) { this.leaveEmpty(k); return; }
+    h.put = { ...at, t: 0 }; this.hold.put = new THREE.Vector3(at.x, at.y, at.z);
+  }
+  /** a free place for a glass on a table top just ahead of your right hand */
+  private inReach(): { x: number; y: number; z: number } | null {
+    const p = this.ctx.person(), g = p && handPoint(p, 'R', this._v, 'cup'); if (!p || !g) return null;
+    const s = Math.sin(this.ctx.player.heading), c = Math.cos(this.ctx.player.heading);
+    for (const side of [0, -0.1, 0.1]) for (let on = 0; on < 0.4; on += 0.04) {
+      const x = g.x + s * on + c * side, z = g.z + c * on - s * side, y = this.overTable(x, z, -0.05);
+      if (y !== null && Math.abs(y - g.y) < 0.6 && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) return { x, y, z };
+    }
+    return null;
+  }
   /** set an empty down on the nearest free table surface within 3 m (`anywhere`: the nearest at any distance, when the
    *  next item arrives); with none in reach it stays in your hand */
-  private leaveEmpty(k: 'drink' | 'food', anywhere = false) {
+  private leaveEmpty(k: 'drink' | 'food', anywhere = false, at: { x: number; y: number; z: number } | null = null) {
     const c = this.ctx, p = c.player, h = this.held[k]!;
     let best: { at: P2; y: number } | null = null, bd = anywhere ? Infinity : 3;
-    for (const s of this.surfaces) { const [x, z] = c.F.fromFrame(s.at[0], s.at[1]), d = Math.hypot(x - p.x, z - p.z); if (d < bd && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) { bd = d; best = s; } }
+    if (at) best = { at: c.F.toFrame(at.x, at.z), y: at.y };
+    else for (const s of this.surfaces) { const [x, z] = c.F.fromFrame(s.at[0], s.at[1]), d = Math.hypot(x - p.x, z - p.z); if (d < bd && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) { bd = d; best = s; } }
     if (!best) {
       if (!h.nudged) { h.nudged = true; this.note(`empty ${h.item.id} kept: no table in reach`); }
       return;
@@ -1283,19 +1319,21 @@ export class BarLife {
     const [x, z] = c.F.fromFrame(best.at[0], best.at[1]);
     this.empties.push({ model: h.item.model === 'glass' ? 'glass' : 'basket', x, y: best.y, z, yaw: (x * 7.1) % 6.28 });
     if (this.empties.length > 30) this.empties.shift();
+    if (k === 'drink') this.hold.put = null;
     this.held[k] = null; this.note(`empty ${h.item.id} left`);
   }
 
   // ------------------------------------------------------------------------------------------------ drawing
   private _m = new THREE.Matrix4(); private _v = new THREE.Vector3(); private _q = new THREE.Quaternion(); private _s = new THREE.Vector3(); private _col = new THREE.Color();
   private hold = new Holding();
+  private overTable = (x: number, z: number, r: number) => { const [u, v] = this.ctx.F.toFrame(x, z); return tableTop(u, v, r); };
   /** your avatar's clips (after the builder's update), and over them the arm with what you hold */
   private afterAvatar(dt: number, hide: boolean) {
     const p = this.ctx.person(); if (!p) return;
-    void hide;
+    void hide; if (!this.held.drink?.put) this.hold.put = null;
     this.clips.apply(p, dt);
     // (a game has both arms to itself)
-    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips);
+    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips, this.overTable);
   }
   /** every item instance this frame: what you hold, what the staff carry, the empties */
   private drawItems() {
@@ -1315,7 +1353,8 @@ export class BarLife {
         I.put(model, this._m.compose(off, this._q, this._s.set(1, 1, 1)), col);
       } else if (p) {
         const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v, model === 'glass' ? 'cup' : 'bowl');
-        if (hp) I.putAt(model, hp.x, hp.y - (model === 'glass' ? 0.07 : 0.03), hp.z, c.player.heading, 1, col);
+        if (hp && k === 'drink') { const l = this.hold.lean, t = h.put ? Math.max(0, h.put.t / SET_S - 0.7) / 0.3 : 0; if (h.put && t > 0) hp.lerp(this._s.set(h.put.x, h.put.y + 0.07, h.put.z), Math.min(1, t)); hp.addScaledVector(this._s.set(0, 1, 0).applyQuaternion(l), -0.07); I.put(model, this._m.compose(hp, this._q.setFromAxisAngle(this._s.set(0, 1, 0), c.player.heading).premultiply(l), this._s.set(1, 1, 1)), col); }
+        else if (hp) I.putAt(model, hp.x, hp.y - 0.03, hp.z, c.player.heading, 1, col);
       }
     }
     // staff carrying
@@ -1472,8 +1511,15 @@ export class BarLife {
     this.radialFor = 'guard';
     this.ctx.barHud.talkHintOff = true;
     const items = [{ label: g.idShown ? 'Show ID again' : 'Show ID', key: 'show-id' }, { label: 'Say something', key: 'say' }];
-    this.ctx.barHud.radial(sx ?? innerWidth / 2, sy ?? innerHeight / 2, `${GUARD_NAME} · back door`, items, true, false);
+    this.ctx.barHud.radial(sx ?? innerWidth / 2, sy ?? innerHeight / 2, `${GUARD_NAME} ${VV_SHUT ? '' : '· back door'}`, items, true, false);
     return true;
+  }
+  /** shut to players: he asks by himself the first time you walk up to his door, and again once you have been away */
+  private asked = false;
+  private doorAsk() {
+    const g = this.guard, p = this.ctx?.player; if (!g || !p || !g.on || this.idCard.open) return;
+    const d = g.dist(p.x, p.z); if (d > 9) this.asked = false;
+    if (d < 2.1 && !this.asked && this.guardOffer() && !this.ctx.barHud.anySheet() && !this.chat?.open) { this.asked = true; this.showId(); }
   }
   /** the action pill's offer near the door: Show ID while he hasn't seen it, you're outside within reach, standing */
   guardOffer() {
@@ -1491,6 +1537,11 @@ export class BarLife {
     this.closeRadial(); if (this.chat?.open) this.chat.close();
     g.face(c.player.x, c.player.z); g.asked++;
     this.guardSay(`${c.clock().night > 0.3 ? 'Evening' : 'Afternoon'}. Can I see your ID?`);
+    if (VV_SHUT) {                       // (owner, 2026-12-29: "you show ur wallet but it's empty")
+      c.input.enabled = false;
+      setTimeout(() => this.idCard.wallet('Shoot, I left it at Diamond Boulevard.', () => { this.inputBack(); g.checked++; this.guardSay(g.checked > 1 ? 'Still no ID. Patio\'s open.' : 'No ID, no entry. The patio\'s all yours.'); }), 900);
+      return true;
+    }
     const you = c.you ?? { name: 'You', opts: null as unknown as PersonOptions };
     if (this.portrait === undefined) this.portrait = you.opts ? portraitOf(c.renderer, you.opts) : null;
     const f = { ...idFields(you.name, you.opts?.body.height ?? 1.75, new Date()), portrait: !!this.portrait };
@@ -1583,6 +1634,8 @@ export class BarLife {
       partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, near: g.p ? +this.clips.nearness(g.p).toFixed(2) : null, draw: g.draw, id: g.id, name: g.name, grp: g.grp?.id ?? null } : null,
       attention: this.crowd.social.attention(), chatIcons: this.ctx.barHud.talkShown().shown.map((t) => t.id) };
   }
+  /** a talk of yours goes on: someone you are in one with, the panel or the typing box up */
+  talking() { return !!this.crowd?.social.exchangeWith || !!this.chat?.open || !!document.getElementById('chips')?.classList.contains('on'); }
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {
     const c = this.ctx; this.closeRadial();

@@ -2,12 +2,17 @@
 // venue passport, Vega & Vinnie's membership and the after-run line. Each is a plain component the menu (or any panel)
 // can place with the game; they read game.progress and refresh once a second. Everything is earned by playing: no
 // prices on goals, no countdown on a purchase, and the copy says progress is saved on this device.
+import { VV_SHUT, VV_ID } from '../game/vvShut';
+import { STREETS_CLOSED } from '../game/streets-open';
+import { IOS_APP } from '../platform';
 import { useEffect, useState } from 'react';
 import type { Game, Result } from '../game/Game';
 import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
+import { CarPicture } from './CarPicture';
 import { fresh, oldSure, quote, TEMPESTA } from '../ultra/rules';
 import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
@@ -24,6 +29,7 @@ const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60
  *  Store, not on this widget). `onOpen` (the menu) adds a button that opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
+  if (HYPERCAR_MYSTERY && !game.hypercarFrom) return <NextCar game={game} compact={compact} onOpen={onOpen} />;
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
   // (whoever has the car, earned, bought or as the Founder Edition, is told so and asked for nothing more: no meters, no miles)
   const from = game.hypercarFrom, have = f.earned || !!from;
@@ -54,12 +60,29 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <details className="pg-how"><summary>How it works</summary>
         <small>{have && !f.earned ? 'You already have the OC Hypercar, so there is nothing left to do here. Everyone else can earn it free by driving.'
-          : f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there in about a minute. A run continued with an ad doesn't count.`}</small>
+          : f.earned ? IOS_APP ? 'The OC Hypercar is in your garage for good.' : 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there in about a minute.`}</small>
         <small className="pg-note">{have ? 'Only active driving counts:' : 'Only active driving counts toward the miles:'} not paused, above 40 mph, with you at the wheel. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
       </details>}
     </section>
   );
+}
+
+/** where Founders' Road stood while the OC Hypercar is a mystery (game/mystery.ts): the miles, and the car they open next */
+function NextCar({ game, compact, onOpen }: { game: Game; compact: boolean; onOpen?: () => void }) {
+  const miles = game.progress.s.miles, next = Object.entries(CAR_MILES).filter(([id, n]) => n > miles && id !== 'oc-hyper').sort((a, b) => a[1] - b[1])[0];
+  const name = next ? carById(next[0]).name : `${Math.floor(miles).toLocaleString()} mi`, car = next && carById(next[0]);
+  return <section className={'pg hyper pgx nextcar' + (compact ? ' compact' : '')} data-pg="next-car" aria-label={next ? `Next car: ${name}, at ${next[1]} active miles` : 'Your active miles'}>
+    {car && <span className="pgx-car" aria-hidden="true"><CarPicture game={game} look={{ car: car.id, paint: car.paint }} near={2} /></span>}
+    <div className="pg-row pg-hyper-head"><h3>{next ? 'Next car' : 'Your miles'}</h3></div>
+    <div className="pgx-title"><b className="pg-hyper-name">{name}</b><span className="pgx-sub">{next ? 'Free by driving' : 'Every mile car is open'}</span></div>
+    {next && <div className="pg-meters"><span className="pg-goal pg-meter" data-pg="next-miles">
+      <span className="pg-meter-head"><span className="pg-meter-label">Active miles</span><b><span>{Math.floor(miles)}</span> / {next[1]} mi</b></span>
+      <span className="pg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={next[1]} aria-valuenow={Math.floor(miles)} aria-label={`Active miles toward the ${name}`}><i style={{ width: `${Math.min(100, (miles / next[1]) * 100).toFixed(1)}%` }} /></span>
+    </span></div>}
+    {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
+    {!compact && <small className="pg-note">Only active driving counts: not paused, above 40 mph, with you at the wheel. {GOAL_COPY.saved}</small>}
+  </section>;
 }
 
 /** the miles and the next car, one line each */
@@ -154,7 +177,7 @@ export function PassportCard({ game, venue }: { game: Game; venue: string }) {
       </div>
       <span className="pg-bar"><i style={{ width: `${Math.min(100, (p.seconds / goal) * 100)}%` }} /></span>
       <small>{mins(p.seconds)} active here{rung === 0 ? `. Visit to stamp First visit; Regular takes ${mins(REGULAR_SECS)} active here` : rung < 3 ? ` of ${mins(goal)} for ${LADDER[rung + 1]}` : ''}. Today's venue Road Points {t.points.toFixed(1)} / {VENUE_POINTS.perDay}{member && pr.hasAccess(venue) ? ` · marketer cash ${Math.floor(t.cash)} / ${MARKETER.perDay}` : ''}.</small>
-      <small className="pg-note">{v.note}. The crowd is simulated. {rung >= 2 ? `Badge: ${v.badge}. ` : ''}{rung >= 3 ? `Paint: ${v.legend.name}. ` : ''}{GOAL_COPY.saved}</small>
+      <small className="pg-note">{v.note}. The crowd is simulated. {rung >= 2 ? `Badge: ${v.badge}. ` : ''}{GOAL_COPY.saved}</small>
     </section>
   );
 }
@@ -163,7 +186,7 @@ export function PassportCard({ game, venue }: { game: Game; venue: string }) {
 export function VenueMembership({ game, venue, onChange }: { game: Game; venue: string; onChange?: () => void }) {
   useTick();
   const m = MEMBERSHIPS[venue], pr = game.progress; const [msg, setMsg] = useState('');
-  if (!m || game.ownerMode || pr.hasAccess(venue)) return null;
+  if (!m || game.ownerMode || pr.hasAccess(venue) || (VV_SHUT && venue === VV_ID)) return null;
   const cash = Math.floor(game.profile.p.credits), can = cash >= m.price, guest = pr.guestPass(venue);
   return (
     <div className="pg" data-pg="membership" data-guest={guest ? 'true' : undefined} role="group" aria-label={`${m.name} membership`}>
@@ -192,9 +215,9 @@ export function ProgressStrip({ game }: { game: Game }) {
   return (
     <div className="pg-strip" data-pg="strip">
       <HypercarProgress game={game} />
-      <MilesLine game={game} />
+      {(!HYPERCAR_MYSTERY || !!game.hypercarFrom) && <MilesLine game={game} />}
       <GoalsCard game={game} />
-      {PASSPORT.map((v) => <PassportCard key={v.id} game={game} venue={v.id} />)}
+      {PASSPORT.filter((v) => !STREETS_CLOSED || v.id === 'stoppage').map((v) => <PassportCard key={v.id} game={game} venue={v.id} />)}
     </div>
   );
 }

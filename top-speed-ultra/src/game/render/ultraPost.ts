@@ -4,7 +4,16 @@ import * as THREE from 'three';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export function configureOcclusion(ao: GTAOPass, renderer: THREE.WebGLRenderer) {
+// `half` (a phone, 2026-12-28): the corner shadows worked out at half the picture's width and height, a quarter of the
+// pixels, and laid over the full-size picture smoothly. They are soft, and were over a quarter of the picture's time; the
+// softening reaches half as many of their own pixels, so as far across the picture as before.
+export function configureOcclusion(ao: GTAOPass, renderer: THREE.WebGLRenderer, half = false) {
+  if (half) {
+    const size = ao.setSize.bind(ao);
+    ao.setSize = (w, h) => size(Math.ceil(w / 2), Math.ceil(h / 2));
+    ao.setSize(ao.width, ao.height);
+    ao.pdMaterial.uniforms.radius.value *= 0.5;
+  }
   // MeshNormalMaterial reads no lights. Avoid rendering the shadow map a
   // second time with the *reduced* set of objects used only to compute AO.
   const normals = ao.renderOverride.bind(ao);
@@ -54,24 +63,34 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
     .replace('void main() {', `
       uniform vec2 resolution;
       uniform float time, aberration, grain, vignette, cityGrade, sharp, rush, rushFrom, lift;
+      // One broken pixel (no number, or endless light: a glint the half-float target can't hold) came out as a black dot for a
+      // frame. It takes a pixel beside it instead, left, then right (two over: a read between two pixels holds both): never white, which would be a dot at night. Where those
+      // are broken too it is nothing, as before (the texture's own smoothing makes endless light no number: they can't be told apart). (This is a GLSL 1 shader: no isnan here. A comparison with no number is false.)
+      bool broken(vec4 v) { return !(abs(v.x) + abs(v.y) + abs(v.z) < 2.0e5); }
+      vec4 whole(sampler2D t, vec2 u) {
+        vec4 v = texture2D(t, u);
+        if (broken(v)) { v = texture2D(t, u - vec2(2.0 / resolution.x, 0.0)); if (broken(v)) v = texture2D(t, u + vec2(2.0 / resolution.x, 0.0)); if (broken(v)) v = vec4(0.0, 0.0, 0.0, 1.0); }
+        return min(v, vec4(1000.0));
+      }
       float soft(vec3 v) { float l = dot(max(v, 0.0), vec3(0.2126, 0.7152, 0.0722)); return l / (1.0 + l); }
       float grainHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {`)
+    .replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = whole( tDiffuse, vUv );')
     .replace('// tone mapping', `
       vec2 c = vUv - 0.5;
       float r2 = dot(c, c) * 2.0;
       vec2 off = c * r2 * 1.4142 * aberration / resolution;
-      vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, gl_FragColor.g, texture2D(tDiffuse, vUv - off).b);
+      vec3 col = vec3(whole(tDiffuse, vUv + off).r, gl_FragColor.g, whole(tDiffuse, vUv - off).b);
       // speed at the two sides of the view: never over the road ahead, nor over the car or the dash (rushFrom)
       float side = rush > 0.0 ? rush * smoothstep(0.4, 0.5, abs(c.x)) * smoothstep(rushFrom - 0.04, rushFrom + 0.08, vUv.y) : 0.0;
       if (side > 0.02) {
         vec2 d = vec2(c.x, c.y - 0.08) * side * 0.034; vec3 s = col;
-        for (int i = 1; i < 5; i++) s += texture2D(tDiffuse, vUv - d * float(i) * 0.25).rgb;
+        for (int i = 1; i < 5; i++) s += whole(tDiffuse, vUv - d * float(i) * 0.25).rgb;
         col = s * 0.2;
       } else {
         // crisp edges: a pixel is moved away from the mean of its neighbours, never past the brightest or darkest of them (no halo)
-        vec2 px = 1.0 / resolution; float l = soft(col), a = soft(texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
-          e = soft(texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
+        vec2 px = 1.0 / resolution; float l = soft(col), a = soft(whole(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(whole(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
+          e = soft(whole(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(whole(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
         float lo = min(l, min(min(a, b), min(e, f))), hi = max(l, max(max(a, b), max(e, f))), k = clamp(l + (l - 0.25 * (a + b + e + f)) * sharp, lo, hi);
         col *= l > 0.0005 && l < 0.98 ? (k / (1.0 - k)) / (l / (1.0 - l)) : 1.0;
       }

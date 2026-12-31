@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire('/home/user/claude/.claude/worktrees/hands/top-speed-ultra/package.json')('playwright'); import { pathToFileURL } from 'node:url'; import fs from 'node:fs';
+const P='/tmp/claude-0/s/555222964125/scratchpad/hands/pic/', game='/tmp/claude-0/s/555222964125/scratchpad/hands/grip/s7/game.html';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1.5 });
+await ctx.addInitScript(() => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'high', style: 'hd', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', time: 'day', weather: 'clear', owner: true, packTest: true, character: 'chad', pursuitMusic: 0 })); });
+const p = await ctx.newPage(); p.setDefaultTimeout(240000); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 200)));
+await p.goto(pathToFileURL(game).href + '#owner'); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 300 });
+await p.evaluate(async () => { await window.__game.start('free', 'I-405 North'); }); await p.waitForTimeout(1500);
+await p.waitForTimeout(3000); await p.evaluate(() => { const g = window.__game; g.fastForward(0.5, {}, 30); g.phys.vx = 28; }); await p.waitForTimeout(1500);
+await p.addStyleTag({ content: '.overlay,.hud,.touch,.toasts,.corner{visibility:hidden!important}' });
+const cam=()=>p.evaluate(()=>{const g=window.__game,c=g.camera,a=g.car.arms;c.updateMatrixWorld();a.group.updateMatrixWorld(true);return {keys:Object.keys(g).filter(k=>/cam/i.test(k)&&g[k]?.isCamera).map(k=>[k,g[k].fov]),proj:[...c.projectionMatrix.elements],view:[...c.matrixWorldInverse.elements],world:[...a.group.matrixWorld.elements],inW:[...g.car.interior.wheel.matrixWorld.elements],vo:c.view}});
+await p.evaluate(()=>{const c=window.__game.car;Object.defineProperty(c,'wheelAngle',{get:()=>0,set(){}})}); await p.waitForTimeout(6000); const d=[await cam()]; await p.screenshot({path:P+'cam.png'}); d.push(await cam()); await p.waitForTimeout(3000); d.push(await cam()); fs.writeFileSync(P+'cam.json',JSON.stringify(d)); console.log(JSON.stringify(d[0].keys),d[0].vo); await b.close();

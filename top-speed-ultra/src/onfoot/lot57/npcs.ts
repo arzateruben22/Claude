@@ -22,6 +22,7 @@
 //
 // How they're drawn inside the phone and desktop budgets (bodies near, impostors far, nothing behind walls) is
 // lot57/crowdview.ts.
+import { finish, type Steps } from '../engine/slices';
 import { CIRCLE, makeRoom, stepRound } from '../engine/circle';
 import * as THREE from 'three';
 import { buildPerson, Person, PersonOptions, LOD_RANGES } from '../people';
@@ -252,11 +253,13 @@ export class Crowd {
    *  people since 2026-12-21), for the checks */
   castPool() { return [...this.npcs, ...this.staff, ...this.crew, ...this.walkers].map((n) => castOf(n.opts)); }
   /** build everyone (at load: a far body takes about a third of a second; the patio bodies come from the worker) */
-  async build(posts: StaffPost[], ctx: CrowdCtx, progress: (k: number, n: number) => Promise<void> | void = () => {}) {
+  async build(posts: StaffPost[], ctx: CrowdCtx, progress: (k: number, n: number) => Promise<void> | void = () => {}, turn?: () => Promise<void> | void) {
     const t0 = performance.now();
     this.ctx = ctx;
     // (with no progress to show, nothing is awaited and the whole build runs straight through)
-    const total = 40, step = async () => { const k = this.npcs.length; if (k % 4 === 0) { const w = progress(k, total); if (w) await w; } };
+    const total = 40, step = async () => { const k = this.npcs.length; if (k % 4 === 0) { const w = progress(k, total); if (w) await w; } else if (turn) await rest(); };
+    // (in the game, while you drive in: somewhere to leave it after every person, engine/slices.ts)
+    const rest = async () => { const w = turn?.(); if (w) await w; };
     // (2026-12-21, "Everybody is somebody") each guest is their own person, cast by name against those already placed: the
     // nearer, the less alike (guests/wardrobe.ts castGuest). The roster, the names and the seeds don't change, so it's the
     // same 31 people every visit, whatever the hour
@@ -313,9 +316,10 @@ export class Crowd {
       this.walkers.push(n);
     }
     // what they hold (castless: a cup's shadow is lost in its holder's)
-    for (const n of this.npcs) if (n.hold) this.giveHeld(n, n.hold);
+    for (const n of this.npcs) if (n.hold) { this.giveHeld(n, n.hold); if (turn) await rest(); }
     // the impostors, painted from each person's own body, and the patio bodies ordered nearest the lot gate first
-    for (const n of this.npcs) this.view.add(n, Math.hypot(n.x + 5, n.z - 13) + (n.role === 'regular' ? 0 : 5));
+    if (turn && this.npcs.length) await this.view.prime(this.npcs[0]);
+    for (const n of this.npcs) { this.view.add(n, Math.hypot(n.x + 5, n.z - 13) + (n.role === 'regular' ? 0 : 5)); if (turn) await rest(); }
     this.view.finishMips();
     this.buildMs = Math.round(performance.now() - t0);
   }
@@ -1176,9 +1180,11 @@ export class Crowd {
    * screen. It takes seconds per person, so the page calls this at load or behind a toast, never mid-conversation.
    */
   buildCloseUps() {
-    const t0 = performance.now();
-    for (const g of this.groups.slice(0, 2)) { const m = g.members[0]; if (!m || m.closeUp) continue; m.p.setLod(0); m.p.setLod(2); m.closeUp = true; m.rep = 'off'; m.p.group.visible = false; }
+    const t0 = performance.now(); finish(this.closeUps());
     return Math.round(performance.now() - t0);
+  }
+  *closeUps(): Steps {
+    for (const g of this.groups.slice(0, 2)) { const m = g.members[0]; if (!m || m.closeUp) continue; yield; m.p.setLod(0); m.p.setLod(2); m.closeUp = true; m.rep = 'off'; m.p.group.visible = false; }
   }
 
   /** after the builder's animation: a sip, a held drink in the right hand, a nod, a seated speaker's hand, a laugh's

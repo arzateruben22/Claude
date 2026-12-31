@@ -39,6 +39,9 @@ import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');   // GAME_HTML: test another build
+// (the store's checks buy things: that needs the page with the demo checkout, npm run build:test. Any other page is a player's and has none)
+const DEMO_PAGE = readFileSync(GAME, 'utf8').includes('data-checkout="demo"');
+if (!DEMO_PAGE) console.log(`note: ${path.basename(GAME)} has no demo checkout, so the groups that buy something (store, founders) will fail on it: npm run build:test`);
 const OUT = path.join(ROOT, 'tests', 'out');
 const MPH = 2.236936;
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
@@ -107,6 +110,9 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   // over the save, and the check failed on the test's own plumbing. What the game saved is still read from storage)
   // (the menu's warm.html page is never given the group's settings)
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && localStorage.getItem('tsu.test.keep') !== '1' && window.name !== 'tsu.test.keep') localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+  // the whole town and the hypercar, as the checks of them need: version 1 shuts both (streets-open.ts, mystery.ts), and has its own checks
+  // (tests/streets-closed.mjs, tests/mystery.mjs, tests/anaheim-park.mjs --launch)
+  await ctx.addInitScript(() => { window.__allStreets = true; window.__hyperOpen = true; });
   if (init) await ctx.addInitScript(init);   // (a check's own script before the game's, e.g. the menu cars' canvas-memory stand-in)
   const page = await ctx.newPage();
   // software rendering shares the CPU with other renders and builds here: a click or a screenshot can wait a while
@@ -148,12 +154,10 @@ const centreCar = async (page, id) => {
   await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, id, { timeout: 30000, polling: 100 });
 };
 const menuCastLine = async (page) => { await openMore(page); const t = await page.locator('.mp-more .cast-pick-btn').textContent(); await openMore(page); return t ?? ''; };
-// Settings shows one category at a time: the rail's tab on a desktop, the dropdown on a phone
+// Settings shows one category at a time: its tab (a rail on a desktop, a grid of buttons on a phone)
 const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing', 'credits'];
 async function settingsSection(page, key) {
-  const phone = await page.evaluate(() => getComputedStyle(document.querySelector('.s-pick')).display !== 'none');
-  if (phone) await page.locator('.s-pick select').selectOption(key);
-  else await page.locator('.s-rail .s-tab').nth(SET_KEYS.indexOf(key)).click();
+  await page.locator('.s-rail .s-tab').nth(SET_KEYS.indexOf(key)).click();
   await page.waitForSelector('#set-' + key);
 }
 // THRUST is the jump only (2026-11-16): player-facing copy (the text on screen and every aria-label and title) that
@@ -1453,7 +1457,7 @@ await group('boot', async (use) => {
       const FOV = await game(page, () => window.__game.api.FOV_DEFAULT ?? null);
       expect(FOV === 13, `FOV_DEFAULT is ${FOV}`);
       expect(fresh.first.fov === FOV, `a new device starts at ${fresh.first.fov}`);
-      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 9 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
+      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 10 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
       expect(old5.first.fov === FOV && old5.again.fov === FOV, `+5 saved before: ${JSON.stringify(old5)}`);
       expect(mine0.first.fov === FOV && mine0.again.fov === FOV, `0 saved at version 2: ${JSON.stringify(mine0)}`);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -1498,7 +1502,7 @@ await group('boot', async (use) => {
       const oldMineLow = await boot({ ...base, quality: 'low', qualityChosen: true });            // ...standard Low, theirs
       const isRetro = (x) => x.q === 'low' && x.style === 'retro' && x.retro && x.label === 'Retro · Low';
       expect(isRetro(fresh.first) && !fresh.first.chosen && isRetro(fresh.again), `a new device: ${JSON.stringify(fresh)}`);
-      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 9, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
+      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 10, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
       expect(oldHigh.again.q === 'low' && oldHigh.again.style === 'standard' && !oldHigh.again.retro, `the player's change after the move: ${JSON.stringify(oldHigh.again)}`);
       // (settings version 4, 2026-11-18: Graphics is two choices, so a High pick moves to Ultra and a standard Low pick to Retro Low)
       expect(oldMine.first.q === 'ultra' && oldMine.first.style === 'standard' && oldMine.first.chosen && oldMine.again.q === 'ultra' && !oldMine.again.retro, `High picked before v3 (now Ultra): ${JSON.stringify(oldMine)}`);
@@ -2386,14 +2390,15 @@ await group('pursuit', async (use) => {
     // (owner, 2026-12-07: "Midnight Grid" on the home screen; audio/MenuMusic.ts) nothing before a touch (a browser
     // plays none, and none is fetched); the first touch on the menu starts it, looped inside the decoded sound; a run
     // fades it out and lets the track go; the menu brings it back; Music at 0 stops it; the real file decodes or fails quietly
-    await check("the home screen's music: silent and not fetched before a touch; the first touch starts it; a run stops it and frees it; the menu brings it back; Music 0 stops it", async () => {
+    await check("the home screen's music: ready before a touch (owner, 2026-12-28), with nothing heard from a page that may not sound yet; the first touch lets it out; a run stops it and frees it; the menu brings it back; Music 0 stops it", async () => {
       const ms = () => game(mp, () => { const g = window.__game, m = g.menuMusic; return { state: m.state, loads: m.loads, ...m.levels, ctx: g.audio.context?.state ?? 'none' }; });
       const touch = () => game(mp, () => { window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+      await mp.waitForFunction(() => ['playing', 'failed'].includes(window.__game.menuMusic.state), null, { timeout: 240000 });
       const a = await ms();
-      expect(a.state === 'off' && a.loads === 0 && !a.held && a.ctx === 'none', 'before a touch: ' + JSON.stringify(a));
-      await game(mp, () => { window.__game.menuMusic.fake = (ctx) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * 0.07) + 0.01; } return b; }; });
+      expect(a.loads === 1 && (a.state === 'failed' || a.held) && a.want, 'before a touch: ' + JSON.stringify(a));
+      await game(mp, () => { window.__game.menuMusic.stop(); window.__game.menuMusic.loads = 0; window.__game.menuMusic.fake = (ctx) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * 0.07) + 0.01; } return b; }; });
       await touch();
-      await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing', null, { timeout: 60000 });
+      await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing' && window.__game.audio.context.state === 'running', null, { timeout: 60000 });
       await mp.waitForTimeout(1600);
       const b = await ms();
       // (the level follows Music: 0.2 to 0.35 at the old default 0.5; the default is 0.75 since 2026-12-20, the sound mix)
@@ -2417,7 +2422,7 @@ await group('pursuit', async (use) => {
       const r = await ms();
       expect(r.loads === 1 && (r.state === 'failed' || (r.loop[1] - r.loop[0] > 118.5 && r.loop[1] - r.loop[0] < 119.5)), 'the real file: ' + JSON.stringify(r));
       await game(mp, () => { window.__game.menuMusic.stop(); window.__updateSettings({ pursuitMusic: 0.5 }); });
-      return `before a touch: ${a.state}, ${a.loads} loads, no audio context; after: playing at ${fmt(b.out)}, the loop ${fmt(b.loop[0])}-${fmt(b.loop[1])} s of a 3 s buffer; in Free Drive: ${c.state}, nothing held; back on the menu: playing; Music 0: ${d.state}; the real file: ${r.state}${r.state === 'playing' ? `, a ${fmt(r.loop[1] - r.loop[0])} s loop` : ''}`;
+      return `before a touch: ${a.state}, ${a.loads} load, the page's sound ${a.ctx}; after: playing at ${fmt(b.out)}, the loop ${fmt(b.loop[0])}-${fmt(b.loop[1])} s of a 3 s buffer; in Free Drive: ${c.state}, nothing held; back on the menu: playing; Music 0: ${d.state}; the real file: ${r.state}${r.state === 'playing' ? `, a ${fmt(r.loop[1] - r.loop[0])} s loop` : ''}`;
     });
     await check("Pursuit's music: none on the menu or in Free Drive (the tracks are not asked for)", async () => {
       const a = await mstate();
@@ -2760,7 +2765,7 @@ await group('modes', async (use) => {
     });
     expect(r.easy === 150 && r.easyN === 2 && r.medium === 130 && r.extreme === 120 && r.unlEasy === 230, `Light → Easy: ${JSON.stringify(r)}`);
     expect(r.drift === 7000 && r.unlDrift === 9000 && r.oldGone && r.v2 === 2 && r.pure === 'open', `Zero traffic → Best drift: ${JSON.stringify(r)}`);
-    expect(r.density === 'light' && r.v === 9, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
+    expect(r.density === 'light' && r.v === 10, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
     expect(r.moved === 'light' && r.kept === 'heavy', `Free Drive's traffic at version 6: a v 5 Heavy reads ${r.moved}, a v 6 Heavy ${r.kept}`);
     return `Light 150 → Easy 150; Medium 130 and Extreme 120 kept; Zero's 7,000 and Unleashed 9,000 → Best drift; the old key removed; density none → ${r.density}; a v 5 Heavy → ${r.moved} (version 6: Free Drive is Light, no picker)`;
   });
@@ -2790,7 +2795,7 @@ await group('modes', async (use) => {
     expect(eq(r.mixed, { engine: 0.6, music: 0.25, pursuitMusic: 0.75 }), `mixed → ${JSON.stringify(r.mixed)}`);
     expect(eq(r.missing, r.d) && eq(r.atV8, { engine: 0.9, music: 0.6, pursuitMusic: 0.5 }), `missing → ${JSON.stringify(r.missing)}; a v8 save at the old values is the player's: ${JSON.stringify(r.atV8)}`);
     expect(eq(r.junk, { engine: 0.6, music: 1, pursuitMusic: 0 }), `junk → ${JSON.stringify(r.junk)}`);
-    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 9 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
+    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 10 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
     // the live graph, on fresh defaults: the engine bus (slider × trim) and the radio bus (slider × MUSIC_BUS)
     const a = await game(page, async () => {
       const g = window.__game, s0 = { ...g.settings };
@@ -3098,9 +3103,10 @@ await group('modes', async (use) => {
     const noGear = await game(page, () => ({ gearbox: [...document.querySelectorAll('.panel.settings label, .panel.settings h3, .panel.settings h4, .panel.settings .seg')].some((e) => /Gearbox|Transmission|Manual/i.test(e.textContent + (e.getAttribute('aria-label') || ''))), keys: document.querySelector('.panel.settings .keys')?.textContent ?? '' }));
     expect(!noGear.gearbox, 'the Driving tab still has a Gearbox section');
     expect(/automatic takes over/i.test(noGear.keys) || /Q\/E shift/.test(noGear.keys), `the keys line: ${noGear.keys}`);
+    await settingsSection(page, 'graphics');   // (Ultra Realism sits with Graphics since 2026-12-29)
     const real = await game(page, () => { const u = [...document.querySelectorAll('.card.ultra-real')].map((c) => c.innerText.replace(/\s+/g, ' ')); return u[0] ?? ''; });
     expect(/Ultra Realism/i.test(real), `ultra realism card: ${real}`);
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-driving-1280.png') });
+    await page.screenshot({ path: path.join(OUT, 'menu-settings-driving-1280.png') }); await settingsSection(page, 'driving');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     return `tabs ${tabs.join(' / ')}; one .sgroup at a time; Compare handling closed, then ${open.lines} lines`;
   });
@@ -3116,11 +3122,12 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-retro-1280.png') });
     await page.locator('#set-graphics .seg[aria-label="Graphics"]').getByRole('button', { name: 'Ultra', exact: true }).click();
     await frames(page, 3);
-    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
+    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#perf-details #adaptive-how')?.textContent ?? '', line: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
     const lookU = await game(page, () => ({ look: window.__game.settings.look, dom: document.documentElement.dataset.look, appearance: [...document.querySelectorAll('.panel.settings label')].some((l) => /^Appearance$/.test(l.textContent.trim())), theme: [...document.querySelectorAll('#set-graphics .seg')].map((e) => e.getAttribute('aria-label')) }));
     expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && !lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
+    // (owner, 2026-12-28: one short line under Graphics; the promise moved into Performance details)
     // (until 2026-12-28 the note said "Adaptive quality stays on behind it"; the same promise is now in a player's words)
-    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note), `Ultra: ${JSON.stringify(u)}`);
+    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note) && u.line.length < 60, `Ultra: ${JSON.stringify(u)}`);
     await page.getByRole('button', { name: 'Performance details' }).click();
     const pd = await game(page, () => ({ hidden: document.querySelector('#perf-details').hidden, has: !!document.querySelector('#perf-details input[role="switch"]') }));
     expect(!pd.hidden && pd.has, `performance details: ${JSON.stringify(pd)}`);
@@ -3150,11 +3157,11 @@ await group('modes', async (use) => {
       if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
       return out;
     });
-    const is = (o, q, st) => o.q === q && o.st === st && o.v === 9;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
+    const is = (o, q, st) => o.q === q && o.st === st && o.v === 10;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
     expect(is(r.medium, 'low', 'retro') && is(r.lowStd, 'low', 'retro') && r.lowStd.look === 'ultra', `Low/Medium: ${JSON.stringify([r.medium, r.lowStd])}`);
-    expect(r.manual.tr === 'auto' && r.manual.v === 9 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
+    expect(r.manual.tr === 'auto' && r.manual.v === 10 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
     expect(is(r.high, 'ultra', 'standard') && r.high.a === true && is(r.ultraOld, 'ultra', 'standard') && r.ultraOld.a === true, `High/Ultra: ${JSON.stringify([r.high, r.ultraOld])}`);
-    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 9, `unpicked: ${JSON.stringify(r.unpicked)}`);
+    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 10, `unpicked: ${JSON.stringify(r.unpicked)}`);
     expect(is(r.v4Ultra, 'ultra', 'standard') && r.v4Ultra.a === false && r.v4Ultra.theme === 'light' && r.v4Ultra.look === 'hd', `a v4 save keeps its graphics and theme (the look follows the graphics): ${JSON.stringify(r.v4Ultra)}`);
     expect(r.v6Auto.theme === 'dark' && r.v7Auto.theme === 'auto', `the old default Auto moves to Dark once; an Auto picked since stays: ${JSON.stringify([r.v6Auto.theme, r.v7Auto.theme])}`);
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
@@ -4506,8 +4513,8 @@ await group('progression', async (use) => {
     expect(r.brioTop < r.gtTop, `top speed GT ${fmt(r.gtTop)} vs Brio ${fmt(r.brioTop)} m/s`);
     return `a million cash buys no car ("${r.bought}"); the Brio opens at 50 mi, the Vela E at 300, the Tempesta at no mileage (garage after each: ${Object.values(r.gates).map((x) => x || 'GT only').join(' | ')}); computed top ${Math.round(r.gtTop * MPH)} → ${Math.round(r.brioTop * MPH)} mph`;
   });
-  // Ultra Realism's tunnel vision starts at 150 mph (owner, 2026-11-18; it began near 100): none at 125 mph, plenty at 200
-  await check('Ultra Realism: locked below level 5, tunnel vision starts at 150 mph (none at 125, strong at 200), switches off', async () => {
+  // Ultra Realism's tunnel vision starts at 250 mph (owner, 2026-12-29: "Actually make it at 250 mph instead"; 150 since 2026-11-18): none at 235 mph, plenty at 285
+  await check('Ultra Realism: locked below level 5, tunnel vision starts at 250 mph (none at 235, strong at 285), switches off', async () => {
     const ramp = (to) => game(page, (to) => {
       const g = window.__game; let t = 0;
       g.setPaused(true);
@@ -4520,16 +4527,16 @@ await group('progression', async (use) => {
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, density: 'none' }); g.traffic.cars = []; });   // an empty freeway: nothing slows the run to 200
     // level 6 first: none at 125 mph, strong at 200; then back to level 1 at that speed (it is locked: the tunnel eases out); then level 6 with tunnel vision switched off
     await game(page, () => { const g = window.__game; g.profile.p.xp = Math.round(400 * Math.pow(5, 1.5)); g.updateSettings({ ...g.settings, ultra: true }); });   // level 6
-    const vLow = await ramp(125), low = await tunnelAt();
-    const v2 = await ramp(200), on = await tunnelAt();
+    const vLow = await ramp(235), low = await tunnelAt();
+    const v2 = await ramp(285), on = await tunnelAt();
     await game(page, () => { window.__game.profile.p.xp = 0; });
     const v1 = v2, locked = await tunnelAt();
     await game(page, () => { window.__game.profile.p.xp = Math.round(400 * Math.pow(5, 1.5)); });   // level 6 again
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, ultraTunnel: false }); });
     const off = await tunnelAt();
     expect(locked < 0.05 && on > 0.3, `tunnel ${fmt(locked)} at level 1 and ${Math.round(v1 * MPH)} mph (it was ${fmt(on)} at level 6)`);
-    expect(vLow * MPH < 150 && low < 0.02, `tunnel ${fmt(low)} at ${Math.round(vLow * MPH)} mph (under 150 mph: none)`);
-    expect(v2 * MPH > 190 && on > 0.3, `tunnel ${fmt(on)} at ${Math.round(v2 * MPH)} mph`);
+    expect(vLow * MPH < 250 && low < 0.02, `tunnel ${fmt(low)} at ${Math.round(vLow * MPH)} mph (under 250 mph: none)`);
+    expect(v2 * MPH > 275 && on > 0.3, `tunnel ${fmt(on)} at ${Math.round(v2 * MPH)} mph`);
     expect(off < 0.05, `tunnel ${fmt(off)} with tunnel vision switched off`);
     return `level 6 at ${Math.round(vLow * MPH)} mph: ${fmt(low)}, at ${Math.round(v2 * MPH)} mph: ${fmt(on)}; level 1 at ${Math.round(v1 * MPH)} mph: ${fmt(locked)}; switched off: ${fmt(off)}`;
   });
@@ -4565,7 +4572,7 @@ await group('progression', async (use) => {
   // in the garage, and nothing written to the profile. Here the profile is level 6 with the GT and the Brio (both slots
   // full) and under 300 miles, so the Vela E is locked without it.
   await check('owner mode: every car drivable from the garage, the Vela E included, a chip, the profile untouched; off and #owner', async () => {
-    const LABEL = 'Owner mode (all cars unlocked, test builds only)';
+    const LABEL = 'Owner mode (all cars unlocked, your copy only)';
     const toMenu = async () => { await page.waitForSelector('.overlay.menu', { timeout: 120000 }); };
     const garage = async () => {
       await page.locator('.mp-carline').click();
@@ -4674,7 +4681,7 @@ await group('progression', async (use) => {
     const b = await boot('#owner=0');
     await ctx.close();
     await game(page, () => window.__game.hold(false));
-    expect(a.owner && a.chip === 'Owner mode · test build' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
+    expect(a.owner && a.chip === 'Owner mode · your copy' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
     expect(!b.owner && !b.chip && !b.drive, `#owner=0: ${JSON.stringify(b)}`);
     expect(errs.length === 0, errs.slice(0, 3).join(' | '));
     return `artifact page marked, top-speed-ultra.html not; saved owner:false → owner mode on, chip "${a.chip}", starter ${a.car}, hypercar picked (${picked}); #owner=0 → off, no Drive for it`;
@@ -4687,7 +4694,7 @@ await group('progression', async (use) => {
     const chips = () => game(page, () => [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent));
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await settingsSection(page, 'testing');
-    await page.getByLabel('Owner mode (all cars unlocked, test builds only)').check();
+    await page.getByLabel('Owner mode (all cars unlocked, your copy only)').check();
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     const was = await game(page, () => window.__game.carId);
@@ -4787,7 +4794,7 @@ await group('progression', async (use) => {
     // (the GT, in its factory paint: the checks before may leave another car chosen)
     // (through the App, whose settings are the ones a later pick saves: a game-only change would be undone by it)
     await ensureMenu(page);
-    await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
+    await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); for (const p of [0x1d4f9c, 0x111214]) if (!g.progress.ownsCosmetic(`paint:rossini-gt:${p}`)) g.progress.s.cosmetics.push(`paint:rossini-gt:${p}`); /* (both earned: owner, 2026-12-29, two of a car's three colours are) */ g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await page.waitForFunction(() => window.__game.carId === 'rossini-gt' && !window.__game.settings.owner, null, { timeout: 30000 });
     await game(page, () => window.__game.liveSeen.clear());   // (its live car comes up, as on a first visit: once seen, its picture stands in)
     await page.locator('.mp-carline').click();
@@ -4809,7 +4816,9 @@ await group('progression', async (use) => {
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', ...(HALO_ON ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    // (owner, 2026-12-28: "let's display these in order of rarity and make rovente ultra and the vespera epic instead": Common, Rare, Epic, Ultra, and
+    // within a rank the order above; this player's OC Hypercar is the standard one, Epic, so the Rovente, Ultra, is last)
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', ...(HALO_ON ? ['oc_halo'] : []), 'rossini-corsa', 'oc_vespera', 'oc-hyper', 'rossini-scarlatta']), `the cars' order, by rarity, then slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.halo === +HALO_ON, `the OC Halo's own way to it, while its switch is on: ${r0.halo}`);   // (as the OC Vespera: no lock line or Drive until it is yours)
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
@@ -4951,13 +4960,13 @@ await group('progression', async (use) => {
   // the table and the trim do not); then light and dark picked again, the body's mean read every frame: it must cross to
   // the new paint within FRAMES frames of the tap (the tap's own handling included) and settle there (no stale still of the
   // other colour, no black frame). The dark body must read under 0.35 of the light one (before the fix: 0.72, over 82 px).
-  await check('garage at 390 × 844: the Paint tab\'s stage shows the paint picked (a dark and a light paint on the hypercar and the GT change the car\'s body within a few frames)', async () => {
+  await check('garage at 390 × 844: the Paint tab\'s stage shows the paint picked (a dark and a light paint on the hypercar and the Vela E change the car\'s body within a few frames)', async () => {
     const FRAMES = 20;
     const ph = await open({ phone: true, settings: { theme: 'light', owner: true } });
     const pg = ph.page, out = [];
     try {
       await game(pg, () => localStorage.setItem('tsu.founderReveal', '1'));
-      for (const [car, dark, light] of [['oc-hyper', 'Obsidian', 'Platinum'], ['rossini-gt', 'Nero', 'Bianco']]) {
+      for (const [car, dark, light] of [['oc-hyper', 'Obsidian', 'Platinum'], ['vela-e', 'Nero', 'Glacier White']]) {
         await game(pg, (id) => { const g = window.__game; g.chooseOwnerCar(id); g.applyCarChoice(); }, car);
         await pg.waitForFunction((id) => window.__game.carId === id, car, { timeout: 30000 });
         await pg.locator('.mp-carline').click();
@@ -5217,7 +5226,7 @@ await group('render', async (use) => {
       // and under its top above the shoulder, inside the side below it. v22 to v25 had the seats' head sections 2.3 cm
       // out behind the side windows (the tan speck on the rear flank) and the sill plaque 18 cm out of the door's top
       out.flank = { n: 0, out: 0, gap: Infinity, at: null, worst: null }; c.root.updateMatrixWorld(true);
-      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if (a.name === 'body' && a !== ext) return false; if (a === c.interior.group) return true; } return false; };
+      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if ((a.name === 'body' && a !== ext) || a.name === 'door-caps') return false; if (a === c.interior.group) return true; } return false; };
       const GLASSY = /glass|windscreen|frit|dust|reflection/i;
       for (const root of [c.interior.group, ext]) root.traverse((o) => {
         if (!o.isMesh || !o.geometry || GLASSY.test(o.name)) return;
@@ -5680,6 +5689,56 @@ await group('render', async (use) => {
     expect(!fails.length, fails.join('; '));
     return `the hypercar: white ${JSON.stringify(h.white)} (dash, door, seat vertices; lightness ${h.white.lum.toFixed(2)}), door cards ${h.doorMat}, pedals ${h.pedal}, mirror ${h.mirror} (live ${h.live}), ambient ${JSON.stringify(h.amb)}; the other four none`;
   });
+  // the leather edges of the driver's door (car-doors.ts 'door-caps', 2026-12-28): hidden while it is shut, so the two checks
+  // that hold the cabin under the skin leave them out by name, and they are looked at here, where they are drawn: with the
+  // door open, a third of the way and fully, on both tiers. An ID render of the leaf alone from outside: square on, no
+  // leather at all, in front of the paint or past its outline; from ahead, behind, above and below (20 degrees), where the
+  // edges are rightly seen beside the paint, none of it over the paint (b6b6551e: 22 px of it from below, the ragged seam
+  // along the leaf's foot; f53652c1: none). The views must see the leaf, and its edges from below, or they prove nothing
+  await check('OC Hypercar: the open door\'s leather edges stay behind its paint, seen from outside (door-caps)', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car, cfg = c.config, R = g.renderer, gl = R.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, out = { W, H, hidden: [], views: [] };
+      const V3 = g.camera.position.constructor, Quat = g.camera.quaternion.constructor, Basic = c.pool.material.constructor, cam = g.camera.clone();
+      const paint = new Basic({ color: 0x00ff00, fog: false, toneMapped: false, side: 2 }), red = new Basic({ color: 0xff0000, fog: false, toneMapped: false, side: 2 }), black = new Basic({ color: 0, fog: false, toneMapped: false, side: 2 });
+      const under = (o, root) => { for (let a = o; a; a = a.parent) if (a === root) return true; return false; };
+      for (const quality of ['phone', 'high']) {
+        c.configure({ ...cfg, quality, car: 'oc-hyper', paint: 0xc8d3e8 });
+        const skin = c.exterior.getObjectByName('door-skin'), caps = c.interior.group.getObjectByName('door-caps');
+        c.door.set(0); out.hidden.push(!!caps && !caps.visible);
+        for (const open of [0.3, 1]) {
+          c.door.set(open); c.root.updateMatrixWorld(true);
+          const mid = skin.localToWorld(new V3(-0.8, 0.6, -0.2)), q = skin.getWorldQuaternion(new Quat());
+          for (const [name, y, z] of [['square on', 0, 0], ['from ahead', -0.35, 0], ['from behind', 0.35, 0], ['from above', 0, 0.35], ['from below', 0, -0.35]]) {
+            const d = new V3(-Math.cos(y) * Math.cos(z), Math.sin(z), Math.sin(y) * Math.cos(z)).applyQuaternion(q);
+            cam.position.copy(mid).addScaledVector(d, 6); cam.up.copy(new V3(0, 1, 0).applyQuaternion(q)); cam.fov = 14; cam.aspect = W / H; cam.near = 1; cam.far = 20; cam.clearViewOffset?.(); cam.updateProjectionMatrix(); cam.lookAt(mid); cam.updateMatrixWorld(true);
+            const saved = [], hid = [];
+            g.scene.traverse((o) => {
+              if (!o.visible || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+              const leather = under(o, caps);
+              if (!o.isMesh || !(leather || under(o, skin))) { hid.push(o); o.visible = false; return; }
+              saved.push([o, o.material]); o.material = leather ? red : o.name === 'paint' ? paint : black;
+            });
+            const bg = g.scene.background; g.scene.background = null;
+            const shot = () => { R.setRenderTarget(null); R.setClearColor(0, 1); R.clear(); R.render(g.scene, cam); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+            const shown = caps.visible, px = shot(); caps.visible = false; const bare = shot(); caps.visible = shown;
+            for (const [o, m] of saved) o.material = m; for (const o of hid) o.visible = true; g.scene.background = bg;
+            let leaf = 0, leather = 0, over = 0, at = null;
+            for (let i = 0; i < W * H; i++) { const paintHere = bare[i * 4 + 1] > 128; if (paintHere) leaf++; if (px[i * 4] > 128) { leather++; if (paintHere) { over++; at ??= [i % W, H - 1 - Math.floor(i / W)]; } } }
+            out.views.push({ name: `${quality} ${open} ${name}`, leaf, leather, over, at, shown });
+          }
+        }
+        c.door.set(0);
+      }
+      paint.dispose(); red.dispose(); black.dispose(); c.configure({ ...cfg });
+      return out;
+    });
+    await frames(page, 3, 240000);
+    expect(r.hidden.every(Boolean), `the leather edges are drawn with the door shut (Low, High: ${r.hidden.map((h) => h ? 'hidden' : 'drawn')}): the cabin's checks leave them out`);
+    const blind = r.views.filter((v) => !v.shown || v.leaf < 5000 || (/below/.test(v.name) && v.leather < 500)), bad = r.views.filter((v) => v.over > 0 || (/square/.test(v.name) && v.leather > 0));
+    expect(!blind.length, `the leaf or its edges not seen: ${JSON.stringify(blind)}`);
+    expect(!bad.length, `leather outside the door's paint: ${bad.map((v) => `${v.name}: ${v.leather} px seen, ${v.over} over the paint, the first at ${JSON.stringify(v.at)}`).join('; ')} (${r.W}x${r.H})`);
+    return `${r.views.length} views on Low and High, a third open and fully: 0 px of leather over the paint, none seen square on; the edges themselves ${Math.min(...r.views.filter((v) => /below/.test(v.name)).map((v) => v.leather))} px or more from below (${r.W}x${r.H})`;
+  });
   // the OC Hypercar's cabin stays under its paint at the front too (2026-11-23, the owner's crop at the polish probe's
   // q-front-left camera: tan and dark slivers at the windscreen's foot and by the mirror's stalk). Two measures:
   // every cabin vertex (the cockpit's meshes but its glass, and the outside-only silhouette) from the front wheels to
@@ -5695,7 +5754,7 @@ await group('render', async (use) => {
       c.root.updateMatrixWorld(true);
       const inside = (o, root) => { for (let a = o; a; a = a.parent) if (a === root) return true; return false; };
       const GLASSY = /glass|windscreen|frit|dust|reflection/i;
-      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if (a.name === 'body' && a !== ext) return false; if (a === c.interior.group) return true; } return false; };
+      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if ((a.name === 'body' && a !== ext) || a.name === 'door-caps') return false; if (a === c.interior.group) return true; } return false; };
       const isCabin = (o) => o.isMesh && !GLASSY.test(o.name) && (inCabin(o) || (inside(o, ext) && (o.name === 'interior' || o.name === 'seatSil')));
       const toExt = ext.matrixWorld.clone().invert();
       for (const root of [c.interior.group, ext]) root.traverse((o) => {
@@ -8274,7 +8333,7 @@ await group('phone', async (use) => {
     return out.join('; ');
   });
   // The pop-up notices (owner, 2026-12-17: "make the pop ups more organized and aesthetic with the screen menu";
-  // src/ui/notices.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
+  // src/ui/noticeQueue.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
   // screen at a time, critical > result > reward > info and first in, first out within a priority, in one place that
   // never covers the speed, the pedals, the steering, the heat rail or the item and Jump keys, inside the iPhone's safe
   // areas (tests/safe-areas.mjs), a fade only with reduced motion. Each in its own phone context (390 x 844 and 844 x
@@ -8309,7 +8368,7 @@ await group('phone', async (use) => {
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
   };
   const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
-  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: noticeQueue.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
     for (const [w, h] of [[390, 844], [844, 390]]) {
@@ -8448,7 +8507,7 @@ await group('phone', async (use) => {
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
           // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
-          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // The game's own station notice lives 1.6 s (noticeQueue.ts durationOf), so it is raised, awaited and measured
           // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
           // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });
@@ -8569,11 +8628,15 @@ await group('phone', async (use) => {
         // the cards mounted afresh while no canvas can be had: back from a drive
         await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
         await pg.waitForTimeout(6000);
-        const full = await game(pg, menuCarsInPage), nulls = await game(pg, () => window.__cmNulls);
+        let full = await game(pg, menuCarsInPage);
+        // (the live scene behind the menu drives on by itself, over bright road and dark: read once it was now and then under the line, 0.141
+        // against 0.15. It is asked again for a minute, as carsDrawn asks; a scene that has stopped drawing stays dark)
+        const heroes = [full.hero]; for (const t0 = Date.now(); full.hero <= 0.15 && !full.liar.length && Date.now() - t0 < 60000;) { await pg.waitForTimeout(1500); full = await game(pg, menuCarsInPage); heroes.push(full.hero); }
+        const nulls = await game(pg, () => window.__cmNulls);
         await shot('canvas-full');
         expect(nulls > 0, 'the stand-in refused no canvas');
         expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
-        expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
+        expect(full.hero > 0.15, `the scene behind the menu: ${heroes.join(', ')}`);
         // meanwhile each card shows its car as an image (an <img> isn't counted against canvas memory): its picture itself since
         // 2026-12-21 (until then the last good still, standing in for a canvas), whole: ready, lit and coloured
         const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img img'); return !!i && i.complete && i.naturalWidth > 0; }));
@@ -8588,7 +8651,7 @@ await group('phone', async (use) => {
         await shot('canvas-back');
         const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img, .mp-car-img .car-still[data-own="0"]').length);
         expect(after === 0, `${after} stand-in pictures left once every car's own could be made`);
-        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${full.hero}; ${r}`;
+        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${heroes.join(', ')}; ${r}`;
       });
       await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
     } finally { await mc.ctx.close(); }
@@ -8706,20 +8769,24 @@ await group('launch', async (use) => {
     await game(page, () => window.__updateSettings({ style: 'standard' }));
     return `car ${a.car}, driver ${a.driver}; Ultra: look hd, base ${b.base}, saved; Retro Low: look ultra, base ${c.base}, saved low + retro; no Look setting`;
   });
-  // the garage's Paint tab (U5): six paints per car, applied live to the car and kept for that car
+  // the garage's Paint tab (U5): the car's paints, applied live to the car and kept for that car
   await check("the garage's Paint tab repaints the car live and keeps the choice", async () => {
+    // (owner, 2026-12-29: two of a car's three colours are earned, so it is tried on, then bought with the cash driving pays)
+    const cash = await game(page, () => { const g = window.__game; g.profile.p.credits += 800; return g.profile.p.credits; });
     await page.locator('.mp-carline').click();
     await page.getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.getByRole('radio', { name: 'Sunset Orange' }).click();
+    await page.getByRole('radio', { name: 'Laguna Blue' }).click();
+    await page.getByRole('button', { name: /^Buy · 800 cash/ }).click();
     await frames(page, 2);
+    const left = await game(page, () => window.__game.profile.p.credits); expect(cash - left === 800, `it cost ${cash - left}`);
     const r = await game(page, () => ({ paint: window.__game.car.config.paint, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints?.['rossini-gt'] }));
     await page.screenshot({ path: path.join(OUT, 'launch-paint.png') });
-    expect(r.paint === 0xe5620b && r.saved === 0xe5620b, `car wears ${r.paint?.toString(16)}, saved ${r.saved?.toString(16)}`);
+    expect(r.paint === 0x1d4f9c && r.saved === 0x1d4f9c, `car wears ${r.paint?.toString(16)}, saved ${r.saved?.toString(16)}`);
     await page.getByRole('radio', { name: 'Rossini Red' }).click();
     const back = await game(page, () => window.__game.car.config.paint);
     expect(back === 0xa80d10, `back to ${back?.toString(16)}`);
     await leave(page);
-    return 'Sunset Orange on the car and saved; back to Rossini Red';
+    return 'Laguna Blue on the car and saved; back to Rossini Red';
   });
   // the garage's Wheels tab (U5): two rim styles per car, fitted live (only the wheels rebuilt, never stacked) and kept
   await check("the garage's Wheels tab fits the second rim style live and keeps the choice", async () => {
@@ -9275,14 +9342,14 @@ await group('store', async (use) => {
     expect(g.soon === null && g.price === storePrice(regular) && g.tag && g.buttons === 1, `the regular OC Hypercar: ${JSON.stringify(g).slice(0, 200)}`);
     // the Founders package (owner's mockup, 2026-11-17 and 2026-11-30): on sale now that its five finishes are in the
     // game, one Buy, the test-mode notice under its price; the five finishes as cards in the owner's order, each with
-    // its caliper named, the three perks as tiles, and the small print that keeps it apart from the hypercar
+    // its caliper named, the two perks a buyer finds in the game as tiles (the Founders roll isn't built, so it isn't promised), and the small print that keeps it apart from the hypercar
     const fp = await page.evaluate(() => { const el = document.querySelector('.store-panel [data-sku="founders-package"]'); return {
       cards: [...el.querySelectorAll('.fc-card')].map((c) => `${c.querySelector('.fc-name').textContent} / ${c.querySelector('.fc-sub').textContent} / ${c.querySelector('.fc-cal').textContent}`),
       art: [...el.querySelectorAll('.fc-card svg.fc-art')].filter((v) => v.getBoundingClientRect().width > 20).length, perks: [...el.querySelectorAll('.fp-perks li b')].map((b) => b.textContent),
       hero: !!el.querySelector('.fp-hero canvas'), when: el.querySelector('.fp-when')?.textContent ?? '', fine: el.querySelector('.fp-fine')?.textContent ?? '' }; });
     expect(founders.available && c.soon === null && c.price === storePrice(founders) && c.tag && c.buttons === 1 && !/Coming soon/.test(c.text), `the Founders package: ${JSON.stringify(c).slice(0, 300)}`);
     expect(fp.cards.join(' | ') === 'Obsidian / Satin black / Burnt Copper calipers | Glacier / Pearl white / Ice Blue calipers | Afterglow / Midnight violet / Champagne calipers | Evergreen / Emerald metallic / Brushed Silver calipers | Solar Flare / Molten copper / Gloss Black calipers' && fp.art === 5, `the five finishes: ${fp.cards.join(' | ')}; ${fp.art} pictures`);
-    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame | Founders roll" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
+    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
     expect(/Founder extras until March 31, 2027/.test(fp.when) && /finishes stay on sale/.test(fp.fine) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
     expect(!/colour studio|9 body colours/i.test(shown.map((x) => x.text).join(' ')), 'the Colour Studio is still shown');
     // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy but the Founders package's and the two hypercars'
@@ -11025,12 +11092,12 @@ await group('economy-garage', async (use) => {
     expect(!rv.open || (rv.show && rv.show.std && rv.kind === 'wake' && !rv.playing), `choosing the earned car opened a reveal: ${JSON.stringify(rv)}`);
     await page.evaluate(() => document.querySelector('.gcell[data-car="oc-hyper"]').scrollIntoView({ block: 'center' }));
     await ECON_VIEW(page, 'econ-hypercar-earned-1280x720.png');
-    // the paint tab: Glacier Silver is not offered on the standard car; Marina Teal costs cash, the venue paints need their rung
+    // the paint tab: Glacier Silver is not offered on the standard car; its other two cost earned cash, and nothing else is offered (owner, 2026-12-29)
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     // (the Garage's decided design, 2026-12-27: a colour that isn't yours is tried on, and its card says how to get it: the price was on the swatch until then)
     const paints = await game(page, async () => { const all = [...document.querySelectorAll('.gx-tray .paint-chip')], out = []; for (const c of all) { if (!c.classList.contains('locked')) { out.push(c.getAttribute('aria-label')); continue; } c.click(); await new Promise((r) => setTimeout(r, 120)); out.push(`${c.getAttribute('aria-label')}: ${document.querySelector('.gx-get').textContent}`); } return out; });
-    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
+    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.filter((t) => /Buy · 800 cash/.test(t)).length === 2 && !paints.some((t) => /Local legend|Marina Teal/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await leave(page);
     await page.waitForSelector('.overlay.menu');
@@ -11584,7 +11651,7 @@ await group('perf', async (use) => {
   await check('Settings: "Ultra · auto" with the governor\'s level; Adaptive quality off reads "Ultra" and puts the preset back', async () => {
     await game(page, () => { const g = window.__game; g.govLadder(false); window.__govFeed({ seconds: 9, model: '() => [40, 30]' }); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now');
+    await openPerfDetails(page); await page.waitForSelector('.gov-now');
     await page.waitForTimeout(700);
     const on = await page.locator('.gov-now').innerText();
     await page.locator('#set-graphics').scrollIntoViewIfNeeded();
@@ -11617,7 +11684,7 @@ await group('perf', async (use) => {
     const read = () => game(page, () => { const g = window.__game, s = g.govState; return { scale: s.scale, start: s.startScale, pr: g.renderer.getPixelRatio(), label: g.govLabel(), detail: g.govDetail(), floor: Math.min(...s.rungs.filter((t) => /^Resolution/.test(t)).map((t) => +t.match(/\d+/)[0])) }; });
     await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'ultra', scale: 0.75, target: 60, at: '', rounds: [] }; g.applyQuality(); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
+    await openPerfDetails(page); await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
     const on = { ...(await read()), ui: await page.locator('.gov-now').innerText() };
     await setAdaptive(page, false);
     const off = { ...(await read()), ui: await page.locator('.gov-now').innerText() };
@@ -12237,17 +12304,18 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // redline, the other cars' grip, names, paints and wheels did not. Before: GT 530000 W, 770 Nm, 0.62, 0.5, 4.44; Folata
 // 350000, 520, 0.57, 0.55, 5.0; Tempesta 611000, 820, 0.68, 1.0, 1.04, 4.3; Vela E 760000, 1400, 0.6, 0.45, 4.7; OC
 // Hypercar 1500000, 2000, 0.62, 2.2, 3.0 and the Tempesta's old numbers as its race tune.
+// (2026-12-29, the owner's "reduce the amount of color selections") three paints a car, not six; the hypercar three and the Founder's silver
 const CARS_BEFORE = {
   'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 872500, 1580, 8000, 0.65, 0.7, 1, 3.59], race: null, ability: null,
-    paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
+    paints: [['Rossini Red', 0xa80d10], ['Laguna Blue', 0x1d4f9c], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
   'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 552000, 980, 8600, 0.6, 0.65, 1.07, 4.1], race: null, ability: null,
-    paints: [['Coast Blue', 0x1d4f9c], ['Seafoam', 0x2fa99a], ['Dune', 0xd8c7a0], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2], ['Nero', 0x111214]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
+    paints: [['Coast Blue', 0x1d4f9c], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
   'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 1014000, 1800, 8500, 0.67, 0.85, 1.06, 3.4], race: null, ability: null,
-    paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
+    paints: [['Track Yellow', 0xf5c518], ['Rossini Red', 0xa80d10], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
   'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 1290000, 2350, 9000, 0.61, 0.6, 1.0, 3.83], race: null, ability: null,
-    paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
+    paints: [['Glacier White', 0xf3f1ec], ['Electric Blue', 0x2a6fdc], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
   'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 2401000, 4100, 9000, 0.595, 2.2, 1.3, 2.55], race: [1410, 1014000, 1800, 3.4, 0.67, 0.85, 1.06], ability: 'hyper',
-    paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
+    paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
 const scarCard = (page) => game(page, (id) => {
@@ -12270,11 +12338,11 @@ await group('scarlatta', async (use) => {
     const info = await game(page, () => window.__game.garageInfo);
     const ids = info.map((c) => c.id), want = [...Object.keys(CARS_BEFORE), SCAR];
     expect(ids.join() === want.join(), `the cars: ${ids.join(', ')}`);
-    const extras = info[0].paints.slice(6).map((p) => p.join(':')).join();
+    const extras = info[0].paints.slice(-3).map((p) => p.join(':')).join();
     for (const c of info.slice(0, 5)) {
-      const b = CARS_BEFORE[c.id], got = { name: c.name, paint: c.paint, spec: c.spec, race: c.race, ability: c.ability, paints: c.paints.slice(0, 6), wheels: c.wheels };
+      const b = CARS_BEFORE[c.id], got = { name: c.name, paint: c.paint, spec: c.spec, race: c.race, ability: c.ability, paints: c.paints.slice(0, -3), wheels: c.wheels };
       expect(JSON.stringify(got) === JSON.stringify(b), `${c.id} changed: ${JSON.stringify(got)} was ${JSON.stringify(b)}`);
-      expect(c.pack === null && c.paints.slice(6).map((p) => p.join(':')).join() === extras, `${c.id}: pack ${c.pack}, extra paints ${JSON.stringify(c.paints.slice(6))}`);
+      expect(c.pack === null && c.paints.slice(-3).map((p) => p.join(':')).join() === extras, `${c.id}: pack ${c.pack}, extra paints ${JSON.stringify(c.paints.slice(-3))}`);
     }
     // (owner, 2026-12-01: "yes get the OC hypercar speed": Free Drive on the hypercar's Unleashed numbers, scored play on
     // the Corsa's, field for field; spec is [mass, power, torque, redline, CdA, ClA, grip, final], race [mass, power,
@@ -12286,7 +12354,7 @@ await group('scarlatta', async (use) => {
     const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
     expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
     expect(s.paints[0][0] === 'Rovente Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
-    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
+    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, -3).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
@@ -12743,13 +12811,13 @@ await group('chat', async () => {
       expect(r.counts.bc === 0 && r.counts.rtc === 0 && r.counts.gum === 0 && r.loaded === 0 && !r.dock && r.hook && r.def === false, JSON.stringify(r));
       return `owner mode on, chat off: ${JSON.stringify(r.counts)} (BroadcastChannels, peer connections, microphone asks), the chunk run ${r.loaded} times, no dock, Game.chatFrame null`;
     });
-    await check('chat: Settings shows "Proximity chat (test)" only in owner mode', async () => {
+    await check('chat: Settings shows "Proximity chat (early)" only in owner mode', async () => {
       const g = await game(A, () => { const g = window.__game; return { owner: g.settings.owner }; });
       await game(A, () => window.__game.setPaused(true));
       await A.locator('.panel.paused').waitFor();
       await A.locator('.panel.paused').getByRole('button', { name: /Settings/ }).first().click();
       await settingsSection(A, 'testing');
-      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(test\)/ }).count();
+      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(early\)/ }).count();
       const on = await row();
       await game(A, () => window.__updateSettings({ owner: false }));
       await A.waitForTimeout(400);
@@ -12877,14 +12945,16 @@ await group('chat', async () => {
       await game(B, () => window.__tsuChat.talk(true));
       // (the first sound over a fresh connection can be slow under SwiftShader: a second window if the first heard nothing)
       let talking = await sample();
-      if (!talking.heard) talking = await sample();
+      // (more windows, 45 s at most, while a busy machine has the connection down: "talking" then has no voice at all to read)
+      for (let t = 0; t < 18 && !talking.heard; t++) talking = await sample();
       talking.bTalking = (await S(B)).voice.talking;
       const rows = [];
       // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
-      const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
+      // (and A has heard that B moved: until then its old distance and old gain agree too, and the row read the last one's)
+      const settled = (ds) => until(A, ({ id, ds }) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(n.d - ds) < 4 && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, { id: idB, ds });
       // (and the sound itself: under load the audio thread can play the old gain for seconds after the param reads the
       // new one, so up to three more windows while what is heard still sits on the old gain)
-      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(ds); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
       await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
       const all = await sample(1500);
       // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its
@@ -12933,7 +13003,7 @@ await group('chat', async () => {
       const saved = await game(A, () => JSON.parse(localStorage.getItem('tsu.chat.reports') || '[]'));
       const reqs = await game(A, () => performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name) && !/fonts\.(googleapis|gstatic)\.com/.test(e.name)).length);
       await A.locator('.pc-btn.people').click();
-      expect(/Test: only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
+      expect(/For now only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
       return `"${label.trim()}"; Report: "${note}" (${saved.length} report, ${saved[0].lines.length} of B's lines, on this device); 0 network requests from the page besides the font link`;
     });
     await B.close();

@@ -1,0 +1,30 @@
+--- a/top-speed-ultra/src/preview/rovente-nose.ts
++++ b/top-speed-ultra/src/preview/rovente-nose.ts
+@@ -212,7 +212,7 @@
+     lampWedge(p, top, (rows) => roof('rubber', rows), both);
+ 
+     // the black behind everything, from under the brow to the floor and in from the fender
+-    const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.max(Math.min(y, b - 0.03), x > 0.5 ? 0.075 + 0.128 * ((x - 0.5) / 0.375) ** 1.7 : 0), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
++    const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.max(Math.min(y, b - 0.03), x > 0.5 ? bladeY(x) + 0.12 * sstep(0.5, 0.7, x) : 0), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
+     black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.1, 0.26)]);
+ 
+     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
+@@ -280,13 +280,15 @@
+       black(rs.map((l) => l.map((q) => v3(q.x, q.y, q.z + 0.012))));   // (black close behind it: one dark shape)
+     };
+     const zm = (x: number) => lerp(skin(0, 0.3), skin(0.485, 0.3), (x / 0.485) ** 2);
++    // (the outer mouth's mesh comes forward toward the cheek until it stands on the blade: nothing hangs in sight behind either)
++    const outerZ = (x: number) => { const z = skin(Math.min(x, 0.88), 0.3) + 0.17; return lerp(z, Math.min(z, lead(x) + 0.09), sstep(0.5, 0.82, x)); };
+     mesh(() => 0, (t) => lerp(0.33, 0.48, t), () => 0.4, (x) => bladeY(x) - 0.004, (x) => zm(x) + 0.25);
+-    mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, (x) => bladeY(x) - 0.004, (x) => skin(Math.min(x, 0.88), 0.3) + 0.17);
++    mesh((t) => lerp(0.33, 0.48, t), () => 0.828, (x) => low(x) - 0.04, (x) => bladeY(x) - 0.004, outerZ);
+     // (no black hangs below the blade or the cheek's foot)
+     const hem = (x: number, y: number) => Math.max(y, bladeY(x) + 0.02 * sstep(0.7, 0.8, x));
+-    black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.86, u); return p(x, hem(x, y), skin(Math.min(x, 0.88), 0.3) + 0.175); })));
++    black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.826, u); return p(x, hem(x, y), outerZ(x) + 0.005); })));
+     // (one black wall behind both, and the step between the two closed at the fang)
+-    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, Math.max(y, bladeY(x) + 0.2 * sstep(0.6, 0.78, x)), Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.36); })));
++    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, Math.max(y, bladeY(x) + 0.2 * sstep(0.5, 0.7, x)), Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.36); })));
+     { const e = (d: number, k: number) => Array.from({ length: 5 }, (_, i) => { const t = i / 4, x = lerp(0.33, 0.48, t); return p(x, lerp(0.4, 0.06, t), lerp(zm(x) + 0.25, skin(x, 0.3) + 0.17, k) + d); }); black([e(-0.002, 0), e(-0.002, 1), e(0.06, 1)]); }
+ 
+     // a gold line: the badge's gold, which shows without light, and the lit line along its middle

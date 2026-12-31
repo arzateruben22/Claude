@@ -1,3 +1,4 @@
+import { distanceUS as distance } from './units';
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import type { Game } from '../game/Game';
 import { ACTIVITY_ROUTES, type ActivityRoute } from '../game/anaheim/ActivityRoutes';
@@ -9,7 +10,6 @@ function clock(seconds: number) {
   const ms = Math.round(seconds * 1000);
   return Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
 }
-const distance = (m: number) => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
 const kinds = {
   sprint: { icon: 'focus', label: 'Timed run' },
   delivery: { icon: 'road', label: 'Delivery' },

@@ -1,0 +1,117 @@
+OC ULTRA: TOP SPEED
+STORE LISTING, FINAL TEXT (checked 2026-12-28)
+
+Paste each block into App Store Connect as it is.
+The counts are measured. Apple's limits are in brackets.
+
+
+NAME (30): 19 characters
+
+OC Ultra: Top Speed
+
+  TODO (owner): the name is not decided. The app's label under its icon
+  says "Top Speed OC: Ultra". The game's title screen says
+  "OC Ultra: Top Speed". If you pick "Top Speed OC: Ultra", change the
+  name above and the one line in the description that says the name.
+
+
+SUBTITLE (30): 28 characters
+
+First-Person Freeway Driving
+
+  Kept: the draft's option 1, unchanged. It is true of the whole game.
+  Dropped: "Orange County Police Chases" and
+  "Night Drives on Real Freeways". Both are true. Apple takes one.
+
+
+PROMOTIONAL TEXT (170): 129 characters
+
+Take the wheel on Orange County's real freeways. Pick an exit in Free Drive or see how long you can stay ahead as the heat rises.
+
+  Kept: the draft's option 1, unchanged. Every part checks out.
+  Dropped: option 2 (true, but you can walk at two places only).
+  Dropped: option 3. It said to "switch to the Vela E". A new player does
+  not have that car. It opens after 300 miles of driving.
+
+
+KEYWORDS (100): 96 characters
+
+simulator,california,police,chase,car,traffic,garage,night,orange,county,anaheim,pursuit,highway
+
+  Built from the draft's set 1. Changed:
+  - Took out "driving" and "freeway". They are in the subtitle, and Apple
+    already searches the name and subtitle.
+  - "cars" became "car". Apple matches both.
+  - Took out "cockpit" and "cruise" to make room.
+  - Added "orange", "county", "anaheim", "pursuit" and "highway" from
+    sets 2 and 3.
+  - Left out "abilities" (set 2). Drivers have no abilities now. They
+    come from pickups on the road.
+  - Left out "free". The app's price is not decided.
+
+
+DESCRIPTION (4000): 1373 characters
+
+Blue lights fill your mirror.
+Three lanes split ahead. Which one do you take?
+
+Take the wheel in OC Ultra: Top Speed, a first-person driving game set on the real freeways of Orange County, California.
+
+In Free Drive, follow I-5 through Anaheim or take an exit you usually pass. Watch the lane markings slip under the hood and the city lights stretch across the windshield.
+
+In a police pursuit, every fork is a decision. Watch your mirrors, grab a pickup, time its ability and pick your next lane as the heat level climbs.
+
+Head to the garage. Start in the Rossini GT, then earn more original cars by driving, including the Folata and the Vela E.
+
+When you're ready to slow down, pull into Vega & Vinnie's, park and step out. Explore on foot after dark, then get back behind the wheel for one more stretch of freeway.
+
+GOOD TO KNOW
+- No account needed. Your progress stays on your phone.
+- The Chad Pack, Ultra graphics and the Founders Package are optional one-time purchases.
+- The Chad Pack is Chad, a driver to play as, and the Rovente, a car. It is for players 18 and over.
+- The Ultra graphics upgrade is sold separately. It only changes how the game looks. Every road, car and mode works with the free graphics.
+- Some freeway billboards in Free Drive show ads. The Founders Package turns them off.
+- Traffic and weather are simulated, not live.
+
+Map data (c) OpenStreetMap contributors, via Overture Maps, ODbL.
+
+
+WHAT CHANGED IN THE DESCRIPTION, AND WHY
+
+1. Pursuit paragraph. "time your driver ability" became "grab a pickup,
+   time its ability". Drivers have had no abilities since 2026-12-06.
+   Abilities come from pickups on the road in Pursuit.
+2. Purchases (owner, 2026-12-29). The Chad Pack (Chad and the Rovente)
+   is on sale from version 1. The OC Hypercar is a locked "???" in the
+   garage, so nothing here names it.
+3. Garage paragraph. The Tempesta is not named. In version 1 it is
+   earned at 600 miles; there are no cases.
+4. Garage paragraph. It now says you start in the Rossini GT and earn
+   the others. The Folata opens at 50 miles, the Vela E at 300 miles.
+5. On-foot paragraph. It now names the two places you can walk:
+   Vega & Vinnie's. The draft read as if you could step out
+   anywhere.
+6. New "Good to know" list. The draft said nothing about purchases, ads
+   or Ultra. Apple wants a listing to say when something shown must be
+   bought. The project rules also say: Ultra is "sold separately", and
+   weather is simulated, not live.
+7. New last line. The map data's licence asks for this credit.
+8. Curly quotes became plain ones, and "(c)" stands for the copyright
+   sign, so nothing breaks when pasted. Apple accepts either.
+
+Not changed: the two opening lines, the name line, and the Free Drive
+paragraph. They check out, or they are mood lines with low risk.
+
+
+BEFORE YOU PASTE THIS (TODO)
+
+- The purchase lines are true only for the build that has the three
+  purchases in it. That work was not yet on the branch you download on
+  2026-12-28 at 2:30 PM PT.
+- If version 1 ships with no purchases, take out lines 2, 3 and 4 of
+  "Good to know" and the second sentence of line 5.
+- Any screenshot or video taken in Ultra must say
+  "Ultra graphics sold separately" on the picture.
+- Nobody played the game to check the mood lines ("Blue lights fill your
+  mirror", "Three lanes split ahead", "every fork is a decision"). The
+  police lights in the game flash red and blue.

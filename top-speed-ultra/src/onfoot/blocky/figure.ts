@@ -9,10 +9,10 @@ import { details } from '../../ultra/wardrobe/details';
 import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
-import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { faceRect, WHITE_UV, eyesOn, mouthOn } from './faces';
 import { shapedBody, wristHand } from './shape';
 import type { HandsId } from './real-hands';
-import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
+import { sculptedHead, HEAD_PX, HEAD_SHARE, lipsAt } from './sculpt';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
 import { longHair } from './long-hair';
@@ -35,7 +35,13 @@ export interface Layout {
   legX: number; armX: number; pivY: number;
   upper: number; fore: number; hand: number; thigh: number; shin: number;
   footLen: number; heel: number; pitch: number; soleH: number;
+  /** how this one stands, if not as everybody does (Chad's own skeleton, spec.ts `frame`) */
+  stance?: Stance;
 }
+/** a stance of one's own (people/anim.ts): the arms hang `hang` degrees out from straight down (everybody: 7 and more with weight and muscle), the upper arm
+ *  `fwd` forward (4), the elbow bent `bend` (12); `knees` 1: standing still the legs are straight (everybody's stop 0.4 % short of their length, which puts
+ *  the knee some 3 cm forward: nothing on a block leg, a bent knee in a trouser leg) */
+export interface Stance { hang: number; fwd: number; bend: number; knees: number; /** how much more the seated forearm bends, degrees */ sit?: number }
 
 export function layout(L: Look): Layout {
   const b = L.build, H = b.H, s = H / 1.75, k = H * WIDTH, t = b.torso;
@@ -52,11 +58,14 @@ export function layout(L: Look): Layout {
   const headBase = H - Hh, shoulderTop = headBase - 0.004 * H, hipY = 0.375 * H;
   const kneeY = 0.265 * H + heel * 0.3, thigh = hipY - kneeY, shin = kneeY - ankleY;
   const thip = t.hip * k, leg = thip / 2 - 0.004;
+  // (a skeleton of his own goes with the sculpted figure: spec.ts `frame`)
+  const own = L.sculpt ? b.frame : undefined;
   return {
     s, H, W, Hh, D, tw: t.w * k, twaist: t.waist * k, thip, td: t.d * k, arm: b.arm * k, armD: b.arm * k * 1.05, leg, legD: Math.min(t.d * k * 0.92, leg * 1.05),
     ankleY, kneeY, hipY, waistY: 0.5 * H, shoulderTop, headBase,
     legX: thip / 2 - leg / 2, armX: (t.w * k) / 2 + (b.arm * k) / 2 + 0.004, pivY: shoulderTop - 0.035 * H,
-    upper: 0.15 * H, fore: 0.13 * H, hand: 0.1 * H, thigh, shin, footLen, heel, pitch, soleH,
+    upper: (own?.upper ?? 0.15) * H, fore: (own?.fore ?? 0.13) * H, hand: 0.1 * H, thigh, shin, footLen, heel, pitch, soleH,
+    ...(own ? { stance: own.stance } : null),
   };
 }
 
@@ -120,6 +129,11 @@ const BSEG: Record<Kind, [number, number, number]> = { head: [8, 6, 4], major: [
 
 /** the point between the eyes, on the face (rest frame) */
 export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh / y.W); return [0, y.headBase + e.y * y.Hh, y.D / 2]; }
+/** the middle of the lips, on the face's front */
+export function mouthPoint(L: Look, y: Layout): V3 {
+  if (L.sculpt) { const u = (HEAD_SHARE * y.H) / HEAD_PX, at = lipsAt(); return [0, y.headBase + at[0] * u, at[1] * u]; }
+  return [0, y.headBase + mouthOn(L.id, y.Hh / y.W) * y.Hh, y.D / 2];
+}
 
 /** Chad in his own suit: the shaped body (shape.ts), not blocks */
 export const inSuit = (L: Look) => !!L.sculpt && L.outer?.kind === 'suit' && !!L.outer.double && L.bottom?.kind === 'trousers' && L.shoes.kind === 'oxfords' && !L.gloves;

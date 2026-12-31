@@ -14,8 +14,10 @@
 //              exposure and tone map, a colour lift, ink where the depth bends (the second difference of 1/z, zero
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
+import { twinKey } from './retro-key';
 import * as THREE from 'three';
 import type { StepTone } from './mats';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 import { LOT_NEON } from '../../game/lotNeon';
@@ -35,6 +37,7 @@ const U = {
 };
 /** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
  *  (CabinStep.sky; the pages set it), 0 on foot */
+const BLACK = new THREE.Color(0);
 export const STEP_LOOK = { k: 0, glare: 0, world: null as RetroWorld | null };
 // the toon light: the gradient's steps for the sun, and the skylight lifted (a toon material has no environment map,
 // which on HD lights a shaded wall to about half its sunlit side)
@@ -358,7 +361,9 @@ export class Toon {
         .replace('#include <map_fragment>', ATLAS_FRAG)
         .replace('uniform float uRetroPoster;', 'uniform float uRetroPoster;\n#ifdef RETRO_ATLAS\nuniform mat3 uRetroUV;\nuniform vec4 uRetroRect;\n#endif');
     };
-    t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',') + (calm ?? '');
+    const keyOf = (o: string) => 'lot57-retro|' + o + '|' + Object.keys(defines).join(',') + (calm ?? ''), rawKey = m.customProgramCacheKey();
+    t.customProgramCacheKey = () => keyOf(ownKey);
+    twinKey(t, (add) => keyOf(add(rawKey)));
     this.keep(this.cache, s, t, !!atlasU);
     return t;
   }
@@ -424,6 +429,9 @@ export class Toon {
 /** your parked car while you stand still: the samples it takes, and the most pixels its mean may take
  *  (a phone's whole screen, 4.6 MB; it is made as tall as the car stands on the screen: 1.6 MB from the front). 0: no mean at all */
 const STILL = 16, STILL_PIXELS = 1.2e6;
+/** settled: how often it is asked whether some of the car in sight has no samples, how long whoever stood there has to walk clear, how far apart
+ *  its samples are then taken, and how long they take to come in (frames) */
+const ASK = 8, CLEAR = 90, APART = 4, FADE = 16;
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 
 /** the retro frame: the scene into a target with depth, then tone map, ink, bands, palette and dither to the screen */
@@ -449,7 +457,7 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
-        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 },
+        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 }, uMend: { value: 0 }, ...STEP_HOLD.uniforms,
         uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
       depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,   // (as `add`: one program)
@@ -464,6 +472,8 @@ uniform vec3 uInkColor, uLevels;
 uniform vec4 uCar;
 uniform float uHd;
 uniform float uAdd;      // 0 to the screen; into the mean: 1 its first frame, else one over the sample's weight
+uniform float uMend;     // what the mean (or, 2 and 3, the mended one) in tStill says of a pixel. 1: draw only the car's without samples, to be counted;
+                         // 2: this sample, only where there were none; 3: this frame, only where it is mended; 4: the mended one itself
 uniform sampler2D tStill;
 uniform vec3 uStill;     // the sample's number, the mean's first row on the screen, its rows (0: none)
 varying vec2 vUv;
@@ -477,6 +487,7 @@ vec3 aces( vec3 color ) {
   return clamp( color, 0.0, 1.0 );
 }
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 // 1/z (view depth) from the depth buffer: linear across any plane on screen
 float invZ( float d ) { return ( uFar - d * ( uFar - uNear ) ) / ( uNear * uFar ); }
@@ -536,10 +547,16 @@ void main() {
     if ( row >= 0.0 && row < uStill.z ) { st = texelFetch( tStill, ivec2( gl_FragCoord.x, row ), 0 ); share = st.a > 0.03 ? min( 1.0, st.a * 1.13 ) : 0.0; }
     // (this frame's point of the pixel may put the outline one further in)
     if ( ! yours && ! edge && share > 0.0 && ! ( rim( 2.0 * ax, d0 ) || rim( -2.0 * ax, d0 ) || rim( 2.0 * ay, d0 ) || rim( -2.0 * ay, d0 ) ) ) share = 0.0;
+    if ( uMend == 1.0 && ! ( yours && share == 0.0 ) ) discard;
     if ( ( yours || edge ) && uAdd < 2.0 && share < 1.0 ) k = across( p1, to );
     hd *= uHd; k *= uHd;
-  }
+  } else if ( uMend == 1.0 ) discard;
   if ( uAdd > 0.0 ) {
+    if ( uMend > 1.0 ) {
+      vec4 had = texelFetch( tStill, ivec2( gl_FragCoord.xy ), 0 );
+      if ( ( had.a > 0.03 ) == ( uMend == 2.0 ) ) discard;
+      if ( uMend == 4.0 ) { gl_FragColor = had; return; }
+    }
     // into the mean. A sample that misses the car takes its share away. The first is the smoothed frame a moving eye sees, so nothing jumps. (A byte a
     // channel, kept off both its ends: a sample's small share is rounded by chance, or the mean would stop short of the light it follows)
     float cover = yours ? 1.0 : 0.0; vec3 o = tx.rgb;
@@ -602,6 +619,7 @@ void main() {
     }
     c = mix( c, mean, share );
   }
+  ${stepHoldMix('c')}
   gl_FragColor = vec4( clamp( c, 0.0, 1.0 ), 1.0 );
 }`,
     });
@@ -611,7 +629,7 @@ void main() {
     this.quad.frustumCulled = false;
   }
   setSize(w: number, h: number) {
-    this.rt.setSize(w, h); this.still?.dispose(); this.still = null; this.n = 0;
+    this.rt.setSize(w, h); this.still?.dispose(); this.still = null; this.n = 0; this.mended?.dispose(); this.mended = null;
     (this.mat.uniforms.uRes.value as THREE.Vector2).set(w, h);
     // a line about one CSS pixel wide at any pixel ratio
     this.mat.uniforms.uStep.value = Math.max(1, Math.round(this.renderer.getPixelRatio()));
@@ -621,7 +639,13 @@ void main() {
   // alpha how much of the pixel it covers), so within STILL frames every edge and glint has sixteen samples; then nothing more is drawn for it.
   // A step, a turn, the door or the day moving on starts it again. (Rounds drawn again now and then, for the light, are gone: they
   // left a byte's grain in the paint, and where someone had stood in front of it the picture trembled with them.) Its
-  // first frame is the smoothed one that a moving eye sees, at the weight of four samples, so nothing jumps
+  // first frame is the smoothed one that a moving eye sees, at the weight of four samples, so nothing jumps.
+  // (2026-12-28) Where someone stood in front of it while it settled, it stayed rough for good once they had left: the vents' thin lines
+  // dashed. So the settled picture is asked now and then (an occlusion query: no wait for the GPU) whether some of the car in sight has no
+  // samples. If so, and once they have had time to walk clear, sixteen are taken for those pixels alone, each in a drawing of its own that is
+  // not shown (every fourth frame), into `mended`; then they fade in. The rest of the car is not touched: no grain, no trembling
+  private mended: THREE.WebGLRenderTarget | null = null;
+  private query: WebGLQuery | null = null; private asking = false; private wait = 0; private mend = 0;
   private still: THREE.WebGLRenderTarget | null = null;
   private n = 0; private was = new Float64Array(33); private lit = [0, 0, 0, 0, 0, 0, 0]; private sun?: THREE.DirectionalLight;
   private box = new THREE.Box3(); private v = new THREE.Vector3();
@@ -662,11 +686,22 @@ void main() {
     const stands = this.follow(scene, camera, car), tall = Math.min(h, Math.ceil((Math.min(1, at.w) - Math.max(0, at.y)) * h) + 2), still = stands && STEP_LOOK.k === 0 && tall <= most;
     const n = this.n = still ? this.n + 1 : 0;
     const round = n <= STILL ? n : 0;
+    if (round || !n) { this.wait = this.mend = 0; this.asking = false; }
     if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / w, (halton(round, 3) - 0.5) * 2 / h); else HD_SHIFT.value.set(0, 0);
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
-    r.render(scene, camera);
+    // (2026-12-28) under the drive's light the sky is the drive's for the whole walk, not only for the step out: drawn over the
+    // page's at the end, which is then left out here. After dark the stars are in this picture, on black, and show through it
+    const world = STEP_LOOK.world, own = !!world?.asDrive && !!scene.fog, dark = own && world!.daylight < 0.45, back = scene.background;
+    const sky = own ? [world!.sky, world!.clouds].filter((o) => o?.visible) as THREE.Object3D[] : [];
+    for (const o of sky) o.visible = false;
+    if (dark) scene.background = BLACK;
+    try {
+      if (n > STILL) this.repair(scene, camera);
+      r.render(scene, camera);
+    } finally { for (const o of sky) o.visible = true; scene.background = back; }
     const q = this.quad as unknown as THREE.Object3D, st = u.uStill.value as THREE.Vector3; st.x = round;
+    if (this.mend > STILL * APART) this.fade();
     if (round) {
       if (n === 1 && (this.still?.height ?? 0) < tall) { this.still?.dispose(); this.still = new THREE.WebGLRenderTarget(w, Math.min(most, Math.ceil(tall / 256) * 256), { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
       const s = this.still!, rows = s.height;
@@ -683,8 +718,47 @@ void main() {
     }
     u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? this.still.height : 0;
     r.setRenderTarget(prev);
+    if (n > STILL && !this.mend && !this.wait) this.missing(n);
     r.render(q, this.cam);
-    if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
+    if ((own || STEP_LOOK.k > 0.002) && world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, world, scene.fog.color, this.rt.depthTexture!, own ? 1 : STEP_LOOK.k, dark);
+  }
+  /** is some of your car in sight without samples? Asked every ASK frames, answered some frames later */
+  private missing(n: number) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext, u = this.mat.uniforms;
+    if (this.asking) {
+      if (!gl.getQueryParameter(this.query!, gl.QUERY_RESULT_AVAILABLE)) return;
+      this.asking = false; if (gl.getQueryParameter(this.query!, gl.QUERY_RESULT)) this.wait = CLEAR;
+    } else if (n % ASK === 0 && (this.query ??= gl.createQuery())) {
+      // (drawn with the frame's own program where the frame itself covers it a moment later)
+      u.uMend.value = 1; gl.beginQuery(gl.ANY_SAMPLES_PASSED, this.query); this.draw(this.mat); gl.endQuery(gl.ANY_SAMPLES_PASSED);
+      u.uMend.value = 0; this.asking = true;
+    }
+  }
+  private draw(m: THREE.ShaderMaterial) {
+    const r = this.renderer, auto = r.autoClear; r.autoClear = false; this.quad.material = m;
+    r.render(this.quad as unknown as THREE.Object3D, this.cam); this.quad.material = this.mat; r.autoClear = auto;
+  }
+  /** the samples for the pixels that have none: one more drawing of the scene every APART frames, never shown (this.rt is drawn over right after) */
+  private repair(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    if (this.wait && !--this.wait) this.mend = 1; else if (this.mend) this.mend++;
+    const i = (this.mend - 1) / APART + 1; if (!this.mend || i > STILL || i % 1) return;
+    const r = this.renderer, u = this.mat.uniforms, st = u.uStill.value as THREE.Vector3, s = this.still!, w = s.width, h = this.rt.height, auto = r.shadowMap.autoUpdate;
+    if (i === 1 && this.mended?.height !== s.height) { this.mended?.dispose(); this.mended = new THREE.WebGLRenderTarget(w, s.height, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
+    const m = this.mended!; m.viewport.copy(s.viewport);
+    if (i > 1) HD_SHIFT.value.set((halton(i, 2) - 0.5) * 2 / w, (halton(i, 3) - 0.5) * 2 / h);
+    r.shadowMap.autoUpdate = false; try { r.render(scene, camera); } finally { r.shadowMap.autoUpdate = auto; HD_SHIFT.value.set(0, 0); }
+    r.setRenderTarget(m);
+    if (i === 1) { const a = r.getClearAlpha(); r.getClearColor(this._c); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.setClearColor(this._c, a); }
+    const weight = i === 1 ? 1 : 1 / (i + 3), z = st.z;
+    this.add.blendAlpha = weight; u.uAdd.value = 1 / weight; u.uMend.value = 2; u.tStill.value = s.texture; st.x = i; st.z = 0; this.draw(this.add);
+    u.uAdd.value = u.uMend.value = st.x = 0; st.z = z; r.setRenderTarget(this.rt);
+  }
+  /** and they come in: from the frame as it is shown, a little more each frame */
+  private fade() {
+    const r = this.renderer, u = this.mat.uniforms, st = u.uStill.value as THREE.Vector3, i = this.mend - STILL * APART - 1, s = this.still!;
+    this.add.blendAlpha = i ? 1 / (FADE + 1 - i) : 1; u.uAdd.value = 1; u.uMend.value = i ? 4 : 3; u.tStill.value = this.mended!.texture; st.z = 0;
+    r.setRenderTarget(s); this.draw(this.add); u.uAdd.value = u.uMend.value = 0;
+    if (i === FADE) { this.mend = 0; this.mended!.dispose(); this.mended = null; }
   }
   /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
@@ -696,5 +770,5 @@ void main() {
       r.setRenderTarget(this.rt); this.quad.material = this.add; r.compile(q, this.cam);
     } finally { this.quad.material = this.mat; r.setRenderTarget(prev); }
   }
-  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.still?.dispose(); this.add.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_U.walk.value = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.still?.dispose(); this.mended?.dispose(); if (this.query) (this.renderer.getContext() as WebGL2RenderingContext).deleteQuery(this.query); this.add.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_U.walk.value = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
 }

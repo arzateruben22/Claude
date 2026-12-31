@@ -1,3 +1,4 @@
+import { distanceUS } from './units';
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import { clock, money } from '../game/copsRobbers';
@@ -12,7 +13,6 @@ const Bag = () => <svg className="tag-bag" aria-label="has the bag" role="img" w
   <path d="M12 11v7M14 12.4c-.6-.6-1.3-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1 4 3 0 .9-.8 1.5-2 1.5-.8 0-1.6-.3-2.1-.9" stroke="#081321" strokeWidth="1.4" fill="none" />
 </svg>;
 
-const metres = (m: number) => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km');
 
 function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: () => void; exit: () => void }) {
   const r = v.result!, set = r.set;
@@ -98,14 +98,14 @@ function Badge({ game, v }: { game: Game; v: TagView }) {
       <path d="M7 7h10l1 4H6zM5 13h4v2H5zm10 0h4v2h-4z" fill="#07306e" />
     </svg> : <Bag />}</span>
     {to && <b data-tag-rival={s.loose ? undefined : ''} title={s.loose ? 'The bag' : cop ? 'The Cop' : 'The Robber'}>
-      {cop ? 'Cop ' : ''}{metres(to.metres)}
+      {cop ? 'Cop ' : ''}{distanceUS(to.metres)}
     </b>}
   </div>;
 }
 
 function Direction({ to }: { to: NonNullable<TagView['rivalAt']> }) {
   return <><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
-    <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" /></svg>{metres(to.metres)}</>;
+    <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" /></svg>{distanceUS(to.metres)}</>;
 }
 
 // Only one instruction. Cancel a lesson as soon as the job changes.
@@ -114,8 +114,8 @@ function hint(v: TagView, touch: boolean) {
   if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
   if (v.out) return 'Outside! Lose the bag in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
   if (v.edge && v.lotLeft === null) {
-    if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + v.turn.metres + ' m');
-    return 'Stay inside the ring · ' + v.edge + ' m';
+    if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + distanceUS(v.turn.metres));
+    return 'Stay inside the ring · ' + distanceUS(v.edge);
   }
   if (v.wrong) return 'Turn around';
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';

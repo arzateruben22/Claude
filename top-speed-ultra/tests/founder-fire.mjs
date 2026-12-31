@@ -185,7 +185,7 @@ try {
   });
   await check('Settings, Graphics: "Founder flames" is there for a Founder Edition owner, takes it out and puts it back, and is saved; nobody else sees the switch', async () => {
     // (on a phone the sections are one picker)
-    const open = async () => { await page.getByRole('button', { name: 'Settings', exact: true }).first().click(); await page.waitForSelector('.set .s-pick select', { state: 'attached' }); await page.locator('.s-pick select').selectOption('graphics'); await page.waitForSelector('#set-graphics'); };
+    const open = async () => { await page.getByRole('button', { name: 'Settings', exact: true }).first().click(); await page.locator('.set .s-rail .s-tab', { hasText: 'Graphics' }).click(); await page.waitForSelector('#set-graphics'); };
     const shut = () => page.getByRole('button', { name: 'Close settings', exact: true }).first().click(), label = page.locator('#set-graphics .toggle', { hasText: 'Founder flames' });
     const state = () => game(() => ({ on: window.__game.settings.founderFlames, n: window.__fires().length, saved: JSON.parse(localStorage.getItem('tsu.settings')).founderFlames }));
     await open();

@@ -221,7 +221,7 @@
        still says so in the crowd chip). */
     #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
-    #talkPanel:not(.on) > #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
+    #talkPanel:not(.on) > #caption { bottom: calc(174px + var(--safe-b)); max-width: min(330px, calc(100% - 24px)); }
     .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
   }
   @media (max-height: 420px) {
@@ -358,9 +358,9 @@
      "Type your own" in one block at the foot of the screen, over the View pill and the action buttons, under the top bar,
      clear of the walk stick's corner; a close (x) is "not now". (2026-12-22) The chat button steps aside while it is up:
      "Type your own" opens the same box. On a phone held sideways the panel sits at the foot, so the speaker's face is clear */
-  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(176px + var(--safe-b)); width: min(560px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
-  @media (max-width: 520px) { #talkPanel.on { bottom: calc(196px + var(--safe-b)); } }
-  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(460px, calc(100% - 380px)); } }
+  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(176px + var(--safe-b)); width: min(330px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
+  @media (max-width: 520px) { #talkPanel.on { bottom: calc(174px + var(--safe-b)); } }
+  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(330px, calc(100% - 380px)); } }
   #hud.chatting #talkPanel.on { display: none; }
   #hud:has(#talkPanel.on) #chatBtn { display: none; }
   /* (owner, 2026-12-08 ~1:30 PM PT) the made-up ID card the guard checks: a game prop, dark glass, no real ID's layout */
@@ -378,6 +378,15 @@
   #idCard dd.idname { font-weight: 800; }
   #idCard .idage { color: rgba(255, 255, 255, 0.75); font-weight: 500; }
   #idCard .idnote { margin: 10px 0 2px; text-align: center; font-size: calc(12px * var(--ts)); color: #F1D9A0; }
+  /* (2026-12-29) the empty wallet */
+  #idCard .wal { margin: 4px 0 0; animation: walin 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+  #idCard .wal img { display: block; width: 100%; height: auto; }
+  #idCard .wal-say { display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 600 / 393; margin: 0 auto 8px; padding: 4% 13% 17%; background: center / 100% 100% no-repeat; color: #0c0b10; font: 800 calc(19px * var(--ts))/1.22 var(--sans); text-align: center; transform-origin: 12% 100%; animation: walsay 0.35s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  @keyframes walin { from { transform: translateY(26px); opacity: 0; } }
+  @keyframes walsay { from { transform: scale(0.2); opacity: 0; } }
+  @media (max-height: 560px) { #idCard .wal { width: 46%; float: left; } #idCard .wal-say { width: 46%; float: right; } #idCard .wal-say + * { clear: both; } }
+  body.rm #idCard .wal, body.rm #idCard .wal-say { animation: none; }
+  #idCard .idbtns button[hidden] { display: none; }
   #idCard .idbtns { display: flex; gap: 8px; }
   #idCard .idbtns button { flex: 1; }
   /* (owner, 2026-12-08 ~8 PM PT: "go off this style for navigation menu", owner-refs/images/vv-settings-2026-12-08/
@@ -483,7 +492,7 @@
 <canvas id="view" tabindex="0" aria-label="Vega &amp; Vinnie&#39;s, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog outdoors, E for the action, V for first or third person, O for the top view, C for your car, Escape for settings."></canvas>
 <div id="hud" hidden>
   <div id="top">
-    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clock">—</span></button><button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
+    <div id="tl"><button id="tonight" class="glass" aria-haspopup="dialog"><b>Tonight<span class="chev" aria-hidden="true">›</span></b><span id="clockBit"><span id="clock">—</span></span></button><button id="car" class="glass" aria-label="Walk back to your car (long press to skip the walk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>My car</button><div id="queue" role="group" aria-label="Your next actions (tap one to cancel it)"></div></div>
     <button id="menu" class="glass" aria-label="Settings (pause)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
   <!-- (owner, 2026-12-09: "1st/3rd as one tap toggle") one button: a tap anywhere on it flips the view; the lit half
@@ -518,8 +527,9 @@
 <div id="tonightSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Tonight at Vega &amp; Vinnie&#39;s">
   <div class="panel">
     <h2 id="tonightTitle">Tonight</h2>
-    <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span class="sep"> · </span><span id="hours">—</span></p>
+    <p id="place"><b>VEGA &amp; VINNIE&#39;S</b><span id="hoursBit"><span class="sep"> · </span><span id="hours">—</span></span></p>
     <div class="trows">
+      <button id="tonightBar" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2a3 3 0 0 1 0 6h-2M5 8a2.5 2.5 0 0 1 2-4 3 3 0 0 1 6 0 2.5 2.5 0 0 1 2 4"/></svg><span class="rt"><span>Run the bar</span><small>Serve the crowd, grow the place, take cash home</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="crowd" class="trow" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span class="rt"><span id="crowdText">Simulated people</span><small>Who's here, and why it's simulated</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tvchip" class="trow" aria-haspopup="dialog"><span class="dot tv" aria-hidden="true"></span><span class="rt"><span id="tvText">Screens · simulated</span><small>What's on the screens · pick a side (G)</small></span><span class="chev" aria-hidden="true">›</span></button>
       <button id="tonightPeople" class="trow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 20c.3-2.5 1.6-4 3-4s2.7 1.5 3 4"/></svg><span class="rt"><span>People here</span><small>Everyone here you've met</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -548,7 +558,6 @@
       <h2 id="pauseTitle" class="stitle">Settings</h2>
       <div class="srows">
         <button type="button" class="srow" data-open="cam" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.6-2.2h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span class="rt"><span class="rtt">Camera &amp; graphics</span><small id="subCam">First person · Low</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
-        <button type="button" class="srow" data-open="clock" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2.2"/></svg><span class="rt"><span class="rtt">Game clock</span><small id="subClock">Saturday · 21:00</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
         <button type="button" class="srow" data-open="sound" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="rt"><span class="rtt">Sound</span><small id="subSound">Room, TVs, music &amp; effects</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
         <button type="button" class="srow" data-open="a11y" aria-haspopup="true"><svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="1.8"/><path d="M5 8.4l7 1.6 7-1.6M12 10v4.5M12 14.5L8.5 21M12 14.5l3.5 6.5"/></svg><span class="rt"><span class="rtt">Accessibility</span><small id="subA11y">Medium text · Full motion</small></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button>
       </div>
@@ -561,16 +570,8 @@
       <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
       <h2 id="camTitle" class="stitle">Camera &amp; graphics</h2>
       <div class="sfield"><span class="fl" id="lblView">View</span><div class="seg" id="segView" role="group" aria-labelledby="lblView"><button data-v="first">First person</button><button data-v="third">Third person</button><button data-v="overhead">Top view</button></div></div>
-      <div class="sfield"><span class="fl" id="lblQ">Graphics</span><div class="seg" id="segQ" role="group" aria-labelledby="lblQ"><button data-q="low">Low</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
-      <p class="snote">First and third person are also on the 1st | 3rd switch at the foot of the screen (V). Top view: O. Low suits most phones; HD and Ultra draw more people and light.</p>
-    </section>
-    <section class="spage" id="sp-clock" data-page="clock" aria-labelledby="clockTitle" hidden>
-      <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
-      <h2 id="clockTitle" class="stitle">Game clock</h2>
-      <div class="sfield"><span class="fl" id="lblClock">Clock</span><div class="seg" id="segClock" role="group" aria-labelledby="lblClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
-      <div class="sfield" id="clockSet"><label class="fl" for="day">Day</label><select id="day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
-      <div class="sfield sl"><label for="hour">Time</label><output id="hourOut" for="hour"></output><input id="hour" type="range" min="0" max="23.75" step="0.25"></div>
-      <p class="snote">The clock is simulated: it sets the sun, the bar&#39;s fictional hours and what&#39;s on the screens. While the bar is open it&#39;s always busy, never packed.</p>
+      <div class="sfield"><span class="fl" id="lblQ">Graphics</span><div class="seg" id="segQ" role="group" aria-labelledby="lblQ"><button data-q="low">Low</button><button data-q="ultra">Ultra</button></div></div>
+      <p class="snote">Low is made for phones. Ultra looks fullest.</p>
     </section>
     <section class="spage" id="sp-sound" data-page="sound" aria-labelledby="soundTitle" hidden>
       <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
@@ -591,7 +592,7 @@
       <div class="sfield"><span class="fl" id="lblPace">Faster inside</span><div class="seg" id="segPace" role="group" aria-labelledby="lblPace"><button data-p="on">On</button><button data-p="off">Off</button></div></div>
       <div class="sfield"><span class="fl" id="lblGlass">Clear glass</span><div class="seg" id="segGlass" role="group" aria-labelledby="lblGlass"><button data-g="on">On</button><button data-g="off">Off</button></div></div>
       <div class="sfield"><span class="fl" id="lblHints">Hints</span><div class="seg" id="segHints" role="group" aria-labelledby="lblHints"><button data-h="on">On</button><button data-h="off">Off</button></div></div>
-      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Clear glass makes the chat boxes see-through; off, they&#39;re solid and dark. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on. To go faster, push the walk stick out to its edge (or hold Shift): a jog outside, and with Faster inside on, a brisk walk inside too.</p>
+      <p class="snote">To go faster, push the walk stick to its edge.</p>
     </section>
     <section class="spage" id="sp-about" data-page="about" aria-labelledby="aboutPageTitle" hidden>
       <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
@@ -631,7 +632,7 @@
     <h2 id="orderTitle">Order</h2>
     <p class="who" id="orderWho"></p>
     <div id="menuItems"></div>
-    <p class="note">You drove here, so your drinks are alcohol-free. On the house.</p>
+    <p class="note">Sodas, coolers and coffee. On the house.</p>
     <button class="go" data-close>Not now</button>
   </div>
 </div>
@@ -692,7 +693,7 @@
   <div class="vvl-mark" aria-hidden="true"></div>
   <div class="vvl-foot">
     <p class="vvl-where">South Claudina Way · Anaheim</p>
-    <h1>VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
+    <h1>VEGA &amp; VINNIE&#39;S<small>After dark · The patio is open</small></h1>
     <div id="bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie&#39;s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b><b></b><span class="vvl-track"><i></i></span></div>
     <div class="vvl-row"><span id="status">Loading…</span><span id="pct">0%</span></div>
     <p class="vvl-note">Our own fictional sports bar. The people and the matches are simulated.</p>

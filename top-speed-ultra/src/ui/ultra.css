@@ -15,14 +15,14 @@
 .u-sheet h2:focus { outline: none; }
 
 /* the comparison */
-.u-cmp { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; background: #060d19; touch-action: pan-y; }
+.u-cmp { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; background: #060d19; touch-action: pan-y; cursor: ew-resize; }
 .u-cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .u-cmp-on { clip-path: inset(0 0 0 var(--at)); }
 .u-tag { position: absolute; bottom: 10px; padding: 5px 9px; border-radius: 6px; font: 700 12px/1.1 var(--f-ui); color: #f4f8ff; background: rgba(6, 13, 25, 0.78); }
 .u-tag.off { left: 10px; } .u-tag.on { right: 10px; color: #9be6ff; }
 .u-cmp-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #f4f8ff; box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); }
 .u-cmp-line b { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; transform: translate(-50%, -50%); color: #060d19; background: #f4f8ff; }
-.u-cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; -webkit-appearance: none; appearance: none; }
+.u-cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; pointer-events: none; touch-action: pan-y; -webkit-appearance: none; appearance: none; }
 .u-cmp input::-webkit-slider-thumb { -webkit-appearance: none; width: 48px; height: 400px; }
 .u-cmp:focus-within .u-cmp-line b { box-shadow: 0 0 0 3px #060d19, 0 0 0 5px #9be6ff; }
 

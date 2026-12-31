@@ -2,9 +2,11 @@
 // in owner-refs/images/race-start-2026-12-23/). One kind of thing at a time: places as cards with an icon, streets as one
 // list, and every freeway once, its shield in one column with a button for each way. The labels are the ids saved in
 // settings and known to the tests: here they are only shown differently, never changed.
+import { distanceUS } from './units';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CITY_STARTS, STARTS } from '../game/settings';
 import { STREET_CHASES } from '../game/anaheim/StreetChase';
+import { ACTIVITY_ROUTES } from '../game/anaheim/ActivityRoutes';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
 import { STUDIO_NAME } from '../game/venues';
@@ -94,7 +96,7 @@ interface StartProps {
   onStart: (label: string) => void; onRoad: (label: string) => void; onActivities: () => void; onChase: (label: string) => void;
 }
 export function StartPicker({ free, mains, start, exit, part: asked, onPart, onStart, onRoad, onActivities, onChase }: StartProps) {
-  const parts: StartPart[] = free ? ['places', 'streets', 'freeways'] : ['chases', 'freeways'];
+  const parts: StartPart[] = free ? (STREETS.length ? ['places', 'streets', 'freeways'] : ['places', 'freeways']) : STREET_CHASES.length ? ['chases', 'freeways'] : ['freeways'];
   const place = PLACES.some((s) => s.label === start.label), street = STREETS.find((s) => s.label === start.label);
   const holds: StartPart = exit || !free ? 'freeways' : place ? 'places' : street ? 'streets' : 'freeways';
   const [part, setPart] = useState<StartPart>(asked && parts.includes(asked) ? asked : holds);
@@ -153,8 +155,8 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
           <div className="sp-places">
             {PLACES.map((s) => <PlaceCard key={s.label} name={nameOf(s.label)} line={s.blurb} icon={PLACE_ICON[nameOf(s.label)]} badge={nameOf(s.label) === STUDIO_NAME ? 'Home' : undefined} on={isOn(s.label)} data-start={s.label} onClick={() => onStart(s.label)} />)}
           </div>
-          <h3>Things to do</h3>
-          <div className="sp-places"><PlaceCard name="Anaheim activities" line="Timed runs, delivery, photo spots" icon="watch" go data-activities="" onClick={onActivities} /></div>
+          {ACTIVITY_ROUTES.length > 0 && <><h3>Things to do</h3>
+          <div className="sp-places"><PlaceCard name="Anaheim activities" line="Timed runs, delivery, photo spots" icon="watch" go data-activities="" onClick={onActivities} /></div></>}
         </>}
         {part === 'streets' && <>
           <h3>Anaheim</h3>
@@ -172,7 +174,7 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
           <div className="sp-head"><h3>Anaheim</h3><em className="sp-badge">Unranked</em></div>
           <p className="fine">Stay ahead of the patrols: more join as the heat climbs. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
           <div className="sp-places">
-            {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${(r.metres / 1000).toFixed(1)} km`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
+            {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${distanceUS(r.metres)}`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
           </div>
         </>}
         {part === 'freeways' && <>

@@ -8,7 +8,7 @@
 //   - useTurnTip: the one-time "Turn your phone for a wider view", through the notices queue.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ScreenHold } from '../game/settings';
-import type { NoticeQueue } from './notices';
+import type { NoticeQueue } from './noticeQueue';
 import type { Input } from '../game/input';
 import { IOS_APP } from '../platform';
 

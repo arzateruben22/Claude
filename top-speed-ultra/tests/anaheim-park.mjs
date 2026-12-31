@@ -42,8 +42,10 @@ page.setDefaultTimeout(1200000);
 const errors = [];
 const results = [];
 page.on('pageerror', e => errors.push(e.message));
+const LAUNCH = process.argv.includes('--launch');
+if (!LAUNCH) await page.addInitScript(() => { window.__allStreets = true; });
 if (process.argv.includes('--memory')) await page.addInitScript(gpuMemInit);
-await page.addInitScript(({quality,style}) => {
+await page.addInitScript(({quality,style,time,start}) => {
   window.expected={quality,style};
   // Observe every browser tick in both directions, including ticks on which
   // neither renderer drew. Read WebGL pixels inside the presenting callback.
@@ -100,9 +102,9 @@ await page.addInitScript(({quality,style}) => {
     frame.cam=g.crossing?.progress;
   });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
+    start, density: 'moderate', time, weather: 'clear' }));
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
-},{quality,style});
+},{quality,style,time:arg('time','day'),start:LAUNCH ? "Anaheim: Vega & Vinnie's" : 'Anaheim: Harbor Blvd'});   // (--time=live: with the game's clock running)
 
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);
@@ -399,9 +401,10 @@ try {
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
   // Eastbound in the new two-way aisle, rolling up beside the reserved bay.
-  await visit('lot57', 880, 58, 1);
+  // (--launch: the town as it is sold, with only the streets round Vega & Vinnie's open; otherwise all of it)
+  if (!LAUNCH) await visit('lot57', 880, 58, 1);
   await visit('stoppage', 745, 152, 1);
-  await visit('studio', 632, null, 1);
+  if (!LAUNCH) await visit('studio', 632, null, 1);
   for (const r of results) {
     assert.equal(r.blackouts, 0, 'black curtain on local return');
     assert.equal(r.fades, 0, 'opacity fade across renderers');
@@ -431,8 +434,8 @@ try {
   const scripts=results.flatMap(r=>[r.out.maxScript,r.back.maxScript]);
   const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
   console.log('Main-thread script per tick (ms), taproom, bar and studio, out/back:', scripts.join(', '), '| raw display gap:', gaps.join(', '));
-  assert(scripts.length===6 && scripts.every(ms=>ms<=250),
+  assert(scripts.length===(LAUNCH?2:6) && scripts.every(ms=>ms<=250),
     'Each tick\'s frame callbacks must take <= 250 ms. Taproom, bar and studio, out/back: '+scripts.join(', '));
-  assert(gaps.length===6 && gaps.every(gap=>gap>0 && gap<=250),
+  assert(gaps.length===(LAUNCH?2:6) && gaps.every(gap=>gap>0 && gap<=250),
     'Each display gap must be positive and <= 250 ms. Taproom, bar and studio, out/back: '+gaps.join(', '));
 } finally { await browser.close(); }

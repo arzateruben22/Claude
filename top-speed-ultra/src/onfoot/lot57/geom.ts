@@ -7,7 +7,8 @@
 // channel's level to the emissive term. A whole lit yard costs no real-time lights; big flat areas are built as
 // subdivided grids so the light pools read.
 import * as THREE from 'three';
-import { ownTexture } from '../../game/render/own-pixels';
+import { finish, type Steps } from '../engine/slices';
+import { ownTexture, type Painter } from '../../game/render/own-pixels';
 
 export type P2 = [number, number];
 const _c = new THREE.Color();
@@ -218,9 +219,11 @@ export class Batch {
     }
   }
   /** merge another batch in, moved by (dx, dy, dz) and turned by rot round y */
-  add(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0) {
+  add(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0) { finish(this.addSteps(o, dx, dy, dz, rot)); }
+  *addSteps(o: Batch, dx = 0, dy = 0, dz = 0, rot = 0): Steps {
     const c = Math.cos(rot), s = Math.sin(rot);
     for (let i = 0; i < o.pos.length; i += 3) {
+      if (i % 12288 === 12285) yield;
       const x = o.pos[i], y = o.pos[i + 1], z = o.pos[i + 2];
       this.pos.push(dx + x * c + z * s, dy + y, dz - x * s + z * c);
       const nx = o.nor[i], ny = o.nor[i + 1], nz = o.nor[i + 2];
@@ -244,7 +247,9 @@ export class Batch {
    * strength x a soft facing term / (distance squared + 1), out to each emitter's reach. Emitters are hashed in 8 m
    * cells so a batch of 100k vertices against a few hundred emitters stays quick.
    */
-  bake(emitters: Emitter[], wrap = 0.35) {
+  bake(emitters: Emitter[], wrap = 0.35) { for (const _ of this.bakeSteps(emitters, wrap)); }
+  /** the same with a yield every few thousand vertices (a walk built while you drive in: engine/slices.ts) */
+  *bakeSteps(emitters: Emitter[], wrap = 0.35): Generator<void> {
     const n = this.vertices, g = this.glow ?? this.baseGlow();
     if (g.length !== n * 3) throw new Error('bake: batch changed after an earlier bake');
     const C = 8, cells = new Map<number, Emitter[]>(), key = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
@@ -255,26 +260,43 @@ export class Batch {
       let l = cells.get(k); if (!l) { l = []; cells.set(k, l); } l.push(e);
     }
     const R = Math.ceil(maxReach / C), P = this.pos, N = this.nor;
-    for (let v = 0; v < n; v++) {
-      const px = P[v * 3], py = P[v * 3 + 1], pz = P[v * 3 + 2], nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2];
-      const ci = Math.floor(px / C), cj = Math.floor(pz / C);
-      let a = 0, b = 0, c = 0;
+    // (2026-12-28) what reaches a cell is the same for every vertex in it: gathered once, in the order it was visited, without
+    // what is too far from the whole cell. It was 81 look-ups a vertex, a sixth of the time it took to build the lot
+    const near = new Map<number, Emitter[]>();
+    const reaching = (ci: number, cj: number) => {
+      const k = key(ci, cj); let out = near.get(k); if (out) return out;
+      near.set(k, out = []);
+      const x0 = ci * C, z0 = cj * C;
       for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) {
         const l = cells.get(key(ci + di, cj + dj)); if (!l) continue;
         for (const e of l) {
-          const dx = e.x - px, dy = e.y - py, dz = e.z - pz, d2 = dx * dx + dy * dy + dz * dz, reach = e.reach ?? 26;
-          if (d2 > reach * reach) continue;
-          const d = Math.sqrt(d2) || 1;
-          let f = (dx * nx + dy * ny + dz * nz) / d;
-          f = (f + wrap) / (1 + wrap); if (f <= 0) continue;
-          // a downlight (lot and street heads, wall packs, pendants) throws most of its light down: the cosine between
-          // the light's path (emitter to vertex, whose y is -dy) and straight down is dy / d. (It read -dy / d before,
-          // which aimed every downlight at the sky: the ground under a lot light got 8% of its light.)
-          if (e.down) { const cosd = dy / d; f *= Math.max(0.08, cosd) ** e.down; }
-          const fall = 1 - (d / reach) ** 2;
-          const w = (e.i * f * fall) / (d2 + 1);
-          if (e.ch === 0) a += w; else if (e.ch === 1) b += w; else c += w;
+          const dx = Math.max(x0 - e.x, 0, e.x - x0 - C), dz = Math.max(z0 - e.z, 0, e.z - z0 - C), reach = (e.reach ?? 26) + 1e-3;
+          if (dx * dx + dz * dz <= reach * reach) out.push(e);
         }
+      }
+      return out;
+    };
+    let li = NaN, lj = NaN, list: Emitter[] = [];
+    for (let v = 0; v < n; v++) {
+      if (v && v % 3000 === 0) yield;
+      const px = P[v * 3], py = P[v * 3 + 1], pz = P[v * 3 + 2], nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2];
+      const ci = Math.floor(px / C), cj = Math.floor(pz / C);
+      if (ci !== li || cj !== lj) { li = ci; lj = cj; list = reaching(ci, cj); }
+      let a = 0, b = 0, c = 0;
+      for (let q = 0; q < list.length; q++) {
+        const e = list[q];
+        const dx = e.x - px, dy = e.y - py, dz = e.z - pz, d2 = dx * dx + dy * dy + dz * dz, reach = e.reach ?? 26;
+        if (d2 > reach * reach) continue;
+        const d = Math.sqrt(d2) || 1;
+        let f = (dx * nx + dy * ny + dz * nz) / d;
+        f = (f + wrap) / (1 + wrap); if (f <= 0) continue;
+        // a downlight (lot and street heads, wall packs, pendants) throws most of its light down: the cosine between
+        // the light's path (emitter to vertex, whose y is -dy) and straight down is dy / d. (It read -dy / d before,
+        // which aimed every downlight at the sky: the ground under a lot light got 8% of its light.)
+        if (e.down) { const cosd = dy / d; f *= Math.max(0.08, cosd) ** e.down; }
+        const fall = 1 - (d / reach) ** 2;
+        const w = (e.i * f * fall) / (d2 + 1);
+        if (e.ch === 0) a += w; else if (e.ch === 1) b += w; else c += w;
       }
       g[v * 3] += a; g[v * 3 + 1] += b; g[v * 3 + 2] += c;
     }
@@ -363,7 +385,7 @@ export function rand(seed: number) {
 }
 
 /** a texture painted in code on a canvas (its pixels are kept, not the canvas: game/render/own-pixels.ts) */
-export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, o: { srgb?: boolean; repeat?: boolean; stand?: number } = {}) {
+export function canvasTex(w: number, h: number, draw: Painter, o: { srgb?: boolean; repeat?: boolean; stand?: number } = {}) {
   const t = ownTexture(w, h, draw, o.stand);
   t.colorSpace = o.srgb === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -392,18 +414,20 @@ export class Kit {
   }
   light(e: Emitter) { this.emitters.push(e); }
   finish(group: THREE.Group, emitters: Emitter[] = this.emitters, castShadows = true): THREE.Mesh[] {
-    return [...this.batches(group, emitters, castShadows)];
+    return finish(this.steps(group, emitters, castShadows));
   }
   // Same light list, materials and order as finish(), with a yield point
-  // between batches for the parked camera.
-  *batches(group: THREE.Group, emitters: Emitter[] = this.emitters, castShadows = true) {
+  // between batches and inside a large one's bake for the parked camera.
+  *steps(group: THREE.Group, emitters: Emitter[] = this.emitters, castShadows = true): Steps<THREE.Mesh[]> {
+    const out: THREE.Mesh[] = [];
     for (const e of this.entries) {
       if (e.batch.empty) continue;
-      if (e.glow) e.batch.bake(emitters);
+      if (e.glow) { yield* e.batch.bakeSteps(emitters); yield; }
       const m = e.batch.mesh(e.mat, e.name, { cast: castShadows && e.cast, receive: e.receive });
       if (e.order !== undefined) m.renderOrder = e.order;
-      group.add(m);
-      yield m;
+      group.add(m); out.push(m);
+      yield;
     }
+    return out;
   }
 }

@@ -164,6 +164,16 @@ export const CHASE = {
   },
   // ---- 5. the radio line under the heat stars
   radio: { show: 2, gap: 8, first: 1.2, shout: 2.6, again: 30 },   // first: s into the run for its opening line; shout: s Heat 5's shouted one has to itself; again: s from one shout to the next, at least
+  // ---- Heat 6 (owner, 2026-12-29: "minimum speed is 225 mph and you can't break anymore", "after a minute on heat 5"): the heat's own
+  // number stays 5 for the police's tables; Chase.six says it is on. It never cools: it ends with the run
+  six: {
+    after: 60, mph: 225,             // s at Heat 5 before it comes; the minimum speed
+    push: 9, over: 10, free: 7,      // m/s2 of push up to `over` mph past the minimum; s without the minimum as it begins
+    grace: 6,                        // s under the minimum before the meter fills
+    pace: 2.35, thin: 0.35, ease: 5, // the traffic's own pace and share, and s it takes to get there
+    jets: [16, 24] as [number, number], worth: 1.5,   // s between the low passes; what a second is worth against Heat 5's
+    comic: 3.25,                      // s the drive stands still behind the comic page
+  },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
     floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)

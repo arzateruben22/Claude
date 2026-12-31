@@ -4,11 +4,10 @@
 // "Let's do G1 for the chat boxes"; its look is src/ui/chatGlass.css .cg-bubble) with the line (two lines at most, an ellipsis
 // past them) and a tail down to the head, following the head's screen point every frame. It stays 3 s, longer for a longer
 // line (to 5 s), and fades (no fade under reduced motion: the page's rule turns every transition off).
-//   - One bubble a person (a new line replaces their last). (2026-12-22) At most three on the screen at every setting, fewer
+//   - One bubble a person (a new line replaces their last). (2026-12-29) One on the screen at a time, none
 //     while other glass is up (`max`): each one blurs the live picture behind it. The guests' own chatter gives way first, the
 //     oldest line of it, so a line said to you or by you is never pushed off by it.
-//   - While a line waits on your answer (the talk panel, `only` 'talk') there is that line's bubble, and yours over your own
-//     head in third person; in first person yours would lie on the speaker's face, just over the panel.
+//   - While a line waits on your answer (the talk panel, `only` 'talk') the panel alone has it: no bubbles.
 //   - While a person has a bubble, their chat icon is down (social.ts's talkHeads skips them); bubbles sit over the chat
 //     icons (#speech comes after #talk) and under the sheets.
 //   - Kept between the top row and the pills at the foot (clamped), inside a notched phone's sides, and never on each other:
@@ -35,7 +34,7 @@ import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../../ui/chatGlass';
 
 /** the lines kept at once, and the bubbles on the screen at once (chatGlass.css, rule 5: at most three blurs) */
 const POOL = 6;
-export const SPEECH_MAX = 3;
+export const SPEECH_MAX = 1;      // (owner, 2026-12-29: not "all over the place when there's multiple messages": one line on the screen at a time)
 /** farther than this from the camera, metres, a bubble is the smaller, clearer one */
 const FAR = 5;
 /** a face, metres from the eyes: this far up, down and to each side */
@@ -243,7 +242,8 @@ export class Speech {
       if (!e.on || !show) continue;
       if (this.only === 'talk' ? i !== this.capSlot && !(e.sp.kind === 'you' && !c.firstPerson()) : this.only === 'yours' && !yours(e)) continue;
       if (!this.head(e, i)) continue;
-      this.ok[i] = this.seen[i] = 1; this.ord[n++] = i;
+      this.seen[i] = 1; if (this.only === 'talk') continue;      // (the panel has the line: no bubble beside it)
+      this.ok[i] = 1; this.ord[n++] = i;
     }
     // the caption strip shows while its line has no bubble up (its speaker is off the screen, behind you or behind a wall): it
     // is a slab of glass itself then, so the bubbles keep to one fewer, in this same frame
@@ -314,6 +314,13 @@ export class Speech {
   }
   /** (the hooks) a speaker's face as this frame's layout has it, their bubble up or not */
   faceOf(key: string) { for (let i = 0; i < POOL; i++) if (this.es[i].on && this.es[i].key === key && this.seen[i]) return { x: Math.round(this.ex[i]), y: Math.round(this.ey[i]), m: +this.pm[i].toFixed(1) }; return null; }
+  /** (2026-12-28) how far, in pixels, your talk's panel stands over the eyes or the mouth (17 cm under them, the whole of it) of whoever speaks to
+   *  you from within 2.6 m; 0 when it is clear. A phone on its side and a shorter guest at arm's length: 6 to 26 */
+  underPanel() {
+    const low = this.c.lowTop(); let over = 0;
+    if (low > 0) for (let i = 0; i < POOL; i++) if (this.es[i].on && this.seen[i] && this.pm[i] > 0 && this.es[i].dist < 2.6 && Math.abs(this.ex[i] - this.c.canvas.clientWidth / 2) < 180) over = Math.max(over, this.ey[i] + Math.max(8, 0.17 * this.pm[i]) + 6 - low);
+    return over;
+  }
   /** what shows now (the hooks): name, text and the box of each; how far its speaker is, where its tail hangs (px from the box's
    *  left), and the speaker's face as the layout has it (the eyes' screen point and the pixels a metre is there; null for yours) */
   report() {

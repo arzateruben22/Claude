@@ -6,7 +6,7 @@
 //
 // It is done once per person and rim, when the arms are built. The frame is the finished hands' own (wheel-hands.ts H, mm).
 import { Bones, V3, add, cross, dot, len, madd, mul, norm, perp, sub } from '../../preview/hands-sdf';
-import { bonesOf, dimsOf, frames, LOOSE, mixed, OPEN, RELAXED, type D2 } from '../../preview/hands-live';
+import { bonesOf, dimsOf, FLAT, frames, LOOSE, mixed, OPEN, RELAXED, type D2 } from '../../preview/hands-live';
 import { HANDS, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
 import { WHEEL_CAST } from './wheel-cast-data';
 import { rimOf } from './rims';
@@ -38,7 +38,7 @@ const bonesAt = new Map<string, Bones>();
 /** the bones of a person's hand in any place it can be (`arm`: with the forearm the way it goes from that rim) */
 export function castBones(id: HandsId, key: MoveKey | `${string}-half`, arm = false): Bones {
   const k = `${id} ${key} ${arm}`, hit = bonesAt.get(k); if (hit) return hit;
-  const { d, fem } = buildOf(id), G = WHEEL_CAST.grip[id] as Partial<Record<string, CastGrip>>, pose = { relaxed: RELAXED, open: OPEN, loose: LOOSE }[key.replace('-half', '')];
+  const { d, fem } = buildOf(id), G = WHEEL_CAST.grip[id] as Partial<Record<string, CastGrip>>, pose = { relaxed: RELAXED, open: OPEN, loose: LOOSE, flat: FLAT }[key.replace('-half', '')];
   let b = pose ? bonesOf(d, fem, pose) : unpack(id, G[key]!); if (key.endsWith('-half')) b = mixed(castBones(id, 'shared'), b, 0.5); if (arm) b = withArm(b, G[key]!.fd);
   bonesAt.set(k, b); return b;
 }
@@ -65,7 +65,7 @@ export function offRim(id: HandsId, kind: RimKind, P: number[], from: number, to
 const cuts = new Map<string, number[]>();
 function skinRound(id: RealHandsId, key: MoveKey, r: RingSpec, moves = false): number[] {
   const k = `${id} ${key} ${moves} ${r.finger} ${r.joint ?? 0} ${r.at} ${r.wide}`, hit = cuts.get(k); if (hit) return hit;
-  const rimmed = key !== 'relaxed' && key !== 'open' && key !== 'loose', onRim = rimmed && !moves, G: HandPoints & { places?: Record<string, Float32Array> } = onRim ? heldHand(id, key as RimKind) : movingHand(id), own = ownIn(id, onRim ? key as RimKind : 'move', G), pos = G.places?.[key] ?? G.pos, b = boneOf(id, key, r.finger, r.joint), rest = roundOf(id, r), N = rest.length, TAU = Math.PI * 2, side = cross(b.d, b.n), P = new Float32Array(G.skin * 3), on = new Uint8Array(G.skin);
+  const rimmed = key !== 'relaxed' && key !== 'open' && key !== 'loose' && key !== 'flat', onRim = rimmed && !moves, G: HandPoints & { places?: Record<string, Float32Array> } = onRim ? heldHand(id, key as RimKind) : movingHand(id), own = ownIn(id, onRim ? key as RimKind : 'move', G), pos = G.places?.[key] ?? G.pos, b = boneOf(id, key, r.finger, r.joint), rest = roundOf(id, r), N = rest.length, TAU = Math.PI * 2, side = cross(b.d, b.n), P = new Float32Array(G.skin * 3), on = new Uint8Array(G.skin);
   for (let v = 0; v < G.skin; v++) if (Math.floor((own.charCodeAt(v) - 48) / 11) === r.finger) { const w: V3 = [pos[v * 3] - b.o[0], pos[v * 3 + 1] - b.o[1], pos[v * 3 + 2] - b.o[2]]; on[v] = 1; P[v * 3] = dot(w, side); P[v * 3 + 1] = dot(w, b.d) - b.l * r.at; P[v * 3 + 2] = dot(w, b.n); }
   const across = [-r.wide / 2, 0, r.wide / 2].map((y) => {
     const R = new Float32Array(N);
@@ -331,6 +331,21 @@ const qmul = (a: Q, b: Q): Q => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] 
 const qinv = (a: Q): Q => [-a[0], -a[1], -a[2], a[3]];
 const qrot = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); };
 const qslerp = (a: Q, b: Q, t: number): Q => { let c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const f = c < 0 ? -1 : 1; c = Math.min(1, c * f); const w = Math.acos(c), s = Math.sin(w), x = s < 1e-4 ? 1 - t : Math.sin((1 - t) * w) / s, y = (s < 1e-4 ? t : Math.sin(t * w) / s) * f; return [0, 1, 2, 3].map((i) => a[i] * x + b[i] * y) as Q; };
+/** one of a finished hand's own bones (boneOf's numbers), taken from the open hand to the flat one */
+export function flatBone(id: RealHandsId, b: number[], finger: number, joint: number): number[] {
+  const f = 4 + finger * 3 + (finger === 4 && !joint ? 1 : joint), A = frames(castBones(id, 'open'))[f], B = frames(castBones(id, 'flat'))[f];
+  const way = (v: V3): V3 => { const l = A.m.map((a) => dot(v, a)); return add(add(mul(B.m[0], l[0]), mul(B.m[1], l[1])), mul(B.m[2], l[2])); };
+  return [...add(B.o, way(sub([b[0], b[1], b[2]], A.o))), ...way([b[3], b[4], b[5]]), ...way([b[6], b[7], b[8]]), b[9]];
+}
+/** the open hand's skin `P` over the flat hand's bones: every point goes with the bones it lies on */
+export function laidFlat(id: RealHandsId, P: ArrayLike<number>, n: number, skinN: number): Float32Array {
+  const A = castBones(id, 'open'), FA = frames(A), FB = frames(castBones(id, 'flat')), own = WHEEL_CAST.own[id].move, B: number[] = [], w: number[] = [], out = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++) {
+    const i = v * 3, p: V3 = [P[i], P[i + 1], P[i + 2]]; lies(A, own.charCodeAt(v) - 48, v < skinN, p, B, w); let s = 0; for (const x of w) s += x;
+    B.forEach((c, j) => { const d = sub(p, FA[c].o), a = FA[c].m, b = FB[c]; for (let e = 0; e < 3; e++) out[i + e] += (w[j] / s) * (b.o[e] + b.m[0][e] * dot(d, a[0]) + b.m[1][e] * dot(d, a[1]) + b.m[2][e] * dot(d, a[2])); });
+  }
+  return out;
+}
 export function turning(id: HandsId, rim: RimKind, key: MoveKey, n: number, skinN: number): Turning {
   const A = castBones(id, rim), FA = frames(A), FB = frames(castBones(id, key)), qa = FA.map((f) => quat(f.m)), qb = FB.map((f) => quat(f.m)), own = WHEEL_CAST.own[HANDS[id].from ?? id as RealHandsId].move, l3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const rel = (F: typeof FA, q: Q[]) => F.map((f, i) => { const p = PARENT[i]; return p === ROOT ? { o: f.o, q: q[i] } : { o: qrot(qinv(q[p]), sub(f.o, F[p].o)), q: qmul(qinv(q[p]), q[i]) }; }), ra = rel(FA, qa), rb = rel(FB, qb);
@@ -351,6 +366,25 @@ export function turning(id: HandsId, rim: RimKind, key: MoveKey, n: number, skin
     },
     ring(c, a, b, dir) { const f = (F: typeof FA, p: V3) => dir ? [dot(p, F[c].m[0]), dot(p, F[c].m[1]), dot(p, F[c].m[2])] as V3 : loc(c, F, p), x = qrot(q[c], l3(f(FA, a), f(FB, b), kk)); return dir ? norm(x) : add(o[c], x); },
   };
+}
+
+/** the faces across the wrist, so that it can bend. A long thin one along the arm has its third point almost on the line between its two ends; the wheel at full lock bends the wrist, that point leaves the line, and the face turns over: a slit on the
+ *  back of Danny's wrist on the thin rims (2026-12-28). Where two faces meet along such an edge they meet along the other diagonal instead: as many faces, and no point moves. `up`: how far up the arm a point lies (mm) */
+export function supple(P: ArrayLike<number>, idx: ArrayLike<number>, last: number, up: (v: number) => number): number[] {
+  const I = Array.from({ length: idx.length }, (_, i) => idx[i]), zone: number[] = [], v3 = (v: number): V3 => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const way = (a: number, b: number, c: number) => cross(sub(v3(b), v3(a)), sub(v3(c), v3(a))), angle = (at: number, a: number, b: number) => { const x = sub(v3(a), v3(at)), y = sub(v3(b), v3(at)); return Math.acos(Math.max(-1, Math.min(1, dot(x, y) / (Math.hypot(...x) * Math.hypot(...y) || 1)))); };
+  for (let t = 0; t < last; t += 3) { const h = [0, 1, 2].map((k) => up(I[t + k])); if (Math.max(...h) > -16 && Math.min(...h) < 28) zone.push(t); }
+  for (let round = 0; round < 8; round++) {
+    const edge = new Map<number, number>(), done = new Set<number>(); let n = 0; for (const t of zone) for (let e = 0; e < 3; e++) edge.set(I[t + e] * 65536 + I[t + (e + 1) % 3], t);
+    for (const t of zone) for (let e = 0; e < 3 && !done.has(t); e++) {
+      const a = I[t + e], b = I[t + (e + 1) % 3], c = I[t + (e + 2) % 3], s = edge.get(b * 65536 + a); if (s === undefined || done.has(s)) continue; const d = [I[s], I[s + 1], I[s + 2]].find((v) => v !== a && v !== b)!;
+      if (d === c || edge.has(c * 65536 + d) || edge.has(d * 65536 + c) || angle(c, a, b) + angle(d, a, b) < Math.PI + 0.35) continue;
+      const A = way(a, b, c), B = way(b, a, d), m: V3 = [A[0] + B[0], A[1] + B[1], A[2] + B[2]], x = way(a, d, c), y = way(d, b, c), l = Math.hypot(...m); if (dot(x, m) < 0.5 * Math.hypot(...x) * l || dot(y, m) < 0.5 * Math.hypot(...y) * l) continue;
+      I[t] = a; I[t + 1] = d; I[t + 2] = c; I[s] = d; I[s + 1] = b; I[s + 2] = c; done.add(t); done.add(s); n++;
+    }
+    if (!n) break;
+  }
+  return I;
 }
 
 /** what `unfold` moved lies no deeper in the rim than it did */
@@ -393,7 +427,7 @@ export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<s
 /** the places a drive will ask for, one every quarter second from now (the menu's quiet moments; what is left when a drive starts or goes on is
  *  cut first, behind its cover: arms.ts `ready`); returns how to call it off */
 export function ahead(id: CastHandsId, rim: RimKind): () => void {
-  const todo = ['shared', rim, 'relaxed', 'loose', 'open']; let timer: ReturnType<typeof setTimeout> | undefined;
+  const todo = ['shared', rim, 'relaxed', 'loose', 'open', 'flat']; let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => { const k = todo.shift(); if (!k || !moveCache.has(id)) return; void castMovingHand(id).places[k]; again(); }, again = () => { timer = setTimeout(next, 250); (timer as { unref?: () => void }).unref?.(); };
   again(); return () => clearTimeout(timer);
 }

@@ -2572,6 +2572,49 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~3:51 AM PT**, on the repairs and tests still running: "Just carry on, and finish already". So v124 is frozen: only tests, and one repair joined later because it was serious (a black flash over half the picture when getting out on Ultra). Everything else goes into the update after it.
 
+- **2026-12-28, ~8:06 AM PT**: "Can we move this conversation to a new one now ?" Yes: the handoff is the top of `PROJECT_OC_HANDOFF.md`.
+
+- **2026-12-28, ~8:09 AM PT**, first message in the new main chat: "You are now the only chat that merges and updates both live links. Read the latest results from the helper chats listed in the handoff, tell them you are the main chat now, and carry on in the handoff's order: the Ultra graphics upgrade first, then the next small update. Films and trailers stay paused. Start by telling me in a few plain lines what's live, what's next and the ETA in Pacific time." All work lands on `claude/pursuit-one`.
+
+- **2026-12-28, ~8:20 AM PT**: "Bro Jesus how much longer for everything?" Answered with estimates: the Ultra graphics upgrade about 11 AM PT, the small update after it about 1:30 PM PT, if the tests find no real fault.
+
+- **2026-12-28, ~8:25 AM PT**, to "Can I raise that one test limit from 30% to 36%?" (the share of the main view's draw calls one face of the car's reflections may take; `tests/regression.mjs`, the sky probe): "yes raise it to 36%". That one limit only.
+
+- **2026-12-28, ~8:27 AM PT**: "And give me a before and after of several pictures to compare and confirm ultra is looking better and we're not just wasting usage". So: live v125 beside the new Ultra, same spots, with an honest verdict, before it goes live.
+
+- **2026-12-28, ~8:36 AM PT**, after the before and after pictures and the question whether to fix four things in Ultra first and send the small update out ahead: "Just pause on ultra graphics and finish up any tasks". So: the Ultra graphics upgrade is paused as it is, nothing thrown away; the small update (v126) is finished without it, and the loose ends the helpers have ready go in.
+
+- **2026-12-28, ~9:21 AM PT**: "ETA ?" Answered: v126 on both links about 12 PM PT, about 1 PM if a test finds a real problem.
+
+- **2026-12-28, ~9:23 AM PT**: "Give me the latest link and what's included". Answered with both links (v125) and what v125 and v126 hold.
+
+- **2026-12-28, ~9:31 AM PT**, with a screenshot of the main menu at 9:26 (`images/main-menu-2026-12-28/IMG_0212-main-menu.jpg`): "Make sure the music loads when the main menu starts, and also make the accretion noise quieter when ur going like 200mph. I can't tell the exact speed it gets loud. And also make the car animation at the top of the main menu a better pov like a cinematic multi angle pov driving through the neon streets at night. And also just for me, allow me to drive and use any car and color and Luna". Four things for the update after v126 (v127): (1) the menu music starts with the menu; (2) the acceleration or speed noise about 200 mph is quieter ("accretion", read as acceleration; the speed it gets loud at is to be measured); (3) the live scene at the top of the menu becomes several film angles of the car driving the neon streets by night; (4) in the owner's own build only, every car, every colour and Luna can be driven and used.
+
+- **2026-12-28, ~9:34 AM PT:** "*acceleration noise" (the word meant in the message before).
+- **2026-12-28, ~9:42 AM PT:** "And make the abilities work better like locked in and where you push traffic away, like make the cars spin out ur way in an animated fashion". For v127: Locked In (grip) is to be felt more, and Clear Path sends the traffic ahead spinning out of the way, animated, instead of what it does today.
+
+- **2026-12-28, ~9:44 AM PT:** "Also give me a reference image of Chad to give to ChatGPT" and "And a sample picture of all hands to give to ChatGPT as well too". Sent, straight from the game: `images/chatgpt-refs-2026-12-28/` (Chad from four sides; all nine drivers' hands on the wheel).
+- **2026-12-28, ~9:46 AM PT:** "Bro holy fuck none of these tasks build take this long, This is fucken opus 5.6 for crying out loud", then "Bro hurry tf up with all these tasks!!"
+- **2026-12-28, ~9:55 AM PT:** "Hands should look like this", with `images/hands-target-2026-12-28/all-hands-target.png` (all nine drivers, made from our own sheet in `images/chatgpt-refs-2026-12-28/`). What the picture changes: the thumb hooks round the inside of the rim instead of lying up along it, the fingers close over the rim with the knuckles showing, the back of the hand is broader with knuckles, tendons and veins, real skin (creases, pores, light hair, nails), woven sleeves, plainer real watches.
+- **2026-12-28, ~9:57 AM PT**, after the first pictures of both abilities: "Locked in Effect - have the hand motion be more like 🫸". A palm pushed out flat, fingers up, for Locked In. (In those pictures Clear Path has the raised left hand and Locked In the right hand by the wheel's side; the owner is asked whether Clear Path gets the push too.)
+- **2026-12-28, ~10:02 AM PT**, answering three questions: "1.) yess" (Clear Path gets the 🫸 push too), "2.) wilder" (the cars spin wilder), "3.) yes" (update both live links now with the menu music, the quieter noise and everything unlocked in the owner's copy, before the full test round is over, with the two small police faults in it).
+- **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
+- **2026-12-28, ~10:46 AM PT:** on the second grip look (`images/hands-rejected-2026-12-28/owner-screenshot.jpg`): "Bro wtf are you
+  saying, these look like absolute dog shit". Rejected. New way: `briefs/hands-from-the-picture-2026-12-28.md`.
+- **2026-12-28, ~11:14 AM PT:** on the hands made from their picture (first try shown, `from-picture-progress-1.jpg` on
+  `claude/v117-helper-3`): "Bruh just make it look as close as possible". Read in session as: go on this way for all nine
+  drivers, as close to `images/hands-target-2026-12-28/all-hands-target.png` as it can get, without asking at each step.
+- **2026-12-28, ~11:19 AM PT:** "I need this done in the next few hours so I can download this into the Apple software or whatever I have
+  to do". Read in session as: the iPhone app ready to open in Xcode and send to TestFlight this afternoon. The store stays in test mode.
+- **2026-12-28, ~11:20 AM PT:** "Get rid of anything saying test mode or test pack and make sure all this is functional for players to buy
+  items and apply to their profile correctly". Read in session as: the iPhone app sells for real through Apple's In-App Purchase,
+  every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
+- **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
+  Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
+- **2026-12-28, ~11:24 AM PT:** "How do I turn on the live server?" Answered from `server/README.md`: a Supabase project the owner
+  creates, its keys kept out of chat and the repo; gems, Club, Pass and the numbered car also need Apple's production
+  checks built on the server first. Version 1's three items need no server.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
@@ -2585,3 +2628,368 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 ## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
 - On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.
+
+## Ultra graphics, the second leap (2026-12-27, Pacific)
+- ~2:25 PM, in the Ultra graphics chat (`briefs/ultra-graphics-fable-2026-12-27.md`): "The game should look as realistic as it
+  possibly can with no shortcuts of the objective or lower quality than what maximum graphics can offer - separately also make
+  sure the game doesn't lag when using ultra graphics". Read in session as two standing rules for Ultra: (1) the target is
+  the most realistic picture the phone can draw, never a cheaper stand-in for a step's goal; (2) Ultra must not lag: every
+  step is also judged on its cost, and a real iPhone is the only judge of speed.
+- ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
+  session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
+  queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.
+
+## Leila and Jessica nearer their pictures (2026-12-28, ~12:20 PM PT)
+- With a picture of two character cards (`images/leila-jessica-target-2026-12-28/leila-jessica-cards.png`): "Revise these characters
+  as well too so they can match the pictures". Read in session as: rebuild Leila and Jessica (`jas-cruz`) the way Chad was rebuilt
+  today. Brief: `briefs/leila-jessica-closer-2026-12-28.md`.
+- The same hour, shown to the owner, no answer yet: Chad rebuilt (e1b20558a, local), the abilities (c66c69545), Chad's hands from the picture.
+- ~12:25 PM PT, with a crop of the open push hand from the abilities picture (`images/hands-rejected-2026-12-28/push-hand-owner-crop.png`):
+  "Hands still need to be fixed". Read in session as: the push hand must get the same real look as the picture hands; added to
+  `briefs/hands-from-the-picture-2026-12-28.md`.
+- ~12:32 PM PT, on the two abilities clips from Chad's seat: "Okay arms look way too skinny and long and thumbs still look weird wtf".
+  Added to `briefs/hands-from-the-picture-2026-12-28.md` (thicker, shorter-reading arms; thumbs as in the picture; the push hand too).
+
+## The live server, first half (2026-12-28, ~12:45 PM PT)
+- The owner made the Supabase project `oc-ultra` (project URL https://geristumrfuhkcxffbqe.supabase.co), ran
+  `server/supabase/all-in-one.sql` in its SQL Editor and gave the project URL and the publishable key in chat. Checked from here
+  with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
+  the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
+  and their secrets. Live mode stays off until the owner says so.
+
+## Chad's skeleton (2026-12-28, ~12:50 PM PT)
+- Asked "Do you want me to change his skeleton so the arms and hands match your picture?": "Yes fix his skeleton so the arms match".
+  For Chad only. Brief: `briefs/chad-closer-2026-12-28.md`, round 2.
+
+## Launch material from ChatGPT (2026-12-28, ~2:20 PM PT)
+- The owner sent a zip made with ChatGPT from the main chat's prompt: a privacy policy draft and App Store listing text
+  (`owner-refs/launch/`), four-view sheets of Danny, Jordy, Kate and Tyrone, an open push hand from the seat, and four icon ideas
+  (`images/chatgpt-launch-2026-12-28/`). Drafts: nothing chosen yet. The push hand is added to the hands brief as its target.
+  Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
+- ~2:25 PM PT: "Go with the police lights icon". `images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png` is the app icon
+  (`ios-app/assets/icon-1024.png` and the Xcode icon set). `npm run icons` would draw the old mark over it: the script now leaves the icon alone.
+
+## Jordy, Danny, Tyrone and Kate: targets (2026-12-28, ~2:35 PM PT)
+- The owner sent a second zip made with ChatGPT (`images/cast-targets-2026-12-28/`): a card and a four-view sheet each for Jordy
+  (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
+  is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
+  The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
+- ~2:08 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+  Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
+- ~2:14 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+  the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
+- ~2:17 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+  (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
+  helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
+- ~2:18 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
+  pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
+  some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
+- ~2:40 PM PT: "I'll get back to that later" (on the three open launch questions: the public support email, the name on the Apple
+  Developer account for the privacy policy, and the answer to Apple's loot box question). Left open; not asked again today unless
+  the app is otherwise ready to submit.
+- 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
+  on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
+- ~2:52 PM PT, on Kate's second look: "And will clothes fit accordingly?" Read as a requirement for every rebuilt character: all
+  wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
+- ~3:06 PM PT: "Yes" to "Should I rewrite that test (tests/kate-look.mjs) for her new look?". The old test checked the 21 Dec Kate
+  (long straight hair, gym set), which the owner's pictures of today replace. Helper 3 rewrites it for the new look, as strict.
+- ~3:40 PM PT, on a crop of Kate's outfit sheet showing the two Muse outfits (aurora_shift_set, high_tide_set;
+  `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
+  Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
+  any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
+- 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
+  have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
+- ~3:53 PM PT, a question, not yet a decision: "Idk should we keep the Roblox style on everyone except Chad and Luna so they feel
+  more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
+  unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
+  (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
+- ~3:57 PM PT: "Okay pause everything with the switch". Read as: pause all work on moving the free cast to the smooth style.
+  Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
+  look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
+  the menu film and the iPhone app are not part of this and continue.
+- ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
+  everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
+  rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
+- ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
+  the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
+- ~4:33 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
+  This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
+- ~4:45 PM PT: two zips from ChatGPT ("OC-Ultra-Part-1.zip", "OC-Ultra-Part-2.zip"), "Analyze and see what else chat can do".
+  Saved under `images/chatgpt-launch-2026-12-28/`: `06-luna-hands/` (a woman's hands at the wheel: straight, left, right, open
+  push; the target for LUNA's hands), `07-launch-screen/`, `08-store-frames/` (six App Store frames + Placement.txt),
+  `09-premium-characters/` (Idris, Sienna: ideas only, nothing decided or promised), `10-launch-posts.txt`.
+  The main chat's findings: the frame "Six cars to earn" is not true for version 1 (three cars are earned by driving); Sienna's
+  red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
+- ~4:43 PM PT, on Sienna's heels (idea only): "Make them Blue then fir the bottom". Her soles become blue, not red.
+- ~4:44 PM PT: "Or actually the same color as the coat". Sienna's soles: the cream of her fur coat (replaces blue).
+- 4:46 PM PT, on a phone screenshot of getting out as Chad (`images/owner-phone-2026-12-28/getout-chad-hand-4-46pm.png`): "Hand
+  need tone fixed and also it takes like 15 seconds to get off so wee need to update and that ultra graphics are still laggy
+  when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
+  (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
+  driving on the owner's phone.
+- 4:51 PM PT, on two Garage screenshots (`images/owner-phone-2026-12-28/garage-*.png`): "Also let's display these in order of
+  rarity and make rovente ultra and the vespera epic instead". The Garage's row of cars is ordered by rarity; the Rovente's
+  tier becomes Ultra and the OC Vespera's becomes Epic. Open, checked before it ships: whether a car's tier also sets its
+  odds in After Hours Cases (the odds table never moves without the owner's word).
+- 4:51 PM PT, on a screenshot of the Paused panel (`images/owner-phone-2026-12-28/paused-panel-4-51pm.png`): "And remove any
+  unnecessary information here like HD should be taken out and we'll take out the option for a clock, we'll just make it super
+  fast paced day and night game - think the whole day and night should passs within an hour or what do you think ?"
+  Decided by the owner: the HD choice leaves the panel (Low retro and Ultra stay); the clock setting leaves; day and night run
+  by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
+  hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
+  Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
+- ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
+  HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
+- ~5:00 PM PT: a third zip from ChatGPT ("OC-Ultra-Garage-Sienna-Chad.zip"), saved under `images/chatgpt-launch-2026-12-28/`:
+  `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
+  `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
+  "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).
+- ~5:02 PM PT, on the menu film's recording: "Looks good but just make it play immediately". The film is approved; it must be
+  moving the moment the menu shows (today the first picture is asked for about half a second after the menu and then has to
+  download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
+- ~5:22 PM PT, on the before/after of Chad's getting-out hand: "Chads arms look skinny". His sleeve and forearm in the get-out
+  view get the thickness of his rebuilt body (helper 5); the same complaint at the wheel is in the hands job (wf_b9461aa5-e37).
+- ~5:27 PM PT: the name on the Apple Developer account is "Ruben Arzate" (the owner's screenshot, not saved: it shows an
+  Apple ID). "Yes" to putting that name in the privacy policy as the developer. Asked: "is there an email i can make for this
+  game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.
+- 5:51 PM PT: the game's public support address is ocultrasupport@gmail.com ("OC Ultra Support"), made by the owner for the
+  App Store listing, the privacy policy and all inquiries. In the launch papers now.
+  - Checked, 5:30 PM PT: no. Neither car is a case item. The cases' pool (`src/ultra/rules.ts` POOL) holds two things that
+    drive, the Tempesta and the OC Halo, both Epic; the OC Vespera is a `collection` item with no tier, granted for holding
+    Aurora and Black Crown (those two stay Ultra case items), and the Rovente is in no ledger list at all: it comes only
+    with the Chad Pack. The two badges live in `src/ui/garage/badges.ts`, which only the Garage reads. So the change moved
+    no chance, no odds line and no price: 60 / 30 / 9 / 1 % and every pool as before.
+  - Done as asked: the Garage's row and cards go Common, Rare, Epic, Ultra, the rarest last, and within a tier the order
+    they had (by speed; a body after its car). "What the badges mean" now says Epic "Collections, pack colours, Founders'
+    Road, and Epic case items" and Ultra "Numbered, a pack's car, or an Ultra case item" (it said "Packs, ..." and "... or
+    made from Ultra items", which the two new badges would have made untrue). Not changed, for the owner to say: the menu's
+    own row of cars on the Race page still goes by speed with the car you drive first.
+- ~6:07 PM PT, after trying the 6:03 PM links: "Okay it's slightly faster but still a little slow, getting in the car works
+  quick though and ultra doesn't seem to be lagging. Prioritize the new Home Screen asap!!" (The get-out and Ultra fixes were
+  not on the links yet when they tried.) The menu film goes first.
+- ~6:15 PM PT: a fourth zip from ChatGPT ("OC-Ultra-Launch-Extras.zip") with "Speed it up!!!!!". Saved under
+  `images/chatgpt-launch-2026-12-28/`: `13-exit-hands/` (a hand flat on the door sill, man and woman, day and night: the
+  target for the getting-out hands), `14-sky/` (eight times of day from the seat, with hex colours for sky, horizon and
+  road: the target for the fast day and night), `15-social/` (five square post pictures); and
+  `launch/store-listing-es-MX.txt` (the Spanish listing, not yet checked against the English one).
+- ~6:44 PM PT: "Prioritize fast day and night and getting out under 3 seconds". Both go ahead of Chad's hair and the hands.
+  Helper 4 joins the fast clock with helper 7's dusk repair and tests getting out at the session's start time; helper 6 pushes
+  the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.
+- ~7:00 PM PT, on the friend's Mac: "the game on my phone loaded". The app builds and runs on the owner's iPhone. Team
+  "Ruben Arzate", bundle id com.topspeedoc.ultra, device registered. The clone is at ~/OCUltra (not ~/Claude).
+- ~7:10 PM PT, from the iPhone app: the Ultra sheet's compare picture "doesn't seem to be working and sliding". Fixed.
+  Apple's test purchase sheet showed for the OC Hypercar at $9.99; after a restart "Yes it's still there".
+- ~7:13 PM PT: "Okay can I keep the game downloaded on my phone to add revisions and then make the final I update tomorrow?"
+  Yes. Then: "Okay make the final updates So I can get the latest version to download and play and test, Include the chad
+  and Rovente for me to play and Luna". An owner's own copy of the app (`npm run sync:owner` in ios-app; never uploaded;
+  `npm run check` fails on it).
+- ~7:32 PM PT, from the iPhone app (picture: owner-refs/images/owner-phone-2026-12-28/ultra-280mph-app-7-32pm.png, the OC Halo
+  at 280 mph at sunset on Ultra): "Broooo ultra looks fucken amazing!!!!!!! And smart idea with trying for free for 3 minutes
+  omgggg. But It did get a little laggy when I hit this speed right here. Make sure night time looks just as goated and also
+  the police chase". So: the lag at top speed on Ultra (the trails are on screen there); night and Pursuit on Ultra to the
+  same standard as this sunset.
+- ~7:45 PM PT, from the iPhone app (their own copy): "Yes for Chad, and also it still take a little Long stepping out the car
+  when parked but much faster". So the Chad pack shows in the owner's copy; getting out is better but not there yet on the
+  phone (that copy is from before helper 6's 7e038ec88).
+- ~10:55 PM PT: "Eta ??"
+- ~11:36 PM PT, of the night and police chase pictures on Ultra (the main chat had asked: right as it is, or pushed further):
+  "Whatever you suggest, just hurry". The main chat's call: take the night look as built, once its independent check is in; no
+  extra round on the moon or the sky colour.
+- ~11:40 PM PT, from the iPhone app (picture: owner-refs/images/owner-phone-2026-12-28/pursuit-rear-cam-blocks-view.png, a
+  Pursuit at the wheel of the OC Hypercar on Retro, the police camera under the speed panel across half the screen): "Another
+  thing, don't make the police cam so distracting either by placing that somewhere else, or don't make the cam as long ? It
+  just can block the field of view when traffic is closer in terms of cars potentially bumping into".
+- ~11:59 PM PT: "Okay just finish up any task already". So: finish and join what is in flight; start nothing new.
+- **2026-12-29, ~8:15 AM PT:** "What can chat be doing ?" (ChatGPT). Suggested: the game's website and a check of the English and
+  Spanish listings, one zip: `briefs/chatgpt-website-2026-12-29.md`. Its Cops & Robbers work is back as PR #67, not looked at here yet.
+- **2026-12-29, after the website prompt:** "What about rendering graphics still ?" Read as: can ChatGPT still help with graphics. Answered:
+  target pictures yes (daytime police chase, the night road facing away from the moon, the view behind in a night chase), the
+  game's own graphics code no; the Ultra upgrade stays paused until the owner says go.
+- **2026-12-29, right after:** "Okay send a big ass prompt for the grnocis then" (graphics). Sent: `briefs/chatgpt-graphics-pack-2026-12-29.md`,
+  12 target pictures with numbers, textures, skies, a light guide and a top 10. For after version 1; the upgrade stays paused.
+- **2026-12-29:** "Nah bro you attach the screenshots too": the main chat takes the game's own screenshots for the ChatGPT prompts.
+- **2026-12-29:** the owner sent ChatGPT's "OC-Ultra-Launch-Kit-Download.zip": `launch/faq.txt`, `launch/review-notes.txt`,
+  `launch/video-scripts.txt` and `images/chatgpt-launch-2026-12-28/16-launch-kit/landing-page.png`. Checked here: one wrong line
+  (when Ultra's Buy button shows), corrected in the FAQ and the review notes. The FAQ showed that `ios-app/pages/` still described
+  old test builds: both pages are rebuilt from the final privacy policy and the game as it is. The policy's line on the time of
+  day now says the game's own clock (it no longer reads the phone's). The landing page says "Download on the App Store": only
+  once the game is there; "Coming soon" until then.
+- **2026-12-29, on a photo of the icon on their phone ("TopSpeedOC:U..."; not saved, it shows a person):** "Yes I just want it to say OC Ultra
+  and also in the app icon, I think it should say OC or Ultra or both ?" Decided: the name under the icon is **OC Ultra** (Info.plist).
+  Open: the words in the icon, `images/icon-words-2026-12-29/` (A: OC, B: ULTRA, C: both); the main chat suggests A.
+- **2026-12-29:** "I think I like option B": the app icon says ULTRA (`images/icon-words-2026-12-29/B.png`, the word a little smaller than in the
+  mockup so it clears the rounded corners). In the Xcode icon set and `ios-app/assets/`.
+- **2026-12-29:** two more zips from ChatGPT, "OC-Ultra-12-Screenshots.zip" and "OC-Ultra-Store-and-Scene-Guide.zip": saved under
+  `images/chatgpt-launch-2026-12-28/17-store-and-guide/`. Four store pictures are filled with our own Ultra captures; the garage and
+  walking ones are waiting for a capture.
+- **2026-12-29:** "What else can ChatGPT be doing." Not back yet from its list: the website's real pages, the English and Spanish listing check, and the graphics
+  target pack. New, suggested: the six store pictures with Spanish words.
+- **2026-12-29, from the iPhone:** "Also there seems to be a flickering in the top right corner in both retro and ultra and in both game modes, check
+  and fix it".
+- **2026-12-29:** "Also I think heat 5 should have a very upbeat edm fast paced soundtrack, do we have enough eleven labs credit to loop a 1
+  minute song".
+- **2026-12-29:** "Okay and when heat 5 kicks after the radio shout, make a guy and girl voice of them saying it in a very cool, cocky, confident way
+  of saying something like "heh time to show these boys what's up.... Pa Que Sepan 😎"".
+- **2026-12-29:** "Pa Que sepan is a Spanish term btw so pronounce it as is".
+- **2026-12-29:** "Also can you give me a prompt to give to ChatGPT to remake 3 updated trailers or even more than that if it could, primarily
+  focusing on free drive and the police chase, maybe if we can throw in a character series like Chad starting off with thr normal car and trying
+  to get OC ultra car".
+- **2026-12-29:** "Okay make the pa Que sepan sound more American, and make the voice sound cooler - like if he was duke nukem all fresh and chill
+  and nonchalant". (An original voice with that attitude; not a copy of any actor's.)
+- **2026-12-29:** "Ohh and the edm take was goated so make sure it's just looped correctly so it can play infinitely while being in heat 5" (the first
+  take; saved in `owner-refs/audio/heat5-edm-2026-12-29/`).
+- **2026-12-29:** "Okay they sound too ai, fix that, and a little emphasis on "theseee boys what's up"" (Heat 5's guy and girl lines).
+- **2026-12-29:** "Okay the audio should be 3-4 seconds max" (Heat 5's guy and girl lines). "Where's the ChatGPT prompt" (the trailers' prompt:
+  `owner-refs/briefs/chatgpt-trailers-2026-12-29.md`).
+- **2026-12-29:** (zip) `OC-Ultra-Website-and-Frames.zip`: the website and store frames from ChatGPT.
+- **2026-12-29:** "Guy 3 was the best but still needs fixing, we'll leave it just for Chad in terms of heat 5 audio with the voice" (the driver's line
+  plays for Chad only; everyone else has the radio's shout, then the song).
+- **2026-12-29:** "Just drop the chad audio rn and as far as the website whatever you think is best" (Chad's Heat 5 line is out of the game for now, its
+  takes kept in `owner-refs/audio/heat5-line-2026-12-29/`; the website goes online where the main chat thinks best: GitHub Pages, a repository of its own).
+- **2026-12-29:** "Continue then" (the store pictures: all 12 done, `images/chatgpt-launch-2026-12-28/19-store-final/{en,es-MX}`, 1290 x 2796, no see-through; waiting for the owner's yes.
+  01, 02 and 04 are the earlier captures, so 02 shows the police camera as it was before it was made smaller).
+- **2026-12-29:** "Yes but let's just stick with the English version only and have the other in store app purchases been implemented into the new version ?" (the 6 English store
+  pictures approved; the App Store page is English only for version 1, the Spanish listing and pictures stay unused; the purchases question answered in chat).
+- **2026-12-29:** "Okay let's also reduce the amount of color selections, I feel like it's too many and some are similar. Also what about the oc hypercar 333 founders edition that was like $20 or 25".
+- **2026-12-29:** "And what do I need to do again to make the other items purchasable?" (answered in chat: Apple setup for the three; the server for the rest).
+- **2026-12-29:** "I want everything live and up for sale from the very first launch" (changes the Dec 28 plan of three items in version 1: the launch now waits for the
+  server and every paid item: the numbered Founder Edition, gems, Starter, Club, Ultra Pass, paid cases, the Chad pack. The standing rules stay: real gems only once the
+  server ledger and cloud save are live; case odds never move; test mode until the owner says live).
+- **2026-12-29:** (quoting the three things still to be built: a live server, the app selling the rest, signed-in players earning gems) "Then fucken build it!!!" (the go-ahead: in work on `claude/live-store-local`).
+- **2026-12-29:** "ETA?"
+- **2026-12-29:** "That's pretty dumb to re-release the OC hypercar edition so what's the next best approach ? Make it say coming soon and black it out and just make the rovente purchasable only ?" (asked for a recommendation; answered in chat, waiting for their yes).
+- **2026-12-29:** (quoting "You can currently earn that car for free with 400 miles and a 4-minute Heat 5 chase. I'd hide that too, but quietly count everyone's miles, so early
+  players have a head start when it drops.") "Yes and also yes also put ???". Decided: **launch** sells the Chad Pack (Chad + the Rovente, $12.99, 18+), Ultra graphics $9.99
+  and the Founders Package $4.99. The OC Hypercar is a black silhouette named "???", locked, no price, no way to earn it shown; its miles and chases are counted all the
+  same. The numbered 333 ($24.99) opens it in the first big update with gems, Club, Pass and paid cases. Replaces "everything from the very first launch" of the same day.
+  Chad and the Rovente are now in version 1's public material.
+- **2026-12-29:** "Should we also block off driving in streets ? Until the next big major update to include live servers for Vega and vinnies etc" (a question; recommended keeping the streets
+  and Vega & Vinnie's open: they need no server, picture 5 shows them, and Chad is seen on foot there. Open until the owner says otherwise).
+- **2026-12-29:** "Okay let's block off harbor blvd and diamond boulevard as I want to make updates to the buildings but I don't have enough usage for that" (decided: both roads closed at launch,
+  opened again when their buildings are redone).
+- **2026-12-29:** "Make each car only able to to earn 2 colors so a total of 3 colors and the rest is bought by the founders package and brake caliper colors etc." (each car: its own color plus
+  2 to earn; every other color, and brake caliper colors, come with the Founders Package. Replaces "everything the game has today stays free" for car colors.)
+- **2026-12-29:** "Basically I just want Vega and vinnies accessible and the the very few streets surrounding it" (decided, wider than the message before it: at launch every city street is closed
+  except the few around Vega & Vinnie's; Harbor Blvd, Diamond Boulevard and the house with them. The freeways stay as they are.)
+- **2026-12-29:** "Can we put like roadblocks and say under construction?" (decided: striped roadblocks with a "ROAD CLOSED / UNDER CONSTRUCTION" sign across every closed street)
+- **2026-12-29:** "Separately how can we make Vega and feel more fun or engaging for offline play in the meantime while the next update launches? Maybe a way to earn cash ? And the cash is what's
+  gonna buy the houses etc ? And in the meantime cash can let you buy credits to use the rovente for one time use ? It should feel immersive, like either playing 1v1 with a bot against pool, or
+  acting like a bartender and have a fun drink pouring game, etc." (an idea and a question: a plan was sent back; nothing built yet)
+- **2026-12-29:** "Something funner than that, poll is barely acceptable" (about pool at Vega & Vinnie's). Pitched back: Vinnie's Night Jobs (he lends the Rovente for one timed getaway, paid in cash), Happy Hour Rush (a
+  60-second first-person pouring and sliding game), Bouncer later. Waiting for a pick; nothing built.
+- **2026-12-29:** "Pool" (correcting "poll"), then a screen recording and "Think something like this, where it gets more progressive etc": a business that grows by carrying, serving, scooping cash and unlocking pads.
+  Written up as `owner-refs/briefs/run-the-bar-2026-12-29.md`; not built, waiting on whether it goes in version 1 or the first update.
+- **2026-12-29, about 3:05 PM PT:** "Let's wrap this up asap! I'm gonna be Mac in 30 min": the launch version is on `claude/pursuit-one`; the short list is at the top of `owner-refs/launch/MAC-STEPS.md`.
+- **2026-12-29, after 3:15 PM PT:** "Yes the bar game checks out": the growing bar business (`briefs/run-the-bar-2026-12-29.md`) is the first free update after version 1. Built on its own branch; it joins
+  `claude/pursuit-one` only after version 1 is uploaded.
+- **2026-12-29:** "Okay keep doing the bar game in the meantime and yea, the cash earned shouldn't be easy to buy a house, it should take a relatively long time but not an exaggerated amount either". The bar game goes on;
+  its pay is set so the first house (22,000) takes a few hours of play.
+- **2026-12-29:** (the bar game) "Expand the game more like make it look more fun and bigger space and have a soundtrack to match the atmosphere". Bigger rooms, two new ones, more going on in them, and its own music.
+- **2026-12-29:** "Also in the main menu, it should display how much cash you have and should we make a transfer of x amount of cash per gems to then buy the rovente". The cash on the menu: being built. Cash for gems: a question,
+  answered with a recommendation, nothing built until the owner says.
+- **2026-12-29:** asked whether version 1 has the bar game and the cash on the menu (it has neither), and offered to upload now without them or wait for them: "Okay let's do 1". Version 1 goes to Apple as it is; both
+  come in the first update after it.
+- **2026-12-29, 4:11 PM PT:** made the public repository `schflrr/oc-ultra-site` for the website, and "let's add a business name as Scheffler Woods": the name on the privacy, support and terms pages.
+- **2026-12-29, about 4:25 PM PT:** made `oc-ultra-site` again in the main GitHub account (the `schflrr` one is not used). The app's Privacy and Support links go to https://arzateruben22.github.io/oc-ultra-site/.
+- **2026-12-29, about 4:20 PM PT, playing version 1 on the phone** (Driver page and Wardrobe pictures): "Two things, I thought Luna wasn't gonna be in the store and I thought only Chad was gonna have hands". Luna is hidden with GEMS_ON (`src/platform.ts`), and
+  everyone made of blocks has block hands on foot and in the Driver page. Then: "And shouldn't we take off gems all entirely ? And wardrobe as well too since we're not implementing any of that ?" Yes: gems, cases, Style Credits,
+  the Rewards tab and the Wardrobe come out of version 1, and return with the server.
+
+## 2026-12-29, evening: the last changes before version 1 goes to Apple
+
+- "And make the car display Icon look more goated; maybe turned sideways like the rest and it has like smoke coming out or like an aurora ?" The "???" car: side-on black shape, aurora and smoke (`tools/mystery-car.py`).
+- (Store screenshot) "Also this look too clustered so organize it quick!!" The app's Store: one line, the three items, then what you own, Restore Purchases and the terms. No empty "Your items" box.
+- (Settings screenshots) "If we can also put the ultra realism setting with graphics and also if we can make the menu selection more compressed or organized or like it's within the own games main menu" Ultra Realism is under Graphics. A phone's sections are the game's own buttons, three across, in place of the phone's pop-up list.
+- "ETA ?", "Quick!!!"
+- "Let's make an America's Most Wanted  heat level where minimum speed is 225 mph and you can't break anymore ..." In full in `owner-refs/briefs/most-wanted/BRIEF.md`. For the update after version 1; it doesn't hold up the upload.
+- "That heat level is after a minute on heat 5". In the same brief.
+- "Let's also have the OC halo and vespera be blacked out as well too, but ig doesn't heck the same cool background as the OC hypercar", then "Oh yea maybe just show Their headlights out only, like the light is only thing showing and not the silhouette of the car". Both are "???" and Locked, only their headlights lit in the dark (`tools/mystery-lights.py`), on the front page and in the Garage.
+- "Do that for Luna as well too and just show the hair with flowers on the hair and that's it had that wavy texture". A "???" driver on the Driver page, a picture and not a choice (`tools/mystery-luna.py`).
+- "Can a different Claude account keep making updates and pushing? Just in case I run out" Yes, from this branch; the two live links belong to this account, so another one needs its own.
+- (the name of the level above Heat 5) "What about "He's America's most wanted"". Suggested back: the voice says it as a line ("He's" or "She's", by the driver), and the screen says HEAT 6, so the TV show's name is not a title. Waiting for the owner's yes.
+- "No we need this updated with heat level 6, so what about instead with something like "unstoppable heat, there's no going back" and the 5 heat level icon gets removed and the game menu shows a wider screen to showcase the fighter jets". The level is Heat 6, the voice says "Unstoppable heat. There's no going back.", no TV show's name anywhere. At Heat 6 the five-level heat icon goes away and the view pulls back wide to show the jets. Built now on its own branch, so version 1's upload isn't touched.
+- "ETA for all this ??", "Give me the latest update and what does oh include again ?" Told them what version 1 includes; the two live links get version 1's changes now (live163), Heat 6 and the bar game come after the upload.
+- "What does version 1 have again ?" Answered with a correction: for sale are the Chad Pack ($12.99, with the Rovente), Ultra graphics ($9.99) and the Founders Package ($4.99); the OC Hypercar is not.
+- "Give me the demand to download and try again" Sent the Mac command and the upload steps.
+- (home screen of version 1 on their iPhone) "Switch the order so the hyper car should be 3rd and make the silhouette look more prestige and "aura", aura in the sense of how lit is and cool. If not the silhouette then any other best fit hype option". The three "???" cars: the winged lights, the bar of light, then the hypercar.
+- "And make Vega and vinnies blocked out as well too ..." In full in `owner-refs/briefs/vv-blacked-out/BRIEF.md`. For the first update; asked whether players can still go inside.
+- "Make it where you have to give an ID and and you show ur wallet but it's empty and a bubble pops out saying like "shoot, I left it at diamond boulevard"". The door of Vega & Vinnie's: nobody gets in for now. In the same brief.
+- (the new "???" hypercar) "Love the hypercar looks as well too holy fuck!!!" Approved: that look stays.
+- "ETA for all this ??", "Give me the ChatGPT prompt as well too". Sent: six pictures (the comic page upright and on its side, an empty shout bubble, the HEAT 6 burst, Vega & Vinnie's front and patio).
+- "Prioritize Vega and vinnies over the heat level". Heat 6 waits (rules, song and voice are on `claude/heat-six-local`); Vega & Vinnie's blacked out is built first.
+- "Can a different clause account work on that in the meantime ?" Yes: Heat 6 goes to a second account (`owner-refs/briefs/heat-six/HANDOVER.md`, with the work so far as a patch). It pushes to its own branch; the main chat merges.
+- "Give me the chat to got prompt as well too": sent again, Vega & Vinnie's first, eight pictures (front, patio, empty wallet, bubble, the comic page upright and on its side, shout bubble, HEAT 6).
+- "But you make the heat level sounds effects doable here cause eleven labs is in this account". All of Heat 6's sound is made by the main chat; five effects added to the handover.
+- (Vega & Vinnie's glass) "Okay make the glass windows darker", "Less colors and lights as well too".
+- "And make there be a cheetah silhouette but standing up, he has sunglasses too, and has like a long coat with his arms tucked in. He's just walking around across the rooftop and staring directly you'll when you stare at him more than 5 seconds. you'll start automatically zooming in subtly when you focus ur attention on him too" (Vega & Vinnie's roof).
+- (Heat 6 voice) "It should be about 3.5 seconds for the voice but not forced either".
+- (patio) "Make the patio chairs be black instead and the people more younger and night life clothes".
+- (the cheetah) "But make him kind of like an actually like a cheetah.   I want people to be like "wtf 😭😂"".
+- (the cheetah) "Make him walk across the whole rooftop as well too".
+- (the cheetah) "Slightly bigger head, matching a cheetah  more".
+- (the cheetah) "Make him have a devious grin / smirk".
+- (Heat 6 voice) "And heat voice A sounded the best but let's make the voice deeper and slightly faster". Voice A (natural), pitched down, about a tenth faster.
+- (the cheetah) "Make him slightly darker on the rooftop so he looks more mysterious".
+- (Heat 6 voice) "Less deeper , and faster maybe 2 seconds instead. And more energy and dramatic".
+- (Heat 6 voice) "Dramatic 2 was the best but slightly deeper, with a hint of a perfect radio type like voice." Final: `owner-refs/audio/heat6-2026-12-29/voice-final.mp3`.
+- (the cheetah) "Like grin and more of a smile / smirk but subtle".
+- (the cheetah) "And make his figure more blacked out still, like it's kind of hard seeing his face".
+- (ChatGPT's zip `OC-Ultra-Vega-Vinnies-Heat-6.zip`, sent with no words: the eight pictures asked for.)
+- (the cheetah) "Like I shouldn't his cheetah print so visible".
+- (the cheetah) "Make him darker or more blacked out". All but black now: the outline and the glasses.
+- "Get rid of heat 6 remember cause it's the new unstoppable heat level". The level is named Unstoppable Heat everywhere a player looks; no "Heat 6", so ChatGPT's HEAT 6 lettering is not used.
+- "Give me the prompt for the other Claude accountz, include getting dine as quickly as possible." (Unstoppable Heat, given in chat.)
+- (screenshot of Vega & Vinnie's old loading screen, sunset and an open bar) "Loading screen needs to change and also, what I mean by walk across, I'm talking about like diagonally from the building too onto the other side". The cheetah crosses the roof corner to corner; the loading screen is the blacked-out front.
+- (picture of the patio) "Make the tip lights fancier, they should be exotic lights as well too": the top lights. Gold halo chandeliers and glass drops in place of the string bulbs.
+- "Make the outside building from parking lot side look like that as well too": the lot side dark like the front, stone and gold light with the hanging lanterns, the blue and pink neon gone.
+- (the patio and lot lights) "The lights should just be white / clear, they should be longer and not dangling or have only 1 dangling": long white lines flat on the ceiling, one crystal piece hanging in the middle, no lanterns, no colours; the lot side the same white.
+- (picture of the Character page, "188 cm") "Have every metric in inches anywhere applicable and use United States metric system for all types of units": heights in feet and inches; miles, mph, feet, pounds, degrees F everywhere a player reads.
+- "Also make Chad have slightly more stubble".
+- (the "???" hypercar in the garage) "Remove the galaxy background and have an exotic premium luxury exotic car showcasing type of mystery reveal instead. The vibe should still feel overall mysterious and hype!!"
+- "Make there big a big door like in the picture as well too": big black double doors at Vega & Vinnie's front, as on the loading picture (long gold handles, light down both sides).
+- (the mystery car) "Maybe make there flames that coming out every 10 seconds from the tires": a burst of fire off the tires every 10 seconds, on the garage card and the home card.
+- "Make sure the loading screen is matching accordingly if someone chooses it from the main menu screen": the blacked-out loading picture also when Vega & Vinnie's is picked on the main menu (and its menu card to match).
+- (the mystery hypercar) "And make the OC hyper have a different background than lines. Let's do mirrors surrounding it": tall mirrors round the car in place of the lined wall, each with its own reflection of the car.
+- "Make the mirrors work scientifically too matching the mirror reflections": each mirror's picture worked out from the 3D car by the law of reflection, not a pasted copy.
+- "Also make [ultra] realism, kick in at 200 miles instead. Make there be heavy heartbeat in the background as well too": the Ultra Realism effect starts at 200 mph; a heavy heartbeat under it.
+- (the mystery car's fire) "Make the flames like a smooth Trail, super artistic and beautiful": long smooth ribbons of fire off the tires, not puffs.
+- (Ultra Realism) "Actually make it at 250 mph instead": the whole effect (edges, shake, muffled sound, heartbeat) starts at 250 mph, not 200.
+- "Make the cheetah walk back to normal after you've fully zoomed in on for 2-3 seconds": 2.5 s after the zoom is all the way in he turns and walks on, and the view eases back.
+- Asked for the Mac command again: given the App Store copy's (version 1).
+- "No that's why, so how much longer to play that app on the phone not including heat 6?": wants tonight's work in the phone app, not version 1 as it stood; everything but Unstoppable Heat goes onto claude/pursuit-one for the Mac.
+- "Speed it up!!!"
+- (the mystery car's fire) "Make the flames look more like he ah [heavy] thicker flames": thick fire with tongues licking up, still one smooth trail. Also "I need all this in the next 5 minutes!!"
+- "Thicker flames still lkke real thick heavy fire": a real body of fire (worked out per pixel, rolling upward), not drawn shapes.
+- "Speed it up!!!" (again)
+- (screenshot of the other account) Unstoppable Heat is finished on `claude/eager-bohr-7gj2b3`: to review, test and merge after the phone version, which goes first without it ("not including heat 6").
+- "And give me voice selection for the phrase being said": several voices of "Unstoppable heat. There's no going back." to choose from.
+- "Where's the latest command prompt to give the Mac": given again.
+- (Unstoppable Heat's comic page, the drivers) "Make their facial expressions like suspended, shocked, but calm stlll 🤨😳". One brow up, wide eyes, a small calm mouth, a little colour in the cheeks, for all nine (`tools/comic-faces.py`); only on the comic page.
+- (Unstoppable Heat's comic page) "Make the comic books have a few helicopters and jets, nothing too crazy". Two jets and two helicopters in ink over the drive.
+- (Unstoppable Heat voice) "Deeper voice and slightly faster, it should be only a guys voice as well too. It should be exaggerated like the old school trailer voice back in the days like "coming soon, to dvd"": deep, gravelly, exaggerated old trailer narrator, a man, about 2 s.
+- "I need this asap!!": four old trailer voices sent; number 4 (the deepest) is in the build until one is picked. The ElevenLabs credits ran out on 2026-12-30 (2 left), so these are made from takes already recorded.
+- (two patio screenshots) "Make pop ups readable but smaller in terms of taking up the screen, it shouldn't be that big and all over the place when there's multiple messages etc.": one small place for all talk, one message at a time.
+- (voice) "Okay now slightly longer and let's use something simpler [similar] to voice 2 but not British or Australian accent sounding": American takes with voice 2's gravel, about 2.8 s.
+- (voice) "Okay more serious sounding, like it feels like a cliff hanger at the end. And make the picture pop up last as long til it resumes the video game": serious, a held pause and a dark, echoing end; the comic page stays up the whole way, until the drive goes on.
+- (voice) "Something like voice 3 but just a tad bit faster but still natural": cliffhanger 3, about 12% faster. In the game.
+- (voice) "Slightly faster, just a tad bit more": about 8% faster again. In the game.
+- "And make it where you can only zoom in once": the rooftop cheetah stares and the view zooms once a visit.
+- "Ohh and make the flames pop out after 10 seconds of viewing it": the mystery hypercar's tire fire first comes 10 s after you look at it.
+- "After this, it's good for launch and give me the next step by steps": this build is the launch build; no new changes until it is with Apple.
+- "Yess switch to sodas and mocktails": the bar game serves sodas and mocktails, no alcohol, for the 13+ rating.
+- "It just gets frozen right here when I play it from Xcode" (a black screen, the page's own background, nothing drawn), then "Wait it works": no change was made for it; the likely cause is the slow first start from Xcode.
+- "it looked like it crashed after 5-7 minutes of me playing, could be my phone or just the game ?": upload held until the cause is looked for (memory first).
+- (Garage screenshot, stopped between two cars) "When sliding between cars, it kind of gets stuck right there so let's fix that and also, make the flames pop up on the OC hypercar after 7 seconds instead and just a little less big bit give it more motion as well too": the Garage's car swipe always lands on a car; the hypercar's fire at 7 s, a little smaller, more movement.
+- "make the unstoppable heat sound effect just a tad bit faster. Also should we remove road spikes, once ur in the heat level cause the point is that you can't break or slow down anymore.": the voice a little faster; no road spikes in Unstoppable Heat.
+- (voice) "we need something more to match the upbeat gameplay of our game too, maybe less deep or more of a natural sounding deep voice": choices sent; not picked yet.
+- (voice) "Something like voice 3, but let me ask ChatGPT to take over and see if it finds a better one so give me a prompt": voice 3 goes in the build; prompt given for ChatGPT; swap if the owner sends a better one.
+- "what big project can chatgpt be working, like insane mass improvemnt ?": suggested the version 2 city pack (building fronts, day and night, for Harbor Blvd and Diamond Boulevard); prompt in `owner-refs/briefs/2026-12-29-chatgpt-city-pack.txt`.
+- (city pack) "the buildings shouldnt llok too much like new york or japan but still busy if that makes sense": Southern California, low and wide, busy from many shopfronts; added to the brief. The owner has not tried the live174 phone build yet.
+- (city pack) four ChatGPT pictures sent with no words (Cometa Diner, Galería Prisma, Café Azahar, Sol Nuevo Motel), kept in `owner-refs/images/chatgpt-city-pack-2026-12-29/` as the look. They are scenes, not game parts: asked for flat fronts, glow and cut-out signs next (`owner-refs/briefs/2026-12-29-chatgpt-city-pack-2-parts.txt`).
+- (city pack) "give me the longest project prompt possible for this so it can do it one go": one full prompt, 104 files, `owner-refs/briefs/OC-Ultra-City-Pack-FULL-PROMPT.txt`.
+- "No I need like an ultra code 6.3 Astra max prompt like something that's gonna take hours"; "Like have it scan actual geographical streets and crossroads and geometrical architectural details etc"; "Ultimate max realism and rendering of this game to the highest capacities": one long engineering brief for ChatGPT's coding agent, on its own branch `codex/city-v2`: `owner-refs/briefs/OC-Ultra-MAX-REALISM-MEGA-PROMPT.txt`. Open data only, never Google or Apple maps.
+- "AN EVEN BIGGER MASTER ULTRA COMMAND PROMPT FOR THE MAXIMUM UPGRADE SO I CAN ADD ON! FULL FUCKEN OVERDRIVE!!": Part 2, the whole game, to add to the first: `owner-refs/briefs/OC-Ultra-FULL-OVERDRIVE-PART-2.txt`.
+- "Let's also tell chat to have better animation and motions for walking and running, waving, talking, etc. super realistic and human like": Part 3 for ChatGPT, movement only, the block bodies stay as they are: `owner-refs/briefs/OC-Ultra-HUMAN-MOTION-PART-3.txt`.
+- "And to have Chad also look even more realistic and human shaped and walking posture and running and animation etc, all details should look insanely realistic and ultra realistic especially on ultra mode but also on retro mode and have it generate 3d models to keep rendienrg and Bette use it etc."; "Going off our most recent Chad with more stubble etc"; "He should have more of a comb over as well too like a side part with the line etc": Part 4 for ChatGPT, Chad only (everyone else stays in blocks): `owner-refs/briefs/OC-Ultra-REAL-CHAD-PART-4.txt`, from today's Chad (`owner-refs/images/chad-today-2026-12-30/`). His hair: a comb over with a visible part line on his left.
+- **2026-12-30** (two Garage screenshots, every car in the same bronze: `images/garage-paint-2026-12-30/`) "Another update to add - when we have our color selected for the car we're driving, display the result color on the rest that aren't being used". Read as the DEFAULT color ("result" from the keyboard): the picked wrap shows on the driven car only, every other car stands in its own color.

@@ -17,7 +17,7 @@
 // The settings sheet (owner, 2026-12-08 ~8 PM PT, owner-refs/images/vv-settings-2026-12-08/settings-menu-style.png): the
 // pause sheet is "Settings" with a row card for each page (Camera & graphics, Game clock, Sound, Accessibility; then
 // People here and About this place), each row's grey line the current values, each page with "‹ Settings" back.
-// Lot 57's Hud still binds the controls by id (segView, segQ, segClock, day, hour, segMotion), now on those pages. The
+// Lot 57's Hud still binds the controls by id (segView, segQ, segMotion), now on those pages. The
 // view at the foot is a 1st | 3rd switch: one tap each, the lit half aria-pressed; the top view is on the camera page.
 import { Hud } from '../../engine/hud';
 import type { BarView } from './views';
@@ -164,6 +164,7 @@ export class BarHud {
     $('chatBtn').addEventListener('click', () => this.onChat());
     $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
     $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
+    $('tonightBar').addEventListener('click', () => { quiet(); window.dispatchEvent(new Event('ocu:bar')); });
     $('tonightNeeds').addEventListener('click', () => { quiet(); this.onNeedsSheet(); });
     // the chat bubbles over heads
     const talk = $('talk');
@@ -274,18 +275,15 @@ export class BarHud {
   refreshSettings() {
     const pressed = (id: string, attr: string) => ($(id).querySelector('button[aria-pressed="true"]') as HTMLElement | null)?.dataset[attr] ?? null;
     const view = pressed('segView', 'v'), q = pressed('segQ', 'q');
-    const VIEW: Record<string, string> = { first: 'First person', third: 'Third person', overhead: 'Top view' }, Q: Record<string, string> = { low: 'Low', hd: 'HD', ultra: 'Ultra' };
+    const VIEW: Record<string, string> = { first: 'First person', third: 'Third person', overhead: 'Top view' }, Q: Record<string, string> = { low: 'Low', ultra: 'Ultra' };
     const set = (id: string, t: string) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
     set('subCam', `${VIEW[view ?? ''] ?? 'First person'} · ${Q[q ?? ''] ?? 'Low'}`);
-    const day = $('day') as HTMLSelectElement, dayName = day.options[day.selectedIndex]?.text ?? '';
-    set('subClock', `${dayName} · ${$('hourOut').textContent || '—'}${pressed('segClock', 'c') === 'live' ? ' · this device' : ''}`);
     const t = pressed('segText', 't'), m = pressed('segMotion', 'm');
     set('subA11y', `${['Small', 'Medium', 'Large'][Number(t ?? 1)] ?? 'Medium'} text · ${m === 'reduced' ? 'Reduced' : 'Full'} motion`);
     for (const el of $('pause').querySelectorAll<HTMLInputElement>('input[type=range]')) {
       const lo = Number(el.min) || 0, hi = Number(el.max) || 100, f = hi > lo ? (Number(el.value) - lo) / (hi - lo) : 0;
       const fill = `${(f * 100).toFixed(1)}%`; if (el.style.getPropertyValue('--fill') !== fill) el.style.setProperty('--fill', fill);
       if (el.id.startsWith('mix-')) { set('mixv-' + el.id.slice(4), `${Math.round(Number(el.value))}%`); el.setAttribute('aria-valuetext', `${Math.round(Number(el.value))}%`); }
-      else if (el.id === 'hour') el.setAttribute('aria-valuetext', $('hourOut').textContent ?? '');
     }
   }
   /** the Accessibility page's Hints buttons */

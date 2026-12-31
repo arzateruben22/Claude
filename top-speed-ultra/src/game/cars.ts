@@ -12,7 +12,7 @@ import { MPH } from './util';
 import type { TimeOfDay, Weather } from './settings';
 import type { WheelStyle } from '../preview/car-wheel';
 import { GLACIER_SILVER, type HypercarFrom } from './founder';
-import { COSMETIC_PRICE, PASSPORT } from './progress';
+import { COSMETIC_PRICE } from './progress';
 
 export interface CarDef {
   id: string; name: string; blurb: string; price: number; level: number;
@@ -45,11 +45,11 @@ export interface CarDef {
 export const CARS: CarDef[] = [
   { id: 'rossini-gt', name: 'Rossini GT', blurb: 'Where everyone starts: mid-engine, 1,170 hp, a seven-speed dual-clutch. Fast everywhere, honest at the limit.', price: 0, level: 1,
     mass: 1480, power: 872500, torque: 1580, redline: 8000, CdA: 0.65, ClA: 0.7, grip: 1, traction: 1.18, paint: 0xa80d10, final: 3.59, atmosphere: { time: 'sunset', weather: 'clear' } },
-  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 1,250 kg and 740 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
+  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 2,760 lb and 740 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
     mass: 1250, power: 552000, torque: 980, redline: 8600, CdA: 0.6, ClA: 0.65, grip: 1.07, traction: 1.1, paint: 0x1d4f9c, final: 4.1, atmosphere: { time: 'sunset', weather: 'cloudy' } },   // the coast at dusk
   { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 1,360 hp, real downforce, and it revs to 8,500.', price: 0, level: 5,
     mass: 1410, power: 1014000, torque: 1800, redline: 8500, CdA: 0.67, ClA: 0.85, grip: 1.06, traction: 1.18, paint: 0xf5c518, final: 3.4, atmosphere: { time: 'day', weather: 'clear' } },      // a track day
-  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,730 hp and 2,350 Nm. The tyres cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
+  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,730 hp and 1,730 lb-ft. The tires cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
     mass: 2150, power: 1290000, torque: 2350, redline: 9000, CdA: 0.61, ClA: 0.6, grip: 1.0, traction: 1.23, paint: 0xf3f1ec, final: 3.83, atmosphere: { time: 'sunrise', weather: 'mist' } },    // an electric dawn
   // The OC Hypercar Prototype 01, Founder Edition (PROJECT_OC_HYPERCAR.md section 5): Unleashed in Free Drive, the
   // fastest, best-gripping and best-braking car in the game (all-wheel drive, torque vectoring, fan-assisted
@@ -82,26 +82,24 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
   // Rule 3a calls for the Tempesta's machine in that case. Keep each shell's collision box.
   hyper.race = { ...machine(corsa), ability: undefined };
   CARS.push({ ...corsa, ...machine(hyper), race: machine(corsa), id: 'rossini-scarlatta', name: 'Rovente', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
-    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Tempesta\'s level.',
+    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive: 3,220 hp and all-wheel drive; Pursuit runs its race tune, at the Tempesta\'s level.',
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 
-// Paints (U5, the garage's Paint tab): six per car, our own names (no carmaker's colour names), the first the car's own.
-// A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts) never reaches another car.
-// A paint can carry a gate: `cash` (earned in-game cash, one price) or `legend` (a venue whose Local legend rung gives it).
-export interface Paint { name: string; hex: number; cash?: number; legend?: string }
+// Paints (the garage's Paint tab): three per car, our own names (no carmaker's colour names). The first is the car's own; the other two are
+// earned, with cash from driving (owner, 2026-12-29: "Make each car only able to to earn 2 colors so a total of 3 colors and the rest is
+// bought by the founders package"). Every other colour, with its matching brake calipers, is the Founders Collection's (store/locker.ts).
+// A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts, a Founder Edition's extra; the
+// standard car's own is Platinum) never reaches another car.
+export interface Paint { name: string; hex: number; cash?: number }
 export const PAINTS: Record<string, Paint[]> = {
-  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Sunset Orange', hex: 0xe5620b }, { name: 'Laguna Blue', hex: 0x1d4f9c }, { name: 'Canyon Bronze', hex: 0x8a5a2b }, { name: 'Bianco', hex: 0xf1f0ec }, { name: 'Nero', hex: 0x111214 }],
-  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Seafoam', hex: 0x2fa99a }, { name: 'Dune', hex: 0xd8c7a0 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Pearl', hex: 0xeeeae2 }, { name: 'Nero', hex: 0x111214 }],
-  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Pit Orange', hex: 0xff6a13 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Bianco', hex: 0xf1f0ec }, { name: 'Matte Black', hex: 0x161616 }],
-  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Volt Violet', hex: 0x6a3fcf }, { name: 'Electric Blue', hex: 0x2a6fdc }, { name: 'Silver', hex: 0xb9bfc8 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
-  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Titanium', hex: 0x7d828a }, { name: 'Midnight', hex: 0x111a33 }, { name: 'Obsidian', hex: 0x0e1116 }],
-  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Oxblood', hex: 0x4a0b12 }, { name: 'Burnt Bronze', hex: 0x7a4a22 }, { name: 'Avorio', hex: 0xe6dcc6 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
+  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Laguna Blue', hex: 0x1d4f9c, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
+  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Rossini Red', hex: 0xa80d10, cash: COSMETIC_PRICE }, { name: 'Pearl', hex: 0xeeeae2, cash: COSMETIC_PRICE }],
+  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Rossini Red', hex: 0xa80d10, cash: COSMETIC_PRICE }, { name: 'Matte Black', hex: 0x161616, cash: COSMETIC_PRICE }],
+  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Electric Blue', hex: 0x2a6fdc, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
+  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff, cash: COSMETIC_PRICE }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Obsidian', hex: 0x0e1116, cash: COSMETIC_PRICE }],
+  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Avorio', hex: 0xe6dcc6, cash: COSMETIC_PRICE }, { name: 'Nero', hex: 0x111214, cash: COSMETIC_PRICE }],
 };
-// Extra paints on every car, not sold for money: Marina Teal costs earned cash, Lot 57 Amber and Vega Night come with a
-// venue's Local legend rung (progress.ts PASSPORT).
-export const MARINA_TEAL = { name: 'Marina Teal', hex: 0x1b8a8f, cash: COSMETIC_PRICE };
-for (const id of Object.keys(PAINTS)) PAINTS[id].push({ ...MARINA_TEAL }, ...PASSPORT.map((v) => ({ name: v.legend.name, hex: v.legend.hex, legend: v.id })));
 export const cosmeticId = (carId: string, hex: number) => `paint:${carId}:${hex}`;
 // the paint a car wears: the saved choice if it is one of that car's paints, else the car's own
 export function paintFor(c: CarDef, saved?: Record<string, number>) {
@@ -149,6 +147,8 @@ export const GARAGE_HIDDEN: string[] = [];
 // Folata 240, Rossini GT 255, Vela E 271, Tempesta 286, Rovente 402, OC Hypercar 402 mph. The two at 402 share one
 // machine; the OC Hypercar, whose numbers the Rovente borrows, goes last. CARS itself keeps its order (CARS[0], the
 // Rossini GT, is still the car everyone starts with).
+// (The menu's row of cars shows this order. The Garage's own row is then put in order of rarity, and keeps this order within a
+// rank: ui/garage/badges.ts byRank; owner, 2026-12-28, "let's display these in order of rarity".)
 const BY_SPEED = CARS.map((c, i) => ({ c, i, top: Math.round(topSpeed(c) * MPH) })).sort((a, b) => a.top - b.top || +!!a.c.founder - +!!b.c.founder || a.i - b.i).map((x) => x.c);
 export function garageCars(owner: boolean, owned: string[]) {
   return BY_SPEED.filter((c) => owner || owned.includes(c.id) || !GARAGE_HIDDEN.includes(c.id));

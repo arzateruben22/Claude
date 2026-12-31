@@ -15,6 +15,7 @@
 //   - the paint list as Lot 57's but its five darkest entries lifted (0x3a3e44 charcoal, not 0x111214), so a black car keeps
 //     its shape at Low; (2026-12-09) the paint, glass and trim are the bar's own materials since, below
 // The fill rule, its seed and draws are Lot 57's (L6), so the same day and hour park the same kinds in the same stalls.
+import { finish, type Steps } from '../../engine/slices';
 import { GLOW } from '../../engine/mats';
 import { COURT_CARS, type LotArrival, BAR_FRAME, BAR_POLES } from '../../../game/anaheim/VenueLots';
 import { fillArrival, placements, type ParkedInstance } from '../../engine/lot-arrival';
@@ -97,7 +98,7 @@ export function lightParkedPlayer(car: THREE.Group) {
          source.name !== 'aurora_wrap' && mesh.name !== 'cherry' && mesh.name !== 'glass')) return;
     let local = copies.get(source);
     if (!local) {
-      local = source.clone();
+      local = source.clone(); (local as THREE.MeshStandardMaterial).envMap = null;   // (not the drive's own reflection map: lot57/lot.ts yourCar)
       const step = car.userData.stepPaints as THREE.Material[] | undefined;
       if (step?.includes(source)) step.push(local);
       const key = source.customProgramCacheKey();
@@ -228,10 +229,12 @@ const COAT_FRAG = /* glsl */ `
   {
     vec3 cL = directionalLights[ 0 ].direction;
     float cNH = max( dot( cN, normalize( cL + cV ) ), 0.0 );
+    // (2026-12-28: the broad glint goes with a sun near the horizon: level with a flat tail or side it filled the whole panel, white)
+    float cHigh = smoothstep( 0.1, 0.3, cL.y );
     #ifdef TOON
-      float cS = step( 0.975, cNH ) + 0.35 * step( 0.93, cNH );
+      float cS = ( step( 0.975, cNH ) + 0.35 * step( 0.93, cNH ) ) * cHigh;
     #else
-      float cS = 3.0 * pow( cNH, 600.0 ) + 0.5 * pow( cNH, 60.0 );
+      float cS = 3.0 * pow( cNH, 600.0 ) + 0.5 * pow( cNH, 60.0 ) * cHigh;
     #endif
     totalEmissiveRadiance += directionalLights[ 0 ].color * ( cS * uCoat.z * cG * step( 0.0, dot( cN, cL ) ) );
   }
@@ -334,16 +337,21 @@ export class ParkedCars {
   private cars: ParkedInstance[] = [];
   private readonly origin = BAR_FRAME.origin;
   placements() { return placements(this.origin, this.meshes, this.cars); }
-  private contact: THREE.InstancedMesh;
-  private mats: ReturnType<typeof parkedMaterials>;
+  private contact!: THREE.InstancedMesh;
+  private mats!: ReturnType<typeof parkedMaterials>;
   private lastX = Infinity; private lastZ = Infinity;
   /**
    * quality: the nearest cars' models ('phone' at Low, 'high' at HD and Ultra). farDetail: the rest as the phone
    * model (true: HD and Ultra) or as its far level ('lod': Low).
    */
-  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail: true | 'lod', private arrival?: LotArrival) {
+  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail: true | 'lod', private arrival?: LotArrival, inTurns = false) {
     this.group.name = 'parked-cars';
     this.near = nearCount;
+    if (!inTurns) finish(this.steps());
+  }
+  /** the models, one at a time (engine/slices.ts; the constructor does it unless asked for `inTurns`) */
+  *steps(): Steps {
+    const { arrival, stalls, quality, farDetail } = this;
     const fixed = arrival && COURT_CARS[arrival.site];
     const max = fixed?.length ?? stalls.length;
     const mats = this.mats = parkedMaterials(farDetail === 'lod');
@@ -367,8 +375,10 @@ export class ParkedCars {
     let wheels: [number, number][] = [];
     for (const { kind } of KINDS) {
       if (fixed && !fixed.some(c => c.kind === kind)) continue;
+      yield;
       const p = trafficParts(kind, quality, { wheels: true, rims: true, fascia: 'full' });
       const parts = build(p, Math.min(max, NEAR_CAP), `${kind}-`, true);
+      yield;
       const far = build(trafficParts(kind, 'phone', { wheels: true, lod: farDetail === 'lod' ? 'far' : undefined, fascia: 'light' }), max, `${kind}-far-`, false);
       if (!wheels.length) wheels = p.spec.axles.flatMap((z) => [[-p.spec.track, z], [p.spec.track, z]] as [number, number][]);
       this.meshes.push({ kind, parts, far, len: p.spec.len, wid: p.spec.wid });
@@ -385,8 +395,8 @@ export class ParkedCars {
    *  are this set's own too: the page disposes them, main.ts disposeParked) */
   dispose() {
     this.group.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); });
-    (this.contact.material as THREE.Material).dispose();
-    for (const m of Object.values(this.mats)) m.dispose();
+    (this.contact?.material as THREE.Material | undefined)?.dispose();   // (none yet: left half built)
+    for (const m of Object.values(this.mats ?? {})) m.dispose();
   }
   /** fill a share of the stalls (seeded by the day and hour, so a test can reproduce it); your own stall stays yours.
    *  Lot 57's rule and draws (L6), so the same seed parks the same kinds and paints in the same stalls */

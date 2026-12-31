@@ -13,7 +13,7 @@ import { walkingPhone, walkingLean } from '../../game/render/budget';
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD } from '../../game/CabinStep';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
@@ -71,7 +71,7 @@ void main() {
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
   if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
   ${stepHoldMix('c.rgb')}
-  gl_FragColor = c;
+  gl_FragColor = vec4( c.rgb, 1.0 );   // (a car's paint keeps its share of the glow in the alpha: left there, the page behind the canvas shone through it)
 }`,
 };
 
@@ -108,10 +108,12 @@ export class Look {
   private _sun = new THREE.Color(); private _hemi = new THREE.Color(); private _gold = new THREE.Color();
   /** the sun's height in degrees (the moon's after dark), from the last frame */
   sunAlt = 0;
+  /** the step's lift at this hour (CabinStep.stepShare); the page sets it with its clock */
+  stepShare = 1;
   /** noAO: what ambient occlusion must not see (the sky's far layers: the ring of mountains at the far plane went
    *  black under GTAO, whose depth there has no precision left). env: the game's Environment, whose sky layers the
    *  page re-dresses (lot57/sky.ts) */
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], env?: ConstructorParameters<typeof SkyDress>[0]) {
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], private env?: ConstructorParameters<typeof SkyDress>[0] & { asDrive?: boolean; film?: { whole: boolean } | null }) {
     this.toon = new Toon(renderer);
     if (env) { this.sky = new SkyDress(env); this.hemi = env.hemi; }
   }
@@ -185,7 +187,7 @@ export class Look {
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
         g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false;
           // a mesh without normals (the rooftop's water, painted glows) came out black: nothing to shade it by, so it is left out
-          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && !q.geometry.getAttribute('normal')) q.visible = false; }); };
+          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && (q.userData.noAO || !q.geometry.getAttribute('normal'))) q.visible = false; }); };
         g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
         this.gtao = g; c.addPass(g); names.push('ambient occlusion (GTAO)');
       }
@@ -282,10 +284,11 @@ export class Look {
     // the sun's height (the sun's light points from its position to its target; the moon's is bluer than it is red)
     const sd = this._sd.copy(this.sun.position).sub(this.sun.target.position).normalize();
     this.sunAlt = +(Math.asin(THREE.MathUtils.clamp(sd.y, -1, 1)) * 180 / Math.PI).toFixed(2);
-    const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    const day = !this.env?.asDrive && !this.env?.film && this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    // (under the drive's light the evening has the drive's own colours, no gold of this page's over them)
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
-    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(1 - (1 - STEP_NIGHT_HD) * this.night); }
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(this.stepShare); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows

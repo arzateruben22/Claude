@@ -13,13 +13,16 @@ import { carById } from '../game/cars';
 import { board as runsOf } from '../game/records';
 import { wrapLabel } from '../ultra/showcase';
 import { Seg } from './controls';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
 
+// (the cars with an Unleashed tune; the OC Hypercar isn't named while it is a mystery)
+const FASTEST = HYPERCAR_MYSTERY ? 'the Rovente' : 'the OC Hypercar and the Rovente', S = HYPERCAR_MYSTERY ? 's' : '';
 export const KIND_LABEL: Record<Kind, string> = { minute: 'Fastest Minute', drift: 'Best drift' };
 export const fmtScore = (kind: Kind, v: number) => (kind === 'minute' ? `${v.toFixed(1)} mph` : v.toLocaleString('en-US'));
 const when = (t: number) => new Date(t).toLocaleDateString();
 
 function List({ list, kind, board, mine }: { list: BestEntry[]; kind: Kind; board: Board; mine?: number }) {
-  if (!list.length) return <p className="muted bests-empty">{board === 'unleashed' ? (kind === 'drift' ? 'No Unleashed drives here yet. Only the OC Hypercar and the Rovente in Free Drive count on this board.' : 'No Unleashed runs here yet. Only the OC Hypercar and the Rovente in their Unleashed tunes count on this board; scored runs use their race tunes.') : 'Nothing here yet.'}</p>;
+  if (!list.length) return <p className="muted bests-empty">{board === 'unleashed' ? (kind === 'drift' ? 'No Unleashed drives here yet. Only '+FASTEST+' in Free Drive count'+S+' on this board.' : 'No Unleashed runs here yet. Only '+FASTEST+' in Unleashed tune count'+S+' on this board; scored runs use the race tune.') : 'Nothing here yet.'}</p>;
   return (
     <ol className="bests-list">
       {list.slice(0, 5).map((e, i) => (
@@ -59,7 +62,7 @@ export function BestsRecords() {
         </div>
       ))}
     </section>
-    {(unM || unD) && <p className="rec-unleashed" data-board="unleashed"><small>Unleashed</small>{unM && <b>{fmtScore('minute', unM.v)}</b>}{unD && <b>{fmtScore('drift', unD.v)} drift</b>}<span>its own board: the OC Hypercar and the Rovente in Free Drive</span></p>}
+    {(unM || unD) && <p className="rec-unleashed" data-board="unleashed"><small>Unleashed</small>{unM && <b>{fmtScore('minute', unM.v)}</b>}{unD && <b>{fmtScore('drift', unD.v)} drift</b>}<span>its own board: {FASTEST} in Free Drive</span></p>}
   </>);
 }
 
@@ -75,7 +78,7 @@ export function BestsBoards() {
       <Seg label="Board" value={b} options={BOARDS} labels={(v) => BOARD_LABEL[v]} onChange={setB} />
       <p className="help">Fastest Minute: the best average speed over any continuous 60 s of a run. A crash or a reset breaks it.</p>
       <List list={bestsFor(b, d)} kind="minute" board={b} />
-      <p className="help">{b === 'open' ? 'Open: every car you can earn; the OC Hypercar and the Rovente only in their race tunes (the timed runs).' : 'Hypercar Unleashed: only the OC Hypercar and the Rovente in their Unleashed tunes (Free Drive). Paid speed never ranks against the open board.'}</p>
+      <p className="help">{b === 'open' ? `Open: every car you can earn; ${FASTEST} only in race tune (the timed runs).` : `${BOARD_LABEL.unleashed}: only ${FASTEST} in Unleashed tune (Free Drive). Paid speed never ranks against the open board.`}</p>
       <p className="eyebrow">Free Drive · Best drift</p>
       <List list={driftBests(b)} kind="drift" board={b} />
       <p className="help">Your best single drift chain in Free Drive: slip angle times speed, summed over the slide. A crash loses the chain, and 1.5 s out of the slide ends it. A personal best, not a board.</p>

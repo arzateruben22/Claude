@@ -5,6 +5,7 @@
 // exists: navigate to a freeway or a place while driving; on the menu, start on a freeway or at a real exit.
 // Houses and characters are roadmap and say so. It opens from the menu's rail and the pause screen, so the game is on
 // the menu or paused while it is up.
+import { STREETS_CLOSED } from '../game/streets-open';
 import driveData from '../data/anaheim/drive.json?raw';
 import { HOUSE_NAME, FORECOURT } from '../onfoot/venues/house/def';
 import { HOMES, homeById, homeXZ } from '../game/homes';
@@ -35,7 +36,7 @@ const PLACES = [
   { id: 'lot57', name: LOT57_NAME, blurb: 'Our own taproom and yard on Orangewood Avenue, Anaheim. Park in the lot and get out.', ...LOT_START },
   { id: 'stoppage', name: BAR_NAME, blurb: 'Our own sports bar and cantina on South Claudina Way, Anaheim. Park in the court and get out.', ...BAR_AISLE },
   { id: 'orangewood', name: HOUSE_NAME, blurb: 'Your studio above the tire shop on South Dupont Drive.', ...FORECOURT },
-];
+].filter((p) => !STREETS_CLOSED || p.id === 'stoppage');
 
 type Tab = 'freeways' | 'places';
 interface View { cx: number; cz: number; mpp: number }      // centre (world metres) and metres per CSS pixel
@@ -73,7 +74,7 @@ function fit(b: { x0: number; x1: number; z0: number; z1: number }, w: number, h
 // separate, including when Lifestyle opens the map directly on the studio.
 function placeView(p: typeof PLACES[number], w: number, h: number): View {
   const r = region(w, h);
-  const nearest = Math.min(...PLACES.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
+  const nearest = Math.min(800, ...PLACES.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
   const mpp = Math.max(1.2, Math.min(6, nearest / 56));
   return { cx: p.x - (r.x + r.w / 2 - w / 2) * mpp, cz: p.z - (r.y + r.h / 2 - h / 2) * mpp, mpp };
 }

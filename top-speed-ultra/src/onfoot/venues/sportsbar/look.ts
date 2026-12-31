@@ -25,8 +25,10 @@
 // the dartboards' sisal at HD and Ultra (surfaces.ts).
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
+import { keyWith } from '../../lot57/retro-key';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD } from '../../../game/CabinStep';
+import { packed, packedFilter, packFloats } from '../../../game/env/Environment';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -75,7 +77,7 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
   const ud = mat.userData as { filled?: boolean };
   if (ud.filled) return;
   ud.filled = true;
-  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  const before = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN; sh.uniforms.uFillGain = FILL_GAIN;
@@ -85,7 +87,7 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
         + '{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
   // (a guest's material has their face in it, blocky/guest-faces.ts: its own program, not the plain one's)
-  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? '');
+  mat.customProgramCacheKey = keyWith(mat, (key) => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? ''));
   mat.needsUpdate = true;
 }
 
@@ -137,7 +139,7 @@ void main() {
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
   if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
   ${stepHoldMix('c.rgb')}
-  gl_FragColor = c;
+  gl_FragColor = vec4( c.rgb, 1.0 );   // (a car's paint keeps its share of the glow in the alpha: left there, the page behind the canvas shone through it)
 }`,
 };
 
@@ -450,6 +452,13 @@ export class BarLook {
     pick('bar-screens', this.screenHi); pick('bar-screens-tv', this.screenHi);
   }
 
+  /** a mode's relief and sisal maps, made once a size (setQuality does it; main.ts asks first, to paint them in turns) */
+  relieve(q: Quality) {
+    const P = PIPE[q];
+    if (P.relief && P.relief !== this.reliefSize) { disposeRelief(this.relief); this.relief = makeRelief(P.relief); this.reliefSize = P.relief; }
+    if (P.sisal && P.sisal !== this.sisalSize) { this.sisal?.dispose(); this.sisal = makeSisal(P.sisal); this.sisalSize = P.sisal; }
+  }
+
   /** a change of mode: the materials, the relief, anisotropy, the rim, the grade (the composer is the page's) */
   setQuality(q: Quality) {
     this.quality = q;
@@ -459,7 +468,7 @@ export class BarLook {
     if (!P.retro) { this.toon.unstyle(); this.retro?.dispose(); this.retro = null; }
     for (const s of this.swaps) s.mesh.material = hiOn ? s.hi : s.low;
     // the relief at the mode's size (made once a size; Low none)
-    if (P.relief && P.relief !== this.reliefSize) { disposeRelief(this.relief); this.relief = makeRelief(P.relief); this.reliefSize = P.relief; }
+    this.relieve(q);
     if (!P.relief && this.relief) { disposeRelief(this.relief); this.relief = null; this.reliefSize = 0; }
     const R = this.relief, m = this.mats, h = this.hi;
     const setN = (mt: THREE.MeshStandardMaterial, t: THREE.Texture | null, s: number) => { if ((mt.normalMap === null) !== (t === null)) mt.needsUpdate = true; mt.normalMap = t; mt.normalScale.set(s, s); };
@@ -482,7 +491,6 @@ export class BarLook {
       if (!P.boxProject && has) { delete mt.defines!.BOX_PROJECT; mt.needsUpdate = true; }
     }
     // the dartboards' sisal (the signs' atlas carries the boards; their relief map is flat everywhere else)
-    if (P.sisal && P.sisal !== this.sisalSize) { this.sisal?.dispose(); this.sisal = makeSisal(P.sisal); this.sisalSize = P.sisal; }
     if (!P.sisal && this.sisal) { this.sisal.dispose(); this.sisal = null; this.sisalSize = 0; }
     setN(m.signs, this.sisal, 1);
     // the streams' lamps at this mode (their streak is engine/streets.ts's, read by the page through streamLook)
@@ -520,6 +528,9 @@ export class BarLook {
   get retroOn() { return this.retro !== null; }
   /** Low, while parked: the Retro pass's program ahead of the first walking frame (RetroPass.warm) */
   warmRetro() { this.retro?.warm(); }
+  /** Low: put the look on what has just been built, before anything compiles or draws it (catchUp dresses it after its first
+   *  frame: the toon program then linked inside the second, 100 ms at Vega & Vinnie's on the suite's software GPU) */
+  wear(o: THREE.Object3D) { if (this.retro) this.toon.style(o); }
   /** how the I-5's streams are drawn at this mode (engine/streets.ts's update) */
   get streamLook(): StreamLook { return PIPE[this.quality].streams; }
   /** the wordmark after dark: a warm cream at every mode (Low a little brighter: its pass flattens light), so the
@@ -554,10 +565,11 @@ export class BarLook {
    *  against a 1x1 target (it draws to a target, so linear and no tone map, as in bake()). Nothing is allocated for
    *  the cube itself; the next bake() uses this filter and releases it. */
   private pmrem: THREE.PMREMGenerator | null = null;
+  private newFilter() { const pm = new THREE.PMREMGenerator(this.renderer); return packFloats(this.renderer) ? packedFilter(pm) : pm; }   // (the room's reflection in half the memory, as the drive's: 2026-12-28)
   warmBake() {
     if (!PIPE[this.quality].cube || this.disposed || this.pmrem) return;
     const r = this.renderer, prev = r.getRenderTarget(), pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-    try { r.setRenderTarget(pixel); this.pmrem = new THREE.PMREMGenerator(r); this.pmrem.compileCubemapShader(); }
+    try { r.setRenderTarget(pixel); this.pmrem = this.newFilter(); this.pmrem.compileCubemapShader(); }
     finally { r.setRenderTarget(prev); pixel.dispose(); }
   }
   /** (2026-12-20) while parked outside: the room-cube variant of the seven cube-lit materials' programs. Until the
@@ -609,6 +621,13 @@ export class BarLook {
     if (!PIPE[this.quality].cube || this.disposed) return;
     this.staging = { at: at.clone(), night, face: 0 };
   }
+  /** (the running clock) the room's reflections after the hour: a new bake each fifth of the way to dark, a face a frame, its
+   *  filter's programs kept so the next one compiles nothing */
+  follow(at: THREE.Vector3, night: number) {
+    if (this.staging || !this.filtered || Math.abs(night - this.bakedNight) < 0.2) return;
+    this.following = true; this.bakeStaged(at, night);
+  }
+  private following = false;
   /** before the frame is drawn: the next stage, if a staged bake is under way (true while one is) */
   bakeStep() {
     const st = this.staging, P = PIPE[this.quality];
@@ -625,7 +644,7 @@ export class BarLook {
     if (this.cubeRT && this.cubeRT.width === size) return;
     this.releaseCube();
     this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.cubeRT.texture.name = 'interior-cube';
+    this.cubeRT.texture.name = 'interior-cube'; if (packFloats(this.renderer)) packed(this.cubeRT.texture);
     this.cubeCam = new THREE.CubeCamera(0.1, 80, this.cubeRT);
   }
   /** one view of the six, as CubeCamera.update() draws it (r160): mipmaps are made once, after the last face */
@@ -665,10 +684,13 @@ export class BarLook {
     // disposal of the source. Own the filtered target so switching presets
     // reclaims both allocations. CubeUV bypasses the implicit filter.
     this.filtered?.dispose();
-    const filter = this.pmrem ?? new THREE.PMREMGenerator(this.renderer);
+    const filter = this.pmrem ?? this.newFilter();
     this.pmrem = null;
     try { this.filtered = filter.fromCubemap(this.cubeRT!.texture); }
-    finally { filter.dispose(); }
+    finally {
+      const scratch = (filter as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null })._pingPongRenderTarget;
+      if (this.following && scratch) { scratch.dispose(); this.pmrem = filter; } else filter.dispose();
+    }
     this.bakedNight = night; this.bakes++;
     this.applyCube(true);
   }
@@ -690,13 +712,15 @@ export class BarLook {
     if (f.envMap) f.envMapIntensity = CUBE_K[6] * PIPE[this.quality].envGain * this.floorEnv();
   }
 
+  /** the step's lift at this hour (CabinStep.stepShare); the page sets it with its clock */
+  stepShare = 1;
   /** the time of day: the rim's colour (a cool sky edge by day, the room's warm one after dark) and the golden hour */
-  setNight(night: number, open: boolean, sunY: number, daylight: number) {
+  setNight(night: number, open: boolean, sunY: number, daylight: number, asDrive = false) {
     this.night = night; this.open = open; this.signs(); this.floorLight();
     RIM.value.setRGB(0.1, 0.12, 0.15).multiplyScalar(1 - night);
     RIM.value.r += (open ? 0.4 : 0.12) * night; RIM.value.g += (open ? 0.27 : 0.1) * night; RIM.value.b += (open ? 0.2 : 0.12) * night;
     const s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    this.gold = daylight > 0.2 ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
+    this.gold = daylight > 0.2 && !asDrive ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
     this.grade.uniforms.uGold.value = this.gold * 0.85;
     this.grade.uniforms.uSplit.value = 0.03 + 0.03 * night;
   }
@@ -704,7 +728,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(1 - (1 - STEP_NIGHT_HD) * this.night);
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(this.stepShare);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;

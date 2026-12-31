@@ -84,6 +84,11 @@ export class ClipLayer {
   playing(p: Person): ClipName | null { return this.on.get(p)?.name ?? null; }
   /** how far a sip, a toast or a gulp of water has the hand up at the mouth now, 0 to 1 (0: no `drink` clip) */
   sipping(p: Person): number { const c = this.on.get(p); return c?.name === 'drink' ? sipUp(c) * (c.out > 0 ? smooth(c.out / 0.3) : 1) : 0; }
+  private boats = new WeakSet<Person>();
+  /** she or he has the basket in the other hand (hold-pose.ts): a bite is then that hand's and the head's, this clip's arm stays down */
+  boat(p: Person, yes: boolean) { if (yes) this.boats.add(p); else this.boats.delete(p); }
+  /** the same of a bite (the `eat` clip) */
+  biting(p: Person): number { const c = this.on.get(p); return c?.name === 'eat' ? sipUp(c) * (c.out > 0 ? smooth(c.out / 0.3) : 1) : 0; }
   forget(p: Person) { this.on.delete(p); this.bones.delete(p); }
   private find(p: Person): Bones {
     let b = this.bones.get(p);
@@ -105,6 +110,7 @@ export class ClipLayer {
     c.t += dt;
     if (c.out > 0) { c.out -= dt; if (c.out <= 0) { this.on.delete(p); return 0; } }
     if (c.t >= c.dur) { this.on.delete(p); return 0; }
+    if (c.name === 'eat' && this.boats.has(p)) return 0;
     const k = c.out > 0 ? smooth(c.out / 0.3) : smooth(c.t / 0.3) * (c.dur === Infinity ? 1 : smooth((c.dur - c.t) / 0.3));
     c.near += (c.nearT - c.near) * Math.min(1, dt * 6);
     const B = this.find(p), a = p.rig.armAngle;
@@ -255,6 +261,7 @@ export class ClipLayer {
         break;
       }
     }
+    if (!c.upper && p.settle && GAME_CLIPS.includes(c.name)) p.settle();
     return k;
   }
   /** for the check: the clip's weight on a person and how far it has turned the right upper arm and the chest from

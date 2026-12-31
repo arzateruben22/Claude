@@ -13,6 +13,7 @@ export const LINES = {
   heat3: { from: 'Unit 7', text: 'Spikes are going down. Everybody clear.' },
   heat4: { from: 'Air One', text: 'Eyes on the suspect.' },
   heat5: { from: 'Command', text: 'Heat five! SWAT is moving in!', shout: true, show: 2.8 },     // (said, its recording talks for 2.75 s)
+  heat6: { from: 'OC', text: "Unstoppable heat. There's no going back.", shout: true, show: 4.4 },     // (Chase.six: not the police: the game's own voice)
   jets: { from: 'Dispatch', text: 'Falcon flight, cleared for a low pass.' },
   outran: { from: 'Dispatch', text: 'That car just beat the jets!' },
   spikes: { from: 'Unit 7', text: 'Spikes on the far left.' },
@@ -52,13 +53,13 @@ export class RadioLine {
   /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out); `wait`: s until it is heard */
   resume(wait = 0) {
     if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
-    this.left = CHASE.radio.shout + (wait || 0); this.quiet = Math.max(this.quiet, this.left); return true;
+    this.left = (this.id === 'heat6' ? LINES.heat6.show : CHASE.radio.shout) + (wait || 0); this.quiet = Math.max(this.quiet, this.left); return true;
   }
   /** `cut`: a heat's own line, which may come inside the gap. `booked`: the line the air was kept free for. Anything else that can't come now is dropped rather than late */
   say(id: LineId, t: number, cut = false, booked = false) {
     if (!cut && (this.quiet > 0 || (this.until > 0 && !booked))) return false;
-    const line: Line = LINES[id], shout = !!line.shout && t - this.shouted > CHASE.radio.again; if (shout) this.shouted = t;
-    this.id = id; this.left = shout ? CHASE.radio.shout : line.show ?? CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
+    const line: Line = LINES[id], shout = !!line.shout && (id === 'heat6' || t - this.shouted > CHASE.radio.again); if (shout) this.shouted = t;
+    this.id = id; this.left = shout && id !== 'heat6' ? CHASE.radio.shout : line.show ?? CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
     this.log.push({ t, id, cut, shout }); if (this.log.length > 60) this.log.shift();
     return true;
   }

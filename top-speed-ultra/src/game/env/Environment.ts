@@ -11,6 +11,9 @@ import { fbm2, clamp, lerp, smoothstep } from '../util';
 import { FilmFog, FilmSky } from './FilmSky';
 import { FilmHills } from './FilmHills';
 
+import { beforeTone, newTone, skyTone } from './skyTone';
+import { GameDate, gameNow, gameSun, clockLabel } from '../gameClock';
+
 export type TimeOfDay = 'live' | 'sunrise' | 'day' | 'sunset' | 'night';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'mist' | 'changing';
 type Sky5 = Exclude<Weather, 'changing'>;
@@ -65,6 +68,12 @@ const ENV_LAMP = new THREE.Color(1, 0.86, 0.66), ENV_LAMP_I = 6;
 
 export const packFloats = (r: THREE.WebGLRenderer) => r.capabilities.isWebGL2 && r.extensions.has('EXT_color_buffer_float');
 export const packed = (t: THREE.Texture) => { const x = t as unknown as { internalFormat: string; format: string }; x.internalFormat = 'R11F_G11F_B10F'; x.format = 'RGB'; };
+/** a reflection filter whose maps are packed so (its scratch target too) */
+export const packedFilter = (pm: THREE.PMREMGenerator) => {
+  const own = pm as unknown as { _allocateTargets(): THREE.WebGLRenderTarget; _pingPongRenderTarget: THREE.WebGLRenderTarget | null }, make = own._allocateTargets.bind(pm);
+  own._allocateTargets = () => { const t = make(); packed(t.texture); if (own._pingPongRenderTarget) packed(own._pingPongRenderTarget.texture); return t; };
+  return pm;
+};
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
 // how far apart two skies are, as update() measures its easing
@@ -130,6 +139,13 @@ export class Environment {
   // and the sky are as they were at every hour (the on-foot pages dim its ground themselves, and the preview pages
   // keep what they were tuned with).
   nightLights = false;
+  /** (2026-12-28, owner: "Make sure night time looks just as goated") Ultra's own night, clear weather: the visible sky is lit by a
+   *  moon that stands where the night's lamp shines from (the sky's own shader, its sun set there: a disc, the air bright round
+   *  it, the air faintly lit), the stars brighter, the cloud silver, a deep blue low in the sky and
+   *  a stronger moonlight. Uniforms and colours only: no program, no pass, nothing drawn that was not. Off, everything is as it was. */
+  set deepNight(on: boolean) { if (on !== this.deep) { this.deep = on; this.apply(); } }
+  get deepNight() { return this.deep; }
+  private deep = false;
   private envT = 0;
   private envDirty = true;
   private envTex: THREE.Texture | null = null;
@@ -137,6 +153,7 @@ export class Environment {
   weather: Weather = 'clear';
   private cur: State; private tgt: State;
   private liveT = 0;
+  private easeT = 0;                 // (the running clock) how long another hour or weather still has to ease in
   private overcastK = 0;
   overcastDeck = 1;                  // how much of the rain sky's grey deck is applied (tests and the before/after frames: 0 is the sky as it was)
   private deckK = 0;
@@ -281,7 +298,7 @@ export class Environment {
     this.stars.frustumCulled = false;
     scene.add(this.stars);
 
-    this.cur = this.targetFor(new Date());
+    this.cur = this.targetFor(gameNow());
     this.tgt = { ...this.cur, haze: this.cur.haze.clone() };
     this.apply();
   }
@@ -291,9 +308,9 @@ export class Environment {
     if (on === !!this.film) return;
     const f = this.scene.fog as THREE.Fog;
     if (on) {
-      const s = this.film = new FilmSky(this.renderer);
+      const s = this.film = new FilmSky(this.renderer, this.venue);
       this.scene.add(s.mesh); this.envSkies.add(s.map); s.map.scale.setScalar(150);
-      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms); this.mountains.add(this.hills.mesh);
+      this.hills = new FilmHills(this.renderer, this.ridge, (s.map.material as THREE.ShaderMaterial).uniforms, this.venue); this.mountains.add(this.hills.mesh);
       this.scene.fog = new FilmFog(f.color.clone(), f.near, f.far);
     } else {
       const s = this.film!; s.release(); s.mesh.removeFromParent(); s.map.removeFromParent();
@@ -313,33 +330,39 @@ export class Environment {
   // During civil twilight the western sky still lights the plaza. Previously the moon took
   // over at +1.15 degrees, while the winter sun was still above the Anaheim horizon.
   private ambientDay(alt: number) {
-    return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
+    return this.venue && !this.asDrive ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
   }
-  /** can the headlamps go on or off by themselves in the next `minutes`: a live clock near dusk or dawn, a changing sky by day */
+  /** can the headlamps go on or off by themselves in the next `minutes`: the running clock, a changing sky by day */
   lampsMayChange(minutes: number, time: TimeOfDay = this.time, weather: Weather = this.weather): boolean {
     if (weather === 'changing') return time === 'live' || time === 'day' || time === this.time && this.ambientDay(this.tgt.alt) > 0.6;
-    if (time !== 'live') return false;
-    const lit = (m: number) => this.ambientDay(sunPosition(new Date(Date.now() + m * 60000)).alt) < 0.65;
-    for (let m = 10; m <= minutes; m += 10) if (lit(m) !== lit(0)) return true;
-    return false;
+    return time === 'live' && minutes > 0;       // (the game's own clock: dusk or dawn is never more than a few minutes off)
   }
   /** would the car's beams and the street lamps be lit under this sky (the sums of Game.weatherTick) */
   lampsOnAt(time: TimeOfDay, weather: Weather): boolean {
     const t = this.time, w = this.weather;
     this.time = time; this.weather = weather;
-    try { const c = this.targetFor(new Date()); return smoothstep(0.35, 0.8, Math.max(1 - this.ambientDay(c.alt), c.fogFar < 0.3 ? 0.6 : 0, c.wet > 0.5 ? 0.5 : 0)) > 0.02; }
+    try { const c = this.targetFor(gameNow()); return smoothstep(0.35, 0.8, Math.max(1 - this.ambientDay(c.alt), c.fogFar < 0.3 ? 0.6 : 0, c.wet > 0.5 ? 0.5 : 0)) > 0.02; }
     finally { this.time = t; this.weather = w; }
   }
   get daylight() { return this.ambientDay(this.cur.alt); }
+  /** the sun's height now, degrees */
+  get sunHeight() { return this.cur.alt * 180 / Math.PI; }
   get visibility() { return this.cur.fogFar; }
+  /** (tests/walk-light.mjs) the light as it is set now, to hold the drive's against the walk's */
+  reading() {
+    const c = this.cur, deg = 180 / Math.PI, n = (x: number) => +x.toFixed(3), rgb = (k: THREE.Color) => [n(k.r), n(k.g), n(k.b)], sky = this.sky.material as THREE.ShaderMaterial;
+    return { alt: n(c.alt * deg), az: n(c.az * deg), daylight: n(this.daylight), city: n(this.cityAmount), sun: rgb(this.sun.color), sunI: n(this.sun.intensity), sunDir: this.sunDir.toArray().map(n),
+      hemi: rgb(this.hemi.color), hemiI: n(this.hemi.intensity), haze: rgb((this.scene.fog as THREE.Fog).color), exposure: n(this.renderer.toneMappingExposure), glow: rgb(sky.uniforms.skyGlow.value as THREE.Color),
+      stars: this.stars.visible, film: this.film ? n(this.film.k) : null };
+  }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
   get cloudDark() { return this.cur.cloudDark; }
   // the grade under cloud, for the output pass on High and Ultra: a little less saturation (1 = untouched)
   get saturation() { return 1 - 0.15 * this.overcastK; }
 
   set(time: TimeOfDay, weather: Weather, instant = false) {
-    this.time = time; this.weather = weather;
-    this.tgt = this.targetFor(new Date());
+    this.time = time; this.weather = weather; this.easeT = instant ? 0 : 10;
+    this.tgt = this.targetFor(gameNow());
     if (instant) { this.cur = { ...this.tgt, haze: this.tgt.haze.clone() }; this.apply(); }
     // (2026-12-22) the same sky as the environment map holds: nothing to make again. A drive started under the menu's own
     // sky used to remake it anyway, on one of its first frames: a long one
@@ -355,30 +378,29 @@ export class Environment {
   }
 
   // the air temperature on the HUD's clock chip, °F (U1). Simulated, and the chip says so: Orange County's mild coast
-  // by the hour (58° at 3 am up to 74° at 3 pm; "Live" uses this device's clock, the presets their own hour) less a few
+  // by the hour (58° at 3 am up to 74° at 3 pm; the game's clock, the presets their own hour) less a few
   // degrees for the weather in force. A clear day reads 72°. Nothing live is fed in.
-  tempF(now = new Date()): number {
-    const hour = this.time === 'live' ? now.getHours() + now.getMinutes() / 60 : TEMP_HOUR[this.time];
-    return Math.round(66 + 8 * Math.cos(((hour - 15) / 24) * Math.PI * 2) + TEMP_WX[this.currentWeather(now)]);
+  tempF(): number {
+    const hour = this.time === 'live' ? gameNow().hour : TEMP_HOUR[this.time];
+    return Math.round(66 + 8 * Math.cos(((hour - 15) / 24) * Math.PI * 2) + TEMP_WX[this.currentWeather()]);
   }
 
-  // the time the sky shows, for the HUD: a preset's own hour (Day is 12:30 PM), or in Live this device's clock in Orange
-  // County's time zone (the sun follows the real time there)
-  private clockMin = -1; private clockLive = '';
-  clockText(now = new Date()): string {
+  // the time the sky shows, for the HUD: a preset's own hour (Day is 12:30 PM), or the game's running clock (gameClock.ts)
+  private clockAt = -1; private clockWas = '';
+  clockText(): string {
     if (this.time === 'live') {
-      const m = Math.floor(now.getTime() / 60000);
-      if (this.clockMin !== m) { this.clockMin = m; this.clockLive = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }); }
-      return this.clockLive;
+      const m = Math.floor(gameNow().hour * 12);
+      if (this.clockAt !== m) { this.clockAt = m; this.clockWas = clockLabel(); }
+      return this.clockWas;
     }
     const h = TEMP_HOUR[this.time], hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
   }
 
   private targetFor(now: Date): State {
-    const w = WX[this.currentWeather(now)];
+    const w = WX[this.currentWeather(now instanceof GameDate ? undefined : now)];     // (the changing weather keeps real minutes)
     let alt: number, az: number;
-    if (this.time === 'live') { const p = sunPosition(now); alt = p.alt; az = p.az; }
+    if (this.time === 'live') { const p = now instanceof GameDate ? gameSun(now.hour) : sunPosition(now); alt = p.alt; az = p.az; }
     else { const p = PRESETS[this.time]; alt = (p.alt * Math.PI) / 180; az = (p.az * Math.PI) / 180; }
     // the haze: blue by day, gold at the ends of the day, deep blue at night, greyed by the weather
     const day = this.ambientDay(alt), golden = smoothstep(0.35, 0.02, alt) * day;
@@ -391,15 +413,33 @@ export class Environment {
   // The venues set the clock in one step. Settle the sky and dim the bounce from the ground
   // before generating the reflection map, so we never bake (and immediately discard) a daylight map.
   private venue = false;
-  setVenueTime(now: Date) {
+  /** the walk has the drive's own light: its time of day, its twilight and its colours (the walks read this for their looks) */
+  asDrive = false;
+  /** `drive`: the time of day the drive you got out of is set to. (2026-12-28) The walk took only its hour, and today's real
+   *  sun at that hour: on Sunset, 5.5 degrees up in the drive, it stood 32 degrees under the horizon. Without it (the page
+   *  on its own, a clock the player set on foot) the sun is where that hour has it. */
+  setVenueTime(now: Date, drive?: TimeOfDay) {
     this.venue = true;
+    this.asDrive = drive !== undefined; this.time = drive ?? 'live';
     this.update(1000, now, true);
   }
 
   // ease toward the target conditions; call every frame
-  update(dt: number, now = new Date(), settingClock = false) {
-    this.liveT -= dt;
-    if (this.liveT <= 0) { this.liveT = 20; this.tgt = this.targetFor(now); }
+  /** `now`: the game's clock, unless a walk or a test holds an hour of its own */
+  update(dt: number, now: Date = gameNow(), settingClock = false) {
+    const runs = this.runs = this.time === 'live' && now instanceof GameDate;
+    if (runs) this.liveT = Math.min(this.liveT, 0.05);      // (from a held hour, the menu's: its 20 s wait does not carry into the drive)
+    this.liveT -= dt; this.easeT -= dt;
+    if (this.liveT <= 0) {
+      // (2026-12-28, the fast clock) the sun moves by a hundredth of a degree or two, twenty times a second: no step of it can be
+      // seen, and the frames between do none of this. The hour is followed exactly (the drive and the walk each have their own
+      // sky, and after an hour on foot the car's is the walk's at once); another weather still eases in
+      this.liveT = runs ? 0.05 : 20; const wx = this.tgt; this.tgt = this.targetFor(now);
+      if (runs) {
+        if (wx.turb !== this.tgt.turb || wx.wet !== this.tgt.wet) this.easeT = Math.max(this.easeT, 10);
+        if (this.easeT <= 0) { this.cur.alt = this.tgt.alt; this.cur.az = this.tgt.az; this.cur.haze.copy(this.tgt.haze); this.apply(); }
+      }
+    }
     const k = 1 - Math.exp(-dt / 2.5), c = this.cur, t = this.tgt;
     let moved = 0;
     for (const key of ['alt', 'turb', 'sun', 'sky', 'cloud', 'cloudDark', 'fogNear', 'fogFar', 'wet', 'grip'] as const) {
@@ -407,14 +447,26 @@ export class Environment {
     }
     let daz = t.az - c.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz)); c.az += daz * k; moved += Math.abs(daz);
     c.haze.lerp(t.haze, k);
-    if (moved > 1e-4) { this.apply(); if (moved > 0.02) this.envDirty = true; }
+    if (moved > 1e-4) { this.apply(); if (moved > 0.02 && !runs) this.envDirty = true; }
+    // the reflections: a new map each time the sun has gone far enough to show in one (about every 5 s at the ends of the day, 13 s
+    // by day), and none all night, when nothing in it moves
+    if (runs) this.envDirty ||= !this.baked || (c.alt > -0.2 || this.baked.alt > -0.2) && apart(this.baked, c) > (c.alt < 0.25 ? 0.06 : 0.16);
     if (settingClock) {
       this.envGround.color.copy(ENV_GROUND).multiplyScalar(0.03 + 0.97 * this.daylight ** 1.5);
       this.envDirty = true;
     }
-    if (this.film?.tick(dt)) this.envDirty = true;
+    if (this.venue && this.film && (this.ahead || this.aheadFor !== this.film)) { this.film.late = true; this.skyStep(); } else if (this.film?.tick(dt) && !runs) this.envDirty = true;
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
+  }
+
+  /** the running clock's hour at once, before the first picture of a scene that has stood still: the drive while you walked, a walk
+   *  built ahead while you were parked. Its first three pictures had the hour it stopped at, and the light jumped after them */
+  catchUp() {
+    if (this.time !== 'live') return;
+    const c = this.cur, t = this.tgt = this.targetFor(gameNow());
+    c.alt = t.alt; c.az = t.az; c.haze.copy(t.haze); this.apply();
+    if (this.baked && apart(this.baked, c) > (c.alt < 0.25 ? 0.06 : 0.16)) this.envDirty = true;
   }
 
   // (Anaheim neon pass 2) the district's own night haze and sky glow: Game sets it from how far into the district the
@@ -437,7 +489,7 @@ export class Environment {
   openNear = 1; openFar = 1000;
   private apply() {
     const c = this.cur, day = this.daylight;
-    dirFrom(c.alt, c.az, this.sunDir);
+    dirFrom(c.alt, c.az, this.sunDir); this.trueSun.copy(this.sunDir);
     const u = this.sky.material.uniforms;
     for (const uu of [u, this.envSky.material.uniforms]) {
       uu.turbidity.value = c.turb; uu.rayleigh.value = lerp(1.2, 3.0, smoothstep(0, 0.5, c.alt));
@@ -486,15 +538,31 @@ export class Environment {
     const low = 1 - smoothstep(0.05, 0.6, c.alt);
     if (day > 0.02) {
       this.sun.color.setRGB(1, lerp(0.95, 0.66, low), lerp(0.86, 0.42, low)).lerp(OVERCAST_SUN, overcast);
-      const beam = this.venue ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
+      const beam = this.venue && !this.asDrive ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
       this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * beam;
     }
-    const moon = 1 - day;
+    // (2026-12-28, the fast clock) the lamp is the sun above half daylight and the moon below it. It went from one to the other on
+    // one frame, with its colour, its strength and every shadow's direction: now the sun's last light is gone as it gets there,
+    // and the moon's comes up after it
+    const moon = 1 - day, handover = day > 0.5 ? smoothstep(0.5, 0.66, day) : smoothstep(0.5, 0.32, day);
     if (moon > 0.5) { this.sun.color.setRGB(0.55, 0.66, 1); this.sun.intensity = 0.32 * c.sun + 0.08; dirFrom(0.7, 2.8, this.sunDir); }
+    // (Ultra's night) the moon low ahead on the northbound freeways, where the sunset's sun stands, and its light stronger: long cool
+    // shadows and a sheen on the road toward it. Under cloud and rain the old night (`clear` 0).
+    const clear = smoothstep(0.3, 0.8, c.sun), deep = this.deep ? (1 - smoothstep(-0.2, -0.11, c.alt)) * clear : 0;
+    if (this.deep && moon > 0.5) { dirFrom(MOON.alt, MOON.az, this.sunDir); this.sun.intensity *= 1 + MOON.light * deep; }   // (the extra light comes up with the moon's sky, not before its disc shows)
+    {
+      const su = (this.sky.material as THREE.ShaderMaterial).uniforms;
+      // (the last of the dusk's own sky is out before the moon's comes up, so the sky's sun changes place while nothing of it shows)
+      if (this.deep) su.skyGain.value *= smoothstep(-0.11, -0.075, c.alt);
+      if (deep > 0) {
+        su.sunPosition.value.copy(this.sunDir).multiplyScalar(1000); su.turbidity.value = MOON.turb; su.rayleigh.value = MOON.rayleigh; su.mieCoefficient.value = MOON.mie; su.mieDirectionalG.value = MOON.g;
+        su.skyGain.value = MOON.sky * deep; su.skySat.value = MOON.sat;
+      }
+    }
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
-    if (this.venue) {
+    if (this.venue && !this.asDrive) {
       const gold = day * (1 - smoothstep(0.03, 0.19, c.alt)) * c.sun;
       this.hemi.color.lerp(GOLDEN_FILL, gold * 0.78);
       this.hemi.intensity *= 1 + 1.65 * gold;
@@ -526,7 +594,7 @@ export class Environment {
     // for its torn lower edge. Now, as the lamps come on, the visible sky takes a glow of the haze's colour low down
     // (the light over the city, as the fogged world fades to it) and the range goes darker, a silhouette against it.
     // (the game's only, with nightLights, as the environment map's night: the other pages keep their sky)
-    const glowOn = this.nightLights ? smoothstep(0.35, 0.8, 1 - day) : 0;
+    const glowOn = this.nightLights || this.asDrive ? smoothstep(0.35, 0.8, 1 - day) : 0;
     ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).copy(c.haze).multiplyScalar(NIGHT_GLOW * glowOn);
     if (this.cityAmount > 0) {
       ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_SKY), this.cityAmount);
@@ -534,33 +602,53 @@ export class Environment {
       cm.color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_CLOUD), this.cityAmount * 0.85);
     }
     (this.mountains.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - (1 - RANGE_NIGHT) * glowOn);
+    if (deep > 0) {
+      // the air's own blue low in the sky, deepest at the horizon (the sky shader's glow), the cloud's moonlit silver, the range a silhouette against both
+      const glow = (this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color, out = deep * (1 - this.cityAmount);
+      glow.r += MOON.town[0] * out; glow.g += MOON.town[1] * out; glow.b += MOON.town[2] * out;
+      cm.color.lerp(this.cityTint.setRGB(MOON.cloud[0], MOON.cloud[1], MOON.cloud[2]), out); cm.opacity = lerp(cm.opacity, c.cloud * MOON.cloudK, out);
+    }
     // (in the neon district the range stands at the end of the long streets: a black block there without the city's air on it)
     if (this.cityAmount > 0) (this.mountains.material as THREE.MeshBasicMaterial).color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(0.8), this.cityAmount * 0.7);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
     const sm = this.stars.material as THREE.ShaderMaterial;
-    sm.uniforms.uOpacity.value = smoothstep(-0.02, -0.16, c.alt) * smoothstep(0.3, 0.8, c.sun);
+    sm.uniforms.uOpacity.value = smoothstep(-0.02, -0.16, c.alt) * smoothstep(0.3, 0.8, c.sun) * (1 + MOON.stars * deep);
     this.stars.visible = sm.uniforms.uOpacity.value > 0.002;
     // exposure set for the outside: under cloud the camera opens up a little, as a real one would, so the sky
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
-    if (this.film) this.applyFilm(this.film);
+    // (the running clock) the owner's colours for the hour, on the sky you see
+    const T = this.tone, L = this.toneLight, su = (this.sky.material as THREE.ShaderMaterial).uniforms;
+    T.k = this.runs && (this.nightLights || this.asDrive) ? (1 - overcast) * smoothstep(0.4, 0.9, c.sun) * (1 - 0.55 * this.cityAmount * (1 - day)) : 0;
+    if (T.k > 0) { skyTone(c.alt, Math.sin(c.az) > 0, T); const e = this.renderer.toneMappingExposure; beforeTone(T.top, e, L.top); beforeTone(T.mid, e, L.mid); beforeTone(T.low, e, L.low, this.film ? 0.8 : 1.2); }
+    L.k = su.skyK.value = T.k; su.skyTop.value.copy(L.top); su.skyMid.value.copy(L.mid); su.skyLow.value.copy(L.low);
+    if (this.film) { this.applyFilm(this.film); this.film.tone(L); }
+    this.sun.intensity *= handover;
+    // (the running clock) the lamp itself, and so the shadows, turn a quarter of a degree at a time, about a texel of the map: turned by
+    // less on every frame, the map's grid slid under every hard edge and they crawled
+    if (!this.runs || this.lampDir.angleTo(this.sunDir) > 0.0044) this.lampDir.copy(this.sunDir);
     this.mood?.over(this, this.scene);
   }
 
   // (the Ultra leap) over the light set above, by how much of the day is the film sky's: after dark nothing here applies
+  /** the owner's sky at this hour as it looks on the screen (Retro's sky takes it so), and the light that gives it through the tone map */
+  readonly tone = newTone(); private readonly toneLight = newTone();
+  private runs = false; private readonly lampDir = new THREE.Vector3(0, 1, 0);
+  private trueSun = new THREE.Vector3(0, 1, 0);
   private filmHaze = new THREE.Color();
   private townK = 0;
   /** how far into Anaheim's streets the car is, 0..1 (Game): the film haze there */
   set town(k: number) { if (this.film && Math.abs(k - this.townK) > 0.02 || (k !== this.townK && (k === 0 || k === 1))) { this.townK = k; if (this.film) this.apply(); } }
   private applyFilm(f: FilmSky) {
     const c = this.cur, fog = this.scene.fog as THREE.Fog, haze = this.filmHaze.copy(c.haze);
-    f.set(c, this.sunDir, haze, this.cityColour, this.cityAmount, this.townK);
+    f.set(c, this.trueSun, haze,        // (the sun's own place, under the horizon too: the afterglow stays where it went down)
+      this.cityColour, this.cityAmount, this.townK);
     const k = f.k, L = f.light;
     // the film's ranges over the old ring; once they are whole it is not drawn (a mesh with a hidden material still draws its children)
     this.hills!.set(k, L, smoothstep(1, 0.4, c.fogFar)); this.hills!.mesh.renderOrder = this.townK > 0 || this.cityAmount > 0 ? -1 : 50;
-    const old = this.mountains.material as THREE.Material; old.visible = !f.whole; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
+    const old = this.mountains.material as THREE.Material; old.visible = !f.whole || !this.hills!.made; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
     if (k <= 0.002) { this.sky.visible = this.envSky.visible = this.clouds.visible = true; return; }
     fog.color.lerp(haze, k); (this.scene.background as THREE.Color).copy(fog.color);
     if (this.daylight > 0.5) {
@@ -586,10 +674,7 @@ export class Environment {
     const pm = this.pm = new THREE.PMREMGenerator(this.renderer);
     // (the Ultra leap) three colours in one 32-bit word instead of four half floats: the maps have no use for alpha, and
     // the three alive while driving take 9 MB, not 18 (what pays for the clouds' panorama)
-    if (this.film && packFloats(this.renderer)) {
-      const own = pm as unknown as { _allocateTargets(): THREE.WebGLRenderTarget; _pingPongRenderTarget: THREE.WebGLRenderTarget | null }, make = own._allocateTargets.bind(pm);
-      own._allocateTargets = () => { const t = make(); packed(t.texture); if (own._pingPongRenderTarget) packed(own._pingPongRenderTarget.texture); return t; };
-    }
+    if (this.film && packFloats(this.renderer)) packedFilter(pm);
     return pm;
   }
   private pmKeep: THREE.MeshBasicMaterial | null = null;
@@ -600,6 +685,20 @@ export class Environment {
     this.hills?.unpark();
     if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
     if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
+  }
+  /** (a walk under the drive's light) its hills, its clouds and then the reflection of the whole sky: one small draw a call, one call
+   *  a tick while the car stands parked (2026-12-28: several in one tick were one long wait for the graphics card). What Get
+   *  out came too early for is made the same way on foot, over the first frames (update) */
+  skyStep(): boolean { if (this.film && this.film.k > 0.002) { if (this.aheadFor !== this.film) { this.aheadFor = this.film; this.ahead = this.skyAhead(this.film, this.hills!); } if (this.ahead?.next().done) this.ahead = null; } return !!this.ahead; }
+  private ahead: Generator<void> | null = null;
+  private aheadFor: FilmSky | null = null;
+  private *skyAhead(film: FilmSky, hills: FilmHills): Generator<void> {
+    for (const _ of hills.strips(8)) yield;
+    this.apply(); yield;                                   // (the old ring goes)
+    for (let i = 0; i < 40 && !film.tick(0, 2); i++) yield;
+    yield;
+    this.envDirty = false; this.envT = 4; const was = film.cloudsAt(1); this.rebuildEnv(); film.cloudsAt(was);
+    film.park();                                           // (their noise leaves the GPU)
   }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
   async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
@@ -620,6 +719,7 @@ export class Environment {
       r.setRenderTarget(t); r.compile(box, new THREE.PerspectiveCamera()); r.setRenderTarget(prev);
       t.dispose(); box.geometry.dispose();
     }
+    if (this.venue) { this.envRT?.dispose(); this.envRT = null; }   // (a walk: the old map goes first, never both beside the filter's own: 2026-12-28)
     const rt = this.reflectionFilter().fromScene(this.envScene, 0.02);
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
@@ -627,7 +727,12 @@ export class Environment {
     this.envTex = rt.texture; this.baked = { ...this.cur };
     // The drive probe reuses the scratch target frequently. A venue only bakes on clock changes.
     // Keep its output, free the filter before warming any lot maps alongside the driving renderer.
-    if (this.venue) { this.pm?.dispose(); this.pm = null; }
+    // (2026-12-28: with the clock running a walk bakes too, every few seconds: the filter's storage goes, its programs stay)
+    if (this.venue) this.idleFilter();
+  }
+  private idleFilter() {
+    const scratch = (this.pm as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null } | null)?._pingPongRenderTarget;
+    if (scratch) scratch.dispose(); else { this.pm?.dispose(); this.pm = null; }
   }
   private envRT: THREE.WebGLRenderTarget | null = null;
   // After a lost WebGL context comes back (Game's restore path): the environment map lived only on the GPU, so it is
@@ -649,6 +754,7 @@ export class Environment {
   // The walking page has its own sky. Keep the CPU scene and rebuild the
   // driving sky map once, before the next visible drive frame.
   parkSky() {
+    if (this.venue) this.setFilm(false);   // (a walk is over: its clouds' panorama goes with it)
     this.film?.park(); this.hills?.park();
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
@@ -657,9 +763,7 @@ export class Environment {
     // driving frame back (13 to 22 ms on the suite's software GPU; a phone's
     // shader compiler is no quicker). Three remakes a disposed target's
     // storage at its next use. (r160 keeps the target in a private field.)
-    const scratch = (this.pm as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null } | null)?._pingPongRenderTarget;
-    if (scratch) scratch.dispose();
-    else { this.pm?.dispose(); this.pm = null; }
+    this.idleFilter();
   }
 
   // the sun's shadow map after a lost context: its target is let go (dropped, as in restore) so the renderer makes and
@@ -715,6 +819,17 @@ export class Environment {
     return Math.max(Math.abs(v.dot(this.snapX)), Math.abs(v.dot(this.snapY))) - this.sun.shadow.camera.right;
   }
 
+  /** Can a car standing (dx, dz) metres from yours throw a shadow into the sun's map, whichever way the camera looks? The
+   *  map's box sits up to SHADOW_AHEAD of its half-width from your car; 34 m to spare: half a truck, and a road up a ramp.
+   *  (2026-12-29) and by its depth, from its eye toward the sun to its far end: under a low sun the box lies almost flat along
+   *  the road, and every car for half a mile was drawn into it at sunset, past its ends. */
+  castsNear = (dx: number, dz: number) => {
+    const half = this.sun.shadow.camera.right, reach = half * (1 + SHADOW_AHEAD) + 34, a = this.snapX, b = this.snapY;
+    if (Math.abs(dx * a.x + dz * a.z) >= reach || Math.abs(dx * b.x + dz * b.z) >= reach) return false;
+    const cam = this.sun.shadow.camera, spare = reach - half, sunward = dx * this.lampDir.x + dz * this.lampDir.z;
+    return sunward < SUN_EYE - cam.near + spare && sunward > SUN_EYE - cam.far - spare;
+  };
+
   // keep the sun's shadow box centred on the car (snapped to whole texels), the sky layers round the camera,
   // and the rain falling around you
   follow(target: THREE.Vector3, camera: THREE.Camera, time: number, dt = 0, carVel?: THREE.Vector3) {
@@ -725,9 +840,9 @@ export class Environment {
     // with the world's up), so the map's texel grid stays put on the world as the car moves. Snapping the world's x
     // and z did not: the light's axes are turned from them, so every frame moved the grid by a fraction of a texel and
     // every hard shadow edge crawled (Retro's one-step shadows most of all)
-    const ax = this.snapX.set(0, 1, 0).cross(this.sunDir);
+    const ax = this.snapX.set(0, 1, 0).cross(this.lampDir);
     if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0); else ax.normalize();
-    const ay = this.snapY.copy(this.sunDir).cross(ax);
+    const ay = this.snapY.copy(this.lampDir).cross(ax);
     const t = s.target.position.copy(target);
     // (the max-graphics pass, 2026-12-07) the box sits where the camera looks, not round the car: SHADOW_AHEAD of its
     // half-width ahead of the car along the view (level), so the picture's side of it reaches 1.6 half-widths out and
@@ -741,7 +856,7 @@ export class Environment {
     }
     const px = t.dot(ax), py = t.dot(ay);
     t.addScaledVector(ax, Math.round(px / texel) * texel - px).addScaledVector(ay, Math.round(py / texel) * texel - py);
-    s.position.copy(t).addScaledVector(this.sunDir, 120);
+    s.position.copy(t).addScaledVector(this.lampDir, SUN_EYE);
     s.target.updateMatrixWorld();
     const cp = camera.position;
     this.sky.position.set(cp.x, 0, cp.z);
@@ -910,6 +1025,7 @@ export class Environment {
 // the sun's shadow box: how far ahead of the car it is centred, in half-widths, and how near a camera must be to count
 // as riding with the car (Environment.follow)
 export const SHADOW_AHEAD = 0.6, SHADOW_RIDE = 16;
+const SUN_EYE = 120;                       // m: the sun's shadow camera from the middle of its box
 const MOUNTAIN = new THREE.Color(0x5d6470), DUSK_RANGE = new THREE.Color(0x2a2a3b);
 // (freeway pass 5) the foothills in front of the far range: their radius and the most of the far crest's
 // height they reach as seen from the middle (of the ring's 4200 m), and their crest's colour (the far crest's 0.74, 0.79, 0.9)
@@ -917,16 +1033,21 @@ const FOOT_R = 0.86, FOOT_K = 0.8, FOOT_CREST = [0.6, 0.65, 0.78];
 // (freeway pass 4) the night sky's glow low down, as a multiple of the haze's colour, and the range's share of its colour
 // at night (Environment.apply)
 const NIGHT_GLOW = 1.4, RANGE_NIGHT = 0.5;
+// (2026-12-28) Ultra's night (Environment.deepNight): where the moon stands (radians; azimuth 298 degrees, 6 past the sunset's sun), how
+// much stronger its light, the sky shader's settings under it and its gain, the blue added low in the sky, the cloud's colour and
+// share, and how much brighter the stars
+const MOON = { alt: 0.34, az: 298 * Math.PI / 180, light: 0.9, turb: 2, rayleigh: 3, mie: 0.003, g: 0.86, sky: 0.011, sat: 1.25, town: [0.02, 0.042, 0.105], cloud: [0.17, 0.23, 0.37], cloudK: 0.5, stars: 0.6 };
 const CITY_SKY = 2.4, CITY_CLOUD = 1.5;
 // the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
 const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output
 function tameSky(sky: Sky, gain: number) {
   const m = sky.material as THREE.ShaderMaterial;
+  m.uniforms.skyTop = { value: new THREE.Color() }; m.uniforms.skyMid = { value: new THREE.Color() }; m.uniforms.skyLow = { value: new THREE.Color() }; m.uniforms.skyK = { value: 0 };   // (skyTone.ts; the one that lights the scene keeps 0)
   m.uniforms.skyGain = { value: gain }; m.uniforms.skySat = { value: 1 }; m.uniforms.skyGlow = { value: new THREE.Color(0, 0, 0) };
   // (skySat, freeway pass 1: the visible sky's colour lifted on a clear day; the sky that lights the scene keeps 1)
   // (skyGlow, freeway pass 4: the glow over the city low in the visible sky at night, fading out by 24 degrees up;
   // the sky that lights the scene keeps none)
-  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\nuniform vec3 skyGlow;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( retColor * skyGain + skyGlow * ( 1.0 - smoothstep( 0.0, 0.4, direction.y ) ), 1.0 );');
+  m.fragmentShader = 'uniform float skyGain;\nuniform float skySat;\nuniform vec3 skyGlow;\nuniform vec3 skyTop;\nuniform vec3 skyMid;\nuniform vec3 skyLow;\nuniform float skyK;\n' + m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'retColor = max( mix( vec3( dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), retColor, skySat ), vec3( 0.0 ) );\n\tgl_FragColor = vec4( mix( retColor * skyGain + skyGlow * ( 1.0 - smoothstep( 0.0, 0.4, direction.y ) ), mix( mix( skyTop, skyMid, exp( - max( direction.y - 0.05, 0.0 ) * 6.0 ) ), skyLow, exp( - max( direction.y - 0.05, 0.0 ) * 17.0 ) ), skyK ), 1.0 );');
   m.needsUpdate = true;
 }

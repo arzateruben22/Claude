@@ -1,3 +1,5 @@
+import { VV_SHUT, VV_ID } from './vvShut';
+import { GEMS_ON } from '../platform';
 // Progress: the miles that open the cars, Road Points and the free OC Hypercar (Founders' Road), the cash a drive earns,
 // the venue passport, and the daily goals. Pure logic: no imports at run time, so a plain `node` test can load it
 // (tests/progress.mjs). The game feeds it (Game.simulate, the venue poll) and reads it (the garage, the widgets).
@@ -10,6 +12,8 @@
 // What this is not (the store's rules, CLAUDE.md): nothing here is sold. Cash is earned only, there is no premium
 // currency, no random reward, no timer on a purchase. Saved on this device until the hosted backend exists.
 
+/** the OC Hypercar is a mystery at launch: everything about it is in mystery.ts (the switch stands here because this file imports nothing) */
+export const HYPERCAR_MYSTERY: boolean = (globalThis as { __hyperOpen?: boolean }).__hyperOpen !== true;
 export const PROGRESS_VERSION = 1;
 export const PROGRESS_KEY = 'tsu.progress';
 
@@ -23,7 +27,9 @@ export const ACTIVE = { minMph: 40, inputSecs: 30 };
  *  miles ladder on 2026-12-21 (owner, 2026-12-17: "make the tempesta only unlock-able by loot now instead of miles"):
  *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), with no guarantee. A save that already had it,
  *  by miles (150, the old gate) or bought with credits before 2026-11-19, keeps it (`tempesta.legacy`). */
-export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300 };
+/** (while the cases rest, platform.ts GEMS_ON, the Tempesta is earned by miles again: a car nobody can get would leave the Rovente's race tune,
+ *  which is level with it, past every car you can earn) */
+export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300, ...(GEMS_ON ? {} : { 'rossini-corsa': 600 }) };
 export const MILE_CARS = Object.keys(CAR_MILES);
 /** the Tempesta: from cases only now. Its old miles gate, kept only to recognise the saves that had already passed it */
 export const TEMPESTA_CAR = 'rossini-corsa';
@@ -373,6 +379,7 @@ export class Progress {
   }
   /** both goals met, whenever that is: the free OC Hypercar, once */
   private hyperCheck() {
+    if (HYPERCAR_MYSTERY) return;   // (still counted: the car opens on the first mile after the mystery ends)
     if (this.s.hyper.earnedAt || this.s.miles < FOUNDERS.miles || this.s.hyper.chase < FOUNDERS.chaseSecs) return;
     this.s.hyper.earnedAt = this.now(); this.s.unseen.push(FOUNDERS.car); this.save();
     this.emit({ type: 'hypercar', miles: this.s.miles, chase: this.s.hyper.chase });
@@ -400,8 +407,9 @@ export class Progress {
   hasAccess(venue: string) { return !MEMBERSHIPS[venue] || this.s.access.includes(venue); }
   /** a members-only venue's guest pass (owner, 2026-11-29): your first visit is free, so you see what the membership buys;
    *  the passport counts the visit as you walk in, so the second time the door asks. A guest earns no marketer cash */
-  guestPass(venue: string) { return !!MEMBERSHIPS[venue] && !this.s.access.includes(venue) && this.pass(venue).visits === 0; }
-  canEnter(venue: string) { return this.hasAccess(venue) || this.guestPass(venue); }
+  guestPass(venue: string) { return !(VV_SHUT && venue === VV_ID) && !!MEMBERSHIPS[venue] && !this.s.access.includes(venue) && this.pass(venue).visits === 0; }
+  /** (2026-12-29: Vega & Vinnie's is blacked out, so its patio is everybody's and no membership is sold: vvShut.ts) */
+  canEnter(venue: string) { return (VV_SHUT && venue === VV_ID) || this.hasAccess(venue) || this.guestPass(venue); }
   /** join a venue that asks for cash (once): why-not text, or null */
   buyAccess(venue: string): string | null {
     const m = MEMBERSHIPS[venue]; if (!m) return 'No membership there';

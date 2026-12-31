@@ -20,7 +20,7 @@ mkdirSync(out,{recursive:true});
 const users=['fixtureA','fixtureB'].map((accountId,i)=>({accountId,ageBand:i?'18+':'13-17',social:true}));
 const cars=[
   {car:'oc-hyper',paint:0x9cc8ff,plate:'OC1682',character:'mateo-reyes'},
-  {car:'rossini-gt',paint:0xe5620b,plate:'OC0941',character:'jas-cruz'},
+  {car:'rossini-gt',paint:0x1d4f9c,plate:'OC0941',character:'jas-cruz'},
 ];
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:"import {DriveAdapter} from './src/net/online/adapter';window.DriveAdapter=DriveAdapter;"},

@@ -201,7 +201,7 @@ function sunset(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number,
   s.addColorStop(0, '#ffb347'); s.addColorStop(0.5, '#e8622c'); s.addColorStop(1, '#8e2c6b');
   return s;
 }
-function founderBadge(g: CanvasRenderingContext2D, right: number, top: number) {
+export function founderBadge(g: CanvasRenderingContext2D, right: number, top: number) {
   const text = "FOUNDER '26", h = 44;
   g.font = `800 24px ${FONT}`;
   const w = g.measureText(text).width + 40, x = right - w;

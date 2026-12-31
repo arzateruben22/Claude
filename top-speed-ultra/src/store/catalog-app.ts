@@ -4,6 +4,11 @@
 // Same shape as catalog.json. Never sell power or credits here either (CLAUDE.md).
 import type { Sku } from './catalog';
 
+/** What the iPhone app sells in its first version (owner, 2026-12-29: the Chad Pack in, the OC Hypercar out until the 333 Founder Editions open, game/mystery.ts): three
+ *  non-consumables that need no server. Everything else in the catalog is out of the app's store unless the player owns it. The
+ *  web store names these as sold in the app. */
+export const APP_SELLS = ['cast-pack-duo', 'founders-package', 'ultra-graphics'];
+
 export const APP_ITEMS: Sku[] = [
   {
     "sku": "remove-ads",
@@ -15,7 +20,7 @@ export const APP_ITEMS: Sku[] = [
     "grants": [
       "no-ads"
     ],
-    "description": "Turns off the ads in the app for good: the freeway billboards in Free Drive show the game's own art instead, Pursuit's watch-an-ad continue card goes away (so there is no continue after the police stop you), and no full-screen ad comes after a run. It changes nothing about how any car drives or scores and gives no credits. Restore Purchases brings it back on another iPhone.",
+    "description": "Turns off the ads in the app: the freeway billboards in Free Drive show the game's own art instead. It changes nothing about how any car drives or scores and gives no credits. Restore Purchases brings it back on another iPhone.",
     "available": false,
     "listed": false,
     "unavailable_reason": "Part of the Founders Package in the app (owner, 2026-12-15).",

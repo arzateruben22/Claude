@@ -48,7 +48,10 @@ export function santaTop(k: Kit, muse: boolean, preview: boolean, skirted: boole
 
 function goggles(k: Kit, muse: boolean) {
   // (they rest on whatever the head wears at that height: hair, a cap, a bare brow)
-  const { y, H, near, far } = k, yy = y.headBase + 0.86 * y.Hh, r = headReach(k, yy - 0.03 * H, yy + 0.03 * H, 0.085 * H), z = Math.max(r.front, y.D / 2) + 0.007 * H;
+  const { y, H, near, far } = k; let yy = y.headBase + 0.86 * y.Hh;
+  // (a sculpted head's hair, Chad's, may lie lower than that since 2026-12-28, "make his hair more sleek and less poofy": then they sit as far under its top as they did under the quiff's)
+  if (k.heavy) { let top = 0; for (let v = 0; v < k.m.verts; v++) if (k.m.bone[v] === B.head) top = Math.max(top, k.m.pos[v * 3 + 1]); yy = Math.min(yy, top - 0.026 * H); }
+  const r = headReach(k, yy - 0.03 * H, yy + 0.03 * H, 0.085 * H), z = Math.max(r.front, y.D / 2) + 0.007 * H;
   // the strap: a flat band drawn tight round the head and its hair
   const round = r.hull.map(([x, zz]): V3 => { const l = Math.hypot(x, zz) || 1; return [x * (1 + 0.004 * H / l), yy, zz * (1 + 0.004 * H / l)]; }), n = round.length;
   k.as(FAB.leather, () => { for (let i = 0; i < n; i++) { const a = round[i], b = round[(i + 1) % n], h = 0.012 * H; k.m.facet(B.head, [[a[0], yy - h, a[2]], [b[0], yy - h, b[2]], [b[0], yy + h, b[2]], [a[0], yy + h, a[2]]], [0, yy, 0], col(HIDE), 0.6); if (near) for (const s of [-1, 1]) k.m.facet(B.head, [[a[0], yy + s * h, a[2]], [b[0], yy + s * h, b[2]], [b[0] * 0.97, yy + s * h, b[2] * 0.97], [a[0] * 0.97, yy + s * h, a[2] * 0.97]], [0, yy, 0], col(HIDE_E), 0.6); } });

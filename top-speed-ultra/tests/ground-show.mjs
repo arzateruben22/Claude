@@ -202,6 +202,27 @@ await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same p
   }
   expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(gone > 3, `only ${gone} made room`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
 });
+// (2026-12-28: Clear Path's wave and the smoke of the cars it throws, Locked In's green light: the same limit holds while they run)
+await check('Clear Path and Locked In at Heat 5 on Retro Low, the air show over them: never over 5,000 triangles', () => {
+  const T = G.THREE, mesh = (m = new T.MeshBasicMaterial()) => new T.Mesh(new T.BufferGeometry(), m), scene = new T.Scene(), cam = new T.PerspectiveCamera(90, 0.46, 0.05, 2700), root = new T.Vector3();
+  scene.fog = new T.Fog(0x0b111c, 200, 1500); scene.background = new T.Color(0x0b111c);
+  const env = { daylight: 0, hemi: new T.HemisphereLight(), sun: new T.DirectionalLight(), sky: mesh(new T.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new T.Color(0, 0, 0) } } })), clouds: mesh(), mountains: mesh(), sunDir: new T.Vector3(0.3, 0.8, 0.4).normalize(), cloudDark: 0 };
+  let most = 0, top = '', frames = 0, over = 0, smoke = 0, thrown = g.traffic.thrown;
+  for (const [who, seed] of [['strong', 1], ['strong', 2], ['average', 9], ['average', 4]]) {
+    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2, density: { perKmLane: 8, bold: 0.04, speed: 1 } }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, who, seed); S.reset();
+    for (let i = 0; i < 90 / DT; i++) {
+      if (i % (8 / DT) === 0) { g.held = i % (16 / DT) ? 'grip' : 'clear'; g.tryAbility(); }
+      g.over = false; g.pur.bust = 0; if (X.heat !== 5) X.setHeat(5); if (g.phys.vx < 25) g.phys.vx = 40; bot.steer(g.input.c); step(g); if (i % 4) continue;
+      const p = g.phys; root.set(p.x - G.ORIGIN.x, p.y, p.z - G.ORIGIN.z); cam.position.set(root.x, root.y + 3.4, root.z); cam.rotation.set(0, p.psi + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld();
+      A.frame({ chase: X, view: g.view(), traffic: g.traffic, env, scene, camera: cam, root, show: true, street: false, high: false, retro: true, hdr: false, still: false, outside: true }, 4 * DT);
+      const wave = g.traffic.sweepT > 0 ? g.traffic.sweepAge : -1, lock = g.fx.on('grip') ? p.lock : 0, q = draw(S, { low: true, dt: 4 * DT, wave, lock });
+      if (wave < 0 && !lock) continue; frames++; smoke = Math.max(smoke, S.fx.smokes); if (q.tris + A.stats.tris > LIMIT.low) over++;
+      if (q.tris + A.stats.tris > most) { most = q.tris + A.stats.tris; top = `${wave >= 0 ? 'Clear Path' : 'Locked In'}: ${Math.round(q.tris)} on the ground + ${Math.round(A.stats.tris)} in the air`; }
+    }
+  }
+  thrown = g.traffic.thrown - thrown; expect(frames > 3000 && thrown > 20, `${thrown} thrown in ${frames} pictures`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `0 of ${frames} over it; ${Math.round(most)} at most (${top}); ${thrown} cars thrown, ${smoke} puffs of smoke at most`;
+});
+
 await check('on Low the team are whole when you look back at them, up to 60 m past the wall, and only then', () => {
   calm(5, { start: 'CA-91 East', at: 0.1 }); const S = new G.GroundShow(), X = g.chase, p = g.path, W = S.swat; let s = g.phys.s + 500; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, 0, 500); w.passed = true;
   const all = W.mesh.geometry.index.count / 3, rows = []; for (const m of [4, 16, 32, 55, 90]) { g.phys.placeAt(p, w.s + m, p.laneCenter(1), 78); draw(S, { low: true }); const a = W.tris; draw(S, { low: true, back: true }); const b = W.tris; expect(a < all && (m < 60 ? b > a + 300 && b < all : b === a), `${m} m past it: ${a} and ${b} of ${all}`); rows.push(`${m} m: ${a} / ${b}`); }

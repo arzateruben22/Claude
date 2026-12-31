@@ -1,12 +1,13 @@
 // The menu's frame in look B: the five tabs on every menu page, and the top bar's settings and driver buttons. The pages
 // themselves are App.tsx's panels, as before.
 import { useEffect } from 'react';
+import { GEMS_ON } from '../../platform';
 import type { Game } from '../../game/Game';
 import { NeonDefs, NxIco, type NxIcon } from './icons';
 import { tabOf, type MenuTab } from './nav';
 import { TAB_WORD } from './words';
 
-const TABS: [MenuTab, NxIcon][] = [['race', 'race'], ['garage', 'garage'], ['driver', 'driver'], ['rewards', 'gem'], ['more', 'more']];
+const TABS: [MenuTab, NxIcon][] = [['race', 'race'], ['garage', 'garage'], ['driver', 'driver'], ['rewards', GEMS_ON ? 'gem' : 'store'], ['more', 'more']];
 /** `tab`: the tab a page counts as when that isn't its usual one (the Store opened from Rewards). */
 export function TabBar({ panel, tab = tabOf(panel), onTab, fresh = false }: { panel: string | null; tab?: MenuTab; onTab: (t: MenuTab) => void; fresh?: boolean }) {
   return <>

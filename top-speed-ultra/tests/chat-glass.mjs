@@ -56,7 +56,7 @@ async function read(at, page, pieces) {
   const missing = Object.keys(pieces).filter((k) => !(k in low));
   check(`${at}: words 4.5:1 or better on the real frame`, !bad.length && !missing.length, (bad.length ? 'UNDER: ' + bad.map((r) => `${r.name} "${r.text}" ${r.ratio}${r.why ? ' ' + r.why : ''}`).join('; ') + ' of ' : '') + (missing.length ? 'NOT SEEN: ' + missing + ' ' : '') + j(low));
 }
-const TALK = { name: '#caption .cg-name', line: '#caption', answer: '#reply0', 'small answer': '#reply0 small', type: '#replyType', 'small or': '#replyType small', 'icon close': '#talkClose svg' };
+const TALK = { name: '#caption .cg-name', line: '#caption', answer: '#reply0', type: '#replyType', 'icon close': '#talkClose svg' };      // (owner, 2026-12-29: smaller boxes; the two small labels are gone from the screen)
 const TYPE = { name: '#chatBox .cg-name', to: '#chatTo', count: '#chatCount', typed: '#chatInput', send: '#chatSend', 'icon cancel': '#chatBox .cg-cancel svg' };
 const BUBBLE = { 'bubble name': '#speech .say.on .cg-name', 'bubble line': '#speech .say.on .cg-line' };
 const threeBlurs = async (at, page, exact) => { const b = await blurs(page); check(`${at}: ${exact ?? 'at most three'} blur${exact === 1 ? '' : 's'}`, exact ? b.length === exact : b.length <= 3 && b.length > 0, `${b.length}: ${b.map((x) => x.what.replace(/cg-/g, '')).join(' | ')}`); return b; };
@@ -81,9 +81,12 @@ async function talk(v, s) {
       if (v === 'vv') {
         const m = await page.evaluate(() => ({ chat: getComputedStyle(document.getElementById('chatBtn')).display, say: window.__onfoot.speech().shown }));
         check(`${at}: the chat button steps aside; only the talk's own bubble`, m.chat === 'none' && m.say.length <= 1, `${m.chat}, ${m.say.map((x) => x.name)}`);
-        // (2026-12-22: from their drawn eyes; it was a point 1.6 m over the floor, 20 px under Aisha's real ones. Down to the mouth, 0.08 m under)
-        if (s === 'l') { const p = await page.evaluate((id) => ({ top: document.getElementById('talkPanel').getBoundingClientRect().top, e: window.__onfoot.headAt(id) }), r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.08 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
+        // (2026-12-22: from their drawn eyes; it was a point 1.6 m over the floor, 20 px under Aisha's real ones. Down to the mouth, 0.15 m under: it was 0.08 until 2026-12-28, which is only the nose on these heads)
+        // (the look tips down until they are clear, 2026-12-28: read half a second later, once it has)
+        if (s === 'l') { const p = await page.evaluate((id) => { window.__onfoot.stepFrames(15, 1 / 30); return ({ top: document.getElementById('talkPanel').getBoundingClientRect().top, e: window.__onfoot.headAt(id) }); }, r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.15 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
       }
+      // (2026-12-28) Diamond Boulevard too: a level look at whoever spoke, a second and a half, and their whole face stands over the panel
+      else if (s === 'l') { const p = await page.evaluate((id) => { const o = window.__onfoot, n = o.npcs().find((m) => m.id === id), me = o.pos(); if (!n || !o.headAt) return {}; o.look(Math.atan2(n.x - me.x, n.z - me.z) * 180 / Math.PI, 0); o.stepFrames(45, 1 / 30); return { top: document.getElementById('talkPanel').getBoundingClientRect().top, e: o.headAt(id) }; }, r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.15 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
       await type(page, s, 'Offside is offside'); await settle(page);
       await sized(`${at}: typing`, page, '#chatBox .cg-type', { ...safe, b: 0 });
       const t = await page.evaluate(() => ({ b: document.querySelector('#chatBox .cg-type').getBoundingClientRect().bottom, h: innerHeight, panel: getComputedStyle(document.getElementById('talkPanel')).display }));
@@ -131,16 +134,19 @@ async function room(at, page, r, safe, dim) {
   const x = await page.evaluate(({ id, line }) => {
     const o = window.__onfoot; document.getElementById('talkClose').click(); o.stepFrames(2, 1 / 30); o.speechHold(false); o.stepFrames(1, 1 / 30); o.speechHold(true);
     const all = o.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && !n.hidden).sort((a, b) => a.dist - b.dist), lines = ["That's a yellow all day. All day!", 'Hi!', "Hey! Pull up a spot, there's room.", 'Did you see that save? Unreal, best I have ever seen in this place, honestly.'];
-    const bad = []; let most = 0, n = 0, seen = null;
+    const bad = [], frames = []; let most = 0, n = 0, seen = null;
     const near = all.filter((m) => m.id !== id).slice(0, 16);
     for (let k = 0; k < near.length; k++) {
       if (k % 4 === 0) o.guestSay(id, line, true);
       for (let q = 0; q < 3; q++) o.guestSay(near[(k * 3 + q) % near.length].id, lines[(k + q) % 4]);
-      if (k % 3 === 0) o.say('Offside is offside');
+      // (your line once: said again within a second it brought up "One sec · you just said something", and sideways the bubbles make room for a
+      // notice, 2026-12-24, so all but the first three frames tested an empty room)
+      if (!k) o.say('Offside is offside');
       // (a new line in a bubble already up: its tail is right at once, not a frame late)
       for (const b of o.speech().shown) if (b.tail < 34 || b.tail > b.w - 34) bad.push(`${b.name}'s tail at ${b.tail} of ${b.w}, before the next frame`);
       o.stepFrames(1, 1 / 30); n++;
       const S = o.speech().shown;
+      frames.push(S.length);
       if (S.length > most) { most = S.length; seen = S.map((b) => `${b.name} ${b.dist} m`); }
       if (S.length > 3) bad.push(`${S.length} up`);
       for (const b of S) {
@@ -152,9 +158,12 @@ async function room(at, page, r, safe, dim) {
         }
       }
     }
-    return { bad, most, n, seen, people: near.length };
+    // (the sizes, the glass and the words are read off the frame it stops on: one with a bubble up. Sideways, a frame where nobody has
+    // room over their head is common, and the run used to end on one)
+    for (let k = 0; k < 48 && !o.speech().shown.length; k++) { if (k % 4 === 0) o.guestSay(id, line, true); for (let q = 0; q < 3; q++) o.guestSay(near[(k * 3 + q) % near.length].id, lines[(k + q) % 4]); o.stepFrames(1, 1 / 30); }
+    return { bad, most, n, seen, people: near.length, frames: frames.join('') };
   }, { id: r.id, line: r.line });
-  check(`${at}: a talking room: at most three bubbles, none on another, on a nearer face or on their own, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames, ${x.people} people`);
+  check(`${at}: a talking room: at most three bubbles, none on another, on a nearer face or on their own, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames (bubbles up in each: ${x.frames}), ${x.people} people`);
   await settle(page);
   await sized(`${at}: bubbles`, page, '#speech .say.on', safe);
   const b = await threeBlurs(`${at}: bubbles`, page);

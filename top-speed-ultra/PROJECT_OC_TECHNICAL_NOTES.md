@@ -203,9 +203,77 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
 
 ## Rendering
 
+### The picture rebuilt over time (2026-12-27, the second leap's first step)
+
+Ultra and High (`QualityPreset.temporal`) draw the scene with no MSAA and build the screen's picture over several frames
+(`src/game/render/temporal.ts`, `TemporalPass`, the composer's last pass). Brief and plan:
+`owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`, `...-plan-2026-12-27.md`.
+
+- **Order:** scene (camera set a fraction of a scene pixel aside, 16 steps, Halton 2/3; one depth texture) -> AO from
+  that same depth (`GTAOPass.setGBuffer`: the near scene is no longer drawn a second time for normals) -> bloom -> grade
+  and OutputPass -> TemporalPass (resolve into an 8-bit history at the canvas's size, then crisp + grain to the screen).
+- **Sizes on a phone (393 x 852 at 3x):** scene 589 x 1278 (ratio 1.5, `Game.scenePixelRatio`), canvas and history
+  786 x 1704 (ratio 2). `Game.resize`: canvas = max(scene, min(device, 2, preset ratio x 4/3)). The governor's resolution
+  rungs lower the scene only. Anything that means "the scene's pixels" reads `scenePixelRatio`, not
+  `renderer.getPixelRatio()` (stars, the wet-street mirror's `scale`, the grade's resolution, the reports).
+- **Finding the past:** each pixel takes the nearest depth of itself and its four neighbours, rebuilds that sample's
+  world point AT THE SAMPLE'S OWN PLACE (not the pixel's: on a road at a low angle that error slid the history along
+  the motion), and asks where it was with last frame's view. The player's car (`car.body`, `CAR_BOX`) and the 6 nearest
+  traffic vehicles (`Traffic.movers`, the matrices `render()` placed, whichever body they wear) move as rigid boxes.
+  The sky (depth 1) is carried with the eye. `shift()` follows `Game.recentre`.
+- **Trusting it:** the history's alpha holds the log distance of its surface (to 52 km). Same surface: clipped only far
+  outside this frame's nine samples (3 sigma), so a line thinner than a pixel survives. Not the same (something moved
+  away): strict clip and 30 % of the new frame. Each frame gives 4 to 10 % where the picture stands still on the screen
+  and 10 to 25 % where it moves a pixel or more a frame (the higher figure when its sample fell near). Rain: 45 %
+  everywhere; speed streaks: 35 % at the view's sides (`lively`). A view that jumps 14 m or turns past 31 degrees starts again.
+- **The last step:** crisping 1.2 that may pass its neighbours' range by 12 % of it, then the grade's grain on the wall
+  clock. The history gets a dither that does NOT change with time (a changing one read as flicker and kept a restored
+  picture from settling).
+- **The one buffer that must not be cleared:** the OutputPass can land in the scene's target; its draw is wrapped so
+  three does not clear the depth the AO and this pass read (`applyQuality`).
+- **Memory:** no MSAA target and no AO normal target; two histories (10.2 MB) and a finer canvas. While the player
+  walks in a venue the canvas is the scene's size again (`canvasCoarse`, `parkGpu`; finer 60 frames after driving off).
+- **What is now idle under it:** the AO's `overrideVisibility` list (far ring, far meshes, `Traffic.aoNear`) only runs
+  when the AO draws its own normals, which no preset with `temporal` does. The grade's own crisping and grain are off
+  (they are this pass's last step); MSAA's governor rung is gone (10 rungs on Ultra).
+- **Tools and checks:** `tests/ultra-temporal.mjs` (unit half in Node; page half: sizes, crawl flicker against a plain
+  frame, a car taken away, detail kept at speed). `tools/ultra-views.mjs` shoots the eight fixed views with frames
+  stepped at 1/60 s (`--plain=1` no reconstruction, `--keep=1` every frame for a clip, `--held=n` frames into a pause).
+  A picture taken after the game drew frames of its own with a stepped clock is NOT the last stepped frame: the tool
+  cancels the loop first. Software frames a second apart say nothing about motion; step them.
+- **A lost context:** the restored picture is whole only once the history has filled again (the regression check waits
+  24 frames on these presets).
+- **Not known:** the cost on an iPhone. Here (software) nothing about speed can be said. Whether the AO bands on far
+  hills now that its normals come from depth: not seen in the eight views.
+
+### Ultra's night (2026-12-28)
+
+Owner, after the sunset on Ultra in the iPhone app: "Make sure night time looks just as goated and also the police chase".
+Ultra only (`Environment.deepNight`, set by `Game.applyQuality` from `preset.grade` and not Retro), clear weather only, and only
+uniforms and colours of things already drawn: no pass, no program, no draw call, no texture.
+
+- **The moon is the old sky's own sun.** After dark the film sky is off and the stock sky dome is drawn; its shader's sun is put
+  where the night's lamp shines from (`MOON` at the foot of `Environment.ts`: 19.5 degrees up at azimuth 298, low ahead on the
+  northbound freeways, where the sunset's sun stands), so the disc, the bright air round it and a faintly lit sky come from the
+  program that was there. Its gain is small (`MOON.sky`), and the deep blue low in the sky is the dome's `skyGlow`.
+- **The handover.** The dusk's last sky fades out between 4.3 and 6.3 degrees under the horizon and the moon's comes up from 6.3
+  to 11.5, so the dome's sun changes place while nothing of it shows. The lamp's own handover (the fast clock's) is as it was.
+- **With it:** the moon lamp about twice as strong on a clear night, coming up with the moon's sky and not before it (long
+  cool shadows; the road's own streaks toward the light now run toward the moon), the cloud dome a moonlit silver at half cover, the stars 60 % brighter.
+- **What it leaves alone:** the sky that lights the scene (`envSky`, the reflection map), the fog, the lamps, Anaheim's own
+  glow and cloud (by `cityAmount`), rain, fog and cloud (the old night), High, Retro and the venue pages.
+- **Looking at it:** `tools/ultra-views.mjs --size=390x844 --dpr=2 --only=chase-sunset,chase-night,seat-night,harbor-night`
+  (the first two are new, asked for by name), `tests/pursuit-look.mjs --look=ultra --time=night`; `--perf=20` there and
+  `--frames=1200` on the first time every frame (software: compare a run only with another on the same machine). Sheet:
+  `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
+- **Not known:** how it reads on the iPhone's screen (these are software frames), and the moon is not in the reflections.
+- **Known and left:** behind you the cloud dome stands in front of a tall peak, so silver cloud shows on its dark face; from 4
+  to 10 degrees of dusk the range and haze are still pale under a black sky (both older than this). `tests/pursuit-look.mjs
+  --eval=<js>` forces a sun height for a dusk picture (`const e=g.env;e.cur.alt=e.tgt.alt=-0.05;e.apply()`).
+
 ### The Ultra leap (2026-12-22)
 
-High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one. Everything is worked out in shaders or drawn once by the game: no image files.
+High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one (on Ultra with the moon's sky over it, above). Everything is worked out in shaders or drawn once by the game: no image files.
 
 - **Sky (`env/FilmSky.ts`).** `Environment.setFilm` turns it on when the preset has post and the style isn't Retro.
   - Clouds are ray-marched once into a 4096 by 768 two-byte panorama, in 64 slices, and drawn again in place when the sun has moved about 2 degrees or the weather changes. The loading screen makes them four slices at a time (`Environment.warmSky`), and the noise and the bake's program even for a night start. After a lost context they come back a slice a frame and fade in.
@@ -570,9 +638,14 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
 - **The Garage** (`src/ui/garage/`, 2026-12-27; the decided design is `control/garage-2026-12-27/design/direction.md`). One
   collector's card (`Frame.tsx`) for every car, body and colour, on one of four stocks; foil means it is yours.
   - `badges.ts` is the one badge rule: a case item wears the tier of the cases' own table (`ultra/rules.ts`), everything
-    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines.
-  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: `garageCars`, each
-    Ultra body right after its donor (`oc_vespera` after `rossini-corsa`), the owner's studies last in the private build.
+    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines. Two are the owner's own
+    calls (2026-12-28): a pack's car (the Rovente) is Ultra and the OC Vespera is Epic. Neither is a case item, so these are
+    the Garage's badge only: `rules.ts` (POOL, ODDS, prices) and `Rarity.tsx` do not read `badges.ts`.
+  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: by rarity, the
+    lowest rank first and the rarest last (`badges.ts` `byRank`, owner 2026-12-28), and within a rank as before:
+    `garageCars` (by speed), each body right after its donor (`oc_vespera` after `rossini-corsa`). The owner's studies, which
+    have no rank, stay last in the private build. The menu's row of cars (`App.tsx` `MenuCars`) is not this list: it still
+    goes by speed, the car you drive first.
     One live car, on the card in the middle; the others are pictures. A card's Drive drives what the card shows.
   - `Paint.tsx` and `colors.ts`: `coloursOf()` lists a car's paints, the Founders finishes and the wraps with whose they are
     and how they open. A colour that isn't yours is only tried on (component state); nothing is written.
@@ -846,6 +919,51 @@ the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's
   no step. `lift` keeps the shell off the road: it reads the road up to 0.46 s ahead, so it starts up before a ramp's foot, and moves
   at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.
 - **Pictures.** `carPictures.ts SHIPPED` and `ui/menu/art/rides.ts`; made by `tools/car-pictures.mjs` and `tools/menu-street.*`.
+- **The menu's film** (`ui/menu/Film.tsx`, 2026-12-28). The top of Home is five shots of the player's car on the neon avenue, cut one
+  to the next: behind it, at the front wheel, a crane coming down, ahead of it, and from the next lane as it goes by. No two shots
+  that follow each other are from the same side of the car, the last and the first included (the first order ended on the crane, high
+  behind, and began again behind: a jump, not a cut; second look, 2026-12-28 evening).
+  - **Prepared, not drawn live.** The menu covers the game (`Game.setCovered`) and its scene is the freeway, not Anaheim. A live film
+    would mean the district loaded and drawn under the menu on every phone, before the player has asked for anything. So every frame
+    is drawn once by the game itself (`tools/menu-film.mjs`: High, night, rain, the car driven along East Lincoln Avenue) and played back.
+  - **Motion.** The street's frame is nine to thirteen moments added up as light over half the frame's time (real motion blur); the car
+    is drawn sharp at the middle moment and set over it with its shadow, lamp pools and road reflections; wheels are turned in their
+    own plane (`tools/menu-film.py spin`). 15 frames a second, 656 x 400.
+  - **Any paint, no script per frame.** Each car is drawn twice, in white and in black paint. The difference is where the paint is and
+    how lit; the black one is everything else (what the lacquer mirrors, glass, lamps). A frame is saved with a window where the paint
+    is (alpha), and the menu puts the paint's colour behind the picture (`coatOf`). The window is the mean of the three colours'
+    shares of the light, in 32 levels (WebP `alpha_quality` 72); neon is coloured light, so half of what each colour's share is over
+    or under the mean is laid into the picture itself, as on a mid-grey paint; and the colour behind is the paint curved
+    (`paint ^ 1.3`, 6 % of the way to its strongest colour). All three were fitted against the game's own picture of five paints on
+    the Tempesta in three shots: mean error over the paint 0.028 of 1. The first version (the largest colour's share, 10 levels, the
+    paint as it is) measured 0.062 and showed flat, over-bright paint with speckle. `tools/menu-film.py` `window` and `curve` and
+    `Film.tsx` `coatOf` must stay alike. A body with a colour of its own (OC Vespera, OC
+    Halo) has no window. A finish (satin, chrome, pearl) is only hinted at by what stands behind the window, not drawn. A shot is one animated WebP that plays once; the cut is a new picture.
+  - **Never in the menu's way.** The pictures are `public/film/<car>-<shot>.webp`, copied to `dist/film/` by the build, not inlined:
+    the one-file page does not grow. `Film.tsx` asks for the chosen car's shots 350 ms after the menu is first seen, one after
+    another in the order they play; today's still stands in and the film fades in over it. It begins only when the shots still on
+    their way will be there before their cuts at the speed the first ones came (`keepsUp`: each shot's size is in `art/film.ts`), so
+    on a slow line it waits for more of them, with today's street driving by, and never stands frozen on a shot's last picture
+    (the first version fetched one shot ahead: at 150 KB/s two of the five shots froze for 2.5 and 3.3 s). A car left behind is
+    fetched no further. If a picture can't be had, the still and its own loop stay.
+  - **Another car: its still at once, then a cut.** The film goes with the tap and that car's still stands, its street driving by,
+    for `CARD_MS` (0.45 s) and as long as its first shot takes; then the film cuts in with no dissolve (`data-on="cut"`). The first
+    version brought the film back with no wait and a 0.22 s dissolve, so the still blinked up for a tenth of a second with both cars
+    in the dissolve. Keeping the other car's shot up until the new one was ready was tried and taken out: the game builds the new
+    car inside the tap and in the frames after it (`game.applyCarChoice`, pursuit-one the same), which held this machine's page for
+    up to 11 s on software drawing, and a held shot stands frozen there under the new car's name. The still's street is drawn by
+    the browser's compositor and keeps moving through that.
+    Reduced motion never asks for it. Unseen (another tab, a covering page, scrolled away, the page hidden) it stops and holds nothing.
+    `tools/three-file-page/split.mjs` copies the folder beside the three files; `ios-app/scripts/copy-web.mjs` copies it to `www/film/`.
+  - **Where the car may be.** Every shot keeps the car right of 0.55 across and between 0.37 and 0.76 down the picture, which is what
+    the logo, the route, the buttons and the words leave free from 320 x 568 to 1440 x 900. `tests/film-masks.json` holds where each
+    car ever is in each shot (64 x 40 cells; not in the page), and `tests/home-street.mjs` checks it against the real boxes at six
+    sizes, with each car's own name up. Two shots stand a little apart (`kit.css`): the rear one 8 px lower on a hero under 200 px
+    (the Tempesta's wing), and for a long name (`data-wide`, the OC Hypercar's) the wheel shot 8 px higher, and on phones under
+    360 px across the two side shots a tenth larger from the left edge.
+  - **Remaking it.** `node tools/menu-film.mjs street <game.html> <work>`, then `car ... --car=a,b,c` (one page, several cars; a fitted
+    body with `--car=<its car> --body=<id>`), then `python3 tools/menu-film.py car <work> <id>` and `index <work>`. A new car needs
+    only its own car pass. A changed camera needs that shot's street again.
 
 ## Store (`src/store/`, `src/ui/Store.tsx`, `server/`)
 

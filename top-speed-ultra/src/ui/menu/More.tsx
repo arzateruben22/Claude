@@ -3,9 +3,11 @@
 import type { ReactNode } from 'react';
 import { NxIco } from './icons';
 
-const GROUPS = [['activities', 'map', 'homes'], ['profile', 'goals', 'cast'], ['store'], ['settings', 'feedback', 'loop']];
-export function MorePage({ items, onSettings }: { items: { key: string; node: ReactNode }[]; onSettings: () => void }) {
-  const all = [...items, { key: 'settings', node: <button type="button" onClick={onSettings}><NxIco name="sliders" />Settings</button> }];
+const GROUPS = [['bar', 'ride'], ['activities', 'map', 'homes'], ['profile', 'goals', 'cast'], ['store'], ['settings', 'feedback', 'loop', 'credits']];
+export function MorePage({ items, onSettings, onCredits }: { items: { key: string; node: ReactNode }[]; onSettings: () => void; onCredits: () => void }) {
+  const all = [...items, { key: 'settings', node: <button type="button" onClick={onSettings}><NxIco name="sliders" />Settings</button> },
+    // (owner, 2026-12-28) the map's credit left the venues' Paused panel: the credits are one tap from More
+    { key: 'credits', node: <button type="button" onClick={onCredits}><NxIco name="info" />Credits</button> }];
   const known = GROUPS.flat(), rest = all.filter((m) => !known.includes(m.key)).map((m) => m.key);
   return (
     <div className="mp-more" aria-label="More">

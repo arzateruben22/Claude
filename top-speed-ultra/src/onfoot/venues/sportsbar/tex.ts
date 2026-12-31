@@ -134,7 +134,7 @@ export function scriptText(g: CanvasRenderingContext2D, text: string, x: number,
  *  canvas's top 2048 x 300, drawn over the 11.5 m x 1.68 m quad over the door; and, under it, the lot board: the
  *  same script and line on a black panel with a cream rule, and an arrow to the entrance round the corner */
 export function wordmarkTex() {
-  return canvasTex(WM.w, WM.h, (g, w) => {
+  return canvasTex(WM.w, WM.h, function* (g, w) {
     const h = WM.band;
     g.clearRect(0, 0, WM.w, WM.h);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -144,6 +144,7 @@ export function wordmarkTex() {
     g.shadowColor = 'rgba(255,214,150,0.8)'; g.shadowBlur = 12; g.fillText(BAR_LINE.toUpperCase(), 0, 0); g.shadowBlur = 0; g.fillText(BAR_LINE.toUpperCase(), 0, 0);
     g.restore();
 
+    yield;
     // the lot board (its own corner of the canvas, clear of the band above so the two never bleed into each other):
     // black like the facade, a cream line round it; the way in is round the corner to the left of anyone facing it
     g.save(); g.translate(LOT.x, LOT.y);
@@ -155,12 +156,13 @@ export function wordmarkTex() {
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = PALETTE.cream;
     g.font = `600 62px ${SERIF}`; spanText(g, 'ENTRANCE', ax, 400, 360, 0.8, 1.5);
     g.globalAlpha = 0.7; g.fillRect(516, 70, 3, H - 140); g.globalAlpha = 1;
-    scriptText(g, BAR_SIGN, 1046, 262, 124, PALETTE.cream, 16);
+    yield; scriptText(g, BAR_SIGN, 1046, 262, 124, PALETTE.cream, 16); yield;
     g.font = `500 60px ${SERIF}`; g.fillStyle = PALETTE.cream;
     g.shadowColor = 'rgba(255,214,150,0.8)'; g.shadowBlur = 10; spanText(g, BAR_LINE.toUpperCase(), 1046, H - 70, 800, 0.8, 1.5);
     g.shadowBlur = 0; spanText(g, BAR_LINE.toUpperCase(), 1046, H - 70, 800, 0.8, 1.5);
     g.restore();
 
+    yield;
     // the storefront (2026-12-08, the owner's storefront ref): the script name large in cream and the line in serif
     // capitals under it, on a clear ground (the charcoal wall shows through), a warm halo as on the front's band; a short
     // cream rule either side of the line
@@ -168,7 +170,7 @@ export function wordmarkTex() {
     { const W = STORE.w, H = STORE.h;
       g.clearRect(0, 0, W, H);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      scriptText(g, BAR_SIGN, W / 2, 270, 210, PALETTE.cream, 20);
+      scriptText(g, BAR_SIGN, W / 2, 270, 210, PALETTE.cream, 20); yield;
       g.font = `500 112px ${SERIF}`; g.fillStyle = PALETTE.cream;
       g.shadowColor = 'rgba(255,214,150,0.8)'; g.shadowBlur = 12; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 40, 1480, 0.8, 1.4);
       g.shadowBlur = 0; spanText(g, BAR_LINE.toUpperCase(), W / 2, H - 40, 1480, 0.8, 1.4); }
@@ -229,7 +231,7 @@ export const ATLAS = {
 /** the strip's other tenants: generic trades in our own plain words, no real business's name or mark */
 export const TENANTS = ['NUTRITION & WELLNESS', 'DRY CLEANERS', 'TAX & NOTARY', 'PHONE REPAIR', 'NAIL STUDIO', 'BARBER', 'DENTAL OFFICE', 'INSURANCE'];
 export function signsAtlas() {
-  return canvasTex(1024, 2048, (g) => {
+  return canvasTex(1024, 2048, function* (g) {
     g.fillStyle = '#222'; g.fillRect(0, 0, 1024, 2048);
     // the chalkboard: "On the screens tonight" (S2a writes the fictional fixtures)
     g.fillStyle = '#20262a'; g.fillRect(0, 0, 512, 360); g.strokeStyle = '#7a5a3a'; g.lineWidth = 14; g.strokeRect(7, 7, 498, 346);
@@ -241,6 +243,7 @@ export function signsAtlas() {
     g.fillStyle = PALETTE.violet; g.fillRect(512, 0, 512, 200);
     g.fillStyle = PALETTE.chalk; g.font = `800 30px ${WIDE}`; g.fillText('HOUSE RULES', 768, 58);
     g.font = `600 30px ${SANS}`; g.fillStyle = PALETTE.lime; g.fillText('Be kind · Drink water', 768, 118); g.fillText('Get home safe', 768, 160);
+    yield;
     // our own restroom pictogram (a plain person in a circle)
     g.fillStyle = '#2a2740'; g.fillRect(512, 200, 160, 160);
     g.fillStyle = PALETTE.chalk; g.beginPath(); g.arc(592, 240, 15, 0, Math.PI * 2); g.fill();
@@ -283,6 +286,7 @@ export function signsAtlas() {
     }
     g.fillStyle = '#2c7a3a'; g.beginPath(); g.arc(cx, cy, rr(0.0159), 0, Math.PI * 2); g.fill(); g.fillStyle = '#b0262a'; g.beginPath(); g.arc(cx, cy, rr(0.00635), 0, Math.PI * 2); g.fill();
     g.textBaseline = 'alphabetic';
+    yield;
     // the kitchen seen through the pass: warm, steel, a ticket rail
     const kg = g.createLinearGradient(0, 360, 0, 560); kg.addColorStop(0, '#ffe3b0'); kg.addColorStop(1, '#a8743a');
     g.fillStyle = kg; g.fillRect(256, 360, 384, 200);
@@ -308,17 +312,19 @@ export function signsAtlas() {
       });
       g.textBaseline = 'alphabetic';
     }
+    yield;
     // the menu board (S2a fills the items)
     g.fillStyle = '#1b1932'; g.fillRect(640, 360, 384, 260); g.fillStyle = PALETTE.chalk; g.font = `800 30px ${WIDE}`; g.fillText('MENU', 832, 410);
-    g.font = `500 22px ${SANS}`; ['Wings · Fries · Tacos', 'Nachos · Sliders', 'Sodas · Aguas frescas', 'Coffee · Zero-proof beer'].forEach((t, i) => g.fillText(t, 832, 460 + i * 36));
+    g.font = `500 22px ${SANS}`; ['Wings · Fries · Tacos', 'Nachos · Sliders', 'Sodas · Aguas frescas', 'Coffee · Root beer floats'].forEach((t, i) => g.fillText(t, 832, 460 + i * 36));
     // a nameplate: the bar's name in small type
     g.fillStyle = PALETTE.violet; g.fillRect(0, 780, 512, 120); g.fillStyle = PALETTE.lime; g.font = `900 52px ${WIDE}`; g.fillText(BAR_NAME.toUpperCase(), 256, 858);
-    outsideArt(g);
+    yield;
+    yield* outsideArt(g);
   });
 }
 
 /** the outside's art in the atlas's lower half (y 1024 to 2048) */
-function outsideArt(g: CanvasRenderingContext2D) {
+function* outsideArt(g: CanvasRenderingContext2D) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   // the ledgestone veneer strip (y 900 to 1024): 3.5 m x 1.1 m of stacked tan and brown stones over dark mortar, drawn
   // squeezed 2.9 : 1 vertically so the quads on the walls show it at its true proportions
@@ -356,10 +362,11 @@ function outsideArt(g: CanvasRenderingContext2D) {
       }
     }
   };
-  wing(-1); wing(1);
+  yield; wing(-1); wing(1); yield;
   g.restore();
   scriptText(g, 'Take Flight', 512, 1082, 50, '#fbf8f2');
   g.font = `italic 400 24px ${SERIF}`; g.fillStyle = '#d9d2c4'; g.fillText('— V & V', 905, 1388);
+  yield;
   // the pylon's shield: cream, a dark frame, the name in navy script and SPORTS CANTINA under a rule
   g.fillStyle = '#2b2a2c'; g.fillRect(0, 1408, 384, 400);
   g.beginPath(); g.moveTo(24, 1440); g.quadraticCurveTo(110, 1418, 192, 1436); g.quadraticCurveTo(274, 1418, 360, 1440); g.lineTo(360, 1690);
@@ -377,12 +384,13 @@ function outsideArt(g: CanvasRenderingContext2D) {
   g.fillRect(420, 1566, 312, 3);
   g.font = `600 26px ${SERIF}`;
   // (the owner's older pylon says LIVE SPORTS: our screens are simulated, so no "live" on a canvas)
-  [['COLD BEER', 'KITCHEN'], ['BIG SCREENS', 'HAPPY HOUR'], ['POOL · DARTS', 'PATIO']].forEach(([a, b], i) => {
-    g.fillStyle = PALETTE.cream; g.fillText(a, 486, 1618 + i * 64); g.fillStyle = b === 'HAPPY HOUR' ? '#e0574a' : PALETTE.cream; g.fillText(b, 670, 1618 + i * 64);
+  [['COLD SODA', 'KITCHEN'], ['BIG SCREENS', 'MOCKTAILS'], ['POOL · DARTS', 'PATIO']].forEach(([a, b], i) => {
+    g.fillStyle = PALETTE.cream; g.fillText(a, 486, 1618 + i * 64); g.fillStyle = b === 'MOCKTAILS' ? '#e0574a' : PALETTE.cream; g.fillText(b, 670, 1618 + i * 64);
   });
-  // "WINES COLD BEER" stacked, cream on the hedge wall's dark plaque
+  yield;
+  // "ICE COLD SODA" stacked (no alcohol, owner 2026-12-29), cream on the hedge wall's dark plaque
   g.fillStyle = '#26301f'; g.fillRect(768, 1408, 128, 288); g.fillStyle = PALETTE.cream; g.font = `600 34px ${SERIF}`;
-  ['WINES', 'COLD', 'BEER'].forEach((t, i) => g.fillText(t, 832, 1490 + i * 70));
+  ['ICE', 'COLD', 'SODA'].forEach((t, i) => g.fillText(t, 832, 1490 + i * 70));
   // the chalkboard A-frame: a wood frame, a beer mug and crossed forks in chalk
   g.fillStyle = '#b88a4a'; g.fillRect(896, 1408, 128, 192); g.fillStyle = '#1f2322'; g.fillRect(906, 1418, 108, 172);
   g.fillStyle = '#e8b030'; g.fillRect(934, 1452, 40, 52); g.fillStyle = '#f4f0e4'; g.beginPath(); g.ellipse(954, 1450, 24, 10, 0, 0, Math.PI * 2); g.fill();
@@ -406,6 +414,7 @@ function outsideArt(g: CanvasRenderingContext2D) {
   // a backflow preventer's yellow tag, the HVAC units' grille
   g.fillStyle = '#e2c23a'; g.fillRect(352, 1920, 96, 48);
   g.fillStyle = '#b9bcbd'; g.fillRect(448, 1920, 128, 96); g.fillStyle = '#8d9091'; for (let y = 1926; y < 2012; y += 8) g.fillRect(452, y, 120, 3);
+  yield;
   // tan stucco with a faint trowel texture (the strip's walls)
   g.fillStyle = '#c7a77a'; g.fillRect(576, 1920, 448, 128);
   for (let i = 0; i < 900; i++) { const x = 576 + ((i * 97) % 448), y = 1920 + ((i * 53) % 128); g.fillStyle = i % 2 ? 'rgba(255,240,215,0.12)' : 'rgba(90,70,40,0.1)'; g.fillRect(x, y, 6, 3); }

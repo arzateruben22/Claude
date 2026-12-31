@@ -19,6 +19,10 @@ export interface Build {
   torso: { w: number; waist: number; hip: number; d: number; bust?: number; belly?: number };
   /** the arms' width (share of H) */
   arm: number;
+  /** (Chad, 2026-12-28; the owner: "Yes fix his skeleton so the arms match") a skeleton of his own, his sculpted figure's only (whoever in
+   *  the crowd or on the staff is drawn from him keeps everybody's): the upper arm and the forearm (shares of H; everybody's are 0.15 and
+   *  0.13, a toy's short arms), and how he stands (figure.ts Stance) */
+  frame?: { upper: number; fore: number; stance: { hang: number; fwd: number; bend: number; knees: number; sit?: number } };
 }
 export type ShoeKind = 'sneakers' | 'chunky' | 'oxfords' | 'slides' | 'blockHeels' | 'stilettos';
 export interface Look {
@@ -186,15 +190,19 @@ export const LOOKS: Record<FaceId, Look> = {
   // slicked back from a side part, a cool light on the raised strands (hair.ts); the decal's brows black, its beard a five
   // o'clock shadow (tools/chad-decal.py). (Before: the sheet's wavy hair in #6B4A34, style 'chad', silver studs and a
   // single-breasted navy suit of one button, notched lapels.)
+  // Round 3, 2026-12-28 (owner-refs/briefs/chad-closer-2026-12-28.md): "Take off the diamond ear rings from Chad and make his hair more sleek and
+  // less poofy". No earrings at all (no `diamondStuds` here, so none on his block head in the crowd either; none on the sculpted head, sculpt.ts);
+  // the sculpted hair as the round's target pictures have it (owner-refs/images/chatgpt-launch-2026-12-28/11-chad-hair): combed straight back from a
+  // clean parting on his left, low and tight to the skull, fine glossy comb lines, no lock on the forehead (sculpt.ts HULL, COMBED, HAIR_ROUGH).
   chad: {
     id: 'chad', skin: 0xedb08f, fill: 0x14161b, sculpt: true,
-    build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
+    build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11, frame: { upper: 0.184, fore: 0.156, stance: { hang: 6, fwd: -6, bend: 14, knees: 1, sit: 12 } } },
     hair: { color: 0x111013, sheen: 0x302e34, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0x30333b, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x17171a, satin: 0x2c2d32, edge: 0x565860, rough: 0.58, sleeve: 'long', pockets: 'hips', buttons: 0xc3c9d2, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x17171a, stripe: 0x2c2d32, edge: 0x565860, rough: 0.58 },
     shoes: { kind: 'oxfords', color: 0x0e0f12, sole: 0x0e0f12, edge: 0x4a4e58, rough: 0.46 },
-    acc: { diamondStuds: 0xccd4de, watch: { band: 0xccd4de, face: 0xd6ecff, side: 'L', diamonds: true }, pocketSquare: 0xffffff, sunglasses: { lens: 0x0f1115, frame: 0x070709, glint: 0x9aa6b8, pin: 0xccd4de } },
+    acc: { watch: { band: 0xccd4de, face: 0xd6ecff, side: 'L', diamonds: true }, pocketSquare: 0xffffff, sunglasses: { lens: 0x0f1115, frame: 0x070709, glint: 0x9aa6b8, pin: 0xccd4de } },
   },
   // Chadaline ("Chadaline" sheet): Skin #D9A97C · Hair #2A201C · Dress #A72A2A · Fur #F5EEE1 · Gold #D4AF37 · Shoes
   // #191A1D. Long, voluminous dark wavy hair to mid-back, wider than her head; gold hoops; a fitted red dress with a

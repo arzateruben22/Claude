@@ -38,7 +38,7 @@ const saved = (page) => page.evaluate(() => { const g = window.__game; return { 
 // (not the menu's own mark while a phone's full car model settles, src/game/fullModel.ts: written as the menu builds one, gone six seconds
 // later, and nothing to do with the ride)
 const same = (a, b, when) => { for (const k of new Set([...Object.keys(a.box), ...Object.keys(b.box)])) if (k !== 'tsu.fullModel') assert.equal(b.box[k], a.box[k], `${when}: ${k}`); assert.deepEqual(JSON.parse(b.mind), JSON.parse(a.mind), `${when}: what the game holds`); console.log(`  same to the byte ${when} (${Object.keys(b.box).length} entries)`); };
-const testing = async (page) => { if (await page.locator('.s-pick').isVisible()) await page.locator('.s-pick select').selectOption('testing'); else await page.locator('.s-rail .s-tab', { hasText: 'Testing' }).tap(); await page.locator('#set-testing').waitFor(); };
+const testing = async (page) => { await page.locator('.s-rail .s-tab', { hasText: 'Testing' }).tap(); await page.locator('#set-testing').waitFor(); };
 const tapRide = async (page) => { await press(page, 'Settings'); await page.locator('.panel.settings').waitFor(); await testing(page); await page.locator('#ride-loop').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, 'testing'); await page.locator('#ride-loop').tap(); await driving(page); };
 /** drives on, in the ribbon's lane, until `till` says so (or `most` s) */
 const go = async (page, till, most = 60) => { for (let t = 0; t < most; t += 0.5) { const r = await page.evaluate((till) => { const g = window.__game, L = g.loop; if (g.over || new Function('g', 'L', 'return ' + till)(g, L)) return true; if (L.live) g.apLane = L.log.at(-1).lane; g.fastForward(0.5, {}, 68); return false; }, till); if (r) return t; } return most; };
@@ -82,7 +82,7 @@ try {
   await go(page, '!L.riding'); f = await facts(page); assert.equal(f.log.end, 'landed', JSON.stringify(f.log)); assert.ok(f.log.gold > 0 && f.log.silver === 0 && f.log.laid === 40, 'its gems are gold'); await go(page, 'false', 1);
   console.log(`  came within ${came} s, on it within ${took} s, landed after ${f.log.secs} s with ${f.log.gold} gold`);
   const text = await finish(page, 'paused'); await shot(page, 'card'); console.log('  card: ' + text.replace(/\s+/g, ' '));
-  assert.match(text, /Test ride · nothing is saved/); assert.doesNotMatch(text, /gem|cash|\+\d|road points|personal best|New best|#1|Share/i);
+  assert.match(text, /Loop ride · nothing is saved/); assert.doesNotMatch(text, /gem|cash|\+\d|road points|personal best|New best|#1|Share/i);
   same(before, await saved(page), 'after a whole ride');
   console.log('a second go, from the card, left in the middle');
   await press(page, 'Ride again'); await driving(page); f = await facts(page); assert.ok(f.test && !f.open && f.heat === 5);
@@ -119,7 +119,7 @@ try {
   await go(page, 'L.log.length', 40); await go(page, 'L.riding', 20); await go(page, '!L.riding'); await page.evaluate(() => { delete window.__game.endRun; }); f = await facts(page);
   assert.equal(f.log?.end, 'landed', JSON.stringify(f)); await page.waitForTimeout(1500);
   const plain = await finish(page), after = await saved(page); console.log('  card: ' + plain.replace(/\s+/g, ' ').slice(0, 420));
-  assert.match(plain, /\+\d+ Ultra Gem/); assert.doesNotMatch(plain, /Test ride/);
+  assert.match(plain, /\+\d+ Ultra Gem/); assert.doesNotMatch(plain, /Loop ride/);
   const p0 = JSON.parse(kept.mind)[0], p1 = JSON.parse(after.mind)[0]; assert.equal(p1.runs, p0.runs + 1); assert.ok(p1.distance > p0.distance && p1.credits > p0.credits && p1.xp > p0.xp);
   assert.ok(after.box['tsu.loop'] && !kept.box['tsu.loop'], 'the day of its ribbon is written now, and only now'); assert.ok(f.told.some((t) => t.startsWith('ocu:found') && t.includes('"ride"')), 'and its gems are claimed');
   console.log(`  counts: runs ${p0.runs} to ${p1.runs}, cash +${(p1.credits - p0.credits).toFixed(0)}, xp +${(p1.xp - p0.xp).toFixed(0)}, ${f.log.gold} gold; saved: ${Object.keys(after.box).filter((k) => after.box[k] !== kept.box[k]).join(', ')}`);
@@ -128,7 +128,7 @@ try {
   // ---- where it is not
   const none = async (page, what, tab) => {
     await press(page, 'Settings'); await page.waitForTimeout(400);
-    const tabs = await page.locator('.s-pick option').evaluateAll((o) => o.map((e) => e.textContent)); assert.equal(tabs.includes('Testing'), tab, tabs.join());
+    const tabs = await page.locator('.s-rail .s-tab').evaluateAll((o) => o.map((e) => e.textContent)); assert.equal(tabs.includes('Testing'), tab, tabs.join());
     if (tab) { await testing(page); await shot(page, 'testing-owner-off'); }
     assert.equal(await page.locator('#ride-loop').count(), 0); assert.doesNotMatch(await page.locator('.panel.settings').innerText(), /loop track/i);
     assert.equal(await page.evaluate(() => window.__game.rideLoop()), false); await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => window.__game.inAttract), 'nothing started');

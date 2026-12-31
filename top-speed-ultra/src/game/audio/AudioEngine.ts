@@ -39,14 +39,16 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
   };
 }
 
-// The wind's level by speed (m/s). To 201 mph (90 m/s) as it always was. From there it used to reach its most (0.605) at
-// 241 mph and stay; the cars of 2026-12-21 run to 240, 286 and 402 mph, so it now climbs the rest of the way to 402
-// (179.7 m/s): the same most as before, and at no speed more than before (owner-refs/briefs/speed-2026-12-21.md: "speed
-// is shown by wind, road and picture"; tests/reverse-sound.mjs holds both)
+// The wind's and the tyres' level by speed (m/s). To 100 mph as they always were. Past it they climb gently, all the way to the
+// fastest car's 402 mph (179.7 m/s). Until 2026-12-28 the wind went on as the square of the speed: over the engine from about
+// 120 mph, 11 dB over it at 200 (tools/drive-loudness.mjs). The owner: "make the acceleration noise quieter when ur going like
+// 200mph". (tests/reverse-sound.mjs holds both)
+const KNEE = 44.7;
 export function windLevel(v: number) {
-  const a = clamp(v / 90, 0, 1);
-  return a * a * 0.42 + 0.1848 * clamp((v - 90) / 89.7, 0, 1);
+  const a = clamp(v, 0, KNEE) / 90;
+  return a * a * 0.42 + 0.03 * clamp((v - KNEE) / KNEE, 0, 1) + 0.02 * clamp((v - 2 * KNEE) / 90.3, 0, 1);
 }
+export function tyreLevel(v: number) { return clamp(v, 0, KNEE) / 90 * 0.32 + 0.02 * clamp((v - KNEE) / 135, 0, 1); }
 
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts); 0.55 -> 0.46 with
@@ -87,6 +89,22 @@ export class AudioEngine {
   get noiseBuffer() { return this.noise; }
   // 20 kHz is open; lower is muffled (Ultra Realism at speed)
   setMuffle(hz: number) { if (this.ctx && this.muffleF) this.muffleF.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.25); }
+  // Ultra Realism's heartbeat (owner, 2026-12-29: "a heavy heartbeat in the background"): two low thumps, past the muffle, faster and harder as k
+  // goes from 0 to 1. Called each frame of a drive: the next beat is set down only when its time comes, so a pause stops it.
+  private beatAt = 0; private beats = 0;
+  get heartbeats() { return this.beats; }
+  heart(k: number) {
+    const ctx = this.ctx, to = this.scoreBus; if (!ctx || !to || k < 0.03) { this.beatAt = 0; return; }
+    const now = ctx.currentTime; if (now < this.beatAt) return;
+    this.beatAt = now + 60 / (84 + 40 * k); this.beats++;
+    const thump = (at: number, hz: number, vol: number, len: number) => {
+      const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240; f.connect(g); g.connect(to);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.016); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      // (the triangle an octave up is what a phone's small speaker can play of it)
+      for (const [type, m, v] of [['sine', 1, 1], ['triangle', 2.02, 0.55]] as [OscillatorType, number, number][]) { const o = ctx.createOscillator(), a = ctx.createGain(); a.gain.value = v; o.type = type; o.frequency.setValueAtTime(hz * m * 1.7, at); o.frequency.exponentialRampToValueAtTime(hz * m, at + 0.07); o.connect(a); a.connect(f); o.start(at); o.stop(at + len + 0.02); if (m > 2) o.onended = () => { f.disconnect(); g.disconnect(); }; }
+    };
+    const v = 0.55 + 0.75 * k; thump(now + 0.01, 52, v, 0.24); thump(now + 0.01 + 0.2 - 0.04 * k, 44, v * 0.72, 0.3);
+  }
   setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * MUSIC_BUS, this.ctx.currentTime, 0.1); }
   setRain(w: number) { if (this.ctx && this.rainG) this.rainG.gain.setTargetAtTime(w * 0.16, this.ctx.currentTime, 0.4); }
   private lastThrottle = 0; private popT = 0; private limT = 0;
@@ -228,7 +246,9 @@ export class AudioEngine {
     void import('./radioClips').then((m) => p.load(m.CLIPS, m.clipId)).catch(() => undefined);
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
-  chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
+  chaseSound(what: 'burst' | 'fire' | 'boom' | 'six' | 'flyover', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
+  /** Unstoppable Heat's own sounds, decoded while Heat 5 is held, so nothing is as it begins */
+  prepareSix() { const p = this.pursuit; if (!p || p.asked) return; p.asked = true; void import('./radioClips').then((m) => p.load(m.SIX, m.clipId)).catch(() => undefined); }
   radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0, this.rise) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
@@ -400,8 +420,17 @@ export class AudioEngine {
     });
     // the low swell and the whoosh under it
     this.tone(id === 'focus' ? 55 : 82.4, 0.45, 0.22, 'sine', bus);
+    if (id === 'grip') { this.tone(116.5, 1.6, 0.12, 'sawtooth', bus); this.burst(0.18, 'bandpass', 2600, 0.5, 9, 1900, bus); }      // (the tyres bite, and a hum that settles)
+    if (id === 'clear') { this.tone(41.2, 0.9, 0.5, 'sine', bus); this.burst(1.1, 'lowpass', 300, 0.55, 0.7, 2600, bus); }           // (the wave goes out)
     this.burst(0.4, 'bandpass', 500, 0.5, 1.2, id === 'focus' ? 260 : 3200, bus);
     return notes;
+  }
+  // Clear Path: a car thrown aside ahead of you: its tyres, softer the further off, one every tenth of a second at most
+  private squealT = 0;
+  spinOut(away: number) {
+    const t = this.ctx?.currentTime ?? 0; if (t - this.squealT < 0.1) return; this.squealT = t;
+    const k = clamp(1 - away / 260, 0.12, 1);
+    this.burst(0.75, 'bandpass', 1500 + Math.random() * 500, 0.2 * k, 7, 780, this.engineBus); this.burst(0.3, 'lowpass', 520, 0.3 * k, 0.8, 140, this.engineBus);
   }
   // Thrust Hop: the jets' whoosh at take-off; the landing: a thump through the springs and a tyre chirp
   hop() { this.burst(0.55, 'bandpass', 700, 0.55, 0.7, 180, this.engineBus); this.tone(48, 0.25, 0.4, 'sine', this.engineBus); }
@@ -435,7 +464,7 @@ export class AudioEngine {
     this.lastThrottle = s.throttle;
     if (this.popT > 0) { this.popT -= dt; if (Math.random() < dt * 14) this.pop(0.1 + Math.random() * 0.16); }
     const v = s.speed;
-    this.roll.gain.setTargetAtTime(clamp(v / 90, 0, 1) * 0.32, t, 0.1);
+    this.roll.gain.setTargetAtTime(tyreLevel(v), t, 0.1);
     this.rollF.frequency.setTargetAtTime(240 + v * 9, t, 0.1);
     this.screech.gain.setTargetAtTime(clamp((s.slip - 0.09) * 4, 0, 1) * clamp(v / 15, 0, 1) * 0.3, t, 0.05);
     this.wind.gain.setTargetAtTime(windLevel(v), t, 0.1);

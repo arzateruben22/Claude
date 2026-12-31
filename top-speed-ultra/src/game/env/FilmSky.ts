@@ -5,10 +5,13 @@
 // The clouds are marched once, a slice of a panorama at a time, and reused: two bytes a texel (light and cover), so the
 // sky costs one texture read a pixel. The panorama is made again, in place, only as the sun moves.
 import * as THREE from 'three';
+import type { SkyTone } from './skyTone';
 import { clamp, lerp, smoothstep } from '../util';
 
 // the panorama: azimuth across, altitude up (more of it low down, where the cameras look), to EL_MAX
 const PANO = { w: 4096, h: 768, slices: 64 };
+// (on foot the drive keeps its own beside it, in another context, which cannot lend a texture: a quarter of the size there, 1.5 MB)
+const PANO_WALK = { w: 2048, h: 384, slices: 64 };
 const EL_MAX = 1.2, EL_POW = 0.7;
 const NOISE = 64;
 
@@ -103,7 +106,7 @@ const SKY_VERT = /* glsl */`
 const SKY_FRAG = /* glsl */`
   uniform sampler2D uCloud;
   uniform vec3 uSun, uZenith, uMid, uHaze, uSunTint, uGlow, uLit, uShade, uBaseCol, uCity;
-  uniform float uDisc, uK, uClouds, uSpin, uHaze0, uGain, uTintK;
+  uniform float uDisc, uK, uClouds, uSpin, uHaze0, uGain, uTintK, uFoot, uMid0, uBroad;
   varying vec3 vDir;
   ${MAP}
   void main() {
@@ -111,10 +114,11 @@ const SKY_FRAG = /* glsl */`
     float y = max(d.y, 0.0), c = dot(d, uSun), cp = max(c, 0.0);
     // the haze low down is the fog's own colour, turned to the sun's toward it (the same sum as the fog's, FILM_FOG)
     vec3 haze = uHaze * mix(vec3(1.0), uSunTint, uTintK * cp * cp * cp * cp);
-    vec3 col = mix(uZenith, uMid, exp(-y * 4.2));
-    col = mix(col, haze, exp(-y * uHaze0));
+    float yf = max(y - uFoot, 0.0);
+    vec3 col = mix(uZenith, uMid, exp(-yf * uMid0));
+    col = mix(col, haze, exp(-yf * uHaze0));
     // the bright air round the sun: broad, then close, then the disc
-    col = mix(col, uGlow * 0.92 + haze * 0.15, mix(0.70 * pow(cp, 7.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
+    col = mix(col, uGlow * 0.92 + haze * 0.15, uBroad * mix(0.70 * pow(cp, 7.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
     col += uGlow * (0.28 * pow(cp, 48.0) + 1.0 * pow(cp, 1500.0));
     if (uClouds > 0.0 && d.y > 0.0) {
       float el = asin(min(d.y, 1.0));
@@ -201,17 +205,25 @@ export class FilmSky {
   private sunDir = new THREE.Vector3(0, 1, 0);
   private shown = 0;                       // the clouds fade while another weather's are drawn
   private spin = 0;
+  /** (a walk you stepped into before its clouds were made) they are made unseen and fade in whole: drawn as they came, they were wiped
+   *  over the empty sky in upright strips with a hard edge (2026-12-28) */
+  late = false;
+  /** the clouds' share for a draw of its own (the reflection); returns the one it had */
+  cloudsAt(k: number) { const was = this.u.uClouds.value as number; this.u.uClouds.value = k; return was; }
   private a = new THREE.Color(); private v = new THREE.Vector3();
 
-  constructor(private renderer: THREE.WebGLRenderer) {
+  private pano = PANO;
+  constructor(private renderer: THREE.WebGLRenderer, walk = false) {
+    if (walk) this.pano = PANO_WALK;
     const c = () => ({ value: new THREE.Color() }), f = (v: number) => ({ value: v });
     this.u = { uCloud: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uZenith: c(), uMid: c(), uHaze: c(), uSunTint: c(), uGlow: c(), uLit: c(), uShade: c(), uBaseCol: c(), uCity: c(),
-      uDisc: f(26), uK: f(1), uClouds: f(0), uSpin: f(0), uHaze0: f(11), uGain: f(1), uTintK: f(0) };
+      uDisc: f(26), uK: f(1), uClouds: f(0), uSpin: f(0), uHaze0: f(11), uGain: f(1), uTintK: f(0), uFoot: f(0), uMid0: f(4.2), uBroad: f(1) };
+    this.seen = { uZenith: c(), uMid: c(), uHaze: c(), uHaze0: f(11), uFoot: f(0), uMid0: f(4.2), uBroad: f(1), uGlow: c(), uLit: c(), uShade: c() };
     const mat = (disc: number, own = {}) => new THREE.ShaderMaterial({ name: 'film-sky', uniforms: { ...this.u, uDisc: f(disc), ...own }, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false,
       // blended (over the night sky at dusk) yet drawn with the opaque things, last of them: only the sky's own pixels are shaded
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     const box = new THREE.BoxGeometry(1, 1, 1);
-    this.mesh = new THREE.Mesh(box, mat(26)); this.mesh.renderOrder = 60; this.mesh.frustumCulled = false; this.mesh.name = 'film-sky'; this.mesh.userData.noAO = true;
+    this.mesh = new THREE.Mesh(box, mat(26, this.seen)); this.mesh.renderOrder = 60; this.mesh.frustumCulled = false; this.mesh.name = 'film-sky'; this.mesh.userData.noAO = true;
     this.map = new THREE.Mesh(box, mat(0)); this.map.renderOrder = 60; this.map.frustumCulled = false; this.map.name = 'film-sky-map';
     this.mesh.visible = this.map.visible = false;
     this.quad.frustumCulled = false;
@@ -247,6 +259,18 @@ export class FilmSky {
     this.mesh.renderOrder = town > 0 ? -2.6 : 60;
   }
 
+  // the colours of the sky you see: the reflection's sky and the far ranges keep `u`'s
+  private seen: Record<'uZenith' | 'uMid' | 'uHaze' | 'uHaze0' | 'uFoot' | 'uMid0' | 'uBroad' | 'uGlow' | 'uLit' | 'uShade', THREE.IUniform>;
+  /** after set(): the owner's colours for the hour over them (skyTone.ts), by its k */
+  tone(t: SkyTone) {
+    const s = this.seen, u = this.u;
+    s.uZenith.value.copy(u.uZenith.value).lerp(t.top, t.k); s.uMid.value.copy(u.uMid.value).lerp(t.mid, t.k); s.uHaze.value.copy(u.uHaze.value).lerp(t.low, t.k); s.uHaze0.value = lerp(u.uHaze0.value, 17, t.k); s.uFoot.value = 0.05 * t.k; s.uMid0.value = lerp(4.2, 6, t.k);
+    // the sun low: its glow and the light on the clouds are the horizon's colour, and leave the sky above theirs
+    const e = t.k * (1 - smoothstep(0.12, 0.4, this.sunDir.y));
+    s.uBroad.value = 1 - 0.7 * e; s.uGlow.value.copy(u.uGlow.value).lerp(this.a.copy(t.low).multiplyScalar(1.7), 0.7 * e);
+    s.uLit.value.copy(u.uLit.value).lerp(this.a.copy(t.low).multiplyScalar(1.15), 0.6 * e); s.uShade.value.copy(u.uShade.value).lerp(this.a.copy(t.mid).multiplyScalar(0.8), 0.65 * e);
+  }
+
   /** true when the sky is this one alone (the old sky and its cloud dome need not be drawn) */
   get whole() { return this.k > 0.995; }
 
@@ -267,7 +291,7 @@ export class FilmSky {
     if (this.k <= 0.002) return false;
     this.shown = 1; let made = false;
     // (at most one whole panorama and the start of the next: the frames in between may draw slices of their own)
-    for (let i = 0; i < PANO.slices && (this.next >= 0 || this.due); i++) { if (this.tick(0, 4)) made = true; await breathe(); if (stop()) break; }
+    for (let i = 0; i < this.pano.slices && (this.next >= 0 || this.due); i++) { if (this.tick(0, 4)) made = true; await breathe(); if (stop()) break; }
     return made;
   }
   private probe: THREE.WebGLRenderTarget | null = null;
@@ -284,7 +308,7 @@ export class FilmSky {
   tick(dt: number, slices = 1): boolean {
     const all = slices > 1;
     if (this.k <= 0.002) return false;
-    if (all) this.shown = 1;
+    if (all) this.shown = this.late ? 0 : 1;
     if (this.next < 0) {
       const weather = Math.abs(this.cover - this.bakedCover) > 0.012;
       if (!weather && this.bakedSun.angleTo(this.sunDir) < 0.035 && this.target) { this.shown = Math.min(1, this.shown + dt / 1.5); this.u.uClouds.value = this.shown; return false; }
@@ -293,13 +317,13 @@ export class FilmSky {
     }
     const r = this.renderer, prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate, xr = r.toneMapping, t = this.target!;
     r.autoClear = false; r.shadowMap.autoUpdate = false;
-    const h = PANO.w / PANO.slices;
+    const h = this.pano.w / this.pano.slices;
     this.quad.material = this.bake!;
     t.scissorTest = true;
     for (let n = 0; n < slices && this.next >= 0; n++) {
-      t.scissor.set(this.next * h, 0, h, PANO.h);
+      t.scissor.set(this.next * h, 0, h, this.pano.h);
       r.setRenderTarget(t); r.render(this.quad, this.cam);
-      if (++this.next >= PANO.slices) this.next = -1;
+      if (++this.next >= this.pano.slices) this.next = -1;
     }
     r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = xr;
     this.u.uClouds.value = this.shown;
@@ -309,7 +333,7 @@ export class FilmSky {
   private begin() {
     if (!this.target) {
       const o = { format: THREE.RGFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false } as const;
-      this.target = new THREE.WebGLRenderTarget(PANO.w, PANO.h, o); this.target.texture.name = 'cloud-panorama';
+      this.target = new THREE.WebGLRenderTarget(this.pano.w, this.pano.h, o); this.target.texture.name = 'cloud-panorama';
       this.u.uCloud.value = this.target.texture;
       for (const m of [this.mesh, this.map]) (m.material as THREE.ShaderMaterial).uniforms.uCloud.value = this.target.texture;
     }
@@ -322,7 +346,7 @@ export class FilmSky {
     this.next = 0;
   }
 
-  get memory() { return this.target ? PANO.w * PANO.h * 2 + NOISE ** 3 * 2 : 0; }
+  get memory() { return this.target ? this.pano.w * this.pano.h * 2 + NOISE ** 3 * 2 : 0; }
   /** Retro: nothing of this is kept. `lost`: after a lost context, dropped rather than disposed */
   release(lost = false) {
     if (!lost) { this.target?.dispose(); this.noise?.dispose(); this.bake?.dispose(); }
@@ -333,8 +357,16 @@ export class FilmSky {
 const UP = new THREE.Vector3(0, 1, 0);
 
 // a tiling block of noise, made here: smooth noise (r) and heaped cells (g: 1 at a cell's heart), three octaves each
+// (the numbers once a session: a walk under the drive's sky makes its own clouds from the same ones)
+let noiseData: Uint8Array | null = null;
 function cloudNoise(): THREE.Data3DTexture {
-  const n = NOISE, d = new Uint8Array(n * n * n * 2);
+  const n = NOISE, t = new THREE.Data3DTexture(noiseData ??= noiseNumbers(n), n, n, n);
+  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+  t.name = 'cloud-noise';
+  return t;
+}
+function noiseNumbers(n: number): Uint8Array {
+  const d = new Uint8Array(n * n * n * 2);
   let s = 90421; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const cells = (k: number) => { const a = new Float32Array(k * k * k * 3); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
   const vals = (k: number) => { const a = new Float32Array(k * k * k); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
@@ -360,8 +392,5 @@ function cloudNoise(): THREE.Data3DTexture {
     for (let i = 0; i < 3; i++) { const g = [0.6, 0.27, 0.13][i], kv = V[i].k / n, kw = W[i].k / n; v += g * val(V[i].a, V[i].k, x * kv, y * kv, z * kv); w += g * cell(W[i].a, W[i].k, x * kw, y * kw, z * kw); }
     d[o] = clamp(0.5 + (v - 0.5) * 1.35, 0, 1) * 255; d[o + 1] = clamp(w * 1.15, 0, 1) * 255;
   }
-  const t = new THREE.Data3DTexture(d, n, n, n);
-  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
-  t.name = 'cloud-noise';
-  return t;
+  return d;
 }

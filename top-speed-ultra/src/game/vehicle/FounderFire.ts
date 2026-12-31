@@ -571,6 +571,9 @@ export class FounderFire {
     this.rh[n] = h; this.head = n; this.count = Math.min(RN, this.count + 1);
   }
 
+  /** in the warm-up's unseen frames (on), and away again: every flame is off the screen at level 0, and its program is finished there
+   *  and not as it first lights */
+  warm(on: boolean) { if (!this.burning) this.mesh.visible = on; }
   /** alight or still dying down */
   get burning() { return this.level > 0; }
   /** the same fire on another tier's mesh (Graphics changed mid-drive): it burns on where the old one was */

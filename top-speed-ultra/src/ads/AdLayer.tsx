@@ -11,11 +11,14 @@ import {adFree} from '../ultra/wallet';
 //     no ad is requested and the tracking pre-prompt is never shown.
 //   - Tracking: our own short pre-prompt once, before the first ad request; then Google's consent where it applies and
 //     Apple's "Allow tracking?" prompt. Personalized ads only when allowed; non-personalized for everyone else.
+//   - No ad company yet (the app's first version; owner, 2026-12-28): `provider` is null, so no full-screen ad, no continue card and no
+//     tracking question; the boards keep our own house and sponsor art. Our practice ads are in our own tests' build only.
 //   - Ads never give credits, XP, score or anything that changes driving.
 import { useEffect, useRef, useState } from 'react';
 import { adHooks } from './hooks';
 import type { AdProvider, Consent } from './provider';
 import { TEST_ADS } from './test-provider';
+import { OUR_TESTS } from '../platform';
 import { ADMOB, admobReady } from './admob';
 import { ART, adSlots, boardImagesReady } from './creatives';
 import { Atlas, Billboards, placeBoards, LOG_KEY } from './billboards';
@@ -41,7 +44,7 @@ type Card = null | 'offer' | 'loading' | 'showing' | 'nofill';
 
 export default function AdLayer() {
   const screen = useMenuShown() ? 'menu' : 'other';
-  const provider = useRef<AdProvider>(admobReady() ? ADMOB : TEST_ADS).current;
+  const provider = useRef<AdProvider | null>(admobReady() ? ADMOB : OUR_TESTS ? TEST_ADS : null).current;
   const [noAds, setNoAds] = useState(() => has(NO_ADS) || adFree());
   const [consent, setConsent] = useState<Saved | null>(loadConsent);
   const [ask, setAsk] = useState(false);
@@ -57,9 +60,9 @@ export default function AdLayer() {
   useEffect(() => { const t = setInterval(() => { const v = has(NO_ADS) || adFree(); setNoAds((o) => (o === v ? o : v)); }, 1000); return () => clearInterval(t); }, []);
   // the full-screen ad on the results screen after every 5th run
   const fifth = useRef<ReturnType<typeof resultsAd> | null>(null);
-  useEffect(() => { const f = fifth.current = resultsAd(provider, () => !!live.current.consent); return f.stop; }, [provider]);
+  useEffect(() => { if (!provider) return; const f = fifth.current = resultsAd(provider, () => !!live.current.consent); return f.stop; }, [provider]);
   // a consent answered before: start the SDK with it
-  useEffect(() => { if (consent && !noAds) void provider.init(consent).then(() => fifth.current?.prepare(), () => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (provider && consent && !noAds) void provider.init(consent).then(() => fifth.current?.prepare(), () => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the boards: built once the game has its network, rebuilt when the graphics tier crosses Low/Medium <-> High/Ultra
   useEffect(() => {
@@ -68,7 +71,7 @@ export default function AdLayer() {
       const ads = !live.current.noAds;
       // (the sponsors on every other board, owner 2026-12-15; Remove ads shows the game's own art instead)
       b.slotCreative = ads ? adSlots(8) : Array.from({ length: 8 }, (_, i) => ART[i % ART.length]);
-      b.atlas.paint(b.slotCreative, ads ? provider.label : null);
+      b.atlas.paint(b.slotCreative, ads ? provider?.label ?? 'Ad' : null);
     };
     const setup = () => {
       const g = adHooks.game;
@@ -95,7 +98,7 @@ export default function AdLayer() {
       };
       // test hooks (tests/app-build.mjs group `ads`): the boards, the counts, the consent, the provider
       (window as unknown as { __ads: unknown }).__ads = {
-        provider: provider.id, label: provider.label, placeMs, slots: () => boards.current?.slotCreative.map((c) => c.kind) ?? [],
+        provider: provider?.id ?? null, label: provider?.label ?? 'Ad', placeMs, slots: () => boards.current?.slotCreative.map((c) => c.kind) ?? [],
         boards: () => placed!, near: () => boards.current?.near ?? [], view: (b: Board) => boards.current?.view(b, g.camera), budget: () => { const p = g.player(); return boards.current?.budget(p.x, p.z); },
         log: () => boards.current?.log ?? JSON.parse(localStorage.getItem(LOG_KEY) ?? 'null'),
         group: () => boards.current?.group ?? null, noAds: () => live.current.noAds, consent: () => live.current.consent,
@@ -108,10 +111,11 @@ export default function AdLayer() {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the pre-prompt: once, on the menu, before any ad is asked for (never with Remove ads)
-  useEffect(() => { if (screen === 'menu' && !consent && !noAds) setAsk(true); }, [screen, consent, noAds]);
+  useEffect(() => { if (provider && screen === 'menu' && !consent && !noAds) setAsk(true); }, [screen, consent, noAds]);
 
   // Pursuit's bust: offer the continue card (the game holds until it is answered); false lets the run end now
   useEffect(() => {
+    if (!provider) return;
     adHooks.bust = (w = '') => {
       if (live.current.noAds || !live.current.consent) return false;   // (no ad without the tracking answer first)
       ready.current = provider.loadRewarded();
@@ -123,6 +127,7 @@ export default function AdLayer() {
 
   async function answer() {
     setAsk(false);
+    if (!provider) return;
     const ump = await provider.consent();
     const t = await provider.requestTracking();
     const c: Saved = { tracking: t, personalized: t === 'authorized' && ump.canPersonalize, umpRequired: ump.required, at: new Date().toISOString() };
@@ -132,6 +137,7 @@ export default function AdLayer() {
     fifth.current?.prepare();
   }
   async function watch() {
+    if (!provider) return;
     setCard('loading');
     const ok = await (ready.current ?? provider.loadRewarded());
     if (!ok) { setCard('nofill'); return; }
@@ -145,7 +151,7 @@ export default function AdLayer() {
 
   return (
     <>
-      {ask && (
+      {provider && ask && (
         <div className="overlay ad-ask" role="dialog" aria-modal="true" aria-labelledby="ad-ask-h">
           <div className="panel narrow">
             <h2 id="ad-ask-h">Ads in OC Ultra</h2>
@@ -156,7 +162,7 @@ export default function AdLayer() {
           </div>
         </div>
       )}
-      {card && card !== 'showing' && (
+      {provider && card && card !== 'showing' && (
         <div className="overlay ad-card-wrap" role="dialog" aria-modal="true" aria-labelledby="ad-card-h">
           <div className="panel narrow ad-card" data-phase={card}>
             <p className="ad-tag">{provider.label}</p>

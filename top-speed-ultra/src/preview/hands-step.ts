@@ -19,6 +19,8 @@ export interface ArmStep {
   eye: THREE.Vector3; moved: THREE.Vector3; yaw: number;
   /** the door's leaf from where it is shut to where it is now; where the hand meets it (shut), and where it takes the sill */
   leaf: THREE.Matrix4; pull: THREE.Vector3; sill: THREE.Vector3;
+  /** (a hand that lies flat on the sill, its fingers laid out along it: how much higher it lies, and which way the fingers point; Chad's) */
+  flat?: { up: number; len: THREE.Vector3 };
   /** from the arms' frame into the picture (clip space) */
   view: THREE.Matrix4;
 }
@@ -63,9 +65,9 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
   for (const t of plan) {
     const x = (s.turn - t.from) / (t.to - t.from), w = ease(x);
     if (!w) continue;
-    L.copy(t.len); L.x *= m; B.copy(t.back); B.x *= m; P.copy(t.at); P.x *= m;
+    const flat = t.on === 'sill' ? s.flat : undefined; L.copy(flat ? flat.len : t.len); L.x *= m; B.copy(t.back); B.x *= m; P.copy(t.at); P.x *= m;
     if (t.on === 'door') { P.add(s.pull).applyMatrix4(s.leaf); L.transformDirection(s.leaf); B.transformDirection(s.leaf); }
-    else if (t.on === 'sill') P.add(s.sill);
+    else if (t.on === 'sill') { P.add(s.sill); if (flat) P.y += flat.up; }
     else { P.add(s.eye); withBody(P, s); L.applyQuaternion(Y); B.applyQuaternion(Y); }
     P.addScaledVector(L.normalize(), -palm[0]).addScaledVector(B.normalize(), palm[1]);
     // (the target on the hand's own side of the two quaternions a turn has: slerp lands on it as it is given, and the forearm,
@@ -76,6 +78,9 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
   }
   return ease((s.turn - plan[0].from) / (plan[0].to - plan[0].from) / OPEN_BY);
 }
+
+/** how far a hand has gone from the wheel toward its first stop (0 on the rim .. 1 there, and from there on) */
+export const offWheel = (side: number, s: ArmStep) => { const t = (s.back ? BACK : OUT)[side][0]; return ease((s.turn - t.from) / (t.to - t.from)); };
 
 /** An arm leaves the picture whole and comes into it whole: with less of it left above the lower edge than this share of the picture's
  *  height (under a palm: 66 px of an upright phone's 739, 35 of a sideways one's 393) it is let go of and not drawn, so no lone

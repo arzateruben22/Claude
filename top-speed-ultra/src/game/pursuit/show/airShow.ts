@@ -19,6 +19,7 @@ import { clamp, lerp, rng, smoothstep } from '../../util';
 import { airGeometry, HELI, JET, PART, type AirGeometry } from './airModels';
 import { airframeMaterial, K, lightMaterial } from './airShader';
 import { GAP, Heli, lead, over, Pair, PASS, slot, STATIONS, type Car } from './airFlight';
+import { HeatSix, type Lights } from './heatSix';
 import { HeatSky, type MoodTarget } from './airSky';
 
 const MAX = 100, PUFFS = 22, HAZARDS = 8;
@@ -34,6 +35,7 @@ export interface AirFrame {
   chase: Chase; view: PlayerView; traffic: Traffic; env: AirWorld; scene: THREE.Scene; camera: THREE.Camera;
   root: THREE.Vector3;                               // where the car is drawn (scene metres)
   show: boolean; street: boolean; high: boolean; retro: boolean; hdr: boolean; still: boolean; outside: boolean;   // `still`: reduced motion; `outside`: the camera is outside the car
+  hold?: boolean;                                    // Unstoppable Heat's comic page is up: its aircraft wait for it
   gap?: { l: number; r: number };                    // a phone on its side: the free sky between the rear view and the heat box, -1..1 of the picture (l >= r: not known)
 }
 
@@ -47,6 +49,8 @@ export class AirShow {
   readonly news = new Heli(11, { ahead: 620, side: -190, up: 90 });
   readonly cop = new Heli(3, { ahead: -70, side: -14, up: 40 });
   readonly jets = new Pair();
+  /** Unstoppable Heat's five, holding over you (heatSix.ts) */
+  readonly six = new HeatSix();
   private frames: Record<'high' | 'low', { mesh: THREE.Mesh; g: AirGeometry }>;
   private body: THREE.ShaderMaterial; private light: THREE.ShaderMaterial; private quads: THREE.Mesh;
   private at: Float32Array; private ax: Float32Array; private ay: Float32Array; private col: Float32Array;
@@ -75,8 +79,8 @@ export class AirShow {
     q.instanceCount = 0;
     this.quads = new THREE.Mesh(q, this.light); this.quads.name = 'air-light'; this.quads.frustumCulled = false; this.quads.renderOrder = 4; this.quads.visible = false;
     this.quads.userData.retroSkip = this.quads.userData.noAO = true; this.group.add(this.quads);
-    this.group.name = 'air-show'; this.group.visible = false;
-    this.stats.bytes = this.frames.high.g.bytes + this.frames.low.g.bytes + MAX * 64;
+    this.group.add(this.six.mesh); this.group.name = 'air-show'; this.group.visible = false;
+    this.stats.bytes = this.frames.high.g.bytes + this.frames.low.g.bytes + this.six.bytes + MAX * 64;
   }
 
   private quad(kind: number, p: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, r: number, g: number, b: number, a: number, seed = 0, par = 0) {
@@ -102,10 +106,10 @@ export class AirShow {
     const X = f.chase, env = f.env, on = f.show, heat = X.heat;
     if (!on && !this.group.visible && this.sky.level === 1) return false;
     // a new run on the same rules: nothing of the last one stays in the air
-    if (X !== this.was || X.t < this.wasT) { this.news.clear(); this.cop.clear(); this.jets.clear(X.jets.passes); this.dust.t = 1e9; this.sky.reset(1); this.lit = this.tight = 0; }
+    if (X !== this.was || X.t < this.wasT) { this.news.clear(); this.cop.clear(); this.jets.clear(X.jets.passes); this.six.clear(); this.dust.t = 1e9; this.sky.reset(1); this.lit = this.tight = 0; }
     this.was = X; this.wasT = X.t;
     const again = this.sky.tick(dt, heat, on, f.street);
-    this.group.visible = on; if (!on) { this.onCar = 0; this.news.clear(); this.cop.clear(); this.jets.clear(X.jets.passes); this.dust.t = 1e9; return again; }
+    this.group.visible = on; if (!on) { this.onCar = 0; this.news.clear(); this.cop.clear(); this.jets.clear(X.jets.passes); this.six.clear(); this.dust.t = 1e9; return again; }
     this.t += dt; const t = this.t, v = f.view, c = this.car, still = f.still;
     c.x = f.root.x + ORIGIN.x; c.y = v.y - v.altitude; c.z = f.root.z + ORIGIN.z; c.psi = v.psi; c.v = v.v; c.path = v.path; c.d = v.d;
     c.s = v.s + (c.x - v.x) * Math.sin(v.psi) + (c.z - v.z) * Math.cos(v.psi);
@@ -113,8 +117,9 @@ export class AirShow {
     // (a phone on its side, on a freeway: both keep to the free piece of sky, wherever the rear view and the heat box leave it)
     const cam = f.camera as THREE.PerspectiveCamera, sky = st === STATIONS.roadWide ? (f.gap && f.gap.r > f.gap.l ? f.gap : GAP) : null, side = sky ? Math.tan(cam.fov * Math.PI / 360) * cam.aspect : 0, back = f.outside ? 7.5 : 0, newsAt = heat >= 4 ? st.news4 : st.news;
     this.news.tick(dt, heat >= 3, c, newsAt, 0, sky && slot(newsAt, true, sky, side, back, this.inSky));
-    this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0, sky && slot(st.cop, false, sky, side, back, this.inSky));
+    this.cop.tick(dt, heat >= 4 && !X.six, c, st.cop, this.jets.state !== 'none' ? 1 : 0, sky && slot(st.cop, false, sky, side, back, this.inSky));
     this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street, !f.outside || (f.camera as THREE.PerspectiveCamera).aspect > 1.1, X.light['under']);
+    this.six.tick(dt, X.six && !f.hold, c, cam.aspect > 1.1, still);
     if (this.jets.boomed) this.kick(c, v, f.street);
 
     // ---- the light everything is drawn in
@@ -138,6 +143,7 @@ export class AirShow {
     const jets = this.jets.state !== 'none';
     if (jets) { this.jet(this.jets.a, PART.jetA, v, lift, night, day, env); this.jet(this.jets.b, PART.jetB, v, lift, night, day, env); }
     u.uBurn.value = jets ? 5 : 0;
+    this.six.draw(this.body, this as unknown as Lights, G, c, lift, night, day > 0.4 && env.sunDir.y > 0.2 ? 0.45 * day * (1 - env.cloudDark) : 0);
     this.dustUp(dt, night, day, env);
     if (X.jets.open > 0) this.hazards(f, t, still);
 
@@ -147,7 +153,7 @@ export class AirShow {
     this.quads.visible = this.n > 0; (this.quads.geometry as THREE.InstancedBufferGeometry).instanceCount = this.n;
     this.range.count = this.n * 4;
     if (this.n) for (const b of this.bufs) { b.updateRanges.length = 0; b.updateRanges.push(this.range); b.needsUpdate = true; }
-    this.stats.quads = this.n; this.stats.tris = Math.max(0, to - from) / 3 + this.n * 2;
+    this.stats.quads = this.n; this.stats.tris = Math.max(0, to - from) / 3 + (this.six.mesh.visible ? this.six.tris : 0) + this.n * 2;
     return again;
   }
 

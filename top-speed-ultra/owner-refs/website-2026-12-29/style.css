@@ -1,0 +1,239 @@
+@font-face {
+  font-family: 'Saira Semi Condensed';
+  src: url('assets/saira.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('assets/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #030714;
+  /* One unit equals 1% of the original layout width. */
+  --u: min(1vw, 14.4px);
+  --u: min(1vw, clamp(8px, .83svh, 14.4px));
+  --sky: #4fe6ff;
+  --pink: #ff599c;
+  --lilac: #a995ff;
+}
+* { box-sizing: border-box }
+body, figure, h1, p, ul { margin: 0 }
+body {
+  background: var(--night);
+  color: #f4f8ff;
+  font-family: Inter, system-ui, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+.showcase {
+  position: relative;
+  isolation: isolate;
+  padding: calc(4.6 * var(--u)) 0 0;
+}
+.showcase::before,
+.showcase::after {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.showcase::before {
+  background: var(--night) url('assets/freeway.webp') center 68% / 100% 100% no-repeat;
+}
+.showcase::after {
+  background:
+    radial-gradient(ellipse 49% 15% at 48% 8%, #3656ff26, transparent),
+    radial-gradient(ellipse 19% 38% at 29% 46%, #ed248734, transparent),
+    radial-gradient(ellipse 19% 38% at 70% 46%, #2f8bff54, transparent),
+    linear-gradient(to bottom, #02031060, transparent 22%, transparent 75%, #03071482 89%, var(--night) 99%);
+}
+h1 {
+  font: 800 calc(10.14 * var(--u))/1.17 'Saira Semi Condensed', 'Arial Narrow', sans-serif;
+  letter-spacing: -.022em;
+  color: #fff;
+  transform: skewX(-6.85deg);
+  filter: drop-shadow(0 .04em .06em #030a28) drop-shadow(0 0 .12em #b8e4ff38);
+  width: fit-content;
+  max-width: 95%;
+  margin: auto;
+}
+h1 span {
+  color: var(--sky);
+  filter: drop-shadow(0 0 .095em #0795ff77);
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  h1, h1 span {
+    background: linear-gradient(#fff 20%, #edf6ff 60%, #bbd1ef);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  h1 span {
+    background-image: linear-gradient(#bcfbff 10%, #4deaff 45%, #348bff 95%);
+  }
+}
+header p {
+  font-size: max(14px, calc(var(--u) * 3.19));
+  line-height: 1.32;
+  font-weight: 495;
+  letter-spacing: -.023em;
+  margin: calc(1.55 * var(--u)) auto 0;
+  padding: 0 4%;
+  text-shadow: 0 2px 8px #020516;
+  text-wrap: balance;
+}
+figure { margin: calc(var(--u) * 3.55) 0 0 }
+.phone {
+  --edge: calc(.49 * var(--u));
+  width: calc(48.4 * var(--u));
+  margin-inline: auto;
+  position: relative;
+  border-radius: 14.1% / 6.8%;
+  border: var(--edge) solid transparent;
+  padding: calc(1.32 * var(--u));
+  background:
+    linear-gradient(135deg, #1b1428, #05060d 45%, #131827) padding-box,
+    linear-gradient(107deg, #ff4299, #ffedf8 13%, #827b95 26%, #30354e 44%, #e0f6ff 62%, #516784 80%, #54ecff 97%) border-box;
+  box-shadow:
+    inset 0 0 0 1px #484859, 0 0 0 1.5px #040819,
+    0 calc(var(--u) * 1.8) calc(var(--u) * 4) #000b;
+}
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 11.1% / 5.15%;
+  box-shadow: 0 0 0 1.5px #03050b, 0 0 0 2px #373344;
+}
+.phone::before, .phone::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 1.38%;
+  border-radius: 40%;
+}
+.phone::before {
+  left: -2.2%;
+  top: 18%;
+  height: 6.6%;
+  background: linear-gradient(#ffd9e9, #de4089 8%, #241f3d 50%, #ac476e 92%, #221f30);
+  box-shadow: 0 calc(8.6 * var(--u)) 0 #573852;
+}
+.phone::after {
+  right: -2.2%;
+  top: 28%;
+  height: 11%;
+  background: linear-gradient(#e6fdff, #47e4ff 7%, #202739 60%, #3c81b0);
+}
+figcaption {
+  font-size: max(13px, calc(var(--u) * 2.43));
+  font-weight: 520;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+  margin-top: calc(1.1 * var(--u));
+  position: relative;
+  color: #f6f8ff;
+}
+.release {
+  margin: calc(var(--u) * 2.45) 4% calc(var(--u) * 2.5);
+  font-weight: 700;
+  font-size: max(21px, calc(var(--u) * 3.65));
+  line-height: 1.25;
+  letter-spacing: -.036em;
+  color: #a4f3ff;
+  text-shadow: 0 0 1.1em #129dff63;
+  text-wrap: balance;
+}
+.features {
+  list-style: none;
+  text-align: left;
+  width: min(90%, calc(var(--u) * 77));
+  margin: 0 auto;
+  padding: 0;
+  font-size: max(15px, calc(2.99 * var(--u)));
+  font-weight: 530;
+  line-height: 1.36;
+  letter-spacing: -.025em;
+}
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 1.08em;
+  padding: .83em .8em .83em 5.5%;
+  position: relative;
+  min-height: 3.1em;
+}
+.features li + li::before, footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: max(1px, calc(.11 * var(--u)));
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, transparent, #708bbf7a, transparent);
+}
+.features svg {
+  flex: 0 0 1.56em;
+  width: 1.56em;
+  height: 1.56em;
+  color: var(--sky);
+  fill: none;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: currentColor;
+  filter: drop-shadow(0 0 .17em currentColor);
+}
+.features li:nth-child(2) svg { color: var(--pink) }
+.features li:nth-child(3) svg { color: var(--lilac) }
+footer {
+  position: relative;
+  margin: calc(2.8 * var(--u)) auto 0;
+  width: min(94%, calc(var(--u) * 77));
+  padding: calc(2.1 * var(--u)) 0 calc(2.8 * var(--u) + env(safe-area-inset-bottom, 0px));
+}
+nav { display: flex; justify-content: center }
+nav a {
+  font-size: max(14px, calc(2.5 * var(--u)));
+  font-weight: 525;
+  display: grid;
+  place-items: center;
+  min-height: max(44px, 2.45em);
+  width: min(33.3%, 8em);
+  text-decoration: none;
+  color: #c7d9f2;
+  position: relative;
+}
+nav a + a::before {
+  content: "";
+  height: .85em;
+  width: 1px;
+  background: #374860;
+  position: absolute;
+  left: 0;
+}
+nav a:hover, nav a:focus-visible { color: var(--sky); text-decoration: underline; text-underline-offset: .18em }
+nav a:focus-visible { outline: 2px solid currentColor; border-radius: .25em }
+
+@media (max-width: 680px) {
+  .showcase { padding-top: 7vw }
+  h1 { font-size: 11.35vw }
+  header p { margin-top: 2.3vw; font-size: max(13px, 3.73vw) }
+  figure { margin-top: 6vw }
+  .phone { width: 54.5vw; border-width: .6vw; padding: 1.48vw }
+  figcaption { margin-top: 3.2vw }
+  .release { margin-top: 5.5vw; margin-bottom: 4vw }
+  .features { width: min(92%, 29em) }
+  .features li span { text-wrap: balance }
+  .features li { gap: .83em; padding: .95em .2em .95em .38em }
+  .features svg { flex-basis: 1.64em; width: 1.64em }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 980px) {
+  .showcase::before { background-size: cover; background-position: center 68% }
+}

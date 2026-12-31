@@ -7,10 +7,17 @@
 // driver styles, liveries, kits, outfits and the club items are data only until their hooks exist in the car and
 // cockpit code; buying them in test mode records them on the account and nothing more.
 import { load, save, emit } from './bus';
-import { has } from './entitlements';
+import { has as bought } from './entitlements';
+import { lending } from '../ultra/bridge';
 import { entById, COSMETICS, Entitlement, FinishName } from './catalog';
 
+// (the owner's own copy in owner mode lends every store paint: ultra/bridge.ts)
+export const has = (id: string) => bought(id) || (lending() && entById(id)?.type === 'paint');
 const KEY = 'ocu.store.equipped';
+// (while they are lent, what is put on or taken off is kept beside the saved choice, never over it, as the wraps and bodies are in
+// ultra/bridge.ts: '' is the factory paint)
+const LENT = 'oc.owner.wears.paint';
+const read = (key: string) => load<Locker | null>(key, null)?.paint ?? {};
 interface Locker { paint: Record<string, string> }       // car id -> paint entitlement id
 
 export interface EquippedPaint { id: string; name: string; hex: number; finish: { metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number; flake: boolean }; caliper?: { hex: number; metal: boolean } }
@@ -25,7 +32,7 @@ export function finishOf(name: FinishName) {
 const fits = (e: Entitlement | null, car: string) => !!e && e.type === 'paint' && (e.cars === 'all' || e.cars === car);
 
 export function equippedPaint(car: string): EquippedPaint | null {
-  const id = load<Locker>(KEY, { paint: {} }).paint?.[car];
+  const id = (lending() ? read(LENT)[car] : undefined) ?? read(KEY)[car];
   const e = id ? entById(id) : null;
   if (!e || !fits(e, car) || !has(e.id) || !e.hex || !e.finish) return null;
   return paintOf(e);
@@ -43,6 +50,7 @@ export const equippedPaintId = (car: string) => equippedPaint(car)?.id ?? null;
 // null puts the factory paint back
 export function equipPaint(car: string, id: string | null): boolean {
   if (id && (!fits(entById(id), car) || !has(id))) return false;
+  if (lending()) { save(LENT, { paint: { ...read(LENT), [car]: id ?? '' } }); emit(); return true; }
   const l = load<Locker>(KEY, { paint: {} });
   const paint = { ...(l.paint ?? {}) };
   if (id) paint[car] = id; else delete paint[car];
@@ -55,5 +63,5 @@ export function equipPaint(car: string, id: string | null): boolean {
 export const ownedPaints = (car: string) => COSMETICS.entitlements.filter((e) => fits(e, car) && has(e.id));
 
 // does this grant show up in the game yet? (a paint whose status is still build does not)
-const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard', 'car-oc-hyper', 'plaque-founder-edition', 'graphics-ultra']);
+const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard', 'car-oc-hyper', 'plaque-founder-edition', 'graphics-ultra', 'cast-pack-duo-characters', 'cast-pack-duo-scarlatta']);
 export const inGame = (id: string) => { const e = entById(id); return (e?.type === 'paint' && e.status !== 'build') || SHOWN.has(id); };

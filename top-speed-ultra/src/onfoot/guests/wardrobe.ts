@@ -13,6 +13,7 @@
 //
 // Pure data from seeds: the same name, seed and take give the same person every time, near or far, tonight and next week.
 // Nobody here is a real person, and no garment carries a real brand, team or logo.
+import { VV_SHUT } from '../../game/vvShut';
 import { hash32, mulberry, type Rnd } from '../engine/sim/rng';
 import { nameInfo, sexOf, type Roots } from './names';
 import type { Build } from '../blocky/spec';
@@ -174,6 +175,24 @@ export const PARTS = {
   over: { m: [0, 1, 2, 4, 5], f: [1, 2, 3, 4, 6, 7] },
 } as const;
 
+/** Vega & Vinnie's while it is the blacked-out club (owner, 2026-12-29: "the people more younger and night life clothes"):
+ *  everyone 21 to 29 and dressed for it. Drawn from in place of the castings above for the bar's guests (guestLook) */
+const N = { black: 0x141318, wine: 0x6a1230, emerald: 0x0f5a45, violet: 0x4a2380, sapphire: 0x1b3480, pearl: 0xe6e3ea, silver: 0xaeb2be, gold: 0xc79a3a, hot: 0xc4246f, crimson: 0xa8172c, smoke: 0x33323c };
+const CLUB_HAIR_M: readonly HairId[] = ['fade', 'quiff', 'slick', 'curlTop', 'curtains', 'crop', 'buzz', 'spikes', 'manBun'], CLUB_HAIR_F: readonly HairId[] = ['straight', 'waves', 'curls', 'halfUp', 'lob', 'ponyHigh', 'topBun', 'fringe'];
+const NIGHT: readonly Casting[] = [
+  { id: 'club silk', sex: 'm', ages: [21, 29], bar: 1.5, lot: 0, fit: (r) => ({ top: top('shirt', pick(r, [N.black, N.wine, N.emerald, N.violet, N.sapphire, N.pearl]), { sleeve: 'long' }), over: null, legs: legs('slim', pick(r, [N.black, N.smoke])), shoes: shoes(pick(r, ['boots', 'oxfords'] as const), N.black, C.ink), extras: { chain: pick(r, [C.gold, C.silver]), watch: pick(r, [C.gold, C.silver]), belt: N.black, buckle: some(r, 0.5, C.gold) }, hair: CLUB_HAIR_M }) },
+  { id: 'club leather', sex: 'm', ages: [21, 29], bar: 1.3, lot: 0, fit: (r) => ({ top: top(pick(r, ['tee', 'turtleneck'] as const), pick(r, [N.black, N.pearl, N.crimson, N.smoke]), { sleeve: 'long' }), over: over('leather', pick(r, [N.black, N.wine, N.smoke])), legs: legs('slim', pick(r, [N.black, C.jeanBlack])), shoes: shoes('boots', N.black, C.ink), extras: { chain: C.silver, ink: r() < 0.4, sunUp: some(r, 0.2, N.black) }, hair: CLUB_HAIR_M }) },
+  { id: 'club blazer', sex: 'm', ages: [23, 29], bar: 1.2, lot: 0, fit: (r) => ({ top: top(pick(r, ['tee', 'turtleneck'] as const), pick(r, [N.black, N.pearl]), { sleeve: 'long' }), over: over('blazer', pick(r, [N.black, N.wine, N.emerald, N.violet, N.sapphire, N.silver])), legs: legs('slim', N.black), shoes: shoes('oxfords', N.black, C.ink), extras: { watch: C.gold, chain: some(r, 0.5, C.gold), belt: N.black }, hair: ['slick', 'quiff', 'fade', 'comb', 'curlTop'] }) },
+  { id: 'club street', sex: 'm', ages: [21, 27], bar: 1.1, lot: 0, fit: (r) => ({ top: top('tee', pick(r, [N.black, N.pearl]), { pattern: r() < 0.5 ? 'graphic' : 'plain', second: pick(r, [N.hot, N.silver, N.gold]) }), over: over('bomber', pick(r, [N.black, N.silver, N.violet, N.crimson, N.emerald])), legs: legs('slim', N.black), shoes: shoes('hiTops', pick(r, [C.white, N.black, N.crimson])), extras: { chain: pick(r, [C.gold, C.silver]), studs: some(r, 0.5, C.silver) }, hair: CLUB_HAIR_M }) },
+  { id: 'club knit', sex: 'm', ages: [21, 29], bar: 0.9, lot: 0, fit: (r) => ({ top: top('turtleneck', pick(r, [N.wine, N.emerald, N.pearl, N.sapphire, N.smoke]), { sleeve: 'long' }), over: null, legs: legs('slim', N.black), shoes: shoes('boots', N.black, C.ink), extras: { chain: pick(r, [C.gold, C.silver]), watch: C.gold, belt: N.black }, hair: CLUB_HAIR_M }) },
+  { id: 'club denim', sex: 'm', ages: [21, 27], bar: 0.8, lot: 0, fit: (r) => ({ top: top('tee', pick(r, [N.pearl, N.crimson, N.black])), over: over('denim', pick(r, [C.jeanBlack, N.smoke])), legs: legs('slim', C.jeanBlack), shoes: shoes('hiTops', pick(r, [C.white, N.crimson])), extras: { chain: C.silver, studs: C.silver }, hair: CLUB_HAIR_M }) },
+  { id: 'club satin tank', sex: 'f', ages: [21, 29], bar: 1.1, lot: 0, fit: (r) => ({ top: top('tank', pick(r, [N.pearl, N.emerald, N.hot, N.gold, N.violet]), { sleeve: 'none' }), over: null, legs: legs(pick(r, ['slim', 'leggings', 'mini'] as const), N.black), shoes: shoes('heels', pick(r, [N.black, N.silver]), N.black), extras: { hoops: C.gold, chain: C.gold, belt: some(r, 0.5, N.black), bag: some(r, 0.5, N.silver) }, hair: CLUB_HAIR_F }) },
+  { id: 'club dress', sex: 'f', ages: [21, 29], bar: 2.2, lot: 0, fit: (r) => ({ top: top('dress', pick(r, [N.black, N.wine, N.emerald, N.violet, N.sapphire, N.silver, N.gold, N.hot, N.crimson]), { sleeve: pick(r, ['none', 'none', 'long'] as const) }), over: null, legs: legs('mini', N.black), shoes: shoes('heels', pick(r, [N.black, N.silver, N.gold]), N.black), extras: { hoops: pick(r, [C.gold, C.silver]), chain: some(r, 0.5, C.gold), bag: pick(r, [N.black, N.silver, N.crimson]), bangle: some(r, 0.4, C.gold) }, hair: CLUB_HAIR_F }) },
+  { id: 'club top and mini', sex: 'f', ages: [21, 28], bar: 1.5, lot: 0, fit: (r) => ({ top: top(pick(r, ['crop', 'offShoulder'] as const), pick(r, [N.black, N.pearl, N.hot, N.violet, N.silver, N.crimson]), { sleeve: pick(r, ['none', 'long'] as const) }), over: null, legs: legs('mini', pick(r, [N.black, N.wine, N.silver])), shoes: shoes(pick(r, ['heels', 'boots'] as const), N.black, N.black), extras: { hoops: pick(r, [C.gold, C.silver]), belt: some(r, 0.4, N.black), bag: some(r, 0.7, N.black) }, hair: CLUB_HAIR_F }) },
+  { id: 'club leather', sex: 'f', ages: [21, 29], bar: 1.2, lot: 0, fit: (r) => ({ top: top('crop', pick(r, [N.black, N.pearl, N.crimson, N.hot]), { sleeve: 'none' }), over: over('leather', pick(r, [N.black, N.wine])), legs: legs(pick(r, ['slim', 'leggings'] as const), N.black), shoes: shoes(pick(r, ['heels', 'boots'] as const), N.black, N.black), extras: { hoops: C.silver, chain: some(r, 0.5, C.silver), ink: r() < 0.3 }, hair: CLUB_HAIR_F }) },
+  { id: 'club satin', sex: 'f', ages: [22, 29], bar: 1.1, lot: 0, fit: (r) => ({ top: top('blouse', pick(r, [N.emerald, N.sapphire, N.pearl, N.wine, N.gold]), { sleeve: 'long' }), over: null, legs: legs(pick(r, ['wide', 'slim'] as const), N.black), shoes: shoes('heels', pick(r, [N.black, N.gold]), N.black), extras: { hoops: C.gold, chain: C.gold, bag: N.black, watch: some(r, 0.4, C.gold) }, hair: CLUB_HAIR_F }) },
+];
+
 /** a person's look: from their name and the take. The same arguments always give the same person */
 export function guestLook(name: string, take: number, venue: 'bar' | 'lot' = 'bar', need: { sex?: 'f' | 'm'; roots?: Roots; casting?: string } = {}): GuestLook {
   const seed = hash32('guest', name, take), r = mulberry(seed);
@@ -181,6 +200,10 @@ export function guestLook(name: string, take: number, venue: 'bar' | 'lot' = 'ba
   // (a name that points somewhere is nearly always someone of that family; 'any' draws the county's mix)
   const roots = (from !== 'any' && r() < 0.94 ? from : draw(r, MIX)) as Exclude<Roots, 'any'>;
   let age = ageOf(r);
+  // (the club's guests: the same person by name, sex and family, 21 to 29)
+  if (VV_SHUT && venue === 'bar' && !need.casting) { age = 21 + Math.floor(r() * 9); const l = NIGHT.filter((c) => c.sex === (man ? 'm' : 'f') && age >= c.ages[0] - 1 && age <= c.ages[1] + 1); const g = dress(draw(r, l.map((c) => [c, c.bar] as const)), r, seed, man, age, roots, venue);
+    // (black from the shoulders to the shoes is Chad's: anybody else in it wears other shoes)
+    return man && lum(outerColor(g)) < 60 && lum(g.legs.color) < 60 ? { ...g, shoes: { ...g.shoes, color: [0x6b2326, C.white, 0x8a5a34][seed % 3] } } : g; }
   // the casting: by how often it's seen at the venue, for this person's sex, age and family; the age may bend a little
   const fits = CASTINGS.filter((c) => c.sex === (man ? 'm' : 'f') && (!need.casting || c.id === need.casting) && age >= c.ages[0] - 1 && age <= c.ages[1] + 1 && (!c.roots || c.roots.includes(roots)));
   const cast = fits.length ? draw(r, fits.map((c) => [c, c[venue]] as const)) : (CASTINGS.find((c) => c.id === (man ? 'dad' : 'knit and jeans') && c.sex === (man ? 'm' : 'f'))!);

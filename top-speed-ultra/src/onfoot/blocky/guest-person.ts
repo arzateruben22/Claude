@@ -14,6 +14,7 @@ import type { PersonOptions } from '../people/params';
 import { blockyRig } from './figure';
 import { uniformOf } from './person';
 import { frameOf, guestLayout, buildGuestFigure } from './guest-figure';
+import { packBody } from './pack';
 import { faceUniforms, setMood, withFace, GUEST_EYES_V, type FaceU } from './guest-faces';
 import type { GuestLook } from '../guests/wardrobe';
 
@@ -46,7 +47,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
     const t1 = performance.now();
     const mb = buildGuestFigure(g, y, n, uni);
     const mat = guestMaterial(U); mats.push(mat);
-    const m = new THREE.SkinnedMesh(mb.build(), mat);
+    const m = new THREE.SkinnedMesh(packBody(mb.build()), mat);
     m.name = 'lod' + n;
     m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true;
     // (the checks read it: the face is laid on the head's front, these vertices)

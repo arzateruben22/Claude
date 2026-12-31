@@ -23,6 +23,7 @@
 // `--plate-b` on the root (a ResizeObserver, only when its size changes) so the Ultra skin's ABS | TCS switches
 // (Assists, `assists`) hang under it whatever lines the plate holds.
 
+import { feet } from './units';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { ESCAPE_METRES } from '../game/runHighlights';
 import type { Hud as HudData } from '../game/Game';
@@ -31,7 +32,7 @@ import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
 import { NeonSpeed, type NeonHandle } from './NeonSpeed';
 import { turns } from './messageLine';
-import type { Notice, NoticeQueue } from './notices';
+import type { Notice, NoticeQueue } from './noticeQueue';
 
 const countdown = (t: number) => (Math.ceil(t * 10) / 10).toFixed(1) + 's';
 
@@ -142,7 +143,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   // the Autopilot's row in the heat panel
   const pilotEl = useRef<HTMLSpanElement>(null), pilotRing = useRef<HTMLElement>(null), pilotT = useRef<HTMLElement>(null), pilotGot = useRef<HTMLSpanElement>(null);
   // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
-  const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
+  const flash = useRef<HTMLDivElement>(null), lock = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
   const st = useRef({ t: 0, bust: 0, filling: false, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
@@ -212,9 +213,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       if (heat.current) {
         heat.current.hidden = !pu;
         if (pu) {
-          data(heat.current, 'heat', String(pu.heat));
+          data(heat.current, 'heat', String(pu.heat)); attr(heat.current, 'data-six', pu.six);      // (Unstoppable Heat: no label, no pips, no number; the box keeps its warnings)
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatLabel.current, 'heatLabel', pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
+          put(heatLabel.current, 'heatLabel', pu.six ? '' : pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
           // the next pip fills with the heat's bar
           const fill = `${pu.heat}:${pu.bar.toFixed(2)}`;
           if (heatPips.current && last.heatBar !== fill) { last.heatBar = fill; const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) (kids[i] as HTMLElement).style.setProperty('--f', i === pu.heat ? pu.bar.toFixed(2) : '0'); }
@@ -241,8 +242,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : pu.nitro > 0 ? (pu.link > 1 ? `Nitro ×${pu.link}` : 'Nitro')
             : urgent ? `Hold ${pu.pace}+ mph`
             : escaping ? 'Losing tail'
-            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
-            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
+            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${feet(pu.tail)} ft`
+            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.six ? 'Unstoppable Heat' : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
           const pl = pu.pilot, pe = pilotEl.current;
@@ -272,7 +273,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : urgent ? (danger && !strip ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
             : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`
             : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
-            : gap ? `Open ${ESCAPE_METRES}m gap` : filling ? 'Unit on you' : 'Recovering';
+            : gap ? `Open ${feet(ESCAPE_METRES)} ft gap` : filling ? 'Unit on you' : 'Recovering';
           put(bustT.current, 'bustT', guide);
           const b = (escaping ? pu.escapeProgress : pu.bust).toFixed(2);
           if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
@@ -387,6 +388,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
         }
       }
+      // Locked In: the edges of the picture in its green while it lasts
+      data(lock.current, 'lock', h.lock ? '1' : '');
       put(cam.current, 'cam', h.cam);
       // the drift readout: up while a slide counts and through the half second of grace that links one slide to the next
       // (Physics keeps the chain's clock running then)
@@ -473,6 +476,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   }));
   return (
     <div className="hud" ref={root} hidden={!visible}>
+      <div className="hud-grip" ref={lock} aria-hidden="true" />
       <div className="hud-read" aria-hidden="true">
         <div className="tunnel" ref={tun} />
         {/* the compass, as the ring round the round map (styles.css places it on the map's box) */}

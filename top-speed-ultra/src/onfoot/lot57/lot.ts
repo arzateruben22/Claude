@@ -2,6 +2,7 @@
 // entries from Dupont where the mapped driveways are): asphalt, stall lines, wheel stops, a planted median with shade
 // trees and light poles, the raised walk along the fence, the parked cars (the game's own fictional traffic models;
 // how many follows the simulated crowd) and your car in your stall, the one nearest the lot gate.
+import { finish, type Steps } from '../engine/slices';
 import { COURT_CARS, MEDIAN_POLES, type LotArrival } from '../../game/anaheim/VenueLots';
 import { fillArrival, placements, type ParkedInstance } from '../engine/lot-arrival';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { type Batch, type P2, Kit, rand } from './geom';
 import { ORIGIN, PARKING, PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
-import { buildCar, carPaint, restyleCar, CarId } from '../../preview/car';
+import { buildCarSteps, carPaint, restyleCar, CarId } from '../../preview/car';
 import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
@@ -18,8 +19,9 @@ import { LIQUID, LIQUID_DAY, liquidDay } from '../../preview/car-mats';
 import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { carDoorKind, parkedBody, parkedCoach } from '../../ultra/atelier';
-import { addCarDoor, trimSideGlass, type DoorKind } from '../../preview/car-doors';
+import { carDoorKind, parkedBody, parkedCoachSteps } from '../../ultra/atelier';
+import { addCarDoor, compactParts, trimSideGlass, type DoorKind } from '../../preview/car-doors';
+import { halfMap } from '../../preview/car-tex';
 import { STEP_U } from '../../game/CabinStep';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
@@ -88,7 +90,7 @@ function accessible(mark: Batch, x: number, z: number) {
   mark.ribbon([[x - 0.14, z - 0.15], [x + 0.12, z - 0.15]], 0.072, ht, white);
 }
 
-export function buildLot(kit: Kit, m: Mats): LotInfo {
+export function* buildLotSteps(kit: Kit, m: Mats): Steps<LotInfo> {
   // Keep the large pavement meshes separately culled. The smaller batches can ride on their existing
   // street and venue counterparts with the same material and shadow settings.
   const asphalt = kit.get('lot-asphalt', m.asphalt, { uv: 6, ao: false });
@@ -115,6 +117,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   for (const [x, z0, z1] of [[P.x0, Wk.z0, P.z1], [P.x1, P.z1, Wk.z0]]) {
     concrete.quad([x, 0, z0], [x, 0.15, z0], [x, 0.15, z1], [x, 0, z1], 0xa8a297);
   }
+  yield;
   // the stalls
   const stalls: Stall[] = [];
   const W = L.stallW;
@@ -141,6 +144,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     mark.ribbon([[crossX - 1.25, z], [crossX + 1.25, z]], 0.28, 0.033, 0xe2ddcd);
   }
   accessible(mark, crossX - W, ROWS[0].z1 - 0.75);
+  yield;
   // Tactile edge of the walk, warning triangles on the approach from both directions.
   const curb = L.z0 - 0.38;
   mark.ribbon([[crossX - 1.15, curb], [crossX + 1.15, curb]], 0.61, 0.154, 0xd69d43);
@@ -168,6 +172,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     }
     concrete.slab([[x, start], [x, L.z1 - 0.14]], 0.14, 0, 0.15, 0xccc9bd);
   }
+  yield;
   for (const x of [-35, -13.8, 14, 37]) {
     const z = ROWS[0].z1 + 0.48;
     mulch.ribbon([[x - 0.54, z], [x + 0.54, z]], 0.58, 0.028, 0x1a1d1f);
@@ -198,6 +203,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
       for (const s of [-1, 1]) plants.tri([x, h + 0.28, z], [x + s * 0.08, h + 0.31, z], [x + s * 0.096, h + 0.53, z], 0xe77937);
     }
   }
+  yield;
   col.push(boxMM(mx0, mz0, mx1, mz1, 'median', false));
   for (const x of MEDIAN_POLES) {
     concrete.cyl(x, 0.13, (mz0 + mz1) / 2, 0.3, 0.3, 0.5, 10, 0xb9b3a7);
@@ -222,6 +228,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   dressLot(kit, m, stalls);
   return { stalls, colliders: col, trees, mine, door };
 }
+export const buildLot = (...a: Parameters<typeof buildLotSteps>) => finish(buildLotSteps(...a));
 
 // ------------------------------------------------------------------ parked cars
 const KINDS: { kind: TrafficKind; w: number }[] = [{ kind: 'sedan', w: 34 }, { kind: 'suv', w: 30 }, { kind: 'coupe', w: 10 }, { kind: 'pickup', w: 16 }, { kind: 'van', w: 5 }];
@@ -250,14 +257,20 @@ export class ParkedCars {
    * quality: the nearest cars' models. farDetail: the rest as the game's phone-quality traffic models (no shadows)
    * rather than 150-triangle stand-ins (Ultra: no box cars anywhere in the lot).
    */
-  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail = false, private arrival?: LotArrival) {
+  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail = false, private arrival?: LotArrival, inTurns = false) {
     this.group.name = 'parked-cars';
     this.near = nearCount;
+    if (!inTurns) finish(this.steps());
+  }
+  /** the models, one kind at a time (engine/slices.ts; the constructor does it unless asked for `inTurns`) */
+  *steps(): Steps {
+    const { arrival, stalls, quality, farDetail } = this;
     const fixed = arrival && COURT_CARS[arrival.site];
     const max = fixed?.length ?? stalls.length;
     const proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 });
     for (const { kind } of KINDS) {
       if (fixed && !fixed.some(c => c.kind === kind)) continue;
+      yield;
       const p = trafficParts(kind, quality, { wheels: true }), mats = trafficMaterials(0xffffff, quality);
       const parts: THREE.InstancedMesh[] = [];
       for (const [geo, mat, name] of [[p.paint, mats.paint, 'paint'], [p.glass, mats.glass, 'glass'], [p.trim, mats.trim, 'trim'], [p.lamps, mats.lamp, 'lamps']] as [THREE.BufferGeometry, THREE.Material, string][]) {
@@ -273,6 +286,7 @@ export class ParkedCars {
       this.group.add(proxy);
       const far: THREE.InstancedMesh[] = [];
       if (farDetail) {
+        yield;
         const fp = trafficParts(kind, 'phone', { wheels: true }), fm = trafficMaterials(0xffffff, 'phone');
         for (const [geo, mat, name] of [[fp.paint, fm.paint, 'paint'], [fp.glass, fm.glass, 'glass'], [fp.trim, fm.trim, 'trim'], [fp.lamps, fm.lamp, 'lamps']] as [THREE.BufferGeometry, THREE.Material, string][]) {
           if (!geo.attributes.position.count) continue;
@@ -403,7 +417,7 @@ export function lampsOff(g: THREE.Object3D) {
     if (!basic && glow <= PARKED_GLOW) return;
     let c = off.get(mat);
     if (!c) {
-      const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
+      const cc = mat.clone(); (cc as THREE.MeshStandardMaterial).envMap = null; cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
       if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else {
         const day = mat.userData.parkedGlow as number | undefined, unit = cc.emissiveIntensity / glow;
         cc.emissiveIntensity = unit * (day ? glowNow(day) : PARKED_GLOW);
@@ -458,14 +472,17 @@ function fairNormals(g: THREE.BufferGeometry, rounds: number) {
   N.needsUpdate = true;
 }
 /** your own car in your stall, with its paint (the game's car builder) */
-export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind, card?: THREE.Group | null) {
+export const yourCar = (...a: Parameters<typeof yourCarSteps>) => finish(yourCarSteps(...a));
+export function* yourCarSteps(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind, card?: THREE.Group | null) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
   // tyre and rim scaled to the car's, in place of the garage wheels' turned tyres, machined faces, calipers and
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const coach = parkedCoach(car, quality);
-  const g = coach ?? buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
+  const coach = yield* parkedCoachSteps(car, quality);
+  yield;
+  const g = coach ?? (yield* buildCarSteps({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true }));
+  yield;
   // a liquid silver body (the OC Halo) and its glass mirror the hour as they do in the drive: the night's lights (unlit, silver
   // under a night sky is navy), by day the sky, the roofs and this scene's own sun
   let sun: THREE.DirectionalLight | null = null; const to = new THREE.Vector3();
@@ -489,7 +506,9 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     }
     g.add(wheelFaces([[A.zF, A.trackF, A.wF], [A.zR, A.trackR, A.wR]], A.r));
   }
+  yield;
   if (!coach) parkedBody(g,car,quality);
+  yield;
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.flat) { o.castShadow = true; o.receiveShadow = true; } });
@@ -513,7 +532,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   if (!coach) {
     const mats = g.userData.materials as Record<string, THREE.Material>, swap = new Map<THREE.Material, THREE.Material>(), mine: THREE.MeshStandardMaterial[] = [], silver = !!mats.paint?.userData.retroSkyShade;
     for (const k of !low ? ['paint', 'mirrorPaint'] : silver ? ['paint', 'mirrorPaint', 'mirror'] : ['mirror']) { const m = mats[k]; if (!m || swap.has(m)) continue;
-      const c = m.clone() as THREE.MeshStandardMaterial; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
+      const c = m.clone() as THREE.MeshStandardMaterial; c.envMap = null; /* (the drive's reflection probe is on it while this page is built: a map of the other context, black here, so the paint mirrored nothing on foot, 2026-12-28) */ c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
     g.userData.materials = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, swap.get(m) ?? m]));
     g.userData.stepPaints = mine;   // (the bar's lot adds its own copies: sportsbar/parked.ts lightParkedPlayer)
@@ -524,6 +543,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   }
   if (low && !coach) g.children.forEach((o) => { if (o.name !== 'paint') return; const p = o as THREE.Mesh; if (car !== 'oc-hyper') trimSideGlass(p, car); fairNormals(p.geometry, 4); });
   // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
+  yield;
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   if (card) {
     // (Low: its leather in its plain colour. The toon look steps a grain texture into dark speckles; the drive's is smooth)
@@ -552,6 +572,29 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     patch.position.y = 0.032;   // (it lay under the lot's asphalt, 0.02, and its wheel tracks, 0.025: not drawn at all)
     shade.onBeforeCompile = (sh) => { sh.uniforms.uWalk = STEP_U.walk; sh.fragmentShader = 'uniform float uWalk;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a = mix( 0.9 * pow( diffuseColor.a / opacity, 0.65 ), diffuseColor.a, uWalk );'); };
     shade.customProgramCacheKey = () => 'own-shade';
+  }
+  // (2026-12-28, memory: the Rovente over the phone's budget on foot) nothing drawn changes: the parts' unused points go, and the hex mesh and
+  // the pearl's flakes, 0.3 and 0.1 mm a texel for the garage's close-ups, are here at half size, which is what a walk's distance reads
+  yield;
+  if (!coach) compactParts(g, card);
+  yield;
+  if (!low && !coach) {
+    const own = (g.userData.own ??= []) as THREE.Material[], hex = new Map<THREE.Material, THREE.MeshStandardMaterial>(), done = new Set<THREE.Material>();
+    const letGo = (m: THREE.Material, ...maps: THREE.Texture[]) => m.addEventListener('dispose', () => { for (const t of maps) t.dispose(); });
+    g.traverse((o) => {
+      const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || Array.isArray(mat) || !mat.normalMap) return;
+      if ((mat.name === 'honeycomb' || mat.name === 'slat') && mat.map) {   // (the car builder's own, shared with the drive: a copy)
+        let c = hex.get(mat);
+        if (!c) {
+          c = mat.clone(); c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; hex.set(mat, c); own.push(c);
+          c.envMap = null;   // (the shared one may wear the drive's own reflection just now: black in this page's context)
+          letGo(c, c.map = halfMap(mat.map), c.normalMap = halfMap(mat.normalMap));
+        }
+        m.material = c;
+      } else if (!done.has(mat) && ((g.userData.stepPaints as THREE.Material[]).includes(mat) || mat.name === 'paint-off')) {   // (this page's copies already)
+        done.add(mat); letGo(mat, mat.normalMap = halfMap(mat.normalMap));
+      }
+    });
   }
   g.name = 'your-car';
   // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had

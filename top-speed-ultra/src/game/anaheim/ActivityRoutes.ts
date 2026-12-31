@@ -1,5 +1,6 @@
 import { BAR_NAME } from '../../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../venue-names';
+import { STREETS_CLOSED } from '../streets-open';
 
 export interface ActivityPoint { x:number; z:number; h:number; label:string }
 export interface ActivityRoute {
@@ -16,7 +17,7 @@ export interface ActivityRoute {
 // tests/anaheim-routes.mjs checks the directed links and drives the courses.
 const gate = (label:string,x:number,z:number,h:number):ActivityPoint => ({label,x,z,h});
 
-export const ACTIVITY_ROUTES: ActivityRoute[] = [
+export const ACTIVITY_ROUTES: ActivityRoute[] = STREETS_CLOSED ? [] : [
   {
     id:'harbor', kind:'sprint', name:'Harbor Rush', metres:976,
     points:[

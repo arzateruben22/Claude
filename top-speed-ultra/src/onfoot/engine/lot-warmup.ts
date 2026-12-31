@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finish, type Steps } from './slices';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -29,20 +30,35 @@ export function lotBuffer(renderer: THREE.WebGLRenderer, crossing: boolean, coar
 // target. Compiling against the canvas builds different (tone mapped, sRGB)
 // shaders. Choose the right variants without allocating the actual post chain.
 export function compileVenue(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, casters?: THREE.Group) {
-  const prev = renderer.getRenderTarget(), fog = scene.fog;
-  const pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  try {
-    // The depth pass has the real scene's light counts, but no fog.
-    if (casters) scene.fog = null;
-    renderer.setRenderTarget(pixel);
-    renderer.compile(casters ?? scene, camera, scene);
-  } catch (error) {
-    // This is only a warm-up. The normal renderer can still compile on demand.
-    console.warn('Venue precompile deferred to first draw', error);
-  } finally {
-    scene.fog = fog;
-    renderer.setRenderTarget(prev);
-    pixel.dispose();
+  finish(compileSteps(renderer, scene, camera, casters));
+}
+/** the same a piece at a time: one compile for each material on each kind of object, a yield after each. All at once the graphics
+ *  process had a hundred links to finish in one go, and nothing else was drawn till it had (4 to 13 s on the suite's machine) */
+export function* compileSteps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, casters?: THREE.Group): Steps<void> {
+  const found = new Map<string, THREE.Object3D>();
+  (casters ?? scene).traverse((o) => {
+    const m = o as THREE.SkinnedMesh & THREE.InstancedMesh; if (!m.material) return;
+    const mats = m.material as THREE.Material | THREE.Material[], ids = Array.isArray(mats) ? mats.map((x) => x.uuid).join() : mats.uuid;
+    const key = [ids, o.type, m.isSkinnedMesh, m.isInstancedMesh, !!m.instanceColor, Object.keys(m.geometry?.attributes ?? {}).join(), Object.keys(m.geometry?.morphAttributes ?? {}).join()].join('|');
+    if (!found.has(key)) found.set(key, o);
+  });
+  for (const o of found.values()) {
+    const prev = renderer.getRenderTarget(), fog = scene.fog, pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    try {
+      // The depth pass has the real scene's light counts, but no fog.
+      if (casters) scene.fog = null;
+      renderer.setRenderTarget(pixel);
+      renderer.compile({ traverse: (f: (o: THREE.Object3D) => void) => f(o), traverseVisible: () => {} } as unknown as THREE.Object3D, camera, scene);
+    } catch (error) {
+      // This is only a warm-up. The normal renderer can still compile on demand.
+      console.warn('Venue precompile deferred to first draw', error);
+      return;
+    } finally {
+      scene.fog = fog;
+      renderer.setRenderTarget(prev);
+      pixel.dispose();
+    }
+    yield;
   }
 }
 
@@ -90,8 +106,6 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     }
     return sheets.pop();
   };
-  let shadows = renderer.shadowMap.enabled;
-  let swept = false;
   const depth: THREE.Material[] = [];
   const standIns: THREE.Object3D[] = [];
   // renderer.compile() only starts each link. The driver finishes it at the
@@ -102,32 +116,35 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   // KHR_parallel_shader_compile, skip a program that is still linking rather
   // than wait for it; a later tick gets it.
   const used = new WeakSet<object>();
-  let lastStep = 0;
+  let lastStep = 0, linking = false;
   const firstUse = (budget: number, wait = false) => {
+    linking = false;
     const t0 = performance.now();
     for (const p of renderer.info?.programs ?? []) {
       if (used.has(p)) continue;
       const ready = (p as { isReady?: () => boolean }).isReady;
-      if (!wait && ready && !ready.call(p)) continue;
+      if (!wait && ready && !ready.call(p)) { linking = true; continue; }
       used.add(p);
       p.getUniforms(); p.getAttributes();
       if (performance.now() - t0 > budget) return false;
     }
     return true;
   };
-  // one stage of the work; false once there is nothing left to do now
-  const stage = (budget: number) => {
-    if (shadows) {
-      shadows = false;
-      compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
-      return true;
-    }
+  // the shadow pass's programs, then the scene's
+  function* programs(): Steps<void> {
+    if (renderer.shadowMap.enabled) yield* compileSteps(renderer, scene, camera, casterStandIns(scene, depth));
     // (2026-12-20) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
     // the path dots are made after it (an instanced, fogged basic material, used nowhere else), and their
     // program linked inside the first walking frame: a 66 to 100 ms wait there at HD 375 on the suite's software
     // GPU (tests/_park-trace.mjs), because reading the link back waits for every draw sent before it. Programs
     // already made are found by key and cost nothing.
-    if (!swept) { swept = true; compileVenue(renderer, scene, camera); return true; }
+    // (2026-12-29) It is the one compile now: the build's own is left to it, so that it can go a few programs at a time.
+    yield* compileSteps(renderer, scene, camera);
+  }
+  let sweep: Steps<void> | null = programs();
+  // one stage of the work; false once there is nothing left to do now
+  const stage = (budget: number) => {
+    if (sweep) { if (sweep.next().done) sweep = null; return true; }
     // The HD and Ultra frame's own passes, one a stage (postSteps), then the venue's extras.
     if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
     const next = more.shift();
@@ -136,7 +153,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
       return true;
     }
-    if (!firstUse(budget)) return false;
+    if (!firstUse(budget) || moving) return false;
     for (const t of queue) {
       queue.delete(t);
       try { renderer.initTexture(t); }
@@ -151,19 +168,42 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     } catch (error) { sheets = []; console.warn('Lot upload deferred to first draw', error); }
     return true;
   };
+  // (2026-12-28) Get out tapped before the walk was built: the eye left for the door on the tick the build ended, about five
+  // ticks of this work, and rest() below read the 70 programs still left in the first walking frame: 154 of its 269 to 312 ms
+  // at Lot 57 on Ultra. Now it waits at the open door for them, WAIT ticks at most (CabinStep.canDrawLot).
+  const WAIT = 60;
+  let done = false, waited = 0, moving = false, asked = 0;
   return {
+    /** nothing left to read or link before the first walking frame (or it has been waited for long enough) */
+    get done() { return done || waited > WAIT; },
     /** budget: ms of work this tick (more while the parked view holds still). One stage at least, more while they fit.
      *  (2026-12-22) A slow tick gives a quarter of itself: the step out has about five ticks between the page and the swap
      *  on the suite's software GPU, four went to one-a-tick stages, and the first walking frame was left with every
      *  first-use read (45 programs at Lot 57 with the opening door, 27 before it). At 60 frames a second a quarter is
      *  4 ms, so there it is the budget as before. */
-    step(budget = 4, held = false) {
+    step(budget = 4, held = false, driving = false) {
+      moving = driving;
+      // (2026-12-29) Built ahead while you still drive here: one new program at a time, each read back before the next is asked
+      // for, every 150 ms at most, and nothing goes up to the GPU. The drive's own frames share the one graphics process
+      if (moving) {
+        parked = false; lastStep = 0;
+        const t0 = performance.now();
+        if (t0 - asked < 150 || renderer.getContext().isContextLost()) return;
+        asked = t0;
+        if (!firstUse(0) || linking) return;
+        const n = () => renderer.info.programs?.length ?? 0, was = n();
+        while (n() === was && performance.now() - t0 < budget && stage(0));
+        return;
+      }
       parked = held;
+      if (!held) waited++;
       if (renderer.getContext().isContextLost()) return;
       const t0 = performance.now();
       if (lastStep) budget = Math.max(budget, Math.min(40, (t0 - lastStep) / 4));
       lastStep = t0;
-      for (let left = budget; left > 0 && stage(left);) left = budget - (performance.now() - t0);
+      let more = true;
+      for (let left = budget; left > 0 && (more = stage(left));) left = budget - (performance.now() - t0);
+      if (!more && !linking) done = true;
     },
     // (2026-12-22) Get out tapped at once on a slow machine: the eye is at the door with programs still unread. One read
     // in the middle of the first walking frame waits for every draw sent before it (0.36 s for a single program at the
@@ -171,7 +211,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     rest() { if (!renderer.getContext().isContextLost()) firstUse(Infinity, true); },
     finish() {
       // Keep depth programs alive until the real casters have acquired them.
-      shadows = false; swept = true;
+      sweep = null;
       for (const m of depth.splice(0)) m.dispose();
       for (const o of standIns.splice(0)) (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose();
       more.length = 0;

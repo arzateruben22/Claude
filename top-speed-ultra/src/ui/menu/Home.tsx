@@ -1,4 +1,5 @@
-// The Race page's picture (owner's look B, 2026-12-21; it plays since 2026-12-23): the player's own car, from behind, in its
+// The Race page's picture (owner's look B, 2026-12-21; it plays since 2026-12-23; a film since 2026-12-28, Film.tsx, and this is
+// what stands in until its first shot is there, all there is with reduced motion, and what stays if it can't be had): the player's own car, from behind, in its
 // own paint, driving down a wet neon street. Nothing is drawn on the graphics chip: the street is four seconds of Lincoln
 // Avenue taken in the game (tools/menu-street.mjs loop), an animated picture and not a film, so no autoplay rule or Low Power
 // Mode stops it; under it is a still of its first frame, which is what shows until it is decoded, and all there is with
@@ -15,6 +16,7 @@ import street from './art/street.webp';
 import streetLoop from './art/street-loop.webp';
 import { RIDES, RIDE_AS } from './art/rides';
 import { bodyRow } from '../../ultra/atelier';
+import { Film, coatOf, type FilmState } from './Film';
 
 const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><g stroke="#cfe6ff" stroke-width="1" stroke-linecap="round">${
   [[14, 20, 26], [38, 130, 18], [61, 60, 30], [83, 196, 22], [104, 12, 20], [121, 104, 28], [146, 168, 20], [163, 44, 24], [186, 118, 30], [29, 208, 16], [94, 148, 16], [176, 220, 14]]
@@ -45,15 +47,21 @@ function StreetLoop() {
   return <img ref={img} className="nx-plate nx-loop" data-ready={ready || undefined} src={streetLoop} alt="" width={1080} height={970} decoding="async" />;
 }
 
+const WAIT_MS = 2500;
 export function StreetHero({ game, car, paints, on = true }: { game: Game | null; car: CarDef; paints: Settings['paints']; on?: boolean }) {
   const box = useRef<HTMLDivElement>(null), seen = useSeen(box, on);
   const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
   const worn = wornLook(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
+  // the film (Film.tsx): today's street drives by under it only if the film is late (WAIT_MS) or can't be had, and not at all once it plays
+  const shape = RIDE_AS[body] ?? body, [film, setFilm] = useState<FilmState>('loading'), [late, setLate] = useState(false), playing = film === 'playing';
+  useEffect(() => { setLate(false); if (!seen) return; const t = window.setTimeout(() => setLate(true), WAIT_MS); return () => clearTimeout(t); }, [seen, shape]);
+  // (once it runs it runs on through a change of car, as it always has, until a film plays or Home is unseen)
+  const ran = useRef(false), loop = seen && !playing && (ran.current || film !== 'loading' || late); ran.current = loop;
   return (
     <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
       <div className="nx-scene">
       <img className="nx-plate" src={street} alt="" width={1080} height={970} decoding="async" />
-      {seen && <StreetLoop />}
+      {loop && <StreetLoop />}
       <i className="nx-glow a" /><i className="nx-glow b" />
       <div className="nx-ride" data-float={bodyRow(body)?.hover ? true : undefined} style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
         <i className="nx-shade" />
@@ -62,6 +70,7 @@ export function StreetHero({ game, car, paints, on = true }: { game: Game | null
         <i className="nx-tail" />
       </div>
       </div>
+      <Film car={shape} coat={coatOf(hex, worn?.finish)} wide={car.name.length > 10} live={seen} onState={setFilm} />
       <i className="nx-rain far" /><i className="nx-rain" />
     </div>
   );

@@ -108,6 +108,13 @@ export class Animator {
   /** (2026-12-23) the thigh faces the way its knee bends, whatever its angle. On a stool's foot plate the thigh points almost where the foot does, and past that
    *  the frame below turned it half round: nothing to see on a block leg, a knot in the cloth at a soft knee (Chad's trousers). For the two with soft knees */
   hinge = false;
+  /** (Chad, 2026-12-28: his own skeleton, blocky/spec.ts `frame`) a stance of one's own: the arms `hang` degrees out, the upper arm `fwd` forward, the elbow
+   *  bent `bend`; `knees` 1: straight legs standing still. null: everybody's */
+  stance: { hang: number; fwd: number; bend: number; knees: number; sit?: number } | null = null;
+  /** on and off seats as in a skirt (Luna, 2026-12-28): up onto a stool with her knees together; over a bench, beside it and turned along it, then one foot after the other across with the heel
+   *  behind her and the knee low, and only then down, turning to the table. Away again the same way backward */
+  modest = false;
+  private side = 1; private away = { x: 0, z: 0, yaw: 0 }; private from = [{ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 }];
   private stepOver = false;
   private benchRise = 0;
   private mountSide = 1;
@@ -177,6 +184,33 @@ export class Animator {
     const w = this.homeX * (1 - narrow) * (i ? -1 : 1), c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
     return out.set(this.vx + c * w, 0, this.vz - s * w);
   }
+  /** where she stands beside the bench before or after (in the seat's own frame), each foot there, and which way she turns along it */
+  private beside(on: boolean, seat: number, tyaw: number) {
+    const c = Math.cos(seat), s = Math.sin(seat), x = on ? this.ox : -this.ox, z = on ? this.oz : -this.oz, a = this.away;
+    a.x = c * x - s * z; a.z = s * x + c * z; a.yaw = on ? this.oyaw : wrap(tyaw - seat); this.side = a.yaw < -0.02 ? -1 : 1;
+    for (let i = 0; i < 2; i++) {
+      const o = this.from[i], f = this.feet[i], w = this.homeX * (i ? -1 : 1);
+      if (on) { const wx = f.x - this.vx + x, wz = f.z - this.vz + z; o.x = c * wx - s * wz; o.z = s * wx + c * wz; o.yaw = wrap(f.yaw - seat); }
+      else { o.x = a.x + w * Math.cos(a.yaw); o.z = a.z - w * Math.sin(a.yaw); o.yaw = a.yaw; }
+    }
+  }
+  /** her body at `t` (0 beside the bench, 1 seated) */
+  private over(t: number, x: number, y: number, z: number, seat: number, stand: number) {
+    const a = this.away, c = Math.cos(seat), s = Math.sin(seat), beside = sm(t / 0.2), sit = sm((t - 0.72) / 0.26);
+    const px = a.x * (1 - beside), pz = mix(mix(a.z, -0.32, beside), 0, 0.8 * sm((t - 0.2) / 0.18) + 0.2 * sm((t - 0.48) / 0.2));
+    this.vx = x + c * px + s * pz; this.vz = z - s * px + c * pz; this.vy = mix(stand, y, sit); this.sitW = sit;
+    this.vyaw = seat + mix(mix(a.yaw, this.side * Math.PI / 2, sm(t / 0.18)), 0, sm((t - 0.7) / 0.26));
+    this.benchRise = 0.2 * sm((t - 0.2) / 0.16) * (1 - sm((t - 0.76) / 0.2));
+  }
+  /** a foot at `t`, in the seat's frame: the way there, the height of the sole, how far it is behind her and its toe down */
+  private crossing(i: number, t: number, o: { x: number; z: number; yaw: number; h: number; back: number }) {
+    const f = this.from[i], lead = (i ? 1 : -1) === this.side, T = this.homeX * (i ? -1 : 1), a = lead ? 0.01 : 0.09, b = lead ? 0.22 : 0.47, w = 0.25, k = clamp((t - b) / w), p = clamp((t - a) / 0.12);
+    const near = sm(p), up = sm(k / 0.36) * (1 - sm((k - 0.64) / 0.36)), go = sm((k - 0.3) / 0.5);
+    o.x = mix(mix(f.x, 0, near), T, go); o.z = mix(mix(f.z, lead ? -0.245 : -0.4, near), 0.235, go);
+    o.yaw = mix(mix(f.yaw, this.side * Math.PI / 2, near), 0, sm((t - 0.7) / 0.26));
+    o.h = 0.05 * Math.sin(Math.PI * p) + mix(BENCH_TREAD * go, 0.52, up); o.back = up;
+  }
+  private lyaw = 0; private step = { x: 0, z: 0, yaw: 0, h: 0, back: 0 };
   private snap(tx: number, ty: number, tz: number, tyaw: number) {
     this.vx = tx; this.vy = ty; this.vz = tz; this.vyaw = tyaw;
     this.trans = 0; this.sitW = this.anim === 'sit' ? 1 : 0; this.wasSit = this.anim === 'sit';
@@ -216,6 +250,7 @@ export class Animator {
           else if (this.highSeat) this.tD = MOUNT_SECONDS;
           else if (this.stepOver) this.tD = BENCH_SECONDS;
           this.wasSit = sitNow;
+          if (this.stepOver && this.modest) this.beside(sitNow, sitNow ? tyaw : tyaw + this.oyaw, tyaw);
           if (!sitNow) {
             // standing up: the feet go down where they hang, under the knees
             for (let i = 0; i < 2; i++) { const f = this.feet[i], c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), w = this.homeX * (i ? -1 : 1), fw = this.L1 * 0.9; f.x = this.vx + c * w + s * fw; f.z = this.vz - s * w + c * fw; f.yaw = this.vyaw; f.down = true; f.h = 0; f.pitch = 0; }
@@ -223,7 +258,7 @@ export class Animator {
         } else this.snap(tx, ty, tz, tyaw);
       } else if (jump > Math.max(0.5, 5.5 * dt) || jy > 0.6) this.snap(tx, ty, tz, tyaw);
     }
-    this.lx = tx; this.ly = ty; this.lz = tz;
+    this.lx = tx; this.ly = ty; this.lz = tz; this.lyaw = tyaw;
     if (!(dt > 0)) return;
     const pvx = this.vx, pvz = this.vz, pyaw = this.vyaw;
     this.benchRise = 0;
@@ -242,6 +277,7 @@ export class Animator {
         this.vz = tz + this.oz * (sitNow ? 1 - p.step : p.step);
         this.vyaw = tyaw + this.oyaw * (sitNow ? 1 - p.turn : p.turn);
         this.vy = ty + this.oy * (sitNow ? 1 - p.sit : p.sit);
+        if (this.modest) this.over(sitNow ? u : 1 - u, sitNow ? tx : tx + this.ox, sitNow ? ty : ty + this.oy, sitNow ? tz : tz + this.oz, sitNow ? tyaw : tyaw + this.oyaw, sitNow ? ty + this.oy : ty);
       } else if (this.highSeat || this.booth) {
         const x = sitNow ? tx : tx + this.ox, z = sitNow ? tz : tz + this.oz;
         const face = sitNow ? tyaw : tyaw + this.oyaw;
@@ -266,6 +302,7 @@ export class Animator {
           }
         }
       }
+      if (this.stepOver && this.modest && !sitNow) for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = this.vyaw; f.down = true; f.h = 0; f.pitch = 0; }
       if (u >= 1) this.trans = 0;
     } else {
       this.vx = tx; this.vy = ty; this.vz = tz;
@@ -486,7 +523,7 @@ export class Animator {
     const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st * (this.blocky ? 0.4 : 1);
     this.swayX += (wantSway - this.swayX) * this.ease(0.13);
     P.root.x += this.swayX;
-    const standY = rig.heel * 0.92 - rig.dims.thigh * 0.004 - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
+    const standY = rig.heel * 0.92 - rig.dims.thigh * (this.stance ? 0.004 - 0.003 * this.stance.knees : 0.004) - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
     const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
     const sitY = this.blocky ? 0.47 - (this.stepOver ? 0.024 : this.booth || this.highSeat ? 0.012 : 0) + seatDrop - J[B.hips][1] : this.seatHeight + 0.085 * rig.s - (J[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
     // (seated, the body settles into the seat: a dip of a centimetre and a half that comes back)
@@ -524,10 +561,14 @@ export class Animator {
       o.x = lx + sy * az; o.y = floor + f.h + ay; o.z = lz + cy * az; o.yaw = lyaw; o.pitch = pitch; o.splay = 0;
       // The inside foot leads the ascent and leaves last. Clear the steel plate
       // with the toe before bringing the ankle forward over the edge.
-      const lead = this.highSeat && !!this.trans && this.mountSide !== sd;
+      const lead = this.highSeat && !!this.trans && this.mountSide !== sd && !this.modest;
       const mountT = this.trans === 2 ? 1 - this.tT / this.tD : u;
       const lift = lead ? sm((mountT - 0.19) / 0.17) : 0;
-      if (this.stepOver && (this.trans || sit)) {
+      if (this.stepOver && this.modest && this.trans) {
+        const f = this.step, on = this.trans === 1, seat = on ? this.lx : this.lx + this.ox, seatZ = on ? this.lz : this.lz + this.oz, yaw = on ? this.lyaw : this.lyaw + this.oyaw, cs = Math.cos(yaw), sn = Math.sin(yaw); this.crossing(i, mountT, f);
+        const wx = seat + cs * f.x + sn * f.z - this.vx, wz = seatZ - sn * f.x + cs * f.z - this.vz;
+        o.x = c * wx - s * wz; o.z = s * wx + c * wz - 0.3 * f.back; o.y = floor + this.ankleH + f.h; o.yaw = wrap(yaw + f.yaw - this.vyaw); o.pitch = 100 * DEG * f.back;
+      } else if (this.stepOver && (this.trans || sit)) {
         // Stagger the feet by 0.45 s. Lift over the boards, plant on the timber
         // rail and draw the heel in as the hips settle (or reverse on exit).
         const t = mountT - 0.23 * i;
@@ -597,7 +638,7 @@ export class Animator {
   }
 
   private solveLegs(rest: THREE.Vector3[], y: number) {
-    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * 0.996;
+    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * (this.stance ? 0.996 + 0.0036 * this.stance.knees * st * (1 - Math.min(1, this.wg * 3)) : 0.996);
     _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
     if (st > 0.02) {
       let lim = Infinity;
@@ -654,13 +695,13 @@ export class Animator {
     const heavy = clamp((bd.fat - 0.55) / 0.45), post = bd.posture, soft = bd.soft;
     // ---- the base stance: arms down (heavier arms rest a little out), posture. The legs are solved to the feet
     // after the blend (legs()), so nothing here turns them.
-    const armOut = (7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
+    const own = this.stance, armOut = (own ? own.hang : 7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
     // the shoulder girdle takes a share of lowering the arms from the rest pose, so the shoulder line follows
     const lower = rig.armAngle - armOut;
     R(B.clavL, [0, 0, 1], -lower * 0.2); R(B.clavR, [0, 0, 1], lower * 0.2);
     R(B.armL, [0, 0, 1], -lower * 0.8); R(B.armR, [0, 0, 1], lower * 0.8);
-    R(B.armL, [1, 0, 0], -4 * DEG); R(B.armR, [1, 0, 0], -4 * DEG);
-    R(B.foreL, this.armFlexL, -(12 + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -(12 + 6 * soft) * DEG);
+    R(B.armL, [1, 0, 0], -(own ? own.fwd : 4) * DEG); R(B.armR, [1, 0, 0], -(own ? own.fwd : 4) * DEG);
+    R(B.foreL, this.armFlexL, -((own ? own.bend : 12) + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -((own ? own.bend : 12) + 6 * soft) * DEG);
     R(B.handL, [0, 1, 0], 8 * DEG); R(B.handR, [0, 1, 0], -8 * DEG);
     // (2026-12-08) relaxed hands: the fingers curl a little at rest, breathing slowly in and out of the curl
     R(B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); R(B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
@@ -767,7 +808,7 @@ export class Animator {
       const arm = (this.booth ? 20 : this.highSeat ? mix(1, -8, tuck) : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
       R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
       const rest = mix(82, 69, clamp((this.rig.H - 1.60) / 0.28));
-      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG;
+      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG + (this.stance?.sit ?? 0) * DEG;   // (a longer arm bends more to carry the same glass clear of the lap)
       R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
       if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);

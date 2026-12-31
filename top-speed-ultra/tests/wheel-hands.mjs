@@ -5,7 +5,7 @@ globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { 
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
   export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { boneOf, heldHand, heldOf, movingHand, roundOf } from './src/onfoot/blocky/wheel-hands'; export { forge, RING_DRIVE } from './src/preview/hands-rings'; export { castBones, castHeldHand, fitRing, pressRing, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
-  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, HALO_GRIP, WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, HALO_GRIP, WHEEL_AT, WHEEL_MAX, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
@@ -39,6 +39,21 @@ test('on every rim, turned both ways: in contact, no deeper in the leather than 
     assert.ok(deep > -1, `${id} ${rim}: ${deep.toFixed(2)} mm into the rim`);
     A.dispose();
   }
+});
+test('with the wheel at its stops a wrist bends and no face of its skin turns over, on everybody whose hands are cut', () => {
+  // (a face turned over is a dark slit. Until 2026-12-28 Danny had four on the thin rim, 77 mm2, long and narrow across the back of the wrist, Leila, Jessica, Kate and the drivers one or two: cast-hands.ts, supple. Chad's and Luna's
+  // finished hands have one to five of them still, under his cuff and her lace: those are the approved ones to the last number)
+  const v = new M.Vector3(), a = new M.Vector3(), b = new M.Vector3(), c = new M.Vector3(); let looked = 0;
+  for (const id of M.CAST_HANDS) for (const rim of RIMS) {
+    const A = arms(lookOf(id, id.startsWith('driver') ? undefined : 'coastline_tee'), rim), o = mesh(A, 'skin'), G = o.geometry, P = G.attributes.position, I = G.index.array, n = Math.min(I.length, G.drawRange.count);
+    const pose = (turn) => { A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true); const Q = new Float32Array(P.count * 3), N = new Float32Array(P.count * 3), F = new Float32Array(n); for (let i = 0; i < P.count; i++) o.applyBoneTransform(i, v.fromBufferAttribute(P, i)).toArray(Q, i * 3);
+      // (each face's own way, and each point's from the faces round it)
+      for (let t = 0; t < n; t += 3) { a.fromArray(Q, I[t] * 3); b.fromArray(Q, I[t + 1] * 3).sub(a); c.fromArray(Q, I[t + 2] * 3).sub(a); b.cross(c).toArray(F, t); for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) N[I[t + k] * 3 + i] += F[t + i]; } return [F, N]; };
+    /** how far a face goes the way of the skin round it: 3 all the way, below 0 turned over */
+    const along = ([F, N], t) => { a.fromArray(F, t); const l = a.length(); if (l < 1e-9) return 3; let s = 0; for (let k = 0; k < 3; k++) s += a.dot(v.fromArray(N, I[t + k] * 3).normalize()) / l; return s; };
+    const flat = pose(0); for (const turn of [M.WHEEL_MAX, -M.WHEEL_MAX]) { const bent = pose(turn); for (let t = 0; t < n; t += 3) { looked++; assert.ok(!(along(bent, t) < -0.3 && along(flat, t) > 0.6), `${id} ${rim}, wheel at ${turn.toFixed(2)}: face ${t / 3} turns over`); } } A.dispose();
+  }
+  assert.ok(looked > 1e6, `${looked} faces`);
 });
 test('the skin is the face\'s, the palm paler, the nails warm; the driver\'s follow their own tone', () => {
   const rgb = (h) => [h >> 16, (h >> 8) & 255, h & 255];
@@ -99,7 +114,7 @@ test('Luna\'s rings (owner, 2026-12-27: "more rings across her fingers like gold
   // (a face of one that an edge of the other goes through)
   const through = (p, q, [a, b, c]) => { const u = sub(b, a), v = sub(c, a), n = cross(u, v), d = sub(q, p), k = dot(n, d); if (Math.abs(k) < 1e-12) return false; const t = dot(n, sub(a, p)) / k; if (t < 0 || t > 1) return false; const w = sub([p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t], a), uu = dot(u, u), uv = dot(u, v), vv = dot(v, v), wu = dot(w, u), wv = dot(w, v), D = uu * vv - uv * uv, x = (vv * wu - uv * wv) / D, y = (uu * wv - uv * wu) / D; return x >= 0 && y >= 0 && x + y <= 1; };
   const box = (P) => [0, 1, 2].map((k) => { let a = 1e9, b = -1e9; for (const p of P) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return [a, b]; }), apart = (p, q) => p.some(([a, b], k) => a > q[k][1] || q[k][0] > b), all = {};
-  for (const key of [...RIMS, 'relaxed', 'open', 'loose']) for (const hand of ['L', 'R']) {
+  for (const key of [...RIMS, 'relaxed', 'open', 'loose', 'flat']) for (const hand of ['L', 'R']) {
     const G = M.heldHand('luna', 'shared'), made = RINGS.filter((r) => r.hand === hand).map((r) => {
       const m = worn(r, key), at = m.b.l * r.at, end = m.b.l - at; if (r.joint !== 2) assert.ok(at - r.wide / 2 > 4 && end - r.wide / 2 > 4, `${m.n}: on a joint`);
       // (past the last joint: off its crease, and below the nail's own plate, whose four outer rows are its setting in the skin)
@@ -115,7 +130,7 @@ test('Luna\'s rings (owner, 2026-12-27: "more rings across her fingers like gold
 test('they fit: over the back of every finger each lies on her skin, on every rim and wherever her hand goes', () => {
   /** how far from that bone those faces are, right across it `at` mm along it, every ten degrees (0 the finger's back); more than `most` further out than the finger at rest it is something else */
   const across = (T, b, at, rest, most) => { const s = cross(b.d, b.n), R = Array(36).fill(0); for (const t of T) { const q = t.map((p) => { const w = sub(p, b.o); return [dot(w, b.n), dot(w, s), dot(w, b.d) - at]; }), e = []; for (let k = 0; k < 3; k++) { const a = q[k], c = q[(k + 1) % 3]; if (a[2] > 0 !== c[2] > 0) { const f = a[2] / (a[2] - c[2]); e.push([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]); } } if (e.length < 2) continue; const [u, v] = e, dx = v[0] - u[0], dy = v[1] - u[1]; for (let i = 0; i < 36; i++) { const x = Math.cos((i * Math.PI) / 18), y = Math.sin((i * Math.PI) / 18), D = dx * y - dy * x; if (Math.abs(D) < 1e-9) continue; const f = (u[1] * x - u[0] * y) / D, r = (u[0] + f * dx) * x + (u[1] + f * dy) * y; if (f >= 0 && f <= 1 && r > 0.5 && r < rest[Math.round((i * 24) / 36) % 24] + most) R[i] = Math.max(R[i], r); } } return R; };
-  const off = [], under = []; for (const key of [...RIMS, 'relaxed', 'open', 'loose']) { const G = RIMS.includes(key) ? M.heldHand('luna', key) : M.movingHand('luna'), P = G.places?.[key] ?? G.pos, own = M.WHEEL_CAST.own.luna[G.places ? 'move' : key], S = [[], [], [], [], []]; for (let t = 0; t < G.skinIdx; t += 3) { const f = Math.floor((own.charCodeAt(G.idx[t]) - 48) / 11); if (f < 5) S[f].push([0, 1, 2].map((k) => [P[G.idx[t + k] * 3], P[G.idx[t + k] * 3 + 1], P[G.idx[t + k] * 3 + 2]])); }
+  const off = [], under = []; for (const key of [...RIMS, 'relaxed', 'open', 'loose', 'flat']) { const G = RIMS.includes(key) ? M.heldHand('luna', key) : M.movingHand('luna'), P = G.places?.[key] ?? G.pos, own = M.WHEEL_CAST.own.luna[G.places ? 'move' : key], S = [[], [], [], [], []]; for (let t = 0; t < G.skinIdx; t += 3) { const f = Math.floor((own.charCodeAt(G.idx[t]) - 48) / 11); if (f < 5) S[f].push([0, 1, 2].map((k) => [P[G.idx[t + k] * 3], P[G.idx[t + k] * 3 + 1], P[G.idx[t + k] * 3 + 2]])); }
     for (const r of RINGS) {
       const m = worn(r, key), at = m.b.l * r.at, rest = M.roundOf('luna', r), skin = across(S[r.finger], m.b, at, rest, 2.5), gold = across(m.T.filter((_, i) => m.gold[i]), m.b, at, rest, 9), big = ['solitaire', 'halo', 'trio', 'signet'].includes(r.kind), d = [];
       for (let i = -9; i <= 9; i++) { const k = (i + 36) % 36; if (skin[k] && gold[k] && !(big && Math.abs(i * 10 - (r.turn ?? 0)) < 65)) d.push([gold[k] - r.thick - skin[k], i * 10]); }
@@ -142,10 +157,10 @@ test('what a driver sees of them, on every rim: both thumbs\' and at least four 
 });
 // (every number of what is drawn. Until 2026-12-27 also those of the hand that is not: one that has gone back to the wheel keeps the shape of its last frame
 // on the way there, and the way itself changed that night. These four sums were taken with the hands' code as it was before that)
-test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs, her new rings, the skin beside a nail whole, and his thumb on the OC Halo\'s cap)', () => {
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs, her new rings, the skin beside a nail whole, and both their thumbs on the OC Halo\'s cap)', () => {
   const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; const I = o.geometry.index.array, R = o.geometry.drawRange, drawn = new Uint8Array(o.geometry.attributes.position.count); for (let i = R.start; i < Math.min(I.length, R.start + R.count); i++) drawn[I[i]] = 1; for (const k of Object.keys(o.geometry.attributes).sort()) { let b = o.geometry.attributes[k].array; if (k === 'position' || k === 'normal') { b = Float32Array.from(b); for (let v = 0; v < b.length / 3; v++) if (!drawn[v]) b.fill(0, v * 3, v * 3 + 3); } h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['aa443c350bfbafc6', 'e661dea6a27ac4c4', '5dc2426e46da277c', '31adb52fc2d10c75']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['effb47a1a2fc8d6a', '8c91deb2a55a5b1f', '5dc2426e46da277c', '31adb52fc2d10c75']);
 });
 test('a thumb lies on the rim with its nail to the driver, on everybody; on the OC Halo it ends on the grip\'s metal cap, not in the air past it', () => {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((x, i) => x - b[i]), norm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); }, across = (v, d) => norm(sub(v, d.map((x) => x * dot(v, d))));
@@ -154,8 +169,8 @@ test('a thumb lies on the rim with its nail to the driver, on everybody; on the 
     const g = M.WHEEL_CAST.grip[id][rim], b = M.castBones(id, rim), T = b.digits[4], tip = T.joints[3], w = [0, 1, 2].map((k) => g.o[k] + g.ax[0][k] * tip[0] + g.ax[1][k] * tip[1] + g.ax[2][k] * tip[2]), e = sub(eye, g.o), to = across(sub(g.ax.map((a) => dot(a, e)), tip), T.dirs[2]), roll = (Math.acos(Math.min(1, dot(to, T.dorsal[2]))) * 180) / Math.PI;
     // (how far the nail is turned about the thumb, off the driver's eye: 25 degrees at most, Leila's on the OC Halo; hers on the shared rim was 29, no skin to be seen beside the nail)
     if (roll > turned.most) Object.assign(turned, { most: roll, who: `${id} ${rim}` }); assert.ok(roll < 26, `${id} ${rim}: the nail turned ${roll.toFixed(0)} degrees off the driver`);
-    // (mm from the tip to where the open grip ends: 6 to 21; until 2026-12-28 the men's lay 5 to 12 past it)
-    if (rim === 'halo') { const left = (M.HALO_GRIP.to - Math.atan2(w[1], w[0])) * 178; end.most = Math.max(end.most, left); end.least = Math.min(end.least, left); assert.ok(left > 5 && left < 24, `${id}: the thumb ends ${left.toFixed(1)} mm before the grip does`); }
+    // (mm from the tip to where the open grip ends: 6 to 17; until 2026-12-28 the men's lay 5 to 12 past it, and Luna's, Leila's and Jessica's 18 to 21 before it, under the cap)
+    if (rim === 'halo') { const left = (M.HALO_GRIP.to - Math.atan2(w[1], w[0])) * 178; end.most = Math.max(end.most, left); end.least = Math.min(end.least, left); assert.ok(left > 5 && left < 17, `${id}: the thumb ends ${left.toFixed(1)} mm before the grip does`); }
   }
   console.log(`  the nail turned off the driver ${turned.most.toFixed(0)} degrees at most (${turned.who}); on the OC Halo the thumbs end ${end.least.toFixed(1)} to ${end.most.toFixed(1)} mm before the grip`);
 });

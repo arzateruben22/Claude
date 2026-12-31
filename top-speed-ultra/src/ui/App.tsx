@@ -5,12 +5,14 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { feet } from './units';
 import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { TEST_RIDE } from '../game/testRide';
 import { AURORA, bodyName, bodyRow } from '../ultra/atelier';
 import { VESPERA } from '../ultra/vespera';
+import { ownsUltra } from '../ultra/bridge';
 import { GaragePanel } from './garage/Garage';
 import { land } from './garage/landing';
 import garageMap from './assets/loading-oc.webp';
@@ -24,6 +26,7 @@ import { Game, Result, CORNER_PX, type Graphics3D } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { pursuitResult } from './pursuitResult';
+import { ComicPage, comicFace, warmComic, type Comic } from './ComicPage';
 import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
 import { ActivityChooser, ActivityHUD, type ActivityHandle } from './Activities';
@@ -40,7 +43,11 @@ import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor } from '../game/profi
 import { watchUltraPreview } from '../ultra/bridge';
 import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
+import { HYPERCAR_MYSTERY, MYSTERY_NAME, isMystery } from '../game/mystery';
+import { MysteryCar } from './MysteryCar';
 import { CastPicker, PORTRAITS } from './CastPicker';
+import { closestCharacter } from '../onfoot/cast';
+import { SKINS } from '../game/drivers';
 import { playableCharacter, packOffer } from '../game/castPack';
 import { carById, garageCars, paintForEdition } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
@@ -51,7 +58,7 @@ import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
-import { COPS_SOON, SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { GEMS_ON, COPS_SOON, DRIVE_TOOL, SHOW_COMING_SOON, IOS_APP } from '../platform';
 import { adHooks } from '../ads/hooks';
 import { TabBar, useMenuCover } from './menu/Shell';
 import { StreetHero, CarFigures, RoadRings } from './menu/Home';
@@ -92,7 +99,7 @@ import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
 import { StreetPrompt } from './StreetPrompt';
 import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
-import { NoticeQueue, type Prio, type Tone } from './notices';
+import { NoticeQueue, type Prio, type Tone } from './noticeQueue';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
 import { DeviceTest, beginDeviceTest, prepareDeviceTest } from './DeviceTest';
@@ -100,6 +107,7 @@ import { PerfOverlay } from './PerfOverlay';
 import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
+import { STREETS_CLOSED } from '../game/streets-open';
 import { STUDIO_NAME } from '../game/venues';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
@@ -108,13 +116,15 @@ type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | '
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
 const TEST_BUILD = ownerTestBuild();
-// Proximity chat (test), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
-// "Proximity chat (test)" are on and a Free Drive runs (off: no chunk run, no channel opened)
+// Proximity chat (early), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
+// "Proximity chat (early)" are on and a Free Drive runs (off: no chunk run, no channel opened)
 const ProximityChat = lazy(() => import('./ProximityChat'));
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): their own lazy chunk and React root beside this App; a web build has
 // neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
 if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
+// the face on the comic page: the character being played, or the one nearest the old look
+const driverFace = (s: Settings) => comicFace(playableCharacter(s)?.id ?? closestCharacter(s.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, s.skin))]));
 const FASTEST = 'The heat rises fast, to Heat 5 in about a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
@@ -168,18 +178,18 @@ export interface AppSlots { roadPoints?: ReactElement | null }
 // check run in an automated browser too (it never runs on its own under automation: SwiftShader's frames say nothing
 // about a real device)
 const QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-const DEVICE_TEST = prepareDeviceTest();
+const DEVICE_TEST = DRIVE_TOOL && prepareDeviceTest();
 const PERF_URL = QUERY.has('perf');
 const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
 declare const __START_VENUE__: string;
 const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
-const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || START_VENUE === 'lot57');
+const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || (START_VENUE === 'lot57' && !STREETS_CLOSED));
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
 const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' },
-  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }];
+  { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }].filter((v) => !STREETS_CLOSED || v.name === BAR_NAME);
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
 const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and a desktop's road map away after this long without input (the sky camera stays)
 // keys that only drive (throttle, brake, steering, handbrake, look back, shifts): pressing them isn't asking for the HUD
@@ -243,12 +253,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const t0 = performance.now(), id = window.setInterval(() => setLinkTime((performance.now() - t0) / 1000), 150);
     return () => window.clearInterval(id);
   }, [directTitle, linkDriving]);
+  const [, redraw] = useState(0);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
   // Cops & Robbers from the menu: one tap, and the menu stays up (its card says so) until the seat is ready, so there is
   // no second screen on the way in. The city still has to be built once
   const [loadingText, setLoadingText] = useState('Starting the engine');
+  // (owner, 2026-12-29: "Make sure the loading screen is matching") a drive from the menu to Vega & Vinnie's loads behind the place's own picture
+  const [toVV, setToVV] = useState(false);
   // the loading bar's share done (0..1) while the game measures its work (the build, the warm-up); null: it runs on its own
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
@@ -292,7 +305,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [result, setResult] = useState<Result | null>(null);
   const ridden = TEST_RIDE && !!result?.testRide;                 // (the owner's test ride: its card claims nothing)
   const chase = pursuitResult(ridden ? null : result);
-  // every pop-up notice goes through one queue: one on screen at a time, by priority (notices.ts, Notices.tsx)
+  // every pop-up notice goes through one queue: one on screen at a time, by priority (noticeQueue.ts, Notices.tsx)
   const notices = useMemo(() => new NoticeQueue(), []);
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
@@ -303,6 +316,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [boardMode, setBoardMode] = useState<Mode>('survival');
   const [navTarget, setNavTarget] = useState<string | null>(null);
   const [exitRoad, setExitRoadState] = useState<string | null>(null);    // the Start panel: which carriageway's exits are listed
+  const [comic, setComic] = useState<Comic | null>(null);            // Unstoppable Heat's comic page, while it is up
   const [radioOpen, setRadioOpen] = useState(false);                  // the radio card beside the controls while driving
   // Auto-drive (Game.setAutoDrive): offered with a route in Free Drive, and whether it drives; from the HUD's readouts,
   // set only when one of them changes
@@ -421,7 +435,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (up) up.click(); else closeSheet();
   };
 
-  // (kind: good / bad / info; the priority follows from it unless given: notices.ts prioOf)
+  // (kind: good / bad / info; the priority follows from it unless given: noticeQueue.ts prioOf)
   const toast = useCallback((text: string, kind = 'info', prio?: Prio, ms?: number) => {
     notices.push(text, (kind === 'good' || kind === 'bad' ? kind : 'info') as Tone, { prio, ms });
   }, [notices]);
@@ -463,12 +477,13 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     let g: Game;
     try {
       g = new Game(host.current, settings, {
-        hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+        hud: (h) => { lastHud.current = h; if ((h.pursuit?.held ?? 0) > 25) warmComic(driverFace(settingsRef.current)); hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.id === n.id && v.label === n.label && v.sub === n.sub) ? v : n; });
           if (promptSeen.current && promptSeen.current.startsWith('exit') === !!game.current?.inAnaheim) promptSeen.current = '';   // (on the streets the last exit is old news, and off them the way back)
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
+        comic: (shot, secs) => setComic(shot ? { shot, secs } : null),
         power: (id) => {
           if (game.current?.testRide) return false;         // (the test ride leaves nothing behind, a first time included)
           const t = powerTip(id, matchMedia('(pointer: coarse)').matches);
@@ -507,7 +522,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     (window as unknown as { __castBudget: () => Promise<unknown> }).__castBudget = (pack?: boolean) => import('./castStage').then((m) => m.castBudget([2, 1, 0], pack === true));
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
     g.init().then(() => {
-      if (DEVICE_TEST) {
+      if (DRIVE_TOOL && DEVICE_TEST) {
         void beginDeviceTest(g, settings).catch(e => setError(String(e)));
         return;
       }
@@ -560,7 +575,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const inMenu = screen === 'menu' && !directTitle && (!busy || tagWait) && !error;
   // the menu has its own picture, so the live freeway behind it isn't drawn (not while the graphics check measures it)
   useMenuCover(game, screen === 'menu' && !error && !loadingOn && !bench && !benchBoot);
-  // in a drive the queue rations rewards and tips (notices.ts quiet)
+  // in a drive the queue rations rewards and tips (noticeQueue.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
@@ -649,6 +664,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (fromMenu) setTagWait(true);
     if (club || activity) game.current?.setErrand(null);
     // (Cops & Robbers lands on the Platinum Triangle's streets, the menu's "start at" landing, then the round starts in the drive)
+    setToVV(!tag && !activity && (club?.start ?? settings.start).includes(BAR_NAME));
     const going = game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
     if (fromMenu) void Promise.resolve(going).finally(() => setTagWait(false));
     if (activity || tag) return;
@@ -822,10 +838,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
+      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onStore={() => { setStoreTab('more'); setPanel('store'); }} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
         {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
-      case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => setPanel('settings')} /> };
-      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
+      case 'more': return { cls: 'nx-more', body: <MorePage items={GEMS_ON ? moreItems : moreItems.filter((m) => m.key !== 'store')} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
+      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || game.current!.ownerMode || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
       // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
@@ -959,7 +975,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !HYPERCAR_MYSTERY && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -972,22 +988,27 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const openTab = (t: MenuTab) => {
     forgetReward();   // (a preview from Rewards ends here: a tab goes where it says, never back to Rewards)
     if (t === tabOf(panel) && panel === TAB_PANEL[t] && t !== 'rewards') { setTrail([]); sheetScroll.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); return; }
-    if (t === 'rewards') { openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
+    if (t === 'rewards') { if (GEMS_ON) openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
     setScrolled(false); setExitRoadState(null); roadNow.current = null; setPanel(TAB_PANEL[t] as Panel); setTrail([]);
   };
   // Back, on every page a page or a shortcut opened, says where it goes (menu/trail.ts)
   const from = trail.length ? trail[trail.length - 1].page : null;
   const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : IOS_APP && screen === 'over' ? 'Results' : 'Paused';
   // the top bar's overflow: every screen that is not on the front page
+  // Run the bar (src/game/bar): from the menu, or from Tonight's sheet inside Vega & Vinnie's; and the drive in the Rovente it is played for
+  // (drawn again as the bar closes: its cash on the menu)
+  const roventeDrive = () => { if (game.current?.takeBarRide()) drive('free', undefined); };
   const moreItems: { key: string; node: ReactNode }[] = [
+    ...(screen === 'menu' ? [{ key: 'bar', node: <button type="button" data-bar-open onClick={() => { setPanel(null); game.current?.openBar(roventeDrive, () => redraw((n) => n + 1)); }}><Ico name="career" />Run the Bar<small>Serve, grow it, take cash home</small></button> }] : []),
+    ...(screen === 'menu' && game.current?.barRides ? [{ key: 'ride', node: <button type="button" data-bar-ride onClick={roventeDrive}><Ico name="go" />Drive the Rovente<small>One drive, won in the bar</small></button> }] : []),
     { key: 'profile', node: <button type="button" onClick={() => { setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },
     { key: 'map', node: <button type="button" onClick={() => { setPanel('map'); }}><Ico name="map" />World Map</button> },
     { key: 'homes', node: <button type="button" onClick={() => { setPanel('homes'); }}><Ico name="home" />Homes</button> },
     // the economy's goals and venue passport (progress.tsx ProgressStrip), and the cast's character picker (CastPicker.tsx)
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
-    { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
-      <details className="store-how"><summary>How it works</summary><p>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</p></details></> },
+    { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>{HYPERCAR_MYSTERY ? 'Chad Pack · Ultra graphics' : 'OC Hypercar · Founders package'}</span></span></button>
+      <details className="store-how"><summary>How it works</summary><p>{HYPERCAR_MYSTERY ? 'The Chad Pack (Chad and the Rovente), the Founders package (five finishes with matching calipers) and Ultra graphics.' : IOS_APP ? 'The OC Hypercar, the Founders package (five finishes with matching calipers) and Ultra graphics.' : 'OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers.'} Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
@@ -1007,6 +1028,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
+      {/* Unstoppable Heat begins: over the drive, never over the pause screen or the results */}
+      {playing && comic && <ComicPage comic={comic} portrait={driverFace(settings)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} say={(t) => toast(t, 'info', 'result', 2000)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
@@ -1067,7 +1090,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <Suspense fallback={null}><ProximityChat game={game.current} settings={settings} visible={playing} coarse={coarse} /></Suspense>
       )}
       {playing && radioOpen && game.current && <RadioCard game={game.current} settings={settings} update={update} onClose={() => setRadioOpen(false)} />}
-      {DEVICE_TEST && game.current?.deviceRun && <DeviceTest game={game.current} />}
+      {DRIVE_TOOL && DEVICE_TEST && game.current?.deviceRun && <DeviceTest game={game.current} />}
       {!DEVICE_TEST && (settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
       {bench && bench.manual && (
         <div className="bench-card" role="status" aria-live="polite">
@@ -1116,6 +1139,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Brand hero />
             {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
             <div className="nx-top">
+              {/* (owner, 2026-12-29) "in the main menu, it should display how much cash you have"; a tap shows what it buys */}
+              {game.current && <button type="button" className="mp-cash" onClick={() => setPanel('homes')} aria-label={`${Math.floor(game.current.profile.p.credits).toLocaleString('en-US')} cash. See the homes it buys`}><i aria-hidden="true" /><b data-menu-cash>{Math.floor(game.current.profile.p.credits).toLocaleString('en-US')}</b></button>}
               <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? closeSheet() : setPanel('settings'))}><NxIco name="sliders" /></button>
               {/* the profile button is the character (owner, 2026-12-07 "a new character display icon on the main menu";
                   2026-12-09 the new style puts it top right, and it pops in): the portrait, Tyrone by default; a tap opens
@@ -1190,7 +1215,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
             {result.streetGoal ? <>
-              <div className="big">{Math.min(result.streetGoal, Math.floor(result.distance))}<small>of {result.streetGoal} m</small></div>
+              <div className="big">{feet(Math.min(result.streetGoal, result.distance)).toLocaleString('en-US')}<small>of {feet(result.streetGoal).toLocaleString('en-US')} ft</small></div>
               <p className="muted">Anaheim · Unranked · {result.road}</p>
             </> : <>
             {chase && (
@@ -1209,7 +1234,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             {/* The board's value, rank and gap stay above the points and the full stats. */}
             {result.bests && !ridden && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info', 'result'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
-            {ridden ? <p className="muted" id="test-ride">Test ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
+            {ridden ? <p className="muted" id="test-ride">Loop ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
             </>}
             <dl className="stats">
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>
@@ -1268,6 +1293,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
       {(loadingOn || loadShown) && !directTitle && !error && (
+        toVV ? <div className={'overlay loading-screen vv' + (loadingOn ? '' : ' leaving')} aria-hidden={loadingOn ? undefined : true}><VenueTitle taproom={false} progress={loadProgress ?? 0} text={loadingText} /><div className="loadbar" hidden /></div> :
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
@@ -1454,39 +1480,49 @@ function Board({ runs, mode, highlight, title = true }: { runs: { score: number;
 // the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
 function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: (id: string) => void }) {
   const book = game.profile, owner = game.ownerMode, p = book.p;
-  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
+  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => owner || appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
   cars.sort((a, b) => Number(b.id === game.carId) - Number(a.id === game.carId));   // the car you drive stands first (the owner's picked Home, 2026-12-21)
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { strip.current?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }, [game.carId]);
+  type Shown = (typeof cars)[number]; const dark = (c: Shown) => isMystery(c, owner || p.vehicles.includes(c.id));      // (the hypercar as a "???": the last of the three, owner, 2026-12-29)
+  const one = (c: Shown, i: number) => {
+    const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
+    const miles = (CAR_MILES as Record<string, number>)[c.id];
+    const tl = GEMS_ON && c.id === TEMPESTA.car ? tempestaLine() : null;
+    const myst = isMystery(c, owned);
+    const lock = owned ? null : myst ? 'Locked' : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
+    // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
+    // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
+    const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : myst ? MYSTERY_NAME : c.name;
+    const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
+    return (
+      <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
+        aria-label={owned ? name : myst ? 'Mystery car: locked. Opens the garage' : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
+        onClick={() => {
+          if (!owned) { onLocked(c.id); return; }
+          if (on) return;
+          if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
+          game.applyCarChoice(); onPick();
+        }}>
+        <i className="sw" aria-hidden="true" style={{ background: myst ? '#000' : chipCss(hex) }} />
+        <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
+        {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
+        {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
+            repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
+        <span className="mp-car-img" aria-hidden="true">{myst ? <MysteryCar fire /> : <CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} />}</span>
+      </button>
+    );
+  };
   return (
     <div className="mp-cars" ref={strip} role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
-      {cars.map((c, i) => {
-        const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
-        const miles = (CAR_MILES as Record<string, number>)[c.id];
-        const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
-        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
-        // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
-        // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
-        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : c.name;
-        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
-        return (
-          <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
-            onClick={() => {
-              if (!owned) { onLocked(c.id); return; }
-              if (on) return;
-              if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
-              game.applyCarChoice(); onPick();
-            }}>
-            <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
-            <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
-            {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
-            {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
-                repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
-            <span className="mp-car-img" aria-hidden="true"><CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} /></span>
-          </button>
-        );
-      })}
+      {cars.filter((c) => !dark(c)).map(one)}
+      {/* (owner, 2026-12-29) the OC Vespera and the OC Halo: only their headlights in the dark, until they can be had */}
+      {!GEMS_ON && ([[VESPERA, 'vespera'], [HALO.item, 'halo']] as const).filter(([id]) => !ownsUltra(id) && (id !== HALO.item || HALO.on)).map(([id, of]) => (
+        <button key={id} type="button" role="radio" aria-checked={false} data-car={id} className="mp-car locked" aria-label="Mystery car: locked. Opens the garage" onClick={() => onLocked(id)}>
+          <i className="sw" aria-hidden="true" style={{ background: '#000' }} /><b>{MYSTERY_NAME}</b><small aria-hidden="true"><Ico name="lock" />Locked</small>
+          <span className="mp-car-img" aria-hidden="true"><MysteryCar of={of} /></span>
+        </button>))}
+      {cars.filter(dark).map(one)}
     </div>
   );
 }
@@ -1526,7 +1562,7 @@ function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game
     {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     <div className="row"><button type="button" className="btn sc-launch" onClick={onShowcase}>Showcase</button></div>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
-    <ProfileMedal/>
+    {GEMS_ON && <ProfileMedal/>}
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
     <dl className="stats">

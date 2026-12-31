@@ -1,11 +1,13 @@
+import { feet } from '../../ui/units';
 import { isVenueRoad } from '../venue-names';
+import { STREETS_CLOSED } from '../streets-open';
 import type { PlayerView, Traffic, UnitKind } from '../traffic/Traffic';
 import { CHASE } from '../pursuit/table';
 import type { Path } from '../world/Path';
 import type { District } from './District';
 import { STOP, approaches, canDrive } from './Signals';
 
-export const STREET_CHASES = [
+export const STREET_CHASES = STREETS_CLOSED ? [] : [
   { label:'Anaheim: Platinum Triangle', name:'Platinum Triangle', metres:1000 },
   { label:'Anaheim: Harbor Blvd', name:'Harbor Blvd', metres:1600 },
 ];
@@ -41,7 +43,7 @@ export class StreetChase {
   stopSpeed = Infinity;
   waiting = false;
 
-  constructor(readonly district:District, readonly route:typeof STREET_CHASES[number]) {}
+  constructor(readonly district:District, readonly route:{ label:string; name:string; metres:number }) {}
 
   // A signal can be on the next piece of the same road. The first Harbor
   // approach, for example, has only 28 m after the lane split. Cache the next
@@ -116,8 +118,8 @@ export class StreetChase {
   }
 
   goal(distance:number, s:number) {
-    if (this.stopAt >= 0 && this.stopAt-s < 90) return this.stopAt-s < 2 ? "Wait for green" : "Signal · " + Math.ceil(this.stopAt-s) + " m";
-    if (this.brakingFor >= 0) return "Signal · " + Math.ceil(this.brakingFor-s) + " m";
+    if (this.stopAt >= 0 && this.stopAt-s < 90) return this.stopAt-s < 2 ? "Wait for green" : "Signal · " + feet(this.stopAt-s) + " ft";
+    if (this.brakingFor >= 0) return "Signal · " + feet(this.brakingFor-s) + " ft";
     return Math.max(0,Math.ceil(this.route.metres-distance)) + " m left";
   }
 
