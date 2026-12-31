@@ -136,7 +136,7 @@ async function begin(){
     }
     if(args.has('walk')&&actor){
       const dst=document.createElement('canvas');
-      const w=460,h=680;
+      const quarter=args.has('quarter'),w=quarter?408:460,h=quarter?608:680;
       dst.width=2*w;dst.height=h;
       const ctx=dst.getContext('2d')!;
       // A neutral sweep with contact shadows that stay under the moving
@@ -159,8 +159,8 @@ async function begin(){
       const shoe=new THREE.Vector3();
       const ease=(t:number,d:number)=>THREE.MathUtils.smoothstep(time,t,t+d);
       actor.setExpression('smirk');
-      Object.assign(window,{__walk:()=>{
-        for(let i=0;i<2;i++){
+      Object.assign(window,{__walk:(ticks=2)=>{
+        for(let i=0;i<ticks;i++){
           time+=1/60;
           const pace=(1.3*ease(.35,.53)+1.4*ease(3.72,.71)+1.4*ease(6.67,.85))*(1-ease(9.78,1.16));
           actor!.play(pace?'walk':'idle');model.position.z+=pace/60;
@@ -174,7 +174,7 @@ async function begin(){
           shadow.material.opacity=.44*(1-ground)**2;
           shadow.scale.set(1+ground,1+.7*ground,1);shadow.position.set(shoe.x,-.001,shoe.z);
         }
-        draw(w,h,false,0,0);ctx.drawImage(canvas,0,0);
+        draw(w,h,false,quarter?-.7:0,0);ctx.drawImage(canvas,0,0);
         draw(w,h,false,Math.PI/2,0);ctx.drawImage(canvas,w,0);
         return dst.toDataURL('image/jpeg',.94).split(',')[1];
       }});

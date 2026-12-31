@@ -2,9 +2,9 @@
 
 [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
 
-The silent scene uses the actual Rossini body and butterfly door, the current arm and cloth rig, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
+The silent scene uses the actual Rossini body and butterfly door, the arm and cloth rig before the hand, exit and stride refinements, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
 
-The two rooftop drawings are concept art. The review folder shows the actual 3D model. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
+The two rooftop drawings are concept art. The review folder shows the actual 3D model. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the earlier two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
 
 ## What to look for
 
@@ -26,7 +26,7 @@ node tools/chad/movement.mjs
 
 The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
-For an animated file, the third command produces Chad-motion.glb. This separate 3,641,852-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. Loading the file independently in Three.js and playing four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,864-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -49,7 +49,7 @@ The extra Ultra passes separate the textured face, tailored suit, reflective rim
 - The projected silhouette mismatch spanned 0.745–1.186% by area over twelve views. A deliberately widened Retro model failed. This does not measure the maximum distance at any individual edge.
 - The static cost test passed and caught four deliberate defects. Eight moods, twelve speech shapes plus rest, blink, gaze, lip closure and disposal passed in the face control test. The far face is static.
 - The fallback test passed thirteen CPU cases with simulated decode and time. The run also caught eight deliberate failures. A timeout previously held four decoded images. Failed preflight now retains zero. The additional case verifies that the unsupported game file origin requests no external texture.
-- The 12-second recording has 360 frames at 30 fps and uses a 60 Hz simulation. Its source page matches the interactive study byte for byte. The touch check exercised the viewer at 390 × 844 and 844 × 390, including Walk, Jog and Run at both sizes. It checked the controls and framing. The movie is the better way to judge motion.
+- The earlier front-and-profile recording has 360 frames at 30 fps and uses a 60 Hz simulation. Its source page matches the interactive study byte for byte. The touch check exercised the viewer at 390 × 844 and 844 × 390, including Walk, Jog and Run at both sizes. It checked the controls and framing. The movie is the better way to judge motion.
 - The isolated in-game picker showed the complete 3D actor at four angles on Ultra and Retro. The smallest margin above or below the figure was 21 pixels in an 880-pixel image.
 - [The production picker](review/rooftop/Picker-game.png) on a cold local launch showed the original driver first. After preflight finished, switching away and back showed the replacement from all four angles. The software-rendered stage reported 397 ms to construct him. The first-selection delay and device cost remain open. No errors were recorded in that run.
 - The host measurements for Ultra averaged 0.282 ms walking, 0.053 ms jogging and 0.115 ms sprinting per update, excluding rendering and uploads. One 60-frame Ultra talk batch averaged 1.530 ms and a Retro jog batch reached 1.326 ms. The 1 ms phone budget has not been proved.
@@ -153,3 +153,24 @@ The next pass reuses the existing people shadow material. Three Low-only patches
 node tests/chad-ground.mjs --self-test
 node tools/chad/sequence.mjs seq-04 --jacket
 ```
+
+## A softer arm swing
+
+The upper arm starts moving before the elbow changes direction. Each forearm now finishes its return later, independently of the wrist, and the raising hand rolls slightly inward. The wrist stays closer to a line through the forearm. The shoulder drops more on the return and the fingers loosen behind the body. The stride, top speed and height are unchanged.
+
+| Speed | Peak wrist bend before | After | Peak right wrist acceleration before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Walk, 1.3 m/s | 7.83° | 6.43° | 10.56 m/s² | 10.27 m/s² |
+| Jog, 2.7 m/s | 8.98° | 7.32° | 33.80 m/s² | 32.05 m/s² |
+| Run, 4 m/s | 9.12° | 7.37° | 44.92 m/s² | 44.41 m/s² |
+
+These are 60 Hz measurements during the steady portions of the stride test. The bend column uses the greatest absolute local pitch across both wrists. There is still a sharp stop at 60 Hz. Sprint head travel decreased from 24.75 to 22.05 mm and jog travel increased from 31.79 to 32.15 mm. The first revision brought the little finger into the trousers in seven individual vertex samples, as far as 2.51 mm. An extra 0.65° at the upper arm in the walk cleared those contacts. The final bend test found zero hand samples inside the jacket or trousers in 704 poses. This test does not cover all wardrobe details or every intermediate frame.
+
+```sh
+node tools/chad/stride-check.mjs --self-test
+node tests/chad-bend.mjs --self-test
+node tools/chad/walk.mjs walk08 --quarter
+node tools/chad/movement.mjs
+```
+
+The motion worktree also changes the common animator. This driver still uses its own path when opted in. Recheck the realChad guard and both arm and foot paths when the two branches are integrated.

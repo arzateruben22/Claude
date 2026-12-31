@@ -2,7 +2,8 @@
 // node tools/chad/place.mjs dist/sportsbar/sportsbar.html [ultra|retro] [quality]
 // node tools/chad/place.mjs dist/onfoot/index.html [ultra|retro] [quality]
 import {chromium} from 'playwright';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
 import {resolve,basename} from 'node:path';
 import assert from 'node:assert/strict';
 const [file='dist/sportsbar/sportsbar.html',tier='ultra',quality=tier==='ultra'?'high':'low']=process.argv.slice(2);
@@ -10,26 +11,32 @@ const bar=basename(file)==='sportsbar.html';
 assert(['retro','ultra'].includes(tier));
 const out=resolve('tests/out/chad/place',bar?'vv':'lot57',tier);
 mkdirSync(out,{recursive:true});
+// A loopback origin keeps multi-megabyte texture reads off the browser's
+// test protocol. The driver's own preflight, timeout and fallback still run.
+const assets=new Map([['/',readFileSync(resolve(file))]]);
+for(const name of ['portrait','surface','portrait-lite','surface-lite','card']){
+  const path='/od-chad/'+name+'.webp';
+  assets.set(path,readFileSync(resolve('public'+path)));
+}
+const server=createServer((req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(!assets.has(path)){res.writeHead(404).end();return}
+  if(path!=='/')note('read',path);
+  res.writeHead(200,{'content-type':path==='/'?'text/html; charset=utf-8':'image/webp'});
+  res.end(assets.get(path));
+});
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
 const began=Date.now();
 const note=(...a)=>console.log(Math.round((Date.now()-began)/1000)+'s',...a);
 try{
+  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
   page.setDefaultTimeout(900000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(String(e));note('Error',String(e).slice(0,140))});
-  // Serve only the exact venue build and the original portrait files.
-  await page.route('**/*',r=>{
-    const url=new URL(r.request().url());
-    if(url.origin!=='http://127.0.0.1')return r.abort();
-    if(url.pathname==='/')return r.fulfill({path:resolve(file),contentType:'text/html; charset=utf-8'});
-    if(/^\/od-chad\/(portrait|surface|card)(-lite)?\.webp$/.test(url.pathname)){
-      note('read',url.pathname);
-      return r.fulfill({path:resolve('public'+url.pathname),contentType:'image/webp'});
-    }
-    return r.abort();
-  });
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await page.addInitScript(tier=>{
     window.__realChad=tier;
     const scenes=[];
@@ -51,9 +58,12 @@ try{
       return {candidates,contacts,loader:window.__chadState,shown:window.__chadShown};
     };
   },tier);
-  await page.goto('http://127.0.0.1/?char=chad&pack=test&view=third&day=Sat&hour=13&quality='+quality+'&hint=0');
+  await page.goto(origin+'/?char=chad&pack=test&view=third&day=Sat&hour=13&quality='+quality+'&hint=0');
   note('document ready');
   assert.deepEqual(errors,[]);
+  await page.waitForFunction(()=>['ready','failed'].includes(window.__chadState),null,{polling:500});
+  assert.equal(await page.evaluate(()=>window.__chadState),'ready','Portrait preflight fell back');
+  note('portrait preflight ready');
   await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,null,{polling:1000});
   assert.equal(await page.evaluate(()=>window.__onfootError||null),null);
   await page.addStyleTag({content:'body > *:not(canvas):not(:has(canvas)) {visibility:hidden!important}'});
@@ -95,4 +105,4 @@ try{
     if(name==='sunset')assert(Math.abs(status.light.alt)<6,'Sun should be near the horizon');
     assert.deepEqual(errors,[]);
   }
-}finally{await browser.close()}
+}finally{await browser.close();server.close()}

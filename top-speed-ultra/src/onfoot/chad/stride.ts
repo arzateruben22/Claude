@@ -43,11 +43,11 @@ export class ChadStride{
   }
   absorb(phase:number,g:number,run:number,speed:number){
     const walking=(1-run)*.047*clamp((speed-.5)/.8,0,1);
-    const running=run*(.019+.021*clamp((speed-2.7)/1.3,0,1));
+    const running=run*(.013+.027*clamp((speed-2.7)/1.3,0,1));
     const drop=.5+.5*Math.cos(4*Math.PI*(phase+.054));
     // Load the knee as he lands, then let the toe finish the push.
     const support=.5+.5*Math.cos(4*Math.PI*(phase-.086));
-    return g*(drop*drop*(walking+running)+.013*run*support);
+    return g*(drop*drop*(walking+running)+.009*run*support);
   }
   relaxed(R:Rotate,t:number,weight:number){
     for(let i=0;i<2;i++){
@@ -70,8 +70,8 @@ export class ChadStride{
     const wave=-Math.cos(2*Math.PI*(phase+.027+.067*pump))*g*forward;
     const swing=sw+(.69*energy)*(wave-sw);
     this.drive+=(swing-this.drive)*(1-Math.exp(-dt/.043));
-    this.follow+=(this.drive-this.follow)*(1-Math.exp(-dt/.082));
-    this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.073));
+    this.follow+=(this.drive-this.follow)*(1-Math.exp(-dt/.089));
+    this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.079));
     this.roll+=(clamp(height/.072,-1,1)*g-this.roll)*(1-Math.exp(-dt/.062));
     const {drive,roll}=this;
     const load=forward*(1.4*g+13.5*pump+2.9*sprint+clamp(accel*.86,-3,4.1)*g);
@@ -94,24 +94,27 @@ export class ChadStride{
     for(let i=0;i<2;i++){
       const side=i?-1:1,arm=i?B.armR:B.armL;
       const reach=drive*side,follow=this.follow*side,trail=this.trail*side;
-      const sweep=(19.8*energy+15.3*pump+6.4*sprint)*(i?1:.956);
+      const sweep=(18.4*energy+14.6*pump+8.4*sprint)*(i?1:.956);
       const ahead=Math.max(0,reach),behind=Math.max(0,-reach);
       // Each arm has a slightly different carriage. The upper arm reverses
       // first, the elbow folds on the return and the watch follows last.
       R(arm-1,Y,side*(3.9*g-(4.5-.6*pump)*reach)*DEG);
-      R(arm-1,Z,side*(-1.36*g+1.55*reach+2.75*(reach-follow))*DEG);
-      R(arm,Z,side*(1.85*g+5.35*pump+3.1*behind+.8*sprint)*DEG);
-      R(arm,X,((i?4.9:6.5)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
+      R(arm-1,Z,side*(-1.76*g+1.4*reach+2.25*(reach-follow))*DEG);
+      R(arm,Z,side*(2.28*g+3.67*pump+3.4*behind+.8*sprint)*DEG);
+      R(arm,X,((i?5.5:7.1)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
       R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);
-      const walk=(i?8.4:11.6)*g+9.3*follow+2.6*(follow-reach);
-      const chase=71.2+11.6*reach+7.1*follow+3.6*sprint;
+      const walk=(i?11.2:14.1)*g+10.4*follow+2.4*(follow-reach);
+      const chase=(i?69.8:71.7)+9.3*reach+11.1*follow+3.7*sprint;
       R(arm+1,X,-(walk*(1-pump)+pump*chase)*DEG);
-      R(arm+2,X,(2.5*g-4.7*trail+8.1*(reach-follow)+.7*pump)*DEG);
-      R(arm+2,Y,side*(4.2*trail-9.4*pump)*DEG);
-      R(arm+2,Z,-side*(1.8*g+3.1*pump+2.1*trail)*DEG);
+      // Let the wrist finish its arc as the elbow reverses. Roll the
+      // palm inward as the hand comes up and relax the fingers behind.
+      const settle=(i?1:.94)*(5.9*(reach-follow)-4.3*trail);
+      R(arm+2,X,(-1.75*g+settle-.7*pump)*DEG);
+      R(arm+2,Y,side*(4.2*trail-8.3*pump-2.2*ahead)*DEG);
+      R(arm+2,Z,-side*(1.12*g+1.9*pump+1.83*trail)*DEG);
       R(arm+3,X,-(9.8*g+4.7*pump)*DEG);
-      R(arm+3,Z,-side*(10*g+38*pump+3.6*follow)*DEG);
-      R(arm+4,Z,-side*(3*g+22*pump)*DEG);
+      R(arm+3,Z,-side*(15*g+35*pump+4.3*trail+1.8*follow)*DEG);
+      R(arm+4,Z,-side*(5*g+19*pump+2.7*trail)*DEG);
     }
   }
 }
