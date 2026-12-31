@@ -289,3 +289,11 @@ Reviewed the initial three-quarter and side sequence through the sprint. The ful
 The new stance check follows individual skinned outsole vertices in world coordinates. At the second tick of left contact in frame 0190 the hip was 175 mm behind the ankle, the shoulder centre still 4.42° behind vertical and the spine pitched forward 8.65° from hip to shoulder centre. Mid-contact height fell to 943.27 mm. By then the shoulders were 10.01° ahead of the ankle. The flat part of the step showed 0.04 mm of sole movement and the maximum across the entire clip was 1.01 mm. The test caught a deliberately introduced 14.1 mm slide.
 
 NEXT. Finish the frame and decode checks. Test weight transfer and sleeve shape against this same stride. Check both venue tiers and the remaining serial build and regression jobs. The Part 3 changes have not yet been combined with this branch. Recheck the optional driver path when they meet.
+
+## Dec 31, 07:48 PT · Paired cameras
+
+[Review the arm motion in profile and a three-quarter view](review/Chad-three-quarter.mp4). The 816 × 608 silent study decoded through all 288 frames at 24 fps in 12 seconds. The 288 source pairs were unique. I reviewed every third pair, the full-size landing and recovery examples and all sixteen poses flagged for apparent body height. An early diagnostic mistook the airborne stride for a missing body and a dark-pixel row test missed the lighter neck and collar. All of the flagged figures were intact. The closest dark edge was 11 pixels from the foot of the left picture and 30 pixels from the foot of the right. The footage shows the relaxed wrist pass before further weight and shoulder work. The 30-second review still uses the original contact gesture.
+
+A separate Low world capture using intercepted image responses reached the old driver after the 8-second preflight expired. The original avatar stayed available. A new attempt uses a local loopback HTTP server for the actual map bytes. No player timer or assertion was changed.
+
+NEXT. Compare the support phase and sleeve cap on the exact same poses. Complete contact, build and test work in the order in REVIEW.md.

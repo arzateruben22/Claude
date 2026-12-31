@@ -1,6 +1,6 @@
 # Chad in motion
 
-[30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
+[Three-quarter and profile, synced](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
 
 The silent scene uses the actual Rossini body and butterfly door, the arm and cloth rig before the hand, exit and stride refinements, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
 
@@ -155,6 +155,12 @@ node tools/chad/sequence.mjs seq-04 --jacket
 ```
 
 ## A softer arm swing
+
+In the [two-angle study](review/Chad-three-quarter.mp4), watch the left cuff as the other arm comes forward around 2 seconds. The walk, jog and run are easiest to compare at 2, 5 and 8 seconds. This 24 fps version covers twelve seconds on the same 60 Hz simulation. Two cameras render the same pose. The three-quarter view is on the left. Both are from the interactive studio.
+
+All 288 source frames are different. The smallest dark silhouette margins were 11 pixels at the feet in the three-quarter view and 30 pixels in profile. An initial check using a 501-pixel span as an estimate of a visible body flagged several running and jogging frames. I checked all sixteen flagged poses. The feet lifted during the flight phase. The body stayed entirely inside the image. The direct bounding-box check and the 24 fps frame count are more useful here.
+
+Frame 0190 is the second simulation tick after left foot contact. The ankle is 175 mm ahead of the hip. The shoulder centre is still behind the ankle. At mid-contact the shoulder centre moves ahead of the ankle by 10.01°. At this step maximum flat-outsole drift was 0.04 mm. Across this clip it reached 1.01 mm. This is individual vertex movement while the whole sole is within 5 mm of the floor. It excludes rotation onto the toe and cannot be compared to the bend test’s heel and toe metric for rising from a seat. Run `node tools/chad/stance.mjs --self-test --trace` to reproduce the 60 Hz detail.
 
 The upper arm starts moving before the elbow changes direction. Each forearm now finishes its return later, independently of the wrist, and the raising hand rolls slightly inward. The wrist stays closer to a line through the forearm. The shoulder drops more on the return and the fingers loosen behind the body. The stride, top speed and height are unchanged.
 
