@@ -41,7 +41,7 @@ const LAYOUT: Layout = {
   upper: FIT.upper, fore: FIT.fore, hand: FIT.hand, thigh: FIT.hipY - FIT.kneeY, shin: FIT.kneeY - FIT.ankleY, footLen: 0.215, heel: 0, pitch: 0, soleH: 0.008,
 };
 function lunaRig() {
-  const rig = blockyRig({ id: 'luna' } as unknown as Look, LAYOUT), J = rig.joints;
+  const rig = blockyRig({ id: 'luna' }, LAYOUT), J = rig.joints;
   for (const [t, s, f, o, k] of [[B.thighL, B.shinL, B.footL, B.toeL, 1], [B.thighR, B.shinR, B.footR, B.toeR, -1]]) { J[t] = [k * FIT.hipX, FIT.hipY, -0.004]; J[s] = [k * FIT.kneeX, FIT.kneeY, 0.002]; J[f] = [k * FIT.footX, FIT.ankleY, -0.004]; J[o] = [k * FIT.footX, 0.02, 0.1]; }
   return rig;
 }
@@ -125,6 +125,7 @@ export function buildLuna(o: PersonOptions): Person {
     setExpression(name, w = 1) { if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; } expr = name; anim.express(name); if (name === 'laugh') anim.play('laugh'); },
     say(line, seconds) { speech.say(line,seconds); },
     hear(seconds) { speech.hear(seconds); },
+    gesture(name, delay) { anim.signals.start(name,delay); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); mo.step(0, anim.seated, lapped); },

@@ -11,7 +11,8 @@ import type { ClipName } from '../../../src/onfoot/engine/sim/clips';
 import * as DRIVE from '../../../control/gfx/onfoot-animation-2026-12-07/scripts/studio/drive';
 import { CLIP_SECONDS } from '../../../src/onfoot/engine/sim/clips';
 import { strideStep } from '../../../src/onfoot/engine/stride';
-import { armPose } from '../../../src/onfoot/lot57/npcs';
+import { meet } from '../../../src/onfoot/people/meeting';
+import { signals, type Signal } from '../../../src/onfoot/people/gesture';
 import { CASE_CAST } from '../../../src/onfoot/cast';
 import { guestPerson } from '../../../src/onfoot/guests/guest';
 import { NAME_INFO } from '../../../src/onfoot/guests/names';
@@ -22,7 +23,8 @@ const guest=[...NAME_INFO.keys()];
 const watch=new URLSearchParams(location.search);
 const filming=watch.has('capture');
 let move='walk', layout='pair', diagram=false, contacts=false, pace=1.25, run=true, spin=0;
-const q=new THREE.Quaternion(), ax=new THREE.Vector3();
+type Contact = 'handshake'|'high-five'|'hug'|'fist-bump';
+let pair: { person:Person; bones:THREE.Bone[]; action:Contact }|null=null;
 
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -147,6 +149,7 @@ const hooks = {
   cast: CROWD_CAST.map((c) => c.id),
   /** a fresh figure standing at the origin facing +z */
   reset(o: { who?: string; mode?: Mode; lod?: 0 | 1 | 2; seed?: number } = {}) {
+    if(pair){scene.remove(pair.person.group);pair.person.dispose();pair=null}
     if (person) { scene.remove(person.group); person.dispose(); clips.forget(person); }
     who = o.who ?? who; mode = o.mode ?? 'player';
     const opts = who.startsWith('guest:') ? guestPerson({name:who.slice(6),take:o.seed??2,venue:'lot'}) : castPerson(who as CastId,o.seed);
@@ -219,11 +222,14 @@ const hooks = {
       p.play(npc.path||move==='pace'?'walk':npc.seat?'sit':npc.talk?'talk':direct?move as 'laugh'|'turn'|'counter':'idle');
       p.update(dt);
       clips.apply(p,dt);
-      if(move==='wave' && T>.25 && T<2.45)
-        armPose(p,'R',Math.sin((T-.25)*Math.PI/2.2),40+25*Math.sin(T*9),125,q,ax);
       p.settle?.();
     }
     if (mode === 'player') clips.apply(p, dt);
+    if(pair){
+      pair.person.update(dt);
+      meet(mesh!.skeleton.bones,pair.bones,pair.action,T-.25);
+      pair.person.group.updateMatrixWorld(true);
+    }
     p.group.updateMatrixWorld(true);
     if (render) draw();
     return T;
@@ -270,7 +276,7 @@ const hooks = {
 };
 
 function sm(x:number){const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
-const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','speak','listen','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
+const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace',...signals,'talk','speak','listen','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
 const acts=new Set(['walk','jog','recover','stop','back','side']);
 let sceneLength=4, start=false, end=false;
 const stool={id:1,x:0,y:.78,z:-.55,face:0,kind:'stool',at:'studio',ax:0,az:0};
@@ -282,6 +288,15 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
   sceneLength=move==='recover'?16:move==='idle'?22:move==='sit'||move==='stool'?5.5:4;
   const meta=hooks.reset({who:id,mode:acts.has(move)?'player':'crowd',lod});
   Object.assign(npc,{pace:0});
+  if(move==='handshake'||move==='high-five'||move==='hug'||move==='fist-bump') {
+    const other=buildPerson({...castPerson(id==='leila-farahani'?'danny-tran':'leila-farahani'),lod});
+    const bones=BONES.map(k=>other.group.getObjectByName(k) as THREE.Bone);
+    other.group.position.z=.58;other.group.rotation.y=Math.PI;
+    for(let i=0;i<50;i++)other.update(1/60);
+    scene.add(other.group);
+    pair={person:other,bones,action:move};
+    camYaw0=Math.PI*.25;
+  }
   if(['sit','stool','rise'].includes(move)){
     const s=move==='stool'?stool:seat;
     hooks.prop({...s,w:s===stool?.4:1.2,d:.42});
@@ -296,6 +311,14 @@ function advance(dt:number,render=true){
     const run=move==='jog'||move==='recover';
     if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,run?1:move==='back'?-.78:.78],run});
     if(move==='talk'||move==='speak'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
+    if(signals.includes(move as Signal)){
+      if(pair){
+        person!.lookAt(pair.person.eyes());
+        pair.person.lookAt(person!.eyes());
+        pair.person.gesture?.(pair.action);
+      }else person!.lookAt(new THREE.Vector3(.55,1.52,2.2));
+      person!.gesture?.(move as Signal);
+    }
     if(move==='listen'){person!.lookAt(new THREE.Vector3(.72,1.54,1.96));person!.hear?.(2.5)}
     if(move==='corner')hooks.cmd({path:[[0,1.7],[2,1.7],[3.2,2.4]]});
     if(move==='sit'||move==='stool')hooks.cmd({sit:move==='sit'?seat:stool});

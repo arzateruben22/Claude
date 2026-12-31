@@ -152,6 +152,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     },
     say(line, seconds) { speech.say(line,seconds); },
     hear(seconds) { speech.hear(seconds); },
+    gesture(name, delay) { anim.signals.start(name,delay); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },

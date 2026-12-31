@@ -73,7 +73,7 @@ const mirror = (p: V3): V3 => [-p[0], p[1], p[2]];
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 /** the skeleton's joints and the people builder's Rig fields the animator and the venues read */
-export function blockyRig(L: Look, y: Layout): Rig {
+export function blockyRig(L: Look | { id: 'luna' }, y: Layout): Rig {
   const s = y.s, a = ARM_ANGLE, dU: V3 = [Math.sin(a), -Math.cos(a), 0];
   const J: V3[] = new Array(BONES.length);
   J[B.root] = [0, 0, 0];

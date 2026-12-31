@@ -30,11 +30,15 @@ const left=join(src,'audit/clips'),right=join(out,'clips'), list=[];
 let prior, next;
 for(const [name,title] of shots) {
   const a=join(left,name),b=join(right,name);
-  const {siteHash:H,...before}=JSON.parse(readFileSync(a+'.json','utf8'));
-  const {siteHash:J,...after}=JSON.parse(readFileSync(b+'.json','utf8'));
+  const {siteHash:H,index:first,...before}=JSON.parse(readFileSync(a+'.json','utf8'));
+  const {siteHash:J,index:second,...after}=JSON.parse(readFileSync(b+'.json','utf8'));
   prior??=H;next??=J;
   assert.equal(H,prior);assert.equal(J,next);
   assert.notEqual(H,J);
+  // New actions shift the dropdown index. Verify the actual shot name
+  // against its file as well as matching both exports and sampling clocks.
+  assert(Number.isSafeInteger(first)&&Number.isSafeInteger(second));
+  assert.equal(before.who+'-'+before.move,name);
   assert.deepEqual(before,after);
   assert.equal(before.width,216);
   assert.equal(before.fps,15);

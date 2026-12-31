@@ -2,7 +2,7 @@
 // blocky hands have no fingers to lay: for them all of this is nothing, and a held thing stays where it always was.
 import * as THREE from 'three';
 
-export type HandPoseName = 'rest' | 'open' | 'hip' | 'lap' | 'cup' | 'bowl' | 'phone' | 'stick' | 'pinch' | 'fist' | 'point';
+export type HandPoseName = 'rest' | 'open' | 'hip' | 'lap' | 'cup' | 'bowl' | 'phone' | 'stick' | 'pinch' | 'fist' | 'point' | 'peace' | 'thumb-up';
 /** this hand lies this way for now: said again every frame it is so (it lasts two) */
 export function holds(hand: THREE.Object3D | null | undefined, as: HandPoseName) { const u = hand?.userData; if (!u?.palmWay) return; if (u.holds) { u.holds.as = as; u.holds.left = 2; } else u.holds = { as, left: 2 }; }
 const q = new THREE.Quaternion(), v = new THREE.Vector3();

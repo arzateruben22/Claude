@@ -22,6 +22,7 @@
 //
 // How they're drawn inside the phone and desktop budgets (bodies near, impostors far, nothing behind walls) is
 // lot57/crowdview.ts.
+import { waves } from '../people/gesture';
 import { finish, type Steps } from '../engine/slices';
 import { CIRCLE, makeRoom, stepRound } from '../engine/circle';
 import * as THREE from 'three';
@@ -781,6 +782,16 @@ export class Crowd {
         s.speaking = true; this.setAnim(s, 'talk'); s.p.setExpression('talking', 0.7);
         s.p.say(BABBLE[Math.floor(this.r() * BABBLE.length)], g.turnT);
         g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5;
+        // Once, as the circle first settles. A free listener can
+        // acknowledge the speaker, but never on the same frame.
+        const other = M[g.lookAt];
+        if (g.prev<0 && !g.seated && !s.away && !other.away &&
+            !s.held && !other.held && !s.fan && !other.fan && g.turnT>2) {
+          this.lookTo(s,other);
+          this.lookTo(other,s);
+          s.p.gesture?.(waves[(s.id+g.id)%waves.length]);
+          other.p.gesture?.(other.id%2?'lazy-wave':'small-wave',.32+.075*(other.id%6));
+        }
         for (const m of M) if (m !== s) { m.p.hear?.(g.turnT); m.p.setExpression(this.r() < 0.5 ? 'listen' : 'smile', 0.5 + this.r() * 0.3); m.glanceT = 2 + this.r() * 4; }
       }
     } else {
@@ -1216,7 +1227,16 @@ export class Crowd {
     }
     if (n.role === 'attendant' && n.shown) {
       n.waveT -= dt;
-      if (n.waveT < 0) { const w = Math.sin(clamp(-n.waveT / 2.2, 0, 1) * Math.PI); armPose(n.p, 'R', w, 40 + 25 * Math.sin(this.simT * 9), 125, this._q, this._ax, b); if (n.waveT < -2.2) n.waveT = 6 + (n.id % 4); }
+      if (n.waveT < 0) {
+        // Acknowledge the approaching player, with a lower gesture for
+        // a guest already at the door. Wait for the next opportunity
+        // rather than waving into an empty driveway.
+        if (n.dist < 12 && !n.held && !n.speaking) {
+          this.lookYou(n);
+          n.p.gesture?.(n.dist<3?'lazy-wave':n.dist<7?'wave':'high-wave');
+        }
+        n.waveT = 8.2 + (n.id % 4);
+      }
     }
     if ((n.role === 'busser' || n.role === 'barback') && !n.route && n.wipeT > 0) armPose(n.p, 'R', 0.8, 70 + 12 * Math.sin(this.simT * 5), 30 + 10 * Math.sin(this.simT * 5 + 1), this._q, this._ax, b);
     if (!n.held) return;

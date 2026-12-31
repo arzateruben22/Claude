@@ -44,6 +44,7 @@ import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { settle, fidget } from './resting';
 import type { Utterance } from './utterance';
+import { Signals } from './gesture';
 import { bring } from '../engine/hold-pose';
 import { strideStyle, walks } from './strideStyle';
 import { BodyShape } from './params';
@@ -128,6 +129,8 @@ export class Animator {
   }
 
   voice?: Utterance;
+  readonly signals: Signals;
+  private signalLag = 0;
   talkAmount = 0;           // 0..1, set by the face while a line is spoken (drives gesture energy)
   private seed: ReturnType<typeof rng>;
   private ph: number[];
@@ -202,6 +205,7 @@ export class Animator {
   get gait() { return { speed: this.spd, moving: this.moving, run: this.runW, phase: this.phase, sit: this.sitW, stepsPerSecond: this.moving ? 2 / this.Tc : 0, stance: this.stanceLen, transit: this.trans }; }
 
   constructor(private rig: Rig, private body: BodyShape, seed: number) {
+    this.signals = new Signals(rig.armAngle,seed);
     this.styleSeed = seed;
     this.seed = rng(seed * 31 + 7);
     this.ph = Array.from({ length: 12 }, () => this.seed.next() * Math.PI * 2);
@@ -646,10 +650,12 @@ export class Animator {
     this.basis.copy(this.cur.root);
     this.dt = step;
     this.legs(rest);
-    if (mid) return this.gaze;
+    if (mid) { this.signalLag = dt; return this.gaze; }
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     this.place(bones,rest,group,dyaw);
     if (this.winded > .01 && !this.sitW && !this.trans) this.hips(bones);
+    if (this.signals.name) this.signals.step(bones,dt+this.signalLag,this.moving||!!this.trans);
+    this.signalLag=0;
     this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
     return this.gaze;
   }

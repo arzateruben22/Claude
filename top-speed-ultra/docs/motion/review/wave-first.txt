@@ -1,0 +1,14 @@
+PASS mateo-reyes distinct 8 max wrist height 1.67 m
+PASS danny-tran distinct 8 max wrist height 1.65 m
+PASS marcus-bell distinct 8 max wrist height 1.80 m
+PASS kate-morgan distinct 8 max wrist height 1.67 m
+PASS leila-farahani distinct 8 max wrist height 1.61 m
+PASS jas-cruz distinct 8 max wrist height 1.52 m
+PASS chad distinct 8 max wrist height 1.87 m
+PASS handshake 0.732 cm
+PASS high-five 0.703 cm
+PASS hug 0.679 cm
+PASS fist-bump 0.550 cm
+PASS glass anchor 0.809 cm
+PASS door handle path 0.878 cm
+PASS chair cushion 1.904 cm

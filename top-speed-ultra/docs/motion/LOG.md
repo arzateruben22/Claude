@@ -170,3 +170,13 @@ The full source type check for the first speech composition was interrupted at 8
 [Second pass](review/speech-2.jpg) and [slow clip](review/speech-2.mp4), [third pass](review/speech-3.jpg) and [slow clip](review/speech-3.mp4). Luna's arm comes out to the front and settles without a straight drop. In profile her face paint is nearly hidden. The front close-up carries more of the expression. The listening clip starts with Danny finishing a hand motion. His next nod is small and his cheek turns while the arms settle. He can still read as distracted. [Speech cursor](review/speech-timing-3.txt) reaches six shapes at each of three frame rates. This does not prove six clearly legible mouth shapes at normal venue distance. I checked the sheets and sample frames, not every frame in the library. Audio-level input has not been exercised against a recorded venue line.
 
 Next is gesture review. A first timing check found only five distinguishable right-arm/wrist traces for eight waves, despite finger and left-arm differences. The follow-up varies the height of the right elbow and how the wrist rolls through each stroke.
+
+## Dec 31 · 07:28 PT · Greeting and contact trial
+
+Eight waves and fifteen other hand/arm actions are selectable in the studio. The actor API exposes `gesture(name, delay)`. I left the existing player controls alone. In the lot, a free listener answers the first standing speaker, and the attendant acknowledges nearby arrivals. A reply is delayed by 0.32 to 0.695 s. No actor's path changes. A walk or seat transfer releases the overlay. A second actor joins the studio for a handshake, fist bump, high five or hug. Their palms share a contact plane. These pair solves are studio only. A camera pose by itself does not equip a phone.
+
+[Second rig check](review/wave-first.txt) separates all eight arm/wrist traces on seven actors. Paired contact error stays under 0.8 cm in the measured hold. The glass and door are moving markers in a fixture. The seat measurement uses a thigh radius. None of these certifies contact between clothed meshes in the game.
+
+Part 4 is being developed independently. A later integration must preserve its conditional realChad stride and his individual sole dimensions, then repeat the shared Animator tests on that model. This branch has the existing figure.
+
+The changed-file compiler found an impossible comparison on the ordinary cast's ID. Luna was reaching the same function through a double cast. The rig builder now accepts its actual Luna input and the cast is gone. Recheck against this signature after the camera run. The comparison reel generator also uses the full action key for each clip. New actions change only the dropdown indices in the captured metadata.

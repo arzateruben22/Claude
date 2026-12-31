@@ -11,7 +11,7 @@ export async function loadRig(src = root) {
     export { B, BONES } from './src/onfoot/people/body';
     export { Animator } from './src/onfoot/people/anim';
     export { Player, STEP } from './src/onfoot/lot57/player';
-    ${src===root ? "export { socialAct, socialStart } from './src/onfoot/people/resting';" : ""}
+    ${src===root ? "export { Utterance } from './src/onfoot/people/utterance'; export { meet, handPoint, reachPalm } from './src/onfoot/people/meeting'; export { socialAct, socialStart } from './src/onfoot/people/resting';" : ""}
     export { castPerson } from './src/onfoot/cast';
     export { LOOKS } from './src/onfoot/blocky/spec';
     export { blockyRig, layout } from './src/onfoot/blocky/figure';
