@@ -316,7 +316,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -921,6 +936,35 @@
+@@ -921,6 +936,43 @@
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
          vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
@@ -349,10 +349,18 @@
 +          shop = mix(mix(wall,vinyl,booth),vec3(.98,.72,.43),table);
 +          shop *= 1. - smoothstep(0.8,1.47,length(rt.xy))*.5;
 +        }
++        if (urbanHarbor && !shopF) {
++          vec2 rangeH = abs(cityPos.xz + vec2(7879.2,8413.75));
++          float blendH = 1. - smoothstep(150.,183.,max(rangeH.x,rangeH.y));
++          // The horizon and the lighter sky above it in unlit glass.
++          // Darkened rooms should retain both the jamb and the mullion.
++          vec3 skyH = mix(vec3(.011,.012,.018),urbanHaze*.39+vec3(.024,.032,.047),smoothstep(-.08,.27,ray.y));
++          shop += blendH * skyH * (.57 + 2.53 * pow(max(0.,1. - rt.z),5.));
++        }
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1111,6 +1155,25 @@
+@@ -1111,6 +1163,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -361,6 +369,35 @@
 +      // this surveyed area. The original sky and lighting own the distance.
 +      vec2 orange = abs(cityPos.xz - vec2(-7879.2,-8413.75));
 +      float coastal = urbanHarbor ? 1. - smoothstep(150.,183.,max(orange.x,orange.y)) : 0.;
++      // Surface colour used to disappear with the daytime atlas. Retain
++      // a low frequency wear pattern on dry paving after sundown, without
++      // binding a texture at night. Work in local metres for stability.
++      if (urbanDetail && urbanRetro < .5 && coastal > 0. && ground > .5 && urbanDay < .995 && abs(cityNor.y) > .72) {
++        vec2 lot = cityPos.xz + vec2(7879.2,8413.75);
++        float fade = (1. - smoothstep(27.,64.,length(vViewPosition))) * coastal * (1. - urbanDay);
++        if (fade > .001) {
++          float wear = cNoise(lot * mat2(.39,.13,-.15,.26));
++          float grit = (cNoise(lot * 4.13) - .5) * (1. - smoothstep(16.,32.,length(vViewPosition)));
++          float dark = .81 + .32 * wear + .23 * grit;
++          // Contraction joints set out in 1.5 m squares on the motel
++          // approach. Widen the filter with distance and conserve coverage.
++          if (lot.x > 17.69 && lot.x < 40.25 && lot.y > -57.91 && lot.y < -42.) {
++            vec2 joint = abs(fract((lot - vec2(17.69,-57.91))/1.5+.5)-.5)*1.5;
++            vec2 footprint = clamp(fwidth(lot),.009,.5);
++            vec2 gap = (1. - smoothstep(vec2(0.),footprint+.014,joint))*.017/(.017+footprint);
++            dark *= 1. - .64 * max(gap.x,gap.y);
++          }
++          // Two soft-edged spills from the actual ground-floor glazing.
++          // Keep the lamps at the sign separate. Cool light at the edges.
++          vec2 entry = max(abs(lot - vec2(30.8,-26.2)) - vec2(.4,9.1),vec2(0.));
++          vec2 lobby = max(abs(lot - vec2(31.3,-58.2)) - vec2(3.1,.4),vec2(0.));
++          float pool = 1. / (1. + .12 * dot(entry,entry)) + .9 / (1. + .155 * dot(lobby,lobby));
++          vec3 tint = mix(vec3(.0036,.0037,.0084),vec3(.17,.075,.025),min(1.,pool));
++          float sheen = .42 + .58 * wear;
++          vec3 apron = (outgoingLight + tint * sheen * (1. - urbanWet * .73)) * dark;
++          outgoingLight = mix(outgoingLight,apron,fade);
++        }
++      }
 +      if (coastal > 0. && abs(cityNor.y) < .48 && street.z > .12 && glass < .5 && glow < .015) {
 +        float warm = 1. - smoothstep(0.1,0.81,urbanDay);
 +        float mask = 1. - smoothstep(11.,39.,length(vViewPosition));
@@ -378,7 +415,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1287,23 @@
+@@ -1224,6 +1324,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)

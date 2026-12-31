@@ -78,3 +78,11 @@ Inspected all 24 original [noon](control-review/Noon.jpg) wide Ultra views. Main
 Corrected the drive probe to use the entire production frame loop. The previous direct draw would have passed the car group in place of its world position for traffic and environment updates. Now only the driver supplies speed and steering before each production physics step. Drive and soak detector self-tests PASS. Added continuous capture through tools/city-v2/film.mjs. Syntax checked only. Movies, 60/120/200 mph runs and soak NOT RUN.
 
 NEXT. Inspect study6 and regenerate the patch only for changes that survive review. The paired game views are rendering to hero-game1 with the fourth study HTML. Monitor before4.log, work-build2.log and court-index. Wait for the full before evidence before changing release source. The isolated remaining baseline tests use the original frozen-agents copy.
+
+## 06:56 PT · Sixth study and original Retro controls
+
+Reviewed the 48 original Retro shots at [noon](control-review/Noon-Retro.jpg) and [golden hour](control-review/Golden-Retro.jpg). The road appears uniformly wet in the original sunset Retro view, including the dry-weather setting. A few original menu-to-drive HUD readouts lag the camera location. Keep these images unchanged, use path and pose sidecars to match. Full game: 215/384 original captures, no new candidate frames yet.
+
+Inspected the six [studio views](workshop/sixth-light-study.jpg), and compared the motel at native resolution after dark. There is now a defined central mullion in the closed upper corner pane and the walk is legible under spill light. The far end still needs work where the study tiles meet a different style. Final scores, draw cost and consistency in motion NOT PROVEN. The new shader uses the same program and no new textures in the study. Patch refreshed and git apply --check passed. The existing isolated fourth-study game remains available for A/B review.
+
+NEXT. Check logs before4, hero-game1 and work-build2 in tests/out/city-v2. Rebuild in an independent copy after evaluating the first in-game candidate. No Diamond redesign or rollout beyond Harbor's first model block until the first block is approved by the specified checks.
