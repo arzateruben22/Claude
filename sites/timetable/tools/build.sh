@@ -22,3 +22,6 @@ ffmpeg -y -framerate 30 -i frames/%03d.png -c:v libx264 -preset veryslow -crf 26
 # 3. the wall, the front at dusk, the counter and the card
 $P stills.py wall 2880 28 4 9.2; $P stills.py front 2400 40 4; $P stills.py counter 1500 40 4; $P stills.py card 1500 32 4
 $P stills_to_webp.py out ../img
+# 4. from green to cocoa and chrome: the pictures one by one, the film through a color table
+$P cocoa.py ../img ../img; $P cocoa.py --cube cocoa.cube
+ffmpeg -y -i ../img/day.mp4 -vf "format=rgb24,lut3d=cocoa.cube:interp=tetrahedral,format=yuv420p" -c:v libx264 -preset slow -crf 25 -g 4 -keyint_min 4 -movflags +faststart -an day.mp4 && mv day.mp4 ../img/day.mp4

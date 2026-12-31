@@ -11,13 +11,13 @@ window.SHOP = {
   hoursOn: { "2026-12-24": ["08:00","14:00"], "2026-12-31": ["08:00","14:00"] },
   // Every day is written out for every barber: a day that is left out counts as a day off.
   resources: [
-    { id: "manny", kind: "staff", name: "Manny", color: "#17584A",
+    { id: "manny", kind: "staff", name: "Manny", color: "#8A5318",
       hours: { 0: null, 1: null, 2: ["08:00","16:00"], 3: ["08:00","16:00"], 4: ["08:00","16:00"], 5: ["08:00","16:00"], 6: ["08:00","17:00"] } },
-    { id: "dre", kind: "staff", name: "Dre", color: "#8C2B20",
+    { id: "dre", kind: "staff", name: "Dre", color: "#46525E",
       hours: { 0: null, 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: ["11:00","19:00"], 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
-    { id: "marisol", kind: "staff", name: "Marisol", color: "#1F5F86",
+    { id: "marisol", kind: "staff", name: "Marisol", color: "#7E1F24",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: null, 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
-    { id: "jun", kind: "staff", name: "Jun", color: "#80590C", note: "Apprentice",
+    { id: "jun", kind: "staff", name: "Jun", color: "#5A3424", note: "Apprentice",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["12:00","19:00"], 3: ["12:00","19:00"], 4: ["12:00","19:00"], 5: ["12:00","19:00"], 6: null },
       services: ["haircut","kids","beard"],
       priceCents: { haircut: 3000, kids: 2200, beard: 1600 } }
@@ -34,7 +34,7 @@ window.SHOP = {
     { id: "design", name: "Design", priceCents: 1500, minutes: 20 },
     { id: "towel", name: "Hot towel", priceCents: 500, minutes: 0 }
   ],
-  booking: { slotMinutes: 20, leadMinutes: 10, horizonDays: 21, holdMinutes: 10, moveHours: 0, moves: 3, contact: "email", maxUpcoming: 3 },
+  booking: { slotMinutes: 20, leadMinutes: 10, horizonDays: 30, holdMinutes: 10, moveHours: 0, moves: 3, contact: "email", maxUpcoming: 3 },
   policy: { type: "card", cancelHours: 0, lateFee: null, noShow: { cents: 2000 }, withCredit: { noShow: { cents: 2000 } } },
   packs: [ { id: "five-cuts", name: "Five haircuts", priceCents: 17000, serviceId: "haircut", count: 5, expiresDays: null } ],
   gift: { amountsCents: [3800, 5000, 10000], minCents: 2000, maxCents: 20000, designs: [ { id: "plain", name: "Plain" } ], expiresDays: null },
@@ -60,7 +60,7 @@ window.SHOP = {
       next: { kids: ["Before school starts again.", "Scissors by the ears, not the clippers."], beard: ["Keep the length at the chin."],
         "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
     } },
-  console: { ground: "#FAFBF6", ink: "#12332B", accent: "#17594A", mark: "img/mark.svg" },
+  console: { ground: "#FAFAF9", ink: "#2B1A14", accent: "#5A3424", mark: "img/mark.svg" },
 
   // From here on: what only this page reads.
   find: {

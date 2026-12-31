@@ -238,7 +238,7 @@
         const slots = first && first.ok ? free(first.slots) : [];
         if (first && first.ok) spoken.textContent = slots.length ? slots.length + (slots.length === 1 ? " free time, " : " free times, the first ") + Cut.at(slots[0].start) + "." : "";
         parts.push(!first ? wait() : !first.ok ? failed() : slots.length ? byDay(slots) : el("p", { class: "block-say" }, "Nothing is free in the next two weeks."));
-        if (first && first.ok) parts.push(word("Another day", "days", function () { page.go({ day: "first", taken: null, said: null }); }));
+        if (first && first.ok) parts.push(word("Open calendar", "days", function () { page.go({ day: "first", taken: null, said: null }); }));
       }
       return parts;
     }
@@ -291,21 +291,21 @@
     }
 
     function calendar(s) {
-      const from = core.time.today();
-      const found = ask(key("days"), function () { return core.days(query({ from: from, count: 14 })); }, again);
+      const from = core.time.today(), count = core.shop.booking.horizonDays + 1;
+      const found = ask(key("days"), function () { return core.days(query({ from: from, count: count })); }, again);
       if (!found) return [wait()];
       if (!found.ok) return [failed()];
       const open = found.days.filter(function (d) { return d.open; });
       const day = found.days.find(function (d) { return d.date === choice.day; }) || open[0] || found.days[0];
-      const grid = el("ul", { class: "fortnight" }, found.days.map(function (d) {
-        const words = Cut.dateText(d.date, "day").split(", "), on = d.date === day.date, shut = !d.open && d.reason !== "full";
-        return el("li", {}, el("button", {
-          type: "button", class: "date" + (d.open ? "" : shut ? " is-shut" : " is-full"), "aria-pressed": String(on), "data-key": d.date,
-          "aria-label": Cut.dateText(d.date, "weekday") + ", " + words[1] + (d.open ? "" : !shut ? ", full" : d.reason === "too_soon" ? ", too late for today" : s.only && s.only.days && !s.only.days.includes(new Date(d.date + "T12:00Z").getUTCDay()) ? ", not offered" : ", closed"),
-          onclick: function () { page.go({ day: d.date, taken: null, said: null }); }
-        }, el("small", {}, words[0]), el("span", {}, words[1].split(" ")[1])));
+      const cal = window.CoreCalendar({ core: core, last: core.time.addDays(from, count - 1), open: true,
+        onPick: function (date) { page.go({ day: date, taken: null, said: null }); } });
+      cal.choose(day.date);
+      // A day that is shut can be pressed too: under the calendar it says why.
+      cal.set(found.days.map(function (d) {
+        const off = s.only && s.only.days && !s.only.days.includes(new Date(d.date + "T12:00Z").getUTCDay());
+        return { date: d.date, open: d.open, pick: true, why: d.reason === "full" ? "Full" : d.reason === "too_soon" ? "Too late" : off ? "Not offered" : "Closed" };
       }));
-      return [grid, el("div", { class: "one-day" }, oneDay(s, day))];
+      return [cal.node, el("div", { class: "one-day" }, oneDay(s, day))];
     }
 
     function oneDay(s, day) {

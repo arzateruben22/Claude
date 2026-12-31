@@ -29,27 +29,22 @@ window.LayoverSheets = function (page) {
   }
 
   async function days() {
-    const list = make("ul", "picks picks--days");
-    sheet.open("list", function (place) { place.append(sheet.head(seen.moving ? "Move it to" : "Pick a day"), list); });
-    const mine = sheet.turn;
-    const dates = page.openDays(core.shop.booking.horizonDays + 1);
-    const rows = dates.map(function (date) {
-      const row = make("li");
-      const hours = window.CoreEngine.hoursOn(core.shop, date).map(page.rangeText).join(", ");
-      const state = make("span", "pick__price", hours);
-      const button = S.button("pick", null, function () { close(); page.setDay(date); });
-      if (date === choice.date) button.setAttribute("aria-current", "true");
-      button.append(make("b", "", S.isToday(date) ? "Today" : S.dayName(date)), state);
-      row.append(button);
-      list.append(row);
-      return state;
-    });
-    const answer = await core.days({ lines: page.lines(), count: core.shop.booking.horizonDays + 1 });
-    if (mine !== sheet.turn || !answer.ok) return;
-    answer.days.forEach(function (one) {
-      const i = dates.indexOf(one.date);
-      if (i >= 0 && (one.reason === "full" || (one.open && one.left === 0))) rows[i].textContent = "Full";
-    });
+    const count = core.shop.booking.horizonDays + 1, today = core.time.today();
+    const cal = window.CoreCalendar({ core: core, last: window.CoreEngine.time.addDays(today, count - 1), open: true, onPick: function (date) { close(); page.setDay(date); } });
+    cal.choose(choice.date);
+    sheet.open("list", function (place) { place.append(sheet.head(seen.moving ? "Move it to" : "Pick a day"), cal.node); });
+    const mine = sheet.turn, dates = page.openDays(count);
+    const answer = await core.days({ lines: page.lines(), count: count });
+    if (mine !== sheet.turn) return;
+    // Without an answer every day the shop is open can still be looked at. A full day can too: it has a waiting list.
+    const known = new Map((answer.ok ? answer.days : []).map(function (one) { return [one.date, one]; }));
+    const all = [];
+    for (let i = 0; i < count; i += 1) {
+      const date = window.CoreEngine.time.addDays(today, i), one = known.get(date) || {}, isOpen = dates.includes(date);
+      const isFull = one.reason === "full" || (one.open && one.left === 0);
+      all.push({ date: date, open: isOpen && !isFull, pick: isOpen, why: isFull ? "Full" : "Closed" });
+    }
+    cal.set(all);
   }
 
 
@@ -422,7 +417,7 @@ window.LayoverSheets = function (page) {
       const who = person(one.resourceId).name;
       return who === name ? "The next with " + name + " is " + S.when(one.start) + "." : "The next with anyone is " + S.when(one.start) + ", " + who + ".";
     });
-    S.refuse(form, [why].concat(said).join(" ") + (offers.length ? "" : " There’s nothing else open in the next three weeks."), offers.map(function (one) {
+    S.refuse(form, [why].concat(said).join(" ") + (offers.length ? "" : " There’s nothing else open in the next 30 days."), offers.map(function (one) {
       const go = S.button("button button--next", "Take " + S.when(one.start) + " with " + person(one.resourceId).name, async function () {
         await S.working(go, async function () {
           await sheet.rewind();

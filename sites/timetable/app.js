@@ -324,7 +324,7 @@
     const more = $("more");
     const last = days.indexOf(choice.date);
     const far = last < 0;
-    more.textContent = far ? dayName(choice.date).replace(/^(\w+) \w+ /, "$1 ") : "More";
+    more.textContent = far ? dayName(choice.date).replace(/^(\w+) \w+ /, "$1 ") : "Calendar";
     more.classList.toggle("is-on", far);
     more.classList.toggle("is-fourth", last === 3);
     if (far || last === 3) more.setAttribute("aria-label", dayName(choice.date) + ". More days"); else more.removeAttribute("aria-label");

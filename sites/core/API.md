@@ -1056,7 +1056,7 @@ Whenever `core.mode` is `"demo"`, the payment step, the confirmation, and the ma
 Semantic markup with class hooks, behavior, focus handling and messages. No colors, no fonts, no layout: the site styles them. A site may build its own version of any part on the facade; the payment step always goes through `core.pay.mount` or `core.parts.pay`.
 
 ```
-core.parts.times(el, query, opts)      the days and the free times. query: { lines, resourceId, partySize, postal, zone, moving }.
+core.parts.times(el, query, opts)      the days and the free times. With ../core/calendar.js on the page: a month calendar to open (opts.calendar: false for the list). query: { lines, resourceId, partySize, postal, zone, moving }.
                                        opts: onPick(slot, date), onWait(date, until), waitUntil, date, short
 core.parts.fields(el, list, opts)      questions or a form from shop.js as fields; also the types "name", "email" and "phone".
                                        opts: map(field, box) -> read(), sign. The handle adds { read, check, showError, signedName }

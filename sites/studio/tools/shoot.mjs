@@ -175,6 +175,9 @@ if (wantsBoth) await (async () => {
     await owner.setViewportSize({ width, height });
     await go(owner, links.open(style, "owner", "today"));
     await signedIn(owner);
+    // On a full day the visit stands lower: the list is moved up until it is over the bar with the button.
+    await owner.getByText("Marcus Webb").first().evaluate((e, tall) => { const down = e.getBoundingClientRect().bottom - (tall - 200); if (down > 0) { let box = e.parentElement; while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement; (box || document.scrollingElement).scrollBy(0, down); } }, height);
+    await owner.waitForTimeout(300);
     const row = await owner.getByText("Marcus Webb").first().boundingBox();
     if (!row || row.y + row.height > height) problems.push(`both: Marcus is not on the first screen at ${width}`);
     const [picture] = await crop(await owner.screenshot(), [[0, 0]]);

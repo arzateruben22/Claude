@@ -1,5 +1,7 @@
 # Where this stands, 30 December 2026
 
+**A month calendar, 30 days ahead.** `core/calendar.js` is a month to open, without colors: each site styles `c-cal`. Basalt, Layover, UPSCALE and MD Cleaning load it with a tag of their own and all have `horizonDays: 30`; `core.parts.times` uses it by itself where it is loaded, the archived sites keep the two-week list. **Layover is cocoa and chrome** since the same day (the owner's words, in place of green): `timetable/tools/cocoa.py` turned the pictures and the film. The four Postgres tests in `core/test` were not run then: no database here.
+
 **Tiles open the site itself.** On the public page every picture, name and link of a tile opens the real page in its own tab, over the whole window. Inside another page (the private link) they still go to the viewer, because nothing can open a tab there.
 
 **Newest: one car wash.** Later on December 30 the owner asked for only one car wash: Marea, Halide and Skylark are `off: true` too. The private link shows Basalt, UPSCALE, Layover and MD Cleaning. MD Cleaning's owner has not agreed to be public, so the public build (`build.sh --public`) shows the same film as a made-up shop, Last Rinse: `md-cleaning/tools/sample.mjs` makes it from `md-cleaning/` at build time and stops when anything of the real shop is left. The table below is the older set of twelve.

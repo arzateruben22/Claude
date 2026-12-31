@@ -63,8 +63,8 @@ window.STUDIO = {
       leads: "The shop itself, from open to close. Pull the day along and the sun crosses the floor.",
       try: "Pull the day along",
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
-      palette: ["#E9EDE4", "#17584A", "#12332B", "#8C2B20", "#D9A94A"], type: ["Manufacturing Consent", "Libre Franklin"],
-      light: "#F4E3BC", ground: "#C9CBC1", strip: 120, mid: 120, slice: 132, band: 180,
+      palette: ["#E3E6E9", "#5A3424", "#2B1A14", "#7E1F24", "#D9A94A"], type: ["Manufacturing Consent", "Libre Franklin"],
+      light: "#F4E3BC", ground: "#C6C9CC", strip: 120, mid: 120, slice: 132, band: 180,
       pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Open a sample client’s page"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
     { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade

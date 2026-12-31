@@ -14,7 +14,8 @@ counter and the card in `tools/stills.py`. `img/day.mp4` has a frame for every f
 `shop-0800.webp` to `shop-1800.webp` are the same hours for before the film is in, for reduced data and for browsers
 that can not play it. `lamp-0..3.webp` are the four lamps on black, laid over the film.
 
-**Colors and type.** The walls, the tile, the chairs and the brass of that room, named at the top of `style.css`. Each
+**Colors and type.** Cocoa and chrome: the owner asked for it on December 30, 2026, in place of green tile. The model still has green
+tile; `tools/cocoa.py` turns the pictures and the film. Walls, tile, chairs and brass of that room, named at the top of `style.css`. Each
 barber's color is in `shop.js`: the band, the chosen time and the owner's calendar follow it. The name is set in
 Manufacturing Consent as it stands on the window, everything else in Libre Franklin (both SIL OFL, in `fonts/`).
 

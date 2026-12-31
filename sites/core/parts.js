@@ -1183,7 +1183,11 @@
     later.classList.add(cls(part, "later"));
     const chosen = make("div", { class: cls(part, "chosen") });
     [earlier, later].forEach(function (node) { node.hidden = true; }); // until there are days
-    clearBody(part, [part.opts.heading === false ? null : title(part, say(part, "title")), line, list, buttons(part, [earlier, later]), chosen]);
+    // A page that loads calendar.js gets a month to open, with every day that can be booked. The others get two weeks at a time.
+    const cal = window.CoreCalendar && part.opts.calendar !== false ? window.CoreCalendar({ core: core, last: last, onPick: function (date) { showDay(date); } }) : null;
+    const shown = cal ? (core.shop.booking || {}).horizonDays + 1 || 31 : DAYS_SHOWN;
+    clearBody(part, [part.opts.heading === false ? null : title(part, say(part, "title")), line, cal ? cal.node : list, cal ? null : buttons(part, [earlier, later]), chosen]);
+    if (cal) part.root.classList.add("has-calendar");
     if (part.opts.heading === false) part.root.setAttribute("aria-label", say(part, "title"));
     add(part.foot, sampleLines(core, ["hours", "booking"]));
     if (part.opts.focus && part.titleNode) focusOn(part.titleNode);
@@ -1191,7 +1195,7 @@
     return handle(part, { refresh: function () { return showPage(chosenDate, false); } });
 
     function page(way) {
-      from = addDays(core, from, way * DAYS_SHOWN);
+      from = addDays(core, from, way * shown);
       if (from < today) from = today;
       showPage(null, false, way < 0 ? earlier : later);
     }
@@ -1209,16 +1213,16 @@
     async function showPage(wanted, seek, pressed) {
       turn += 1;
       const mine = turn;
-      if (wanted && wanted > addDays(core, from, DAYS_SHOWN - 1)) from = wanted;
+      if (wanted && wanted > addDays(core, from, shown - 1)) from = wanted;
       part.root.classList.add("is-busy");
       note(part, say(part, "loading"));
       let answer = null;
       for (;;) {
-        answer = await lookUp(core.days, { from: from, count: DAYS_SHOWN });
+        answer = await lookUp(core.days, { from: from, count: shown });
         if (!answer || mine !== turn) return;
-        const isLast = addDays(core, from, DAYS_SHOWN) > last;
+        const isLast = addDays(core, from, shown) > last;
         if (!seek || !answer.ok || isLast || daysIn(answer).some(function (day) { return day.open; })) break;
-        from = addDays(core, from, DAYS_SHOWN);
+        from = addDays(core, from, shown);
       }
       loaded(part);
       note(part, "");
@@ -1245,9 +1249,12 @@
       list.replaceChildren();
       const open = days.filter(function (day) { return day.open; });
       days.forEach(function (day) { known.set(day.date, day); });
-      add(list, days.map(dayItem));
+      if (cal) cal.set(days.map(function (day) {
+        return { date: day.date, open: day.open, pick: canOpen(day), why: say(part, day.reason === "full" ? "full" : day.reason === "closed" ? "closed" : "off") };
+      }));
+      else add(list, days.map(dayItem));
       earlier.hidden = from <= today;
-      later.hidden = addDays(core, from, DAYS_SHOWN) > last;
+      later.hidden = addDays(core, from, shown) > last;
       const start = days.find(function (day) { return day.date === wanted; }) || open[0];
       if (start) return showDay(start.date);
       chosenDate = null;
@@ -1292,19 +1299,20 @@
       ]);
     }
 
+    // A full day can still be opened when the site offers its waiting list.
+    // And one that comes with a sentence of the shop's: it says what to do instead.
+    function canOpen(day) { return day.open || (day.reason === "full" && typeof part.opts.onWait === "function") || !!readable(day.message); }
+
     function dayItem(day) {
       const ms = noon(core, day.date);
       const words = { day: dayText(core, ms), left: day.left };
-      // A full day can still be opened when the site offers its waiting list.
-      // And one that comes with a sentence of the shop's: it says what to do instead.
-      const canOpen = day.open || (day.reason === "full" && typeof part.opts.onWait === "function") || !!readable(day.message);
       const counts = typeof day.left === "number" && day.left > 0;
       const left = day.open ? (counts ? say(part, "free", words) : "") : say(part, day.reason === "full" ? "full" : day.reason === "closed" ? "closed" : "off");
       const isShort = part.opts.short === true;
       const name = format(core, isShort ? "shortName" : "name").format(ms);
       const number = format(core, isShort ? "shortNumber" : "number").format(ms);
       const node = make("button", {
-        type: "button", class: cls(part, "day") + (day.open ? "" : " is-off"), "data-date": day.date, disabled: !canOpen, "aria-pressed": "false",
+        type: "button", class: cls(part, "day") + (day.open ? "" : " is-off"), "data-date": day.date, disabled: !canOpen(day), "aria-pressed": "false",
         // What is on the button comes first, so that someone who speaks to their computer can say what they see.
         "aria-label": isShort ? [name + " " + number + (left ? " " + left : ""), words.day].join(", ") : null,
         click: function () { showDay(day.date); }
@@ -1319,6 +1327,7 @@
       turn += 1;
       const mine = turn;
       chosenDate = date;
+      if (cal) cal.choose(date);
       list.querySelectorAll("button").forEach(function (node) {
         const isIt = node.getAttribute("data-date") === date;
         node.classList.toggle("is-chosen", isIt);

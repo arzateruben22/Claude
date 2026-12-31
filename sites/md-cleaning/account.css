@@ -74,7 +74,7 @@ html:not(.has-lengths) .mine a[download]{display:none}
 .c-times__day:focus-visible{outline-offset:-4px;z-index:1}
 .c-times__day.is-chosen:focus-visible,.c-times__slot.is-chosen:focus-visible{outline-color:var(--ice);outline-offset:-5px}
 .c-times__part-title,.c-times__part-name{font:500 1rem/1.45 var(--text)}
-.c-times__part-title{margin-top:1.1rem!important}
+.has-calendar .c-times__part-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .c-times__part-name{margin-top:.5rem!important;font-weight:400;color:var(--on-foam)}
 .c-times__slots,.c-wait__slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(5.5rem,30%),1fr));gap:.5rem;margin-top:.35rem!important}
 .c-times__slot{width:100%;min-height:3rem;padding:.4rem;background:none;border:1px solid var(--asphalt);border-radius:6px;font-weight:500;font-size:1.0625rem;cursor:pointer;touch-action:manipulation}

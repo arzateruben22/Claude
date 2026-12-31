@@ -411,51 +411,15 @@
 
   // ---- 2. the day and the time
 
-  const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const addDays = window.CoreEngine.time.addDays;
   let asked = 0;                            // answers to an earlier question are dropped
 
   function drawWhen() {
-    const mine = ++asked, today = core.time.today(), dow = core.time.parts(core.time.toMs(today, 720)).dow;
-    const first = addDays(today, -dow), query = { lines: linesOf(choice), zone: zone };
+    const mine = ++asked, today = core.time.today(), count = core.shop.booking.horizonDays + 1;
+    const query = { lines: linesOf(choice), zone: zone };
     const isOld = function () { return mine !== asked; };
-    const buttons = new Map();
+    const cal = window.CoreCalendar({ core: core, last: addDays(today, count - 1), open: true, onPick: pickDay });
     const heading = h("p", { class: "times-h", role: "status" }), times = h("div", { class: "times" }), more = h("div", { class: "times-m" });
-    const table = h("table", { class: "cal is-asking" }, h("thead", null, h("tr", null, WEEK.map(function (name) { return h("th", { scope: "col" }, name); }))));
-    const rows = h("tbody");
-    table.append(rows);
-
-    for (let week = 0; week < 4; week += 1) {
-      const row = h("tr");
-      for (let day = 0; day < 7; day += 1) {
-        const date = addDays(first, week * 7 + day), number = Number(date.slice(8)), past = date < today;
-        const isNamed = number === 1 || (date === today && number < 25);
-        const button = h("button", { type: "button", class: "day", tabindex: "-1", "aria-disabled": "true", "aria-label": dayName(date) },
-          isNamed && h("small", null, dayName(date).split(", ")[1].split(" ")[0]), h("span", null, String(number)));
-        if (past) button.classList.add("is-gone");
-        button.addEventListener("click", function () { if (button.getAttribute("aria-disabled") !== "true") pickDay(date); });
-        buttons.set(date, button);
-        row.append(h("td", null, button));
-      }
-      rows.append(row);
-    }
-    rows.addEventListener("keydown", function (event) {
-      const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
-      if (!by) return;
-      event.preventDefault();
-      const all = [...buttons.values()], to = all[all.indexOf(event.target.closest("button")) + by];
-      if (to) { all.forEach(function (one) { one.tabIndex = -1; }); to.tabIndex = 0; to.focus(); }
-    });
-
-    function mark() {
-      buttons.forEach(function (button, date) {
-        const isIt = date === choice.date;
-        button.setAttribute("aria-pressed", String(isIt));
-        button.tabIndex = isIt ? 0 : -1;
-      });
-      if (!buttons.has(choice.date)) { const free = [...buttons.values()].find(function (one) { return one.getAttribute("aria-disabled") !== "true"; }); if (free) free.tabIndex = 0; }
-    }
-
     function trouble(words, retry) {
       heading.replaceChildren(words);
       times.classList.remove("is-asking");
@@ -469,19 +433,14 @@
       times.replaceChildren(); more.replaceChildren();
       times.classList.add("is-asking");
       await letting;                         // a time this visitor gave up a moment ago is free again
-      const got = await core.days(Object.assign({ from: today, count: 28 - dow }, query));
+      const got = await core.days(Object.assign({ from: today, count: count }, query));
       if (isOld()) return;
       if (!got.ok) return trouble("The open days did not load. Check your connection.", askDays);
-      table.classList.remove("is-asking");
-      got.days.forEach(function (day) {
-        const button = buttons.get(day.date);
-        if (!button) return;
-        const isShut = !window.CoreEngine.hoursOn(core.shop, day.date).length;
-        button.setAttribute("aria-disabled", String(!day.open));
-        button.setAttribute("aria-label", dayName(day.date) + (day.open ? "" : isShut ? ", closed" : ", no times left"));
-      });
+      cal.set(got.days.map(function (day) {
+        return { date: day.date, open: day.open, why: day.reason === "too_soon" ? "Too soon" : window.CoreEngine.hoursOn(core.shop, day.date).length ? "Full" : "Closed" };
+      }));
       const open = got.days.filter(function (day) { return day.open; }).map(function (day) { return day.date; });
-      if (!open.length) { drop(); mark(); return trouble("No open times in these four weeks. Call and ask."); }
+      if (!open.length) { drop(); cal.choose(null); return trouble("No open times in the next 30 days. Call and ask."); }
       const lost = open.includes(choice.date) ? null : choice.start;
       if (!open.includes(choice.date)) { drop(); choice.date = open[0]; }
       await pickDay(choice.date);
@@ -499,7 +458,7 @@
       const isLate = function () { return turn !== asked; };
       choice.date = date;
       choice.start = choice.resourceId = null;
-      mark(); refuse(""); paintFoot();
+      cal.choose(date); refuse(""); paintFoot();
       heading.textContent = dayName(date);
       if (!hasHours) return paintParts();
       times.classList.add("is-asking");
@@ -546,11 +505,12 @@
 
     if (hasHours) askDays();
     else {
-      table.classList.remove("is-asking");
-      buttons.forEach(function (button, date) { button.setAttribute("aria-disabled", String(date <= today)); });
+      const all = [];
+      for (let i = 0; i < count; i += 1) all.push({ date: addDays(today, i), open: i > 0, why: "Too soon" });
+      cal.set(all);
       pickDay(choice.date && choice.date > today ? choice.date : addDays(today, 1));
     }
-    return [core.sample.includes("hours") && h("p", { class: "note" }, "Preview: sample times until " + core.shop.name + " confirms its hours."), table, heading, times, more].filter(Boolean);
+    return [core.sample.includes("hours") && h("p", { class: "note" }, "Preview: sample times until " + core.shop.name + " confirms its hours."), cal.node, heading, times, more].filter(Boolean);
   }
 
   function checkWhen() {
