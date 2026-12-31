@@ -39,11 +39,11 @@ relief=pore*9+fleck*6+tone*2
 rough=166+fleck*5+pore*3
 paint([166,91,64],.30*(1-fore*.7)*s(65,12,y))
 paint([147,78,59],.52*g(y-112,15)*g(x-30,21)*fore)
-paint([104,53,40],.54*g(y-113,7)*g(x-30,20)*fore)
+paint([104,53,40],.38*g(y-113,7)*g(x-30,20)*fore)
 paint([247,190,150],.42*g(y-92,16)*g(x-42,15)*fore)
 paint([193,73,59],.16*g(y-85,20)*g(x-42,23)*fore)
 paint([211,89,69],.29*g(y-74,15)*g(x,18)*fore)
-paint([133,61,48],.58*g(y-66,3.5)*g(x,17)*fore)
+paint([133,61,48],.31*g(y-66,2.7)*g(x,17)*fore)
 paint([141,75,54],.25*g(y-74,6)*g(x-17,2)*fore)
 paint([250,191,150],.44*g(y-96,19)*g(x,4)*fore)
 rough-=32*g(x,13)*g(y-85,29)*fore
@@ -59,8 +59,8 @@ paint([122,55,37],.20*g(y-31,3.5)*g(x,16)*fore)
 seam=44.2+2.8*(x/27)**2+.044*X+.43*np.cos(X/4)
 width=g(x,23)*s(30,22,x)
 lip=fore*s(1.5,-1.1,np.abs(y-seam)-np.where(y>seam,5.4+2.8*g(x-6,4),8.5)*width)*s(30,22,x)
-paint([146,69,57],.84*lip)
-paint([213,113,95],.84*lip*s(seam+1,seam-5,y))
+paint([144,74,58],.71*lip)
+paint([209,117,97],.70*lip*s(seam+1,seam-5,y))
 paint([64,26,20],.83*fore*g(y-seam,1.15)*s(29,21,x))
 rough-=37*lip
 relief-=lip*15*np.cos(X*4+.17*y+.3*fleck)
@@ -70,11 +70,11 @@ jaw=s(65+25*s(.48,1.35,a),22+31*s(.48,1.4,a),y)
 cheek=s(1.65,1.27,a)*s(.25,.78,a)*s(91,54,y-24*(a-.94))
 beard=s(1.7,1.27,a)*np.maximum(jaw,cheek*.8)
 beard=np.maximum(beard,s(1.55,1.32,a)*s(.99,1.31,a)*s(112,88,y))
-beard=np.maximum(beard,fore*s(30,18,x)*s(67,60,y)*s(50,55,y)*(.88-.32*g(x,3)))
+beard=np.maximum(beard,fore*s(30,18,x)*s(67,60,y)*s(50,55,y)*(1.16-.2*g(x,3)))
 beard=np.maximum(beard,fore*g(x,10)*g(y-31,4))
 beard*=1-s(2,7,lip*10)
 beard*=s(0,5,y)
-paint([79,65,55],beard*.43)
+paint([79,65,55],beard*.47)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
@@ -82,8 +82,8 @@ v=R*np.cos(angle)
 def line(z):return .555-.25*(.81-z)+.045*np.sin((.81-z)*3)
 partition=u-line(v)
 peak=s(-.35,-.19,v)
-edge=np.interp(a,[0,.18,.37,.60,.79,.96,1.09,1.2,1.32,1.62,1.94,2.45,3.1416],[175,177,177,172,164,153,147,131,108,102,82,66,61]).astype('f')
-border=y-edge+fleck*.54+tone*1.3+.75*np.sin(35*angle)
+edge=np.interp(a,[0,.18,.37,.60,.79,.96,1.09,1.2,1.32,1.62,1.94,2.45,3.1416],[170,172,173,170,161,150,145,131,108,102,82,66,61]).astype('f')
+border=y-edge+fleck*.27+tone*.61+.28*np.sin(27*angle)
 side=s(.78,1.49,a)
 fade=s(-1,6+66*side,border)**1.14
 streak=noise(7)
@@ -97,13 +97,13 @@ flow=wave*.86+.0028*streak+.002*fleck+.012*np.sin(wave*19+u*3)
 strands=np.sin(flow*464)+.5*np.cos(flow*177)+.7*np.sin(flow*78+u*3)
 stream=.58*np.cos(38*wave+.4*streak)+.38*np.cos(70*wave+.8*u)
 shine=g(v+.035+.19*u,.33)*g(u+.18,.84)
-hair=17+2.2*tone+2*fleck+3.6*pore+3*strands+stream*3.9+shine*11
+hair=20+2.2*tone+2*fleck+3.6*pore+5*strands+stream*4.4+shine*8
 hair=np.maximum(6,hair)
 hair*=.64+.36*fade
-part=g(partition+.002*fleck,.024)*peak
+part=g(partition+.001*fleck,.021)*peak
 cap=sat(fade*(1-.94*part))
 paint(np.stack([hair*.87,hair*.91,hair*1.04],2),cap)
-rough+=cap*(-41+10*strands+9*stream+13*pore-15*shine)
+rough+=cap*(-12+8*strands+8*stream+7*pore-12*shine)
 relief+=cap*(16*strands+12*stream)-part*38
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
@@ -118,14 +118,14 @@ def fringe(mask,count,alpha,length):
         dy=length*r.uniform(.38,1.27)
         shade=int(21+21*t)
         dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,2]))
-fringe(beard,21500,(102,219),3.8)
+fringe(beard,27500,(102,219),3.8)
 fringe(s(-4,6,border)*s(48,4,border)*side,48500,(78,208),2.2)
-fringe(g(border,2.8)*(1-side),2600,(58,170),-4.6)
+fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
 for sign in [-1,1]:
     for j in range(790):
         f=r.random()
         mm=10+47*f
-        z=122.5+6*math.sin(2.29*f)-5*f**6+r.gauss(0,1.75)*(1-.54*f)
+        z=124.5+6*math.sin(2.29*f)-5*f**6+r.gauss(0,1.75)*(1-.54*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
         dots.line((pos,h,pos+sign*(4+f*14+r.random()*5),h-10*(1-f)+f*4+r.uniform(-3,3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))

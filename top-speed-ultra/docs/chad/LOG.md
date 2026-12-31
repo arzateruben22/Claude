@@ -21,3 +21,17 @@ Reference render from the original game builder, 39,430 triangles in a single dr
 7. Suit weight? No new suit yet. The original looks stiff.
 8. Moving? No moving candidate yet. See original jog on od-motion.
 9. Worst five in order. Inverted chin and crown caps, severely pointed jaw, round exposed eyes, sharp dark nose underside, plastic glare over broken fringe. Address these before adding expression controls.
+
+## 22:37 · Head 2
+
+Capped both ends outward, removed collapsed pole triangles, widened the jaw, reshaped the underside of the nose and cheek transition, built lid edges and curved, bounded sclerae, reoriented the acetate frame, lowered it to reveal the brows, calmed the glare and reworked the frontal hairline. Type check of the portrait module passed. Ultra head 20,776 triangles.
+
+1. Chad? Closer. Recognizable low black glasses and stronger jaw, but the square jaw kicked out too far.
+2. Man or doll? Still a sculpt, with toy-like ears.
+3. Part? Clear on the correct side and strong at three quarters. The top looks smooth and too uniform.
+4. Stubble? Better on lip and chin. Temple growth looks patchy in profile.
+5. Body hidden test? Body deferred. Only the original can be reviewed.
+6. Face? Eye no longer protrudes but nose, chin and ears still read as separate shapes.
+7. Suit? Original only.
+8. Movement? No pose test yet.
+9. Five worst. UV line under jaw and at crown, pinched lower cheek above a broad jaw, rounded undirected top, severe nose shadow, helix drawn like an outline.

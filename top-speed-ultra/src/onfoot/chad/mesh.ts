@@ -28,7 +28,10 @@ export class Surface {
       if(loop&&k===n)this.weld.push([a,a-n]);
       if(!j||!k)continue;
       const b=a-n-1;
-      if(rev)this.i.push(b-1,a,b,a,b-1,a-1);else this.i.push(b-1,b,a,a,a-1,b-1);
+      // At a pole the two end positions coincide. Emit a fan, no zero area faces.
+      const apart=(k:number,l:number)=>Math.abs(this.p[3*k]-this.p[3*l])+Math.abs(this.p[3*k+1]-this.p[3*l+1])+Math.abs(this.p[3*k+2]-this.p[3*l+2])>1e-10;
+      if(apart(b-1,b)&&apart(b,a))this.i.push(b-1,rev?a:b,rev?b:a);
+      if(apart(a,a-1)&&apart(a-1,b-1))this.i.push(a,rev?b-1:a-1,rev?a-1:b-1);
     }
     this.mark(part,start);
     return start;
