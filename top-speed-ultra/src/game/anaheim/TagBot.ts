@@ -40,7 +40,7 @@ export const BOT = {
  *  Patience adds up to this many seconds between splashes for a slower driver in the first round. */
 export interface Tune { scatter: number; copEvery: number; robberEvery: number; base: number; ease: number; open: number; openS: number; patience?: number }
 export const TUNE: Tune = { scatter: 0.8, copEvery: 0.72, robberEvery: 3, base: BOT.COP_BASE, ease: 1.045, open: 6, openS: 8 };
-export const FIRST_TUNE: Tune = { ...TUNE, ease: 1.15, patience: 2 };
+export const FIRST_TUNE: Tune = { ...TUNE, ease: 1.17, patience: .8 };
 
 const linkOf = (g: StreetGraph, p: Path): Link | undefined => g.links[Math.floor((-p.id - 1) / 2)];
 const startNode = (l: Link, p: Path) => (p.id % 2 === 0 ? l.to : l.from);
