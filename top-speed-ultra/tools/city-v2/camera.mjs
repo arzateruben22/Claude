@@ -45,6 +45,9 @@ function pose({v,time,weather,quality,frames}){
   g.chaseFwd.set(Math.sin(p.psi),0,Math.cos(p.psi));
   g.updateCamera(5);
   g.camera.updateProjectionMatrix();
+  // Rendering takes three 60 Hz frames per stop by default. Without the
+  // game's own navigation refresh the 10 Hz HUD can show the last road.
+  g.navNow();
   const ms=[],px=new Uint8Array(4);
   g.last=g.lastDrawn=performance.now();
   window.__gpuMem.resetPeak();
@@ -61,7 +64,11 @@ function pose({v,time,weather,quality,frames}){
     !g.perfCalls||gl.isContextLost()||gpu.lost||devicePixelRatio!==3)throw Error('Invalid frame '+v.point+JSON.stringify([g.inAnaheim,g.cam,g.path?.id,path.id,g.settings.quality,g.mode,g.isPaused,g.isCovered,g.warming,g.attract,g.dev.phone,g.perfCalls,g.settings.adaptive,gpu.lost]));
   if (Math.abs(p.x-bx)>.01 || Math.abs(p.z-bz)>.01 || Math.abs(p.psi-bh)>.001)
     throw Error('Moved off station '+v.point+' '+JSON.stringify([p.x-bx,p.z-bz,p.psi-bh,p.vx]));
-  return {speed:p.vx,x:p.x,z:p.z,heading:p.psi,path:path.label,lane,cam:g.cam,lookYaw:g.input.c.lookYaw,
+  const name=path.label==='Lot 57'?'Diamond Boulevard':path.label;
+  const road=path.main?name:name?'To '+name:'Ramp';
+  const hudRoad=document.querySelector('.hud-roadname')?.getAttribute('aria-label');
+  if(hudRoad && hudRoad!==road) throw Error('Stale road at '+v.point+': '+hudRoad+' vs '+road);
+  return {hudRoad,speed:p.vx,x:p.x,z:p.z,heading:p.psi,path:path.label,lane,cam:g.cam,lookYaw:g.input.c.lookYaw,
     quality,actualQuality:g.settings.quality,style:g.settings.style,time,weather,wet:g.env.wet,daylight:g.env.daylight,
     calls:g.perfCalls,tris:g.perfTris,textures:info.memory.textures,programs:info.programs.length,
     geometries:info.memory.geometries,tiles:g.city.tiles.size,heapBytes:performance.memory.usedJSHeapSize,gpu,

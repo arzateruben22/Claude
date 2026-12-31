@@ -47,7 +47,7 @@ export function traverse({route,mph,quality,clip}) {
   g.setCam(route.cam??'cockpit',true);g.camBlend=1;g.camCut=true;
   g.chaseFwd.set(Math.sin(p.psi),0,Math.cos(p.psi));
   g.input.lookTarget.yaw=g.input.c.lookYaw=-(route.right??0);g.input.idleLook=0;
-  g.stream(400);g.car.update(0,1,p,false,g.time,g.path);g.updateCamera(5);
+  g.stream(400);g.car.update(0,1,p,false,g.time,g.path);g.updateCamera(5);g.navNow();
   g.camera.updateProjectionMatrix();
   const collide=g.traffic.collide;
   let collisions=0,wall=0,driven=0,peakLateral=0,peakTriangles=0,peakCalls=0;
