@@ -108,8 +108,9 @@ export function fidget(q: Quaternion[], ph: number[], t: number, k: number, left
     add(q[B.head], X, 8*gaze);
     add(arm, Z, side*14*reach);
     add(arm, X, -73*reach);
-    add(arm, Y, -side*17*reach);
+    add(arm, Y, -side*12*reach);
     add(fore, flex, -106*curl);
-    add(hand, X, -6*curl);
+    add(hand, X, (-6+4*Math.sin(10*u))*curl);
+    add(hand, Y, -side*6*curl);
   }
 }

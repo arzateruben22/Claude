@@ -728,6 +728,11 @@ export class Animator {
       if (n === 'idle') {
         // Rest the wrists beside the thighs, including the side view.
         const hang = own ? 0 : 8;
+        // Release the empty arm towards the trouser seam. Keep the same
+        // clearance over a skirt or a wider waist.
+        const tuck = (own ? 2.8 : this.modest ? 0 : 1.35*(1-heavy)) * DEG * k;
+        R(B.armL, [0,0,1], -tuck);
+        R(B.armR, [0,0,1], tuck);
         R(B.armL, X, (hang + 1.9*Math.sin(t*.41+ph[9])) * DEG * k);
         R(B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
         R(B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);

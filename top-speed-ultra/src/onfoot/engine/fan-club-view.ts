@@ -293,7 +293,15 @@ export function raiseArm(p: Person, side: 'R' | 'L', k: number, lift: number, el
   fore.quaternion.slerp(_t, Math.min(1, k));
 }
 /** a fan's phone up in front of her face (the right hand) */
-export const phonePose = (p: Person, k: number) => { if (k > 0.3) holds(armsOf(p).hand, 'phone'); raiseArm(p, 'R', k, 78, 92, 22); };
+export function phonePose(p: Person, k: number) {
+  if (k <= 0) return;
+  const arm = armsOf(p);
+  if (k > .3) holds(arm.hand, 'phone');
+  // Look down at the screen as it comes up, then through it at the scene.
+  const raised = Math.min(1,k);
+  arm.head?.quaternion.multiply(_q.setFromAxisAngle(_ax.set(1,0,0), .16*Math.sin(Math.PI*raised)));
+  raiseArm(p, 'R', raised, 78, 92, 22);
+}
 /** Chad's moves: the hand to the sunglasses (the rig's hand reaches the brow), to the lapel, a point at the fans */
 export function chadPose(p: Person, move: 'glasses' | 'lapel' | 'point', k: number) {
   if (k > 0.3) holds(armsOf(p).hand, move === 'glasses' ? 'pinch' : move === 'lapel' ? 'stick' : 'point');
