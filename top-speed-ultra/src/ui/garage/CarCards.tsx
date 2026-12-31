@@ -73,7 +73,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const glow = !e.body && !e.study && pr.glowing(c.id), foiling = useFoil(e.id, e.yours, shown, glow);
   const [view, setView] = useState<View>('front');
   const f = figures(c), art = useRef<HTMLDivElement>(null);
-  const look: CarLook = { car: c.id, paint: paintForEdition(c, settings.paints, game.hypercarEdition), look: wornLook(c.id), own: true, ...(e.body ? { body: e.body } : {}) };
+  const look: CarLook = { car: c.id, paint: paintForEdition(c, settings.paints, game.hypercarEdition), look: wornLook(c.id, e.driving), own: true, ...(e.body ? { body: e.body } : {}) };
   const locked = !e.yours, owned = book.p.vehicles.includes(c.id), miles = (CAR_MILES as Record<string, number>)[c.id];
   // a pack's car (castPack.ts): locked until the pack's grant, or a test build's TEST switch
   const pack = c.pack && !e.study ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
@@ -206,12 +206,19 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     if (steering.current > 0) best = target.current;
     const el = cardEl(best); if (!el) return;
     const left = Math.max(0, Math.min(tr.scrollWidth - tr.clientWidth, el.offsetLeft - (tr.clientWidth - el.offsetWidth) / 2));
-    if (Math.abs(left - tr.scrollLeft) > 1.5 && tries.current < 3) {
+    if (Math.abs(left - tr.scrollLeft) > 1.5 && tries.current < 4) {
+      // (a phone whose own snap fights the slide: the last try goes without it)
+      if (tries.current === 3) { tr.style.scrollSnapType = 'none'; tr.scrollLeft = left; void tr.offsetWidth; tr.style.scrollSnapType = ''; }
       tr.scrollTo({ left, behavior: tries.current++ || reduced() ? 'auto' : 'smooth' }); late.current = window.setTimeout(settle, 450); return;
     }
     tries.current = 0; steering.current = 0; target.current = best; setAt(best);
   };
+  // (owner, 2026-12-30, a card resting 26 px off the middle) the card's length, its stage and the rail change just after it has come to rest, and an
+  // iPhone can move the row for that without a scroll event: so it is looked at again once they are done
+  const moved = useRef(0);   // (never in the middle of the next swipe)
+  useEffect(() => { const t = [600, 1300].map((ms) => window.setTimeout(() => { if (performance.now() - moved.current > 150) settle(); }, ms)); return () => t.forEach(clearTimeout); }, [at, shown]);   // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = () => {
+    moved.current = performance.now();
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
       if (!track.current || turned()) return;
@@ -243,7 +250,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     el?.focus({ preventScroll: true });
   };
   const looks = useMemo(() => new Map<string, CarLook>(), []);
-  for (const e of entries) if (!e.study) looks.set(e.id, { car: e.car.id, paint: paintForEdition(e.car, p.settings.paints, game.hypercarEdition), look: wornLook(e.car.id), own: true, ...(e.body ? { body: e.body } : {}) });
+  for (const e of entries) if (!e.study) looks.set(e.id, { car: e.car.id, paint: paintForEdition(e.car, p.settings.paints, game.hypercarEdition), look: wornLook(e.car.id, e.driving), own: true, ...(e.body ? { body: e.body } : {}) });
   return <section className="car-rail" aria-roledescription="carousel" aria-label="Vehicles" onKeyDown={keys}>
     {/* (a wide screen, for a mouse: beside the small cards. A phone swipes, or taps a small card or a neighbour's edge) */}
     {([['Previous car', -1], ['Next car', 1]] as const).map(([name, d]) => <button key={d} type="button" className={`gx-go ${d < 0 ? 'prev' : 'next'}`} aria-label={name} disabled={at + d < 0 || at + d >= n} onClick={() => go(target.current + d)}><GxIco name="chev" size={22} /></button>)}

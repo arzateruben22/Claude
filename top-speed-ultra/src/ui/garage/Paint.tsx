@@ -42,7 +42,7 @@ function useRove(ids: string[], on: string) {
 export function PaintPage({ game, car, settings, update, first, onPick, onMsg, onStage, onStore, onReward, onGoals, onBadge }: {
   game: Game; car: CarDef; settings: Settings; update: (p: Partial<Settings>) => void; first?: string; onPick: () => void; onMsg: (m: string, bad?: boolean) => void;
   onStage: (c: Colour, worn: boolean) => void; onStore: (color: string) => void; onReward: (item: string) => void; onGoals: (color: string) => void; onBadge: () => void }) {
-  const { list, worn } = coloursOf(game, car, settings.paints);
+  const { list, worn } = coloursOf(game, car, settings.paints), driven = game.carId === car.id;   // (a wrap goes on the car you drive; another car's own paint leaves it on)
   const [tried, setTried] = useState<string | null>(() => first ?? null), [filter, setFilter] = useState<Filter>('all');
   const on = list.find((c) => c.id === tried) ?? worn, wearing = on === worn;
   const foiling = useFoil(`${car.id}/${on.id}`, on.mine, true);
@@ -68,13 +68,13 @@ export function PaintPage({ game, car, settings, update, first, onPick, onMsg, o
   }, []);
   const paintOn = (c: Colour, say = `${c.name} is on your ${car.name}`) => {
     const put = () => {
-      if (c.kind === 'wrap') { wearUltra('paint', c.id, (ok) => { setTried(null); if (ok) onMsg(say); else onMsg(CHANGED, true); onPick(); }); return; }
+      if (c.kind === 'wrap') { wearUltra('paint', c.id, (ok) => { setTried(null); if (ok) onMsg(driven ? say : `${c.name} is on the car you drive. Drive the ${car.name} to see it there`); else onMsg(CHANGED, true); onPick(); }); return; }
       if (c.kind === 'pack') equipPaint(car.id, c.id);
       else { if (equippedPaint(car.id)) equipPaint(car.id, null); update({ paints: { ...settings.paints, [car.id]: c.paint } }); }
       setTried(null); onMsg(say); onPick();
     };
     // (an Ultra wrap covers every paint: it comes off first)
-    if (c.kind !== 'wrap' && ultraSlot('paint')) wearUltra('paint', '', (ok) => (ok ? put() : onMsg(CHANGED, true)));
+    if (c.kind !== 'wrap' && driven && ultraSlot('paint')) wearUltra('paint', '', (ok) => (ok ? put() : onMsg(CHANGED, true)));
     else put();
   };
   const pick = (c: Colour) => { if (c === worn) setTried(null); else if (c.mine) paintOn(c); else { setTried(c.id); onMsg(''); } };
