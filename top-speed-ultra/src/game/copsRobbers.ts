@@ -7,9 +7,9 @@ import { LOT57_ROAD, isVenueRoad } from './venue-names';
 
 /** the arena: a 500 m ring (TAG.RING) between the Platinum Triangle start and Diamond Boulevard's lot, so the start
  * streets, East Katella Avenue's stretch and the whole lot (its far corner 448 m out) are inside. The menu card's round
- * starts on South State College Boulevard, 200 m north of the Platinum Triangle start, 243 m from the centre. */
+ * starts on South State College Boulevard, 200 m north of the Platinum Triangle start, 258 m from the centre, heading south toward the last turn at Orangewood. */
 export const ARENA = { x: -5250, z: -8690 };
-export const ARENA_START = { x: -5480, z: -8780, h: Math.PI };
+export const ARENA_START = { x: -5492, z: -8780, h: 0 };
 export const TAG = {
   ROUND: 90,          // s, one round
   RATE: 10,           // $ a second for the Robber while moving

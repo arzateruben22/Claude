@@ -1,5 +1,5 @@
 // node tests/cops-robbers-cards.mjs
-// Render only the real React result component. Deliberately independent of
+// Render the real React score, guidance and result components. Deliberately independent of
 // WebGL so every driver, tie, rank and long name can be checked together.
 // Complements the in-game frames and replay tests. No play or score claims.
 import {chromium} from 'playwright';
@@ -27,6 +27,19 @@ window.scenario=({level,points,wins,losses,win,rounds,eligible=true,tie=false,he
  flushSync(()=>root.render(<TagHud key={++sequence} game={game} touch />));
  return {driver:view.driver,set};
 };
+window.guide=(step)=>{
+ const to={turn:2.6,metres:124}, robber=step>=2;
+ const view={driver:'Midnight',role:robber?'robber':'cop',you:3740,rival:3062,left:90,t:step*3,
+   line:'',splash:{onMe:0,count:step%3,tank:3,slow:step===1,loose:step===7,bagAt:to},
+   rivalAt:to,hot:true,lotLeft:null,dropAt:{turn:-.18,metres:84,offset:-4,lane:true},
+   stashAt:robber?to:null,edge:step===3||step===4?130:null,
+   turn:step===3?{side:'right',metres:120}:null,
+   out:step===5||step===6?1.7:0,ringAt:step===5?to:null};
+ const game={input:{},tagState:()=>view,tagMarks:{follow(fn){
+   fn({x:50,y:24,edge:0,shown:true});return ()=>{};
+ }}};
+ flushSync(()=>root.render(<TagHud key={++sequence} game={game} touch />));
+};
 window.taps=taps;`},bundle:true,jsx:'automatic',write:false,outdir:dir,format:'iife',define:{'process.env.NODE_ENV':'"production"'}});
 const font=fontFaces(name=>'data:font/woff2;base64,'+readFileSync('ios-app/fonts/'+name).toString('base64'));
 const css=js.outputFiles.find(f=>f.path.endsWith('.css')).text, code=js.outputFiles.find(f=>f.path.endsWith('.js')).text;
@@ -37,7 +50,7 @@ try{
  page.setDefaultTimeout(180000);
  page.on('pageerror',err=>issues.push(String(err)));
  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+font+css+
-   '*{box-sizing:border-box}body{margin:0;background:#28344b}.app{--f-ui:"Inter Variable",sans-serif;--sa-r:0px;--sa-l:0px;--ctl-b:14px;--nh-gas-h:96px;position:absolute;inset:0}</style>'+
+   '*{box-sizing:border-box}body{margin:0;background:#28344b}.app{--f-ui:"Inter Variable",sans-serif;--sa-t:0px;--sa-r:0px;--sa-l:0px;--hud-sans:var(--f-ui);--ctl-b:14px;--nh-gas-h:96px;position:absolute;inset:0}</style>'+
    '<div class="app" data-skin="night" data-hud="touch" id="root"></div>');
  await page.addScriptTag({content:code});
  const conditions=[
@@ -51,6 +64,23 @@ try{
  ];
  for(const [width,height] of [[375,667],[667,375],[390,844],[844,390]]){
    await page.setViewportSize({width,height});
+   for(let step=0;step<8;step++){
+     const faults=await page.evaluate(async step=>{
+       window.guide(step);await document.fonts.ready;
+       const failures=[],one=s=>document.querySelector(s),rect=s=>one(s).getBoundingClientRect();
+       const touches=(a,b)=>a.right>b.left&&b.right>a.left&&a.bottom>b.top&&b.bottom>a.top;
+       const hint=rect('.tag-line-ws'),pin=rect('.tag-pin');
+       if(hint.height>34||hint.left<0||hint.right>innerWidth)failures.push('wrapped or missing instruction');
+       if(touches(hint,pin))failures.push('marker over hint');
+       if(touches(rect('.tag-role'),rect('.tag-clock')))failures.push('role over clock');
+       if(step<7&&!one('.tag-drops').textContent.includes(step<2?'to pop':'on you'))failures.push('unclear count');
+       if(step===5&&(!one('.tag-line-ws svg')||one('[data-tag-drop]')))failures.push('competing directions');
+       if(step===3&&!one('.tag-line-ws').textContent.includes('Right'))failures.push('no turn cue');
+       return failures;
+     },step);
+     if(faults.length)issues.push({width,step,faults});
+     if(width===375||width===667)await page.screenshot({path:dir+'/'+width+'-guide-'+step+'.png'});
+   }
    for(const [index,data] of conditions.entries()){
      const result=await page.evaluate(data=>window.scenario(data),data);
      assert.equal(result.set.earned,data.eligible===false ? 0 : (data.win ? 3 : 1)+(result.set.cleared?2:0));

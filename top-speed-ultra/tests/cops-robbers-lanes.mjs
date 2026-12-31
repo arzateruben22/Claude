@@ -52,3 +52,30 @@ test('a right nudge picks the cash lane, steering back, braking and a new bag ca
   turn(.3); paint.bag.on = true;
   assert.equal(turn(0), 0);
 });
+
+test('traffic assistance checks both sides, yields to a drag and stays out of an occupied lane', () => {
+  const drive = new TagDrive();
+  const paint = { bag: { on: false }, rules: { drop: null }, launched: [0,0] };
+  const three = { ...road, lanes: 3, laneOf: d=>Math.round(d/3.6)+1, laneCenter:i=>(i-1)*3.6 };
+  const me = { ...driver, d:0, x:0 };
+  const queue = {path:three, s:36, d:0, v:4};
+  const left = {path:three, s:20, d:-3.6, v:21};
+  const right = {path:three, s:26, d:3.6, v:16};
+  const move=(steer,cars)=>drive.step(.05, { gas:1, throttle:1, brake:0, steer },me,three,false,cars,undefined,paint,false);
+  assert.ok(move(0,[queue,left]).steer>0);
+  assert.equal(drive.assist,1);
+  assert.ok(move(0,[right,queue]).steer<0);
+  assert.equal(drive.assist,-1);
+  for (const steer of [-.9,-.35,-.16,.16,.35,.9]) {
+    for (const heading of [-.43,0,.43]) {
+      me.psi=heading;
+      assert.ok(move(steer,[queue]).steer*steer>0);
+      assert.equal(drive.assist,0);
+    }
+  }
+  me.psi=0;
+  const c=move(0,[right,left,queue]);
+  assert.equal(c.steer,0);
+  assert.ok(c.brake>0);
+  assert.equal(drive.assist,0);
+});

@@ -15,7 +15,7 @@ export function nextCash(g: StreetGraph, holder: Driver, ring: Ring, random: () 
     const w = walk(g, holder.path, holder.s, reach, 1);
     if (!w) continue;
     const p = w.path, link = g.links[(-p.id - 1) >> 1];
-    if (!link || link.departure || isVenueRoad(link.label)) continue;
+    if (!link || link.closed || link.departure || isVenueRoad(link.label)) continue;
     const first = link.twoWay ? travelLane(link) : 0, last = p.lanes - 1;
     if (last <= first) continue;
     // Use a different lane, always on the same side of the median. No extra
@@ -30,7 +30,7 @@ export function nextCash(g: StreetGraph, holder: Driver, ring: Ring, random: () 
   // Narrow streets and corners use the original optional detour.
   for (let k = 0; k < 40; k++) {
     const link = g.links[Math.floor(random() * g.links.length)];
-    if (!link || link.departure || isVenueRoad(link.label)) continue;
+    if (!link || link.closed || link.departure || isVenueRoad(link.label)) continue;
     const path = link.path();
     if (path.len < 30) continue;
     const a = path.at(path.len * (.3 + .4 * random()), path.laneCenter(travelLane(link)));
@@ -44,12 +44,12 @@ export function nextCash(g: StreetGraph, holder: Driver, ring: Ring, random: () 
 }
 
 /** Warn before the boundary while the driver still has a choice of streets. */
-export function edgeAhead(ring: Ring, p: { x: number; z: number; psi: number }) {
+export function edgeAhead(ring: Ring, p: { x: number; z: number; psi: number }, reach = 145) {
   const dx = p.x - ring.x, dz = p.z - ring.z;
   const ahead = dx * Math.sin(p.psi) + dz * Math.cos(p.psi);
   if (ahead < 0) return null;
   const left = Math.sqrt(Math.max(0, ring.r ** 2 - dx * dx - dz * dz + ahead * ahead)) - ahead;
-  return left > 0 && left < 145 ? Math.ceil(left / 10) * 10 : null;
+  return left > 0 && left < reach ? Math.ceil(left / 10) * 10 : null;
 }
 
 // A divided street may have a long stretch with no turn. Only point to an
@@ -62,7 +62,7 @@ export function escapeTurn(g: StreetGraph, path: Path, s: number, ring: Ring, di
     const node = path.id % 2 ? link.to : link.from, h = path.heading(path.len);
     let straight: Path | null = null, best = .8;
     for (const road of g.nodes.get(node) ?? []) {
-      if (road === link || road.departure || isVenueRoad(road.label)) continue;
+      if (road === link || road.closed || road.departure || isVenueRoad(road.label)) continue;
       const q = road.from === node ? road.path(false) : road.twoWay && road.to === node ? road.path(true) : null;
       if (!q) continue;
       const angle = h - q.heading(0), cos = Math.cos(angle);
@@ -79,6 +79,18 @@ export function escapeTurn(g: StreetGraph, path: Path, s: number, ring: Ring, di
   return null;
 }
 
+// The last crossing can be an entire block before the edge, e.g. on
+// South State College approaching Orangewood. Offer the turn while the
+// driver can still take it. Without a real turn, leave the view clear
+// until the original 145 m warning. A cash lane is still a choice.
+export function ringGuide(g: StreetGraph, path: Path, p: { x: number; z: number; psi: number; s: number }, ring: Ring) {
+  const edge = edgeAhead(ring, p, 275);
+  if (!edge) return null;
+  const turn = escapeTurn(g, path, p.s, ring, edge);
+  if (!turn && edge > 150) return null;
+  return { edge, turn };
+}
+
 // Match the warning to a visible gold boundary on the existing heading-up map.
 export function zoneMap(g: CanvasRenderingContext2D, tx: (x: number, z: number) => [number, number],
                         width: number, k: number, dpr: number, ring: Ring) {
@@ -89,5 +101,16 @@ export function zoneMap(g: CanvasRenderingContext2D, tx: (x: number, z: number) 
   g.fillStyle = '#ffae143d'; g.fill('evenodd');
   g.beginPath(); g.arc(x, y, ring.r * k, 0, Math.PI * 2);
   g.lineWidth = 3 * dpr; g.strokeStyle = '#ffcb31'; g.stroke();
+  // The car is at 50%, 62% on this heading-up map. Indicate the nearest
+  // way back even when the circle itself is too far off the map to see.
+  const dx = x - width * .5, dy = y - width * .62, d = Math.hypot(dx, dy);
+  if (d > ring.r * k && width > 0) {
+    g.translate(width * .5, width * .62);
+    g.rotate(Math.atan2(dy, dx));
+    g.scale(width / 76, width / 76);
+    g.beginPath(); g.moveTo(15, -5); g.lineTo(21, 0); g.lineTo(15, 5);
+    g.lineWidth = 6; g.strokeStyle = '#0b1124'; g.stroke();
+    g.lineWidth = 3; g.strokeStyle = '#ffdc66'; g.stroke();
+  }
   g.restore();
 }

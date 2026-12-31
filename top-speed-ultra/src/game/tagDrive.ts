@@ -20,10 +20,12 @@ export class TagDrive {
   private readonly eased = {} as Controls;
   played = false;
   nextDrop = 0;
+  assist = 0; // Side of an automatic pass or a lane selected by the driver.
 
   step(dt: number, input: Controls, p: CarPhysics, road: Path, twoWay: boolean, traffic: readonly TrafficCar[],
        rival: TrafficCar | undefined, paint: Splash, cop: boolean) {
     const v = p.vx;
+    this.assist = 0;
     if ((input.gas ?? input.throttle) > .1 || Math.abs(input.steer) > .1 || paint.launched[0]) this.played = true;
     if (input.throttle < .2 || input.brake > .05 || input.handbrake || p.airborne) {
       this.choice = this.stalled = this.backing = 0;
@@ -104,24 +106,49 @@ export class TagDrive {
         c.steer *= .12;
       }
     }
-    // Ease into a neighbouring lane before catching a queue.
-    if (!outside && road.lanes > first + 1 && Math.abs(angle) < .5) {
+    // Check the next lane as well as our own. A nudge has priority over
+    // passing traffic. Never ask a player to swerve into a second queue.
+    if (!outside && road.lanes > first + 1 && Math.abs(angle) < .5 && Math.abs(c.steer) < .13) {
+      const left = lane > first ? road.laneCenter(lane - 1) : -Infinity;
+      const right = lane + 1 < road.lanes ? road.laneCenter(lane + 1) : Infinity;
+      let canLeft = lane > first, canRight = lane + 1 < road.lanes;
+      let gap = Infinity, speed = 0;
       for (const car of traffic) {
-        if (car === rival || car.path !== road || car.s <= p.s || car.s > p.s + Math.max(12, v * 1.45)
-          || Math.abs(car.d - p.d) > 2.3 || car.v > v + 1) continue;
-        const blocked = road.laneOf(car.d);
-        offset = road.laneCenter(blocked <= first ? first + 1 : blocked - 1) - p.d;
-        break;
+        if (car.path !== road) continue;
+        const ds = car.s - p.s, closing = v - car.v;
+        if (ds < Math.min(-7, closing - 5) || ds > Math.max(12, v * 1.45, closing + 6)) continue;
+        if (Math.abs(car.d - left) < 2.3) canLeft = false;
+        if (Math.abs(car.d - right) < 2.3) canRight = false;
+        if (car !== rival && ds > 0 && ds < gap && Math.abs(car.d - p.d) < 2.3 && closing >= -1) {
+          gap = ds; speed = car.v;
+        }
       }
+      if (gap < Infinity) {
+        // Prefer the driver's chosen cash lane whenever it's free.
+        if (canRight && (!canLeft || offset > .5)) offset = right - p.d;
+        else if (canLeft) offset = left - p.d;
+        else {
+          offset = centre - p.d;
+          limit = Math.min(limit, Math.max(3, speed + (gap - 7) * .6));
+        }
+      } else if ((offset > 2 && !canRight) || (offset < -2 && !canLeft)) {
+        offset = centre - p.d;
+      }
+      if (Math.abs(offset) > 1.8) this.assist = Math.sign(offset);
     }
+    // Fade the opposing correction first. A deliberate swipe must always
+    // turn the wheel in the direction the driver asked for.
     const free = 1 - Math.abs(c.steer);
     const assist = clamp(angle * 1.22 + offset * .065 + p.r * .14, -.78, .78);
-    c.steer = clamp(c.steer * (1 - free * .48) + assist * free, -1, 1);
+    const yieldToHand = clamp((Math.abs(c.steer) - .05) * 4, 0, 1);
+    const mix = assist * c.steer < 0 ? free * (1 - yieldToHand) ** 2 : free;
+    c.steer = clamp(c.steer * (1 - mix * .48) + assist * mix, -1, 1);
     if (outside && Math.abs(angle) < 1.4) {
       // Keep a small correction from carrying the car up onto a median.
-      c.steer += (assist - c.steer) * Math.min(.83, Math.abs(offset) / 7);
+      c.steer += (assist - c.steer) * Math.min(.83, Math.abs(offset) / 7) * (1 - yieldToHand);
       limit = Math.min(15, limit);
     }
+    if (Math.abs(input.steer) >= .13 && input.steer * c.steer <= 0) c.steer = input.steer;
     limit -= Math.min(limit * .3, Math.abs(c.steer) * 8);
     c.throttle *= clamp((limit + .45 - v) / 3, 0, 1);
     if (v > limit + .45) c.brake = clamp((v - limit) * .12, 0, .88);

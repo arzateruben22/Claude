@@ -162,7 +162,7 @@ import { SplashView } from './splashView';
 import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
 import type { FootRound } from './footRound';
 import { FOOT } from '../onfoot/lot57/footBot';
-import { edgeAhead, escapeTurn, nextCash, zoneMap } from './tagRoute';
+import { ringGuide, nextCash, zoneMap } from './tagRoute';
 import { driver, finishSet, ladder, pace } from './tagLadder';
 import { TagBeat } from './tagBeat';
 import { TagDrive } from './tagDrive';
@@ -1112,7 +1112,7 @@ export class Game {
     const t = this.tag;
     if (!t) return null;
     const r = t.rules, p = this.phys, u = t.bot.unit;
-    const edge = r.holder === 0 ? edgeAhead(t.ring, p) : null;
+    const guide = r.holder === 0 && this.city ? ringGuide(this.city.graph, this.path, p, t.ring) : null;
     // Give lane advice relative to the road. The car points across the lane while changing lanes.
     const h = r.drop?.lane ? this.path.heading(p.s) : 0;
     const bearing = (x: number, z: number) => {
@@ -1126,7 +1126,8 @@ export class Game {
       // seconds left in Diamond Boulevard's lot before the bag goes (nothing is banked there); null: not in it
       lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) / (this.venueState ? TAG.PARKED : 1) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
-      edge, turn: edge && this.city ? escapeTurn(this.city.graph, this.path, p.s, t.ring, edge) : null,
+      edge: guide?.edge ?? null, turn: guide?.turn ?? null, assist: t.drive.assist,
+      ringAt: r.holder === 0 && r.out > 0 ? bearing(t.ring.x, t.ring.z) : null,
       dropAt: r.drop && r.holder === 0 ? { ...bearing(r.drop.x, r.drop.z), lane: r.drop.lane,
         offset: (r.drop.z - p.z) * Math.sin(h) - (r.drop.x - p.x) * Math.cos(h) } : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it

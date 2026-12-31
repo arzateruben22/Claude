@@ -10,6 +10,11 @@
 @media (min-width: 510px) {
   .app[data-skin][data-hud]:has(.tag-hud) .corner { top: calc(var(--sa-t) + 9px); bottom: auto; }
 }
+/* Name the help at the thumb, without adding another label on the road. */
+.app[data-skin][data-hud]:has(.tag-hud[data-assist]) .touch-hint { font-size: 0; }
+.app[data-skin][data-hud]:has(.tag-hud[data-assist]) .touch-hint::after { font: 700 12px/1 var(--f-ui); color: #c6ecff; }
+.app:has(.tag-hud[data-assist="left"]) .touch-hint::after { content: "← Assist"; }
+.app:has(.tag-hud[data-assist="right"]) .touch-hint::after { content: "Assist →"; }
 .app[data-skin][data-hud]:has(.tag-hud) .touch-steer:active .touch-knob { background: #fff; box-shadow: 0 0 14px #75dfff; }
 .app[data-skin][data-hud]:has(.tag-hud, .tag-result) .tbar { right: calc(var(--sa-r) + 10px); top: calc(var(--sa-t) + 10px); bottom: auto; }
 .app[data-skin][data-hud] .tag-hud[data-role] {
@@ -32,7 +37,8 @@
 .tag-clock { display: grid; justify-items: center; gap: 5px; }
 .app[data-skin] .tag-hud[data-last] time { color: var(--gold); animation: tag-pulse 1s ease-in-out infinite; }
 .tag-drops { display: flex; gap: 4px; align-items: center; }
-.tag-drops small { color: #e9f5ff; font: 800 11px/1 var(--f-ui); margin-right: 1px; }
+.tag-drops small { color: #e9f5ff; font: 800 11px/1 var(--f-ui); white-space: nowrap; }
+.tag-line-ws svg { vertical-align: -1px; }
 .tag-drops i { width: 8px; height: 8px; rotate: 45deg; border-radius: 1px 50% 50%; box-shadow: inset 0 0 0 1.5px #7bc6ff; }
 .tag-drops i[data-on] { background: #67baff; box-shadow: 0 0 7px #228bff, inset 0 0 0 1px #ddf6ff; animation: tag-pop .23s ease-out; }
 @keyframes tag-pop { 40% { transform: scale(1.5); } }
