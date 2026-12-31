@@ -6,7 +6,7 @@ chopped over a build, a riser, half a beat of nothing, then a rolling tech house
 import subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
-PITCH, TEMPO = 0.77, 1.08      # ("a little deeper still", 2026-12-31; sample 6: 0.84, 1.08; samples 1 to 5: 0.9, 1)
+PITCH, TEMPO = 0.71, 0.96      # ("A little deeper and a little slower / extended", 2026-12-31; sample 7: 0.77, 1.08; 6: 0.84, 1.08; 1 to 5: 0.9, 1)
 CLEAN = 'clean' in sys.argv; SR = 48000; rng = np.random.default_rng(66)
 def dec(f, af=None): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, *(['-af', af] if af else []), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
 def F(x, kind, f, o=2): return sosfilt(butter(o, f, kind, fs=SR, output='sos'), x, axis=0)
@@ -46,7 +46,7 @@ def over(voice, out, fx=1.0, bars=16):
         lo = F(dec_shift(s, .5), 'low', 700); put(V, lo, t, .3 * fx * g)                                        # an octave under it
         put(S, F(s, 'high', 300), t + .013, .3 * fx * g, -1); put(S, F(s, 'high', 300), t + .021, .3 * fx * g, 1)   # a double either side
         e = ends(s[-int(tail * SR):], .02); at = t + (len(s) - len(e)) / SR
-        for i in range(1, 6): e = F(F(e, 'high', 320), 'low', 3600); put(S, e, at + i * .75 * B, .34 * fx * g * .66 ** (i - 1), .7 if i % 2 else -.7)   # its last word, thrown side to side
+        for i in range(1, 8): e = F(F(e, 'high', 320), 'low', 3600); put(S, e, at + i * .75 * B, .36 * fx * g * .72 ** (i - 1), .7 if i % 2 else -.7)   # its last word, thrown side to side
     say(A, .5 * B, .35); say(Bv, 6 * B, .4)                    # over the muffled bars: the second line ends as the song opens
     say(A, 4 * bar + 8 * bar, .35, .9); say(Bv, 4 * bar + 8 * bar + 5.5 * B, .4, .9)
     n = int(1.9 * SR); hall = np.stack([F(rng.standard_normal(n), 'band', [250, 5500]) * np.exp(-np.arange(n) / (.42 * SR)) for _ in '..'], 1)
