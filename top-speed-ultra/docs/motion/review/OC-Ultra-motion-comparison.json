@@ -1,0 +1,39 @@
+{
+  "prior": "127dd85c04bad05aae8e9f774bd1c73b6c23a53b0cd632f2225a71c6f9448fa9",
+  "next": "b180411907123970104025b258e53d584ba5842f02eaf9dec0c859f851ce91b5",
+  "shots": [
+    [
+      "mateo-reyes-walk",
+      "01    WALK    /    JORDY"
+    ],
+    [
+      "chad-jog",
+      "02    RUN    /    CHAD"
+    ],
+    [
+      "danny-tran-stop",
+      "03    STOP    /    DANNY"
+    ],
+    [
+      "kate-morgan-corner",
+      "04    TURN    /    KATE"
+    ],
+    [
+      "marcus-bell-wave",
+      "05    WAVE    /    TYRONE"
+    ],
+    [
+      "luna-talk",
+      "06    TALK    /    LUNA"
+    ],
+    [
+      "mateo-reyes-sit",
+      "07    SIT    /    JORDY"
+    ],
+    [
+      "kate-morgan-two-step",
+      "08    DANCE    /    KATE"
+    ]
+  ],
+  "seconds": 120
+}

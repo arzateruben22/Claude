@@ -262,3 +262,9 @@ The viewer's compact controls now use equal-width columns with safe-area padding
 ## Dec 31 · 08:07 PT · Comparison in progress
 
 All eight comparison takes have been captured. I checked the sample from each, then reviewed a [split frame](review/chad-jog-compare.jpg) in the encoded layout. The two camera pairs are readable. I updated the [review](REVIEW.md) with provisional scores, five remaining weak movements and unmeasured categories. The later name seed now stays inside the existing speech generator's precision range. The walk resolver tolerates a missing or non-string guest key. The still-to-do items include checking the final duration, retesting the adjusted dance and regulars, checking types, the full build, original checks and a full still patio minute.
+
+## Dec 31 · 08:09 PT · Matched two-minute comparison
+
+[Before and after film](review/OC-Ultra-motion-comparison.mp4), [capture hashes and chapters](review/OC-Ultra-motion-comparison.json). I checked one sample per new take, the encoded jog split and the finished stream. FFprobe reports 120.000 s, 2,880 frames, 24 fps, H.264, 928 × 416. The eight 15-second chapters show Jordy walking, Chad running, Danny stopping, Kate turning, Tyrone waving, Luna speaking, Jordy sitting and Kate dancing. The archive and new build are matched by actor, action, duration, image dimensions and cadence. Both sides of each chapter play 3.75 seconds of the same movement at quarter speed. The capture predates the last regular timing changes. It uses Part 3's body and motion. It does not demonstrate the new Part 4 body.
+
+Integration note. The separate Real Chad branch adds a guarded driverStride recovery, timing, shoe clearance and toe-pitch path and true sole dimensions. Preserve the guard when reconciling the animators. Recheck the unselected cast and both Chad looks separately. No branch integration has been performed here.
