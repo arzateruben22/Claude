@@ -24,11 +24,12 @@ The supplied master is parametric TypeScript plus the deterministic Python textu
 python3 tools/chad/bake.py && node tools/chad/export.mjs --body
 node tools/chad/build.mjs
 node tools/chad/movement.mjs
+node tools/chad/reimport.mjs
 ```
 
 The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
-For an animated file, the third command produces Chad-motion.glb. This separate 3,641,880-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,880-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -238,3 +239,16 @@ The new clips cover one second at 4.1 m/s. They show the same sixty consecutive 
 The trailing knee now stays behind the front knee at landing. Their projected separation in profile increased from 3 to 176 mm. The change ends before the returning shoe touches down. The supporting ankle is unchanged. Tracking the shoe mesh gave 311 consecutive ground samples and a maximum movement of 1.59 mm in a tick. Over an entire flat contact, the largest distance from a vertex's starting position was 1.01 mm. These figures apply to flat ground in the straight-line study.
 
 All sixty source frames were distinct. Both 816 × 608 H.264 files decoded completely. The tightest visible margin was eleven pixels below the three-quarter figure. No clipping appeared in either view. The hard stop, turns on slopes, vehicle entry and real-time phone performance still need separate checks.
+
+## Stopping from a sprint
+
+Run `node tools/chad/braking.mjs --self-test` from the game directory to check the last 0.6 s of movement plus one second standing. It repeats the acceleration and cruising windows of the existing stride test, releases the stick at five points in the stride and samples the actual ankles and hip at 30 and 60 Hz. Late ankle speed includes the swing from 0.4 s into deceleration. It is different from travel while a foot is on the ground.
+
+| Test | 30 Hz | 60 Hz |
+| --- | ---: | ---: |
+| Largest late ankle speed across five offsets | 3.79 m/s | 4.05 m/s |
+| Original hip acceleration peak, first offset | 8.91 m/s² | 51.26 m/s² |
+| Current hip acceleration peak, first offset | 9.89 m/s² | 24.41 m/s² |
+| Ankle speed in the last 0.2 seconds at rest | 0.000 m/s | 0.000 m/s |
+
+The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The older 12- and 30-second films predate this correction.

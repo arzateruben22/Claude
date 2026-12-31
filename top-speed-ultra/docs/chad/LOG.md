@@ -359,3 +359,19 @@ The second review of the native street shots contradicted the contact count. Bot
 The opt-in driver now contributes two sole positions to the existing pavement light pass at V&V. Each falls away as the actual foot lifts. This only operates on Low close to ground level. It never changes a guest's matrix or the batch order. Normal sessions retain the original material hook. The CPU test checks both tiers, removal, hiding, lifting one foot, disabling Low, the original material callback and the orientation and centre of the dimming. It rejected a shifted sole, a misaligned sole and stale shading. The count and capacity checks still passed. Native confirmation remains pending.
 
 NEXT. Compare native light on both shoes with the paired before views. Check day, sunset and night, errors and unaffected pavement away from the contacts. Keep working on the abrupt transition from sprint to idle.
+
+## Dec 31, 08:38 PT · The last step
+
+The 60 Hz stop at 4 m/s had a visible catch. With 50 ms left on the stick, one shoe dropped by 105 mm and the other came forward by 202 mm on the following tick. The driver was still using distance divided by eased speed as his clock. When the player eased off, that left the ankle in the air too long and the trailing leg forced a new phase. The long suit stride made the effect most visible.
+
+Tried a timed lower bound for step timing while slowing, a smaller last reach, an easier rise out of the knees and a separate time for each foot to finish its swing. Just smoothing the knees left a 41.7 m/s² peak at the hips. The first combined version passed the old stride test but failed the new one at the second of five offsets at 30 Hz. The interval with a foot down had grown as Chad slowed into a walk. It overtook one raised foot. The generic correction tried to land that foot in 90 ms.
+
+The new driver now finishes that part of the swing over 310 ms. A foot that has lost phase continues toward its next plant as he slows. The paths of other figures still use the old expressions. Input movement and the position of planted soles have not changed. The separate motion branch has its own running and ankle work. Both paths require retesting together if integrated later.
+
+The original 60 Hz hip acceleration peak at the stop changed from 51.26 to 24.41 m/s². At 30 Hz it rose from 8.91 to 9.89. All ten entry timings passed with a peak late ankle speed of 4.05 m/s and no measurable residual ankle speed after settling. The check rejected a jumping ankle, a displaced hip and residual motion at both rates. All twelve existing stride faults were detected too. The flat-outsole pass reported 0.06 mm maximum movement during flat support and 1.59 mm per tick across 311 low contact samples at sprint speed.
+
+The first production type check reported one unused argument in the diadem colour callback. The parameter now uses the project convention for an intentionally unused coordinate. A clean retry is required. No type suppression or test threshold was changed.
+
+NEXT. Confirm the latest GLB import, portable viewer and bend sweep. Check the production file, street lamp contact and fresh type pass. The real-device work, full set of places and photo checks remain open.
+
+The current studio rebuilt as a 3,692,997-byte HTML file. The exported 3,641,880-byte animation retained all 721 timestamps on 27 tracks and matched the serialized rig. A direct comparison of the previous and new animation accessors found that the first change was at tick 602, 10.033 seconds in. All 27 tracks match through tick 601, including the paired-camera sprint. The new brake changes 24 tracks in the remaining portion. An independent browser import of these poses follows the production bundle.

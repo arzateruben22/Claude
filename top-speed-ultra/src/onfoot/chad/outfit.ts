@@ -116,7 +116,7 @@ export function headwear(s:Surface,q:Level,top?:string){
     const a=tau*u,r=v===0||v===.25?1:.93;
     const h=goggles?23:19+33*Math.pow(Math.cos(4*a),6);
     return [r*(goggles?99:89)*Math.sin(a), (goggles?178:203)+(v===.25||v===.5?h:0),r*(goggles?110:100)*Math.cos(a)-5];
-  },(u,v)=>v===.25||v===0?color:0x503e32);
+  },(_u,v)=>v===.25||v===0?color:0x503e32);
   if(goggles){
     for(const d of [-1,1]){
       s.oval('goggle trim',[d*42,189,94],[45,25,15],0xc88940,10,5);

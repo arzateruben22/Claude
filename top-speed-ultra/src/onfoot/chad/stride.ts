@@ -1,5 +1,5 @@
 import {B} from '../people/body';
-import {DEG,clamp} from '../people/math';
+import {DEG,clamp,smooth} from '../people/math';
 
 type Axis=[number,number,number];
 const X:Axis=[1,0,0],Y:Axis=[0,1,0],Z:Axis=[0,0,1];
@@ -15,6 +15,7 @@ export class ChadStride{
   private trail=0;
   private roll=0;
   private lean=0;
+  private braking=0;
 
   impact=0;
   // Carry the hips through the stance, most on a light jog. At sprint
@@ -37,7 +38,26 @@ export class ChadStride{
     const u=clamp((t-(side ? .26 : .03))/.71,0,1);
     return .018*Math.sin(Math.PI*u)**2;
   }
-  cycle(speed:number,run:number){
+  // Eased speed lags a quick release of the stick. If the final swing
+  // advances only by distance / eased speed, a long step can freeze in
+  // mid-air. Keep time through the last step, then shorten the landing
+  // and let the knees straighten gradually as the rear shoe leaves.
+  phaseStep(normal:number,dt:number,cycle:number,accel:number){
+    return normal+clamp((-accel-2)/3,0,1)*Math.max(0,dt/cycle-normal);
+  }
+  // Switching from run to walk expands the support interval. A foot
+  // already in the air can fall inside it. Give that shoe a full swing
+  // instead of snapping it down in the contact correction interval.
+  finalSwing(u:number,planned:number,stance:boolean,dt:number){
+    if(stance)return Math.min(1,u+dt/.31);
+    // Keep the ankle moving if the gait clock slows. Only an actual
+    // touchdown can take the last four percent of the step.
+    return Math.max(planned,Math.min(.96,u+1.7*dt));
+  }
+  get reach(){return 1-.16*this.braking}
+  get riseTime(){return .05+.115*this.braking}
+  cycle(speed:number,run:number,accel=0){
+    this.braking=smooth(1,4.2,-accel);
     const walk=1.63+.41*(Math.min(1.95,speed)-1.28);
     return 2/(walk+run*(2.62+.22*(speed-2.6)-walk));
   }

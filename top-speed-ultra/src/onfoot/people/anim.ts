@@ -336,7 +336,7 @@ export class Animator {
     const Lg = this.legL, sC = Math.min(spd, 3.6);
     const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.driverStride ? .329 : this.blocky ? 0.32 : 0.38, this.runW);
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
-    if (this.driverStride) Tc = this.driverStride.cycle(sC, this.runW);
+    if (this.driverStride) Tc = this.driverStride.cycle(sC, this.runW, this.accel);
     // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
     // Shorter steps as travel moves across the body or behind the heel.
@@ -355,7 +355,7 @@ export class Animator {
     const stanceLen = (1 - 0.3 * turn) * spd * duty * Tc;
     // Chad rolls off a long Oxford toe. A centred stride makes the front
     // knee lock at heel strike and tugs the entire body down by 8 cm.
-    const lead = this.driverStride ? mix(.384, .355 - .028 * sm((spd - 2.7) / 1.25), this.runW) * stanceLen : this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    const lead = this.driverStride ? mix(.384, .355 - .028 * sm((spd - 2.7) / 1.25), this.runW) * stanceLen * this.driverStride.reach : this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
@@ -365,7 +365,10 @@ export class Animator {
       this.phase = b0 <= b1 ? duty : (duty + 0.5) % 1;
       for (const f of F) if (!f.down) f.dur = 0;
     }
-    if (this.moving) this.phase = (this.phase + dist / (Math.max(spd, 0.2) * Tc)) % 1;
+    if (this.moving) {
+      const step = dist / (Math.max(spd, 0.2) * Tc);
+      this.phase = (this.phase + (this.driverStride ? this.driverStride.phaseStep(step, dt, Tc, this.accel) : step)) % 1;
+    }
     const liftMax = this.driverStride ? mix(.022 + .026 * Math.min(spd, 1.6), .163 + .048 * (sC - 2.5), this.runW) : mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
@@ -394,7 +397,7 @@ export class Animator {
         if (!f.down) {
           if (f.dur > 0) { f.dur = 0; }
           const s = stance ? Math.min(1, f.s + dt / 0.09) : (ph - duty) / (1 - duty);
-          f.s = Math.max(f.s, s);
+          f.s = Math.max(f.s, this.driverStride && this.accel < -1.5 ? this.driverStride.finalSwing(f.s, s, stance, dt) : s);
           // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
           // body for the first third of a long jogging swing while the body ran on)
           // The advancing ankle decelerates before planting. Subtract the
@@ -647,7 +650,7 @@ export class Animator {
     }
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
-    if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
+    if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(this.driverStride && y > this.py ? this.driverStride.riseTime : 0.05);
     this.solveLegs(rest, this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.
