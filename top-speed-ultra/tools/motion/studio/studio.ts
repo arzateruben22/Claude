@@ -152,6 +152,12 @@ const hooks = {
     const opts = who.startsWith('guest:') ? guestPerson({name:who.slice(6),take:o.seed??2,venue:'lot'}) : castPerson(who as CastId,o.seed);
     person = buildPerson({ ...opts, lod: o.lod ?? 1 });
     scene.add(person.group);
+    // On the Mesa review machine a constant white atlas UV under anisotropic
+    // filtering produces black noise on solid cloth. Limit it in capture only.
+    if(filming)person.group.traverse(n=>{
+      const m=(n as THREE.Mesh).material as THREE.MeshStandardMaterial|undefined;
+      if(m?.map&&m.map.anisotropy>1){m.map.anisotropy=1;m.map.needsUpdate=true}
+    });
     mesh = null; person.group.traverse((m) => { if (!mesh && (m as THREE.SkinnedMesh).isSkinnedMesh && m.visible && m.parent!.visible) mesh = m as THREE.SkinnedMesh; });
     player = new Player(set as never, grid as never, () => false);
     player.view = 'third'; player.place(0, 0);
@@ -331,6 +337,8 @@ function loop(t:number){
   }
   last=t;requestAnimationFrame(loop);
 }
+// Construct the atlas before awaiting its async image uploads.
+hooks.reset({who:'mateo-reyes'});
 facesReady().then(()=>{
   if(filming){studio.ready=true;return}
   for(const id of ['who','move'])el(id).onchange=begin;

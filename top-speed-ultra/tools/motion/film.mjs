@@ -30,7 +30,11 @@ try {
   await page.goto(pathToFileURL(site).href+'?capture=1&w='+width+'&h='+height);
   await page.waitForFunction(()=>window.__studio?.ready);
   const actions=await page.evaluate(()=>window.__studio.actions);
-  const shots=audit?cast.flatMap((id,i)=>actions.map(action=>[i,action,action==='idle'?20:action==='sit'||action==='stool'?5.5:3.6])):reel;
+  const shots=audit?actions.flatMap(action=>cast.map((id,i)=>[i,action,action==='idle'?22:action==='sit'||action==='stool'?5.5:4])):reel;
+  const include=new RegExp(option('match','.*'));
+  assert(/^[a-zA-Z0-9_-]+$/.test(tag));
+  const clips=join(dir,'clips');
+  if(audit)mkdirSync(clips,{recursive:true});
   const duration=shots.reduce((a,v)=>a+Math.round(v[2]*fps),0)/fps;
   console.log(new Date(),hash,shots.length,duration,'seconds');
   await page.evaluate(({tag,width,height})=>{
@@ -65,11 +69,24 @@ try {
       return result;
     };
   },{tag,width,height});
-  ff=spawn('ffmpeg',['-v','error','-threads','1','-filter_threads','1','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0','-an','-pix_fmt','yuv420p','-c:v','libx264','-threads','2','-crf','17','-preset','veryfast','-movflags','+faststart',file+'.part.mp4'],{stdio:['pipe','inherit','inherit']});
-  const exited=once(ff,'close');
+  function openClip(base){
+    ff=spawn('ffmpeg',['-v','error','-threads','1','-filter_threads','1','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0','-an','-pix_fmt','yuv420p','-c:v','libx264','-threads','2','-crf','17','-preset','veryfast','-movflags','+faststart',base+'.part.mp4'],{stdio:['pipe','inherit','inherit']});
+    const exited=once(ff,'close');
+    return async()=>{ff.stdin.end();assert.equal((await exited)[0],0);renameSync(base+'.part.mp4',base+'.mp4')};
+  }
+  const closeReel=audit?null:openClip(file);
   const history=[];
   for(let i=0;i<shots.length;i++){
     const [id,move,duration]=shots[i],who=cast[id];
+    const title=who+'-'+move;
+    if(audit&&!include.test(title))continue;
+    const name=join(clips,title);
+    const params={siteHash:hash,index:i,who,move,width,fps,duration};
+    if(audit&&existsSync(name+'.json')&&existsSync(name+'.mp4')){
+      assert.deepEqual(JSON.parse(readFileSync(name+'.json','utf8')),params,'Use another output name when changing the studio or sampling');
+      history.push(params);continue;
+    }
+    const close=audit?openClip(name):null;
     const actor=await page.evaluate(({who,move})=>{const s=window.__studio;s.setup(who,move);return s.people.find(a=>a[0]===who)[1]},{who,move});
     const n=Math.round(duration*fps);assert(Number.isInteger(60/fps));
     console.log(new Date(),actor,move,n);
@@ -82,9 +99,13 @@ try {
       }
       if(errors.length)throw Error(errors[0]);
     }
-    history.push({who,move,frames:n,fps});
+    if(close){
+      await close();
+      writeFileSync(name+'.json',JSON.stringify(params));
+    }
+    history.push({...params,frames:n});
     writeFileSync(file+'.json',JSON.stringify({siteHash:hash,history},null,1));
   }
-  ff.stdin.end();assert.equal((await exited)[0],0);
-  renameSync(file+'.part.mp4',file+'.mp4');console.log('Finished',file+'.mp4');
+  if(closeReel)await closeReel();
+  console.log('Finished',history.length, audit?clips:file+'.mp4');
 }finally{if(ff?.stdin.writable)ff.stdin.end();await browser.close()}

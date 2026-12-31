@@ -6,6 +6,8 @@ The production page used by the phone profile and street check has SHA-256 `ff76
 
 ## What the checks found
 
+Snapshot at 10:39 PM PT, December 30, 2026. The active jobs write their own logs. Use `node tools/motion/baseline.mjs --status` for the latest local exits.
+
 | Original check | Outcome | Evidence and limits |
 | --- | --- | --- |
 | Original studio build | Pass | Vite 5.4.10, 45.35 s |
@@ -15,9 +17,10 @@ The production page used by the phone profile and street check has SHA-256 `ff76
 | sportsbar-crowd | Pass | Crowd simulation and clothing checks passed. |
 | luna-cases | Failed before assertions | Same module resolution error as shipped, forced on and forced off. See below. |
 | luna-markup | Failed | Off passed. On expects `26 · 170 cm Locked` at line 40. The menu actually prints `Luna 26 · 5'7&quot; · slim, curvy` and puts the lock message later. The test stopped there. |
-| luna-figure | Pending | |
-| luna-seated-skirt | Pending | |
-| Lot 57 and V&V builds | Pending | Required for venue captures. |
+| luna-figure | Pass | 30/30. Standing sole heights 0.4 mm on each side. Lowest shoe points −2.6 mm walking, −2.5 mm jogging. Seated cloth motion 1.7 mm over 2 s. |
+| luna-seated-skirt | Running | First row passed 49 views of the lace dress on a bar stool at level 0. The complete run covers 135 rows. |
+| Lot 57 build | Pass | Vite emitted a 3,951.70 kB page. |
+| V&V build | Running | Required for venue captures. |
 | onfoot-stride-strip | Pending | Six samples per venue expected. |
 | cast-perf | Pending | 120 s, phone profile, report only. |
 | onfoot-talkwalk | Pending | Full assertions for both venues. |
@@ -29,7 +32,22 @@ The production page used by the phone profile and street check has SHA-256 `ff76
 
 The old walker test checks backward displacement under 3 cm only at 30 poses/s. At 42 m on High it checks the 5 poses/s cadence and distance. It does not enforce a 1 cm planted sole limit. Its crowd roster excludes Luna. Tests with passing exit codes can still leave visible motion issues.
 
-All three stock Luna case runs exited 1. Node cannot resolve `../platform` imported by `src/ultra/bridge.ts` because the actual file is `src/platform.ts`. `tests/luna-on.mjs` is the supplied import hook for switch variants. It has no independent assertion. A separate diagnostic uses a process-local resolver for that exact import. It does not replace the stock results.
+All three stock Luna case runs exited 1. Node cannot resolve `../platform` imported by `src/ultra/bridge.ts` because the actual file is `src/platform.ts`. `tests/luna-on.mjs` is the supplied import hook for switch variants. It has no independent assertion. The optional diagnostic uses a process-local resolver for that exact import. It has not run and does not replace the stock results.
+
+## Studio capture check
+
+The first local movie had black speckles on Tyrone. To separate a capture artifact from the motion, I held him at frame 104 of a 60 Hz wave, level 1, with front and side views of 324 × 432 px each. I counted near-black pixels (sum of RGB below 6) in a 65 × 63 px rectangle on the light shirt starting at (134, 155) on the raw front view.
+
+| Renderer or change | Near-black pixels |
+| --- | ---: |
+| SwiftShader, original settings | 0 |
+| Mesa llvmpipe, original face atlas anisotropy 4 | 626 |
+| Mesa, same pose, atlas anisotropy 1 | 0 |
+| Mesa, restore 4 | 626 |
+| Mesa, keep 4 and narrow the camera depth range | 626 |
+| Mesa, return to 1 | 0 |
+
+I inspected the original and corrected frames. The face remained visible and the holes in the shirt disappeared. Shadows and alpha-to-coverage were already off. The capture fix belongs in the studio. This experiment does not establish a rendering issue on the phone. The texture readiness promise also starts resolved until a person creates the atlas, so a cold capture needs to build a person before waiting for faces.
 
 ## Reproduce
 
