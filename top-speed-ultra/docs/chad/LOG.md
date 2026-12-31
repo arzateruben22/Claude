@@ -77,3 +77,19 @@ Refined the lower chin, softened the cheek distribution, adjusted the dark roots
 7. Suit? Unchanged on the original. Make the new lapel read separately from wool.
 8. Motion? No new motion claim. The first five studies are frozen.
 9. Five issues. Underside seam, coarse ear anatomy, shallow skin scattering, rigid expression, no context for glasses reflections in this studio. Continue into the suited full figure, then test the expressions, environment response and motion. Keep the fallback as default.
+
+## 22:47 · Body and suit 1
+
+Full-height figure in the same camera as the original. 26 native joint names. Calibrated neutral stance, 1,880 mm tall and 7.75 heads high. The watch is on positive X. First export measured 39,973/11,939/8,781/2,216 triangles, 4/2/2/1 primitives. These are mesh counts only. The first viewer GLB exceeded five decimal megabytes including JPEG compatibility copies, so the export requires another pass. The app has not downloaded this model. The existing driver remains the default.
+
+The new local face test exercised all eight expressions and 12 visemes plus rest. The far head is static. It cost about 0.57 ms of CPU under sustained changes for the Ultra face alone on this shared host. This excludes the skeleton, upload and renderer.
+
+1. Still Chad? Yes. Double-breasted black suit, dark glasses, stubble and strong upper body survive.
+2. Man or doll? Human scale but mannequin posture, especially shoulders.
+3. Part? Visible, more legible in the head framing.
+4. Stubble? Reads as beard at normal distance.
+5. Without face? Better leg and arm proportions, but the shoulders and elbows still look like separate parts.
+6. Without body? The long exposed neck breaks the portrait.
+7. Weight? Some at the shoe break. The lower left lapel floats in profile.
+8. In motion? Rig exported but only neutral views reviewed so far.
+9. Five worst. Hips protrude through the coat, neck pokes through the back of the skull, lapel tip hangs off in profile, rounded shoulders look bolted on, fingers and posture are too straight.

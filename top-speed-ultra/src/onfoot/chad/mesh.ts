@@ -76,6 +76,9 @@ export class Surface {
       const v=new T.Vector3().fromBufferAttribute(normal,a).add(new T.Vector3().fromBufferAttribute(normal,b)).normalize();
       for(const i of [a,b])normal.setXYZ(i,v.x,v.y,v.z);
     }
+    // The collapsed ends of an eye patch have unused vertices where both
+    // lid margins meet. Keep valid glTF normals even on those unused points.
+    for(let i=0;i<normal.count;i++)if(!normal.getX(i)&&!normal.getY(i)&&!normal.getZ(i))normal.setXYZ(i,0,0,1);
     geom.userData.ranges=this.ranges;
     const obj=new T.Mesh(geom,mat);
     obj.name=name;return obj;

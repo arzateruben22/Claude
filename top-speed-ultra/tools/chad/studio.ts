@@ -6,10 +6,12 @@ import {castPerson} from '../../src/onfoot/cast';
 import {keepFaces,facesReady} from '../../src/onfoot/blocky';
 // esbuild links the new model only on a candidate build.
 import {chadHead} from '../../src/onfoot/chad/head';
+import {chadBody} from '../../src/onfoot/chad/body';
 const hasHead=typeof chadHead==='function';
 type Level='ultra'|'retro'|'mid'|'far';
 type Mode='original'|'candidate';
 const args=new URLSearchParams(location.search), capture=args.has('capture');
+const whole=!capture||args.has('body');
 const canvas=document.querySelector('canvas')!, stats=document.querySelector('small')!;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:capture});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -22,7 +24,7 @@ for(const [color,power,x,y,z] of [[0xfff2e4,2.1,1.5,3,3],[0xe4efff,1.15,-2.5,2,-
 }
 const camera=new THREE.PerspectiveCamera(24,1,.026,30);
 let model:THREE.Group, actor:Person|undefined;
-let mode:Mode=hasHead?'candidate':'original',level:Level='ultra',head=mode==='candidate';
+let mode:Mode=hasHead?'candidate':'original',level:Level='ultra',head=mode==='candidate'&&!whole;
 let yaw=0, pitch=0, spin=false;
 const focus=new THREE.Vector3(), look=new THREE.Vector3();
 const track=new THREE.Group();
@@ -45,7 +47,7 @@ async function load(next:Mode,q:Level){
   actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
   if(next==='candidate'){
     if(!hasHead)throw Error('Candidate unavailable');
-    model=chadHead(q);
+    model=whole?chadBody(q):chadHead(q);
   } else {
     actor=buildPerson({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0});
     actor.play('idle');
@@ -74,11 +76,11 @@ async function load(next:Mode,q:Level){
     });
     if(bounds.isEmpty())throw Error('No geometry assigned to head');
     bounds.getCenter(focus); focus.y=bounds.max.y-.2;
-  }else focus.set(0,.1215,0);
+  }else focus.set(0,whole?1.759:.1215,whole?.019:0);
 }
 function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   const original=mode==='original';
-  if(!headOnly&&!original)throw Error('A head-only candidate cannot be captured as a body.');
+  if(!headOnly&&!original&&!whole)throw Error('A head-only candidate cannot be captured as a body.');
   if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   rig.rotation.y=angle;
@@ -106,7 +108,7 @@ async function begin(){
   const repaint=()=>{
     const d=Math.min(2,devicePixelRatio);
     const m=draw(Math.round(canvas.clientWidth*d),Math.round(canvas.clientHeight*d),head,yaw,pitch);
-    stats.textContent=(mode==='original'?'Original':'Head study')+' · '+m.triangles.toLocaleString()+' triangles';
+    stats.textContent=(mode==='original'?'Original':'Chad study')+' · '+m.triangles.toLocaleString()+' triangles';
   };
   function button(text:string,on:boolean,action:()=>void|Promise<void>){
     const el=document.createElement('button'); el.textContent=text;el.setAttribute('aria-pressed',String(on));
@@ -114,10 +116,11 @@ async function begin(){
   }
   function ui(){
     controls.replaceChildren();
-    button('Original body',!head,async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
+    button('Original body',!head&&mode==='original',async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
     button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
+    if(hasHead&&mode==='candidate')button(head?'Full body':'Face',false,()=>{head=!head;pitch=0});
     if(hasHead)for(const q of ['ultra','retro','mid','far'] as const)
-      button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=true});
+      button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=false;pitch=0});
     if(actor&&!head)for(const item of ['idle','walk','run','wave','talk'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
       action=item;time=0;
       if(item==='talk')actor!.say('One more drive. See you out there.',3.5);

@@ -11,7 +11,7 @@ import {parseArgs} from 'node:util';
 import assert from 'node:assert/strict';
 import {studio} from './build.mjs';
 const flag={type:'boolean'},str={type:'string'};
-const {values:v}=parseArgs({options:{set:str,original:flag,reuse:flag,level:str,chrome:str}});
+const {values:v}=parseArgs({options:{set:str,original:flag,reuse:flag,body:flag,level:str,chrome:str}});
 const set=v.set??(v.original?'before':'head-01'),level=v.level??'ultra';
 assert(/^[a-z0-9_-]+$/i.test(set)&&['ultra','retro','mid','far'].includes(level));
 assert(set!=='before'||v.original,'Keep original records separate.');
@@ -34,13 +34,13 @@ try{
   page.setDefaultTimeout(240000);
   page.on('pageerror',e=>{errors.push(String(e).slice(0,280));console.error(errors.at(-1))});
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,280));console.error(errors.at(-1))}});
-  await page.goto(pathToFileURL(file).href+'?capture=1&level='+level);
+  await page.goto(pathToFileURL(file).href+'?capture=1&level='+level+(v.body?'&body=1':''));
   await page.waitForFunction(()=>window.__chad?.frame!==undefined);
   if(!v.original)await page.waitForFunction(()=>window.__chadMaps===0);
   const head=[['front',0],['right-three-quarter',Math.PI/4],['right',Math.PI/2],['right-back',3*Math.PI/4],
     ['back',Math.PI],['left-back',-3*Math.PI/4],['left',-Math.PI/2],['left-three-quarter',-Math.PI/4],['high',-.13,1.04]];
   const body=[['front',0],['three-quarter',.7],['side',Math.PI/2],['back',Math.PI]];
-  for(const [batch,views,w,h,cols] of [['heads',head,480,560,3],...(v.original?[['body',body,464,870,4]]:[])]){
+  for(const [batch,views,w,h,cols] of [...(v.body?[]:[['heads',head,480,560,3]]),...((v.original||v.body)?[['body',body,464,870,4]]:[])]){
     const stems=[];
     for(const [label,yaw,tilt=0] of views){
       const stem=(batch==='heads'?'head-':'body-')+label;

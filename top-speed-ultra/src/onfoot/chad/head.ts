@@ -1,3 +1,4 @@
+import {mouth} from './face';
 import {groom} from './groom';
 import * as T from 'three';
 import {Surface,budget,type Level} from './mesh';
@@ -119,8 +120,9 @@ export function chadHead(q:Level) {
   const skin=new Surface(),rim=new Surface(),lens=new Surface(),group=new T.Group();
   group.name='Chad';
   headSurface(skin,q);
+  mouth(skin,q);
   for(const d of [-1,1]){ear(skin,d,q);features(skin,d,q)}
-  const far=q==='far';
+  const far=q!=='ultra';
   glasses(far?skin:rim,q==='ultra'?lens:far?skin:rim,q);
   group.add(skin.finish('Portrait',complexion(q)));
   if(!far)group.add(rim.finish('Acetate',new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.18})));
