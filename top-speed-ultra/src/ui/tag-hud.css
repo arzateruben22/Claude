@@ -31,12 +31,16 @@
 .tag-pill em { font-size: 12px; margin-left: 5px; }
 .tag-clock { display: grid; justify-items: center; gap: 5px; }
 .app[data-skin] .tag-hud[data-last] time { color: var(--gold); animation: tag-pulse 1s ease-in-out infinite; }
-.tag-drops { display: flex; gap: 6px; }
-.tag-drops i { width: 10px; height: 10px; rotate: 45deg; border-radius: 1px 50% 50%; box-shadow: inset 0 0 0 1.5px #7bc6ff; }
+.tag-drops { display: flex; gap: 4px; align-items: center; }
+.tag-drops small { color: #e9f5ff; font: 800 11px/1 var(--f-ui); margin-right: 1px; }
+.tag-drops i { width: 8px; height: 8px; rotate: 45deg; border-radius: 1px 50% 50%; box-shadow: inset 0 0 0 1.5px #7bc6ff; }
 .tag-drops i[data-on] { background: #67baff; box-shadow: 0 0 7px #228bff, inset 0 0 0 1px #ddf6ff; animation: tag-pop .23s ease-out; }
 @keyframes tag-pop { 40% { transform: scale(1.5); } }
 .tag-row { display: flex; justify-content: space-around; gap: 5px; color: var(--gold); font-size: 12px; padding-top: 5px; }
 .tag-row:empty { padding: 0; }
+.tag-row [data-lane] { color: #fff2c6; }
+.tag-row [data-lane] svg { color: #ffcb31; }
+.tag-row:has([data-lane]) [data-tag-stash] { color: #decea5; }
 .tag-row > span { display: flex; align-items: center; white-space: nowrap; gap: 3px; }
 @media (max-width: 509px) { .tag-row:has([data-tag-drop]) [data-tag-stash] span { display: none; } }
 .tag-line-ws, .tag-moment { position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 6px); width: max-content;
@@ -49,7 +53,7 @@
 
 /* Constant angular legibility. Park an offscreen marker on the turning side. */
 .tag-pin {
-  --pin-l: calc(var(--sa-l) + 41px); --pin-r: calc(100% - var(--sa-r) - 41px); --pin-t: calc(var(--sa-t) + 185px);
+  --pin-l: calc(var(--sa-l) + 53px); --pin-r: calc(100% - var(--sa-r) - 53px); --pin-t: calc(var(--sa-t) + 185px);
   position: absolute; transform: translate(-50%, -100%); pointer-events: none; text-align: center;
   color: #ffcb31; font: 800 12px/1 var(--f-ui); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
@@ -108,6 +112,7 @@
 .tag-kicker strong small { text-transform: none; letter-spacing: normal; color: #dae6ff; }
 .tag-line { font-size: 12px; color: #c7d7ed; }
 .tag-line strong { color: white; }
+.tag-line em { font-style: normal; color: var(--tag-side); }
 .app[data-skin] .tag-result h2 { margin: 7px 0 8px; padding: 0; border: 0; font: 800 clamp(19px, 5.8vw, 24px)/1.1 var(--f-ui); }
 .tag-result h2 b { font-size: 16px; color: var(--tag-side); white-space: nowrap; }
 .tag-actions { display: grid; grid-template-columns: .8fr 1.2fr; gap: 10px; margin-top: 13px; }
@@ -182,3 +187,18 @@
 .tag-pin[data-far]:not([data-edge="0"])::after { visibility: hidden; }
 .tag-splash svg { width: 23px; height: 23px; }
 .tag-splash small { font: 700 10px/1 var(--hud-sans); }
+
+/* A Cop behind the car belongs alongside the mirror, away from the cash
+   lane. The down arrow means 'behind', never a request to turn around. */
+.tag-pin[data-cop][data-behind] {
+  left: calc(var(--sa-l) + 50px) !important; top: calc(var(--sa-t) + 163px) !important;
+  width: max-content; padding: 4px 6px; background: #06152bf0; box-shadow: inset 0 0 0 1px #38a5ff;
+  border-radius: 10px; transform: translate(-50%,-100%);
+}
+.tag-pin[data-cop][data-behind] span { display: none; }
+.tag-pin[data-cop][data-behind] b { display: inline; padding: 0; background: none; }
+.tag-pin[data-cop][data-behind]::after { display: none; }
+.tag-pin[data-cop][data-behind]::before { content: '↓ '; color: white; }
+@media (max-height: 500px) {
+  .tag-pin[data-cop][data-behind] { top: calc(var(--sa-t) + 112px) !important; }
+}

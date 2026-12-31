@@ -42,5 +42,5 @@ export function finishSet(set: Ladder, win: boolean, eligible: boolean) {
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* play without storage */ }
   }
   const i = thresholds.filter(n => n <= points).length - 1;
-  return { wins, losses, next: driver(next), cleared, done, rank: ranks[i], remaining: (thresholds[i + 1] ?? points) - points };
+  return { wins, losses, next: driver(next), challenger: names[(set.level + 1) % names.length], cleared, done, rank: ranks[i], remaining: (thresholds[i + 1] ?? points) - points };
 }

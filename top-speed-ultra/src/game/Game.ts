@@ -926,6 +926,14 @@ export class Game {
     if (!this.tag) return;
     // out of bounds with the bag: one notice a round
     if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 3); }
+    // Once a lane pickup has gone behind its driver, offer a fresh choice up
+    // the road. Neither side has to turn around to stay in the cash chase.
+    if (r.drop?.lane && !r.loose && !t.visit) {
+      const car = r.holder === 0 ? p : u, h = r.holder === 0 ? p.psi : u?.h;
+      if (car && h !== undefined && (r.drop.x - car.x) * Math.sin(h) + (r.drop.z - car.z) * Math.cos(h) < -12) {
+        r.drop = null; t.drive.nextDrop = r.t + .6;
+      }
+    }
     if (!r.drop && !t.result && r.t >= t.drive.nextDrop) this.tagDrop();
     if (!t.visit && !t.result) this.tagTension(dt, u ? Math.hypot(u.x - p.x, u.z - p.z) : 1e6);
     // the computer Cop's siren while it is after you: soft from 90 m, louder as it closes (a wail at a time)
@@ -1128,7 +1136,7 @@ export class Game {
       // the paint: splashes on the bag holder, your tank, the other side in reach, the bag loose on the road
       splash: { count: t.paint.count, tank: t.paint.tank[0], fair: t.paint.fair[0], loose: t.paint.bag.on, byMe: t.paint.bag.by === 0, locked: t.paint.bag.by === 1 && t.paint.bag.t < SPLASH.LOCK_S, bagAt: t.paint.bag.on ? bearing(t.paint.bag.x, t.paint.bag.z) : null,
         paintFrom: t.paint.lastGold[1] ? 'robber' : 'cop', onMe: t.onMe, onIt: t.onIt, slow: t.paint.slow[0] > 0 },
-      driver: driver(t.set), bank: t.bank && r.t - t.bank.at < 1.05 ? t.bank : null, wrong: this.wrongWay, line: t.line, lesson: t.lesson, moment: t.moment,
+      driver: driver(t.set), drops: r.drops[0], bank: t.bank && r.t - t.bank.at < 1.05 ? t.bank : null, wrong: this.wrongWay, line: t.line, lesson: t.lesson, moment: t.moment,
       ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
       result: t.result ? { ...t.result, left: Math.max(0, t.result.left) } : null,
     };

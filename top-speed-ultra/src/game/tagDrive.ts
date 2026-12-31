@@ -13,6 +13,10 @@ export class TagDrive {
   private jamX = Infinity;
   private jamZ = Infinity;
   private turn = 1;
+  // A nudge toward the coin chooses the lane. A harder steer, braking, or
+  // steering back cancels it, and holding Splash alone never chooses it.
+  private choice = 0;
+  private coin?: { x: number; z: number };
   private readonly eased = {} as Controls;
   played = false;
   nextDrop = 0;
@@ -22,7 +26,7 @@ export class TagDrive {
     const v = p.vx;
     if ((input.gas ?? input.throttle) > .1 || Math.abs(input.steer) > .1 || paint.launched[0]) this.played = true;
     if (input.throttle < .2 || input.brake > .05 || input.handbrake || p.airborne) {
-      this.stalled = this.backing = 0;
+      this.choice = this.stalled = this.backing = 0;
       return input;
     }
     const c = Object.assign(this.eased, input);
@@ -52,7 +56,6 @@ export class TagDrive {
     if (p.gear < 0 || v < 0) { c.steer = this.turn; return c; }
 
     // Let go of the wheel to settle in the lane. Full lock always wins.
-    const free = 1 - Math.abs(c.steer);
     const outside = Math.abs(centre - p.d) > road.laneWidth * .7;
     let offset = centre - p.d;
     let limit = 22;
@@ -83,6 +86,24 @@ export class TagDrive {
         offset = road.laneCenter(blocked <= first ? first + 1 : blocked - 1) - p.d;
       }
     }
+    // A short drag is easier to place than a sustained turn. Aim along the
+    // signed road, even if the next piece of this street has a different id.
+    const cash = !cop && !paint.bag.on ? paint.rules.drop : null;
+    if (cash !== this.coin) { this.coin = cash ?? undefined; this.choice = 0; }
+    this.choice = Math.max(0, this.choice - dt);
+    if (cash?.lane && Math.abs(angle) < .5 && !outside && v > 3) {
+      const dx = cash.x - p.x, dz = cash.z - p.z;
+      const along = dx * Math.sin(h) + dz * Math.cos(h);
+      const across = dz * Math.sin(h) - dx * Math.cos(h);
+      if (Math.abs(c.steer) > .63 || c.steer * Math.sign(across) < -.13 || along <= 0) this.choice = 0;
+      else if (along < 145 && c.steer * Math.sign(across) > .12) this.choice = 2.4;
+      if (this.choice > 0) {
+        const aim = cash.roadId === road.id && cash.laneIndex !== undefined
+          ? road.laneCenter(cash.laneIndex) : clamp(p.d + across, road.laneCenter(first), road.laneCenter(road.lanes - 1));
+        offset = aim - p.d;
+        c.steer *= .12;
+      }
+    }
     // Ease into a neighbouring lane before catching a queue.
     if (!outside && road.lanes > first + 1 && Math.abs(angle) < .5) {
       for (const car of traffic) {
@@ -93,6 +114,7 @@ export class TagDrive {
         break;
       }
     }
+    const free = 1 - Math.abs(c.steer);
     const assist = clamp(angle * 1.22 + offset * .065 + p.r * .14, -.78, .78);
     c.steer = clamp(c.steer * (1 - free * .48) + assist * free, -1, 1);
     if (outside && Math.abs(angle) < 1.4) {

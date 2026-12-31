@@ -23,6 +23,7 @@ export const TAG = {
   LAST: 15,           // s: the last stretch pays double
   END_BONUS: 50,      // $ to the bag holder at 0:00
   DROP: 150,          // $ for a cash drop
+  LANE_M: 2.8,        // cash in a marked lane: reach from that lane, not the next one over
   DROP_M: 6,          // drive through: within this of the drop's centre
   DROP_NEAR: 80, DROP_FAR: 180,   // m from the Robber a new drop stands (tuning: the brief's 120-250 m gave one drop a round)
   // shaking the Cop off (the fun pass, 2026-12-22): it was right on the Robber, and within SHAKE_S it is well behind
@@ -100,7 +101,8 @@ export class TagRules {
   out = 0; lot = 0;
   /** seconds since the player last held the bag (the computer Robber's mercy) */
   noBag = 0;
-  drop: { x: number; z: number; lane?: boolean } | null = null;
+  drop: { x: number; z: number; lane?: boolean; roadId?: number; laneIndex?: number } | null = null;
+  readonly drops: [number, number] = [0, 0];
   /** seconds the clock was extended (the stash, step 7); the round ends at ROUND + extra */
   extra = 0;
   /** the Diamond Boulevard stash (null: none this round, e.g. a ring that does not hold the lot) and whether it is gone */
@@ -181,7 +183,8 @@ export class TagRules {
     this.noBag = this.holder === 0 ? 0 : this.noBag + dt;
     if (!this.lastSaid && this.last && this.left > 0) { this.lastSaid = true; ev.push({ kind: 'last' }); }
     // the cash drop: the Robber drives through it
-    if (this.drop && !this.loose && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < TAG.DROP_M) {
+    if (this.drop && !this.loose && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < (this.drop.lane ? TAG.LANE_M : TAG.DROP_M)) {
+      this.drops[this.holder]++;
       this.cash[this.holder] += TAG.DROP; this.drop = null;
       this.event(ev, { kind: 'drop', by: this.holder });
     }

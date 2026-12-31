@@ -29,16 +29,17 @@ function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: ()
     },
   });
   const margin = r.rival - r.you;
-  const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : 'Stay close for double cash';
-  const streak = 'Streak ' + r.streak;
-  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch'
-    : set.wins === 1 && set.losses === 1 ? 'Decider'
-    : !r.win ? tip : !r.credits ? '' : streak + (set.wins === 2 ? ' · Go for 3–0' : ' · Win 2 of 3');
+  const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : v.drops === 0 ? 'Steer for $150' : 'Stay close for ×2 cash';
+  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch ' + v.driver
+    : !r.credits ? '' : set.wins === 1 && set.losses === 1 ? 'Decider for ' + set.challenger
+    : set.wins === 2 ? 'Go for 3–0!' : !r.win ? tip : 'Win set → ' + set.challenger;
+  const highlight = r.win && r.streak > 1 ? 'Streak ' + r.streak
+    : r.newBest ? 'New best!' : v.drops ? v.drops + (v.drops === 1 ? ' drop' : ' drops') : '';
   return <section className="tag-result" data-win={r.win ? 'yes' : 'no'} aria-labelledby="tag-outcome" role="status">
     {r.win && <div className="tag-party" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>}
     <div className="tag-kicker"><strong>{set.rank}{!!r.credits && set.remaining > 0 && <small> · {set.remaining} to rank up</small>}</strong><span>{r.credits ? '+' + r.credits + ' credits' : r.why}</span></div>
     <h2 id="tag-outcome">{r.win ? 'You win!' : margin > 0 ? 'Lost by ' + money(margin) : 'Bag decides'} <b>{money(r.you)} – {money(r.rival)}</b></h2>
-    <div className="tag-line"><span>{v.driver} (CPU) · {set.wins}–{set.losses}</span> <strong>{next}</strong></div>
+    <div className="tag-line"><span>{v.driver} · {set.wins}–{set.losses}{highlight && <em> · {highlight}</em>}</span> <strong>{next}</strong></div>
     <div className="tag-actions">
       <button type="button" {...action(exit)}>Free Drive <small>{Math.ceil(r.left)}</small></button>
       <button type="button" data-tag-again {...action(again)} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
@@ -48,7 +49,7 @@ function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: ()
 
 // three drops of paint: how many splashes the bag holder has taken (the third pops the bag)
 const Drops = ({ n, robber }: { n: number; robber: boolean }) => <span className="tag-drops" role="img" aria-label={n + ' of 3 splashes on ' + (robber ? 'you' : 'the Robber')}>
-  {[0, 1, 2].map((i) => <i key={i} data-on={i < n ? '' : undefined} />)}
+  <small>{n}/3</small>{[0, 1, 2].map((i) => <i key={i} data-on={i < n ? '' : undefined} />)}
 </span>;
 
 // The one added button, for the right thumb, over GAS: a tap lobs a ball, holding keeps lobbing while the other car is in
@@ -92,7 +93,7 @@ function Badge({ game, v }: { game: Game; v: TagView }) {
     el.dataset.edge = String(edge);
   }), [game]);
   const s = v.splash, cop = !s.loose && v.role === 'robber', to = s.loose ? s.bagAt : v.rivalAt;
-  return <div ref={ref} className="tag-pin" data-far={to && to.metres > 95 ? '' : undefined} data-cop={cop ? '' : undefined} data-ready={s.fair && !s.loose ? '' : undefined}>
+  return <div ref={ref} className="tag-pin" data-far={to && to.metres > 95 ? '' : undefined} data-behind={cop && to && Math.abs(to.turn) > 1.85 ? '' : undefined} data-cop={cop ? '' : undefined} data-ready={s.fair && !s.loose ? '' : undefined}>
     <span>{cop ? <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 13l2-8h14l2 8v6h-3v-2H6v2H3z" fill="currentColor" />
       <path d="M7 7h10l1 4H6zM5 13h4v2H5zm10 0h4v2h-4z" fill="#07306e" />
@@ -111,7 +112,7 @@ function Direction({ to }: { to: NonNullable<TagView['rivalAt']> }) {
 // Only one instruction. Cancel a lesson as soon as the job changes.
 function hint(v: TagView, touch: boolean) {
   const s = v.splash;
-  if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
+  if (s.loose) return s.locked ? 'Bag loose · stay close' : 'Drive over the gold bag';
   if (v.out) return 'Outside! Lose the bag in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
   if (v.edge && v.lotLeft === null) {
     if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + distanceUS(v.turn.metres));
@@ -121,20 +122,25 @@ function hint(v: TagView, touch: boolean) {
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
   if (v.line.startsWith('Last 15')) return 'Double cash!';
   if (v.role === 'robber') {
-    if (v.t < 3) return touch ? 'Hold SPLASH · drive for cash' : 'Keep moving to earn cash';
+    if (v.t < 2) return touch ? 'Hold SPLASH · drive for cash' : 'Keep moving to earn cash';
     if (v.stashAt && v.stashAt.metres < 85) return 'Park for the stash';
     const d = v.dropAt;
     if (d?.lane && Math.abs(d.turn) < .9 && d.metres > 12) {
       const side = d.offset;
-      return Math.abs(side) < 4 ? 'Straight for $150' : side < 0 ? 'Steer left for $150' : 'Steer right for $150';
+      return Math.abs(side) < 2.2 ? 'Straight for $150' : side < 0 ? '← Steer left for $150' : 'Steer right for $150 →';
     }
+    if (s.count === 2) return 'One splash from losing it!';
+    if (v.hot && s.count === 1) return 'Dodge the blue paint!';
     return v.hot && s.tank >= 1 && !s.slow ? (touch ? 'Hold SPLASH to slow the Cop' : 'Hold F to slow the Cop') : '';
   }
   if (v.rivalAt && v.rivalAt.metres > 95) return 'Keep driving to catch up';
   if (s.count === 2) return 'One more splash!';
-  if ((!v.lesson && v.t > 4) || s.onIt > 2) return '';
-  if (s.fair || s.count) return touch ? '3 splashes pop the bag' : 'Hold F · 3 splashes to pop';
-  return touch ? 'Hold SPLASH to chase the bag' : 'Hold W to chase the bag';
+  if (s.count === 1) return 'Two more splashes!';
+  if (s.slow) return 'Gold paint slows you down';
+  if (v.t < 2 || (v.lesson && !s.fair && s.onIt === 0))
+    return touch ? 'Hold SPLASH · most cash wins' : 'Hold W · most cash wins';
+  if (s.fair && v.grace <= 0) return touch ? '3 splashes pop the bag' : 'Hold F · 3 splashes to pop';
+  return '';
 }
 
 export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(function TagHud({ game, touch = false }, ref) {
@@ -144,6 +150,7 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
   if (v.result) return <Result v={v} here={game.tagHere} again={() => { game.tagAgain(); set(game.tagState()); }} exit={() => { game.endTag(); set(null); }} />;
   const robber = v.role === 'robber', s = v.splash;
   const line = hint(v, touch);
+  const moment = s.loose || v.out || (v.moment && !v.moment.cash && s.count > 0) ? null : v.moment;
   const drop = robber && !s.loose && !v.bonus && v.lotLeft === null ? v.dropAt : null;
   return <>
     {s.onMe > 0 && <div className="tag-view" key={s.onMe} data-by={s.paintFrom} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
@@ -160,10 +167,10 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
       <div className="tag-row">
         {v.lotLeft !== null && <span data-tag-lot>{v.stashAt ? 'Lot' : 'Leave lot'} {Math.ceil(v.lotLeft)}</span>}
         {v.bonus > 0 && <span data-tag-bonus>Stash +$500 · +0:15</span>}
-        {drop && <span data-tag-drop>Cash drop <Direction to={drop} /></span>}
+        {drop && <span data-tag-drop data-lane={drop.lane && Math.abs(drop.turn) < .9 ? '' : undefined}>Cash drop <Direction to={drop} /></span>}
         {robber && v.stashAt && !s.loose && <span data-tag-stash>Stash<span> · Diamond Blvd</span> <Direction to={v.stashAt} /></span>}
       </div>
-      {v.moment ? <p className="tag-moment" role="status" key={v.moment.n} data-good={v.moment.good ? '' : undefined}>{v.moment.text}{v.moment.cash > 0 && <b>+{money(v.moment.cash)}</b>}</p>
+      {moment ? <p className="tag-moment" role="status" key={moment.n} data-good={moment.good ? '' : undefined}>{moment.text}{moment.cash > 0 && <b>+{money(moment.cash)}</b>}</p>
         : line && <p className="tag-line-ws" role="status" key={line}>{line}</p>}
     </div>
     {touch && !v.foot && <SplashKey v={v} game={game} />}

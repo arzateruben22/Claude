@@ -11,12 +11,23 @@ export const TAG_BLUE = '#5aa9ff';
 
 function cashTexture() {
   const S = 128, t = ownTexture(S, S, (x) => {
-  x.fillStyle = TAG_GOLD; x.fillRect(0, 0, S, S);
-  x.beginPath(); x.arc(S / 2, S / 2, S * 0.4, 0, Math.PI * 2); x.fillStyle = '#0b0f1a'; x.fill();
-  x.save(); x.translate(S / 2, S / 2); x.scale(1, -1);   // (the texture's v runs up)
-  x.fillStyle = '#ffffff'; x.font = `800 ${Math.round(S * 0.52)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('$', 0, S * 0.03);
-  x.restore();
+    const edge = x.createLinearGradient(12, 15, 101, 124);
+    for (const [stop, colour] of [[0, '#944909'], [.21, '#ffd24b'], [.52, '#fff4ab'], [.67, TAG_GOLD], [1, '#b85b04']] as const)
+      edge.addColorStop(stop, colour);
+    x.translate(S / 2, S / 2);
+    x.scale(1, -1);
+    const face = (radius: number, fill: string | CanvasGradient) => {
+      x.beginPath(); x.arc(0, 0, radius, 0, 2 * Math.PI); x.fillStyle = fill; x.fill();
+    };
+    x.fillStyle = edge; x.fillRect(-64, -64, S, S);
+    face(59, '#7b3a00'); face(57, edge);
+    x.fillStyle = '#97410b';
+    for (let i = 0; i < 32; i++) { x.rotate(Math.PI / 16); x.fillRect(-1.25, -55, 2.5, 5); }
+    face(48, '#fff0ae'); face(45, '#3a230a'); face(42, '#111723');
+    x.font = '900 76px system-ui, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#b85900'; x.fillText('$', 0, 5);
+    x.fillStyle = '#fff4ae'; x.fillText('$', 0, 2);
   });
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
   return t;

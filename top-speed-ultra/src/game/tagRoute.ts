@@ -17,14 +17,14 @@ export function nextCash(g: StreetGraph, holder: Driver, ring: Ring, random: () 
     const p = w.path, link = g.links[(-p.id - 1) >> 1];
     if (!link || link.departure || isVenueRoad(link.label)) continue;
     const first = link.twoWay ? travelLane(link) : 0, last = p.lanes - 1;
-    if (last - first < 2) continue;
+    if (last <= first) continue;
     // Use a different lane, always on the same side of the median. No extra
     // bonus for taking it and the auto steering never aims at it.
     const lane = holder.d < (p.laneCenter(first) + p.laneCenter(last)) / 2 ? last : first;
     const a = p.at(w.s, p.laneCenter(lane)), dx = a.x - holder.x, dz = a.z - holder.z;
     const lateral = dz * fx - dx * fz;
     if (dx * fx + dz * fz >= TAG.DROP_NEAR && Math.hypot(dx, dz) <= TAG.DROP_FAR &&
-        Math.abs(lateral) > TAG.DROP_M && Math.abs(lateral) < 17 && inside(a.x, a.z))
+        Math.abs(lateral) > TAG.LANE_M + .35 && Math.abs(lateral) < 17 && inside(a.x, a.z))
       return { x: a.x, y: a.y, z: a.z, lane: true, roadId: p.id, laneIndex: lane };
   }
   // Narrow streets and corners use the original optional detour.
