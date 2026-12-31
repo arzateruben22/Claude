@@ -6,7 +6,7 @@ The production page used by the phone profile and street check has SHA-256 `ff76
 
 ## What the checks found
 
-Snapshot at 10:39 PM PT, December 30, 2026. The active jobs write their own logs. Use `node tools/motion/baseline.mjs --status` for the latest local exits.
+Snapshot at 06:42 PT, December 31, 2026. Interrupted jobs retain the partial logs. Use `node tools/motion/baseline.mjs --status` for the latest local exits.
 
 | Original check | Outcome | Evidence and limits |
 | --- | --- | --- |
@@ -18,17 +18,17 @@ Snapshot at 10:39 PM PT, December 30, 2026. The active jobs write their own logs
 | luna-cases | Failed before assertions | Same module resolution error as shipped, forced on and forced off. See below. |
 | luna-markup | Failed | Off passed. On expects `26 · 170 cm Locked` at line 40. The menu actually prints `Luna 26 · 5'7&quot; · slim, curvy` and puts the lock message later. The test stopped there. |
 | luna-figure | Pass | 30/30. Standing sole heights 0.4 mm on each side. Lowest shoe points −2.6 mm walking, −2.5 mm jogging. Seated cloth motion 1.7 mm over 2 s. |
-| luna-seated-skirt | Running | First row passed 49 views of the lace dress on a bar stool at level 0. The complete run covers 135 rows. |
+| luna-seated-skirt | Interrupted | Four level-0 lace dress rows passed 49 views each on a bar stool, high top, chair and booth. The complete run covers 135 rows. |
 | Lot 57 build | Pass | Vite emitted a 3,951.70 kB page. |
-| V&V build | Running | Required for venue captures. |
-| onfoot-stride-strip | Pending | Six samples per venue expected. |
-| cast-perf | Pending | 120 s, phone profile, report only. |
-| onfoot-talkwalk | Pending | Full assertions for both venues. |
-| luna-build | Pending | On and off builds. |
-| luna-menu | Pending | Both switch states. |
-| luna-game-shoot | Pending | Capture. |
-| luna-memory | Pending | |
-| walk-light | Pending | |
+| V&V build | Pass | Vite emitted a 4,457.12 kB page. |
+| onfoot-stride-strip | Interrupted | The restarted job closed during page.waitForFunction before producing a complete strip. |
+| cast-perf | Not run | 120 s, phone profile, report only. |
+| onfoot-talkwalk | Not run | Full assertions for both venues. |
+| luna-build | Not run | On and off builds. |
+| luna-menu | Not run | Both switch states. |
+| luna-game-shoot | Not run | Capture. |
+| luna-memory | Not run | |
+| walk-light | Not run | |
 
 The old walker test checks backward displacement under 3 cm only at 30 poses/s. At 42 m on High it checks the 5 poses/s cadence and distance. It does not enforce a 1 cm planted sole limit. Its crowd roster excludes Luna. Tests with passing exit codes can still leave visible motion issues.
 
