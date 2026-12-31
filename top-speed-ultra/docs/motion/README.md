@@ -27,3 +27,15 @@ Build to a directory with a tag, for example `node tools/motion/build.mjs tests/
 ## Read the automated checks
 
 The `motion-*` tests run on the local animator and skeleton. Run individual tests with Node, including the .mjs extension. A `--break` option injects an intentional fault for the checks that support one. A valid check must pass its ordinary case and catch the injected error. A passing metric only applies to its own fixtures and tolerances. Use the dated log for the actual exits, scenarios, known failures and remaining work.
+
+## Newer footage and checks
+
+* [Seat and stool](review/seat-3.mp4) show a sit, a stool transfer and a stand. See the [second pass](review/seat-2.jpg) for the reversed exit.
+* Compare the [original pair](review/handshake-before.png) with the [lower handshake](review/handshake-final.png). The [surface measurements](review/contact-mesh-d.log) check the weighted palms, both torsos and all four soles at eight times on each pairing.
+* [Early outdoor responses](review/react-1.mp4) include the rain cover, a startled reaction and ear cover.
+
+Run the full CPU suite with `node --expose-gc tools/motion/checks.mjs`. Start another process with the extra argument `--break` to check each fault injection. You can also name a subset after the command, such as `dance style react`. Results go in a new folder under `tests/out/motion/checks`. The cost fixture needs the original tree prepared as in [Baseline](BASELINE.md). It is a local CPU and retained memory preflight. The project measures the full crowd inside the game separately.
+
+For the skinned pair check, run `node tools/motion/contacts.mjs tests/out/motion/site handshake` after building the studio. To record the matched comparison, put the archived camera clips under `tests/out/motion/audit/clips` and run `node tools/motion/compare.mjs tests/out/motion/site compare`. The script verifies actor, action, duration and sampling clocks from both exports. Reusing an existing tag after changing the build fails deliberately.
+
+The patio recorder uses the real venue's camera and fixed simulation clock. Build the venue using `npx vite build --config src/onfoot/vite.sportsbar.config.ts` and run `node tools/motion/venue.mjs patio 60 still 10`. The recorder checks camera drift and retains the individual frames and metadata even if interrupted.

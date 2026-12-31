@@ -36,25 +36,35 @@ try {
     o.freeze(true);o.hint(false);
     const spot=o.pose('patio');
     o.view(walk?'third':'first');
-    o.stepFrames(5,1/30,null,5);
-    return spot;
+    // Give first person a moment to finish interpolating away from
+    // the third-person pose. No input, transition or camera cut in take.
+    o.stepFrames(walk?5:12,walk?1/30:1/12,null,13);
+    return {pose:spot.pose,camera:o.camera(),clock:o.clock(),view:walk?'third':'first'};
   },walk);
   console.log('camera',meta.camera);
   for(let i=0;i<Math.round(fps*seconds);i++) {
-    const rgba=await page.evaluate(({walk,fps,i})=>{
+    const [rgba,cam]=await page.evaluate(({walk,fps,i})=>{
       const o=window.__onfoot;
       const stick=walk && i/fps<2.1 ? {x:0,y:.76} : null;
-      o.stepFrames(1,1/fps,stick);
-      return document.getElementById('view').toDataURL('image/jpeg',.92).split(',')[1];
+      // A picture needs the drawn frame only. Request no per-vertex
+      // diagnostics in this call, as they are collected in the studio.
+      o.stepFrames(1,1/fps,stick,2);
+      return [document.getElementById('view').toDataURL('image/jpeg',.92).split(',')[1],o.camera()];
     },{walk,fps,i});
     const jpeg=Buffer.from(rgba,'base64');
     assert(jpeg.length>2500,'Possible blank frame');
     writeFileSync(dir+'/'+String(i).padStart(4,'0')+'.jpg',jpeg);
     assert.deepEqual(errors,[]);
+    if(!walk) {
+      const base=meta.camera.camera;
+      const displacement=Math.hypot(cam.p.x-base.p.x,cam.p.z-base.p.z,cam.y-base.y);
+      meta.maxDrift=Math.max(meta.maxDrift??0,displacement);
+    }
     meta.frames++;
     if(i%fps===0){save();console.log(i/fps,'seconds',jpeg.length,'bytes')}
   }
   save();
+  if(!walk)assert(meta.maxDrift<.01,'Standing camera moved by '+meta.maxDrift+' m');
   execFileSync('ffmpeg',['-loglevel','error','-y','-threads','1','-filter_threads','1','-framerate',rate,'-i',dir+'/%04d.jpg',
     '-frames:v',String(meta.frames),'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-pix_fmt','yuv420p',
     '-c:v','libx264','-threads','1','-crf','18','-preset','veryfast','-movflags','+faststart','-an',dir+'/film.mp4']);
