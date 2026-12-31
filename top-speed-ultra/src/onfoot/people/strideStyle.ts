@@ -25,7 +25,7 @@ const guests = [relaxed,quick,tired,late,cool,shy,loose,confident];
 // different table must not choose a new walk. Use just the regular's name,
 // not the venue, costume code or the order the crowd was constructed in.
 export function regularSeed(key:string,fallback:number) {
-  if(!key||!key.startsWith('guest:'))return fallback;
+  if(typeof key!=='string'||!key.startsWith('guest:'))return fallback;
   let h=5381;
   for(let i=6;i<key.length&&key.charCodeAt(i)!==58;i++)h=Math.imul(h,33)^key.charCodeAt(i);
   h=Math.imul(h^(h>>>16),0x45d9f3b);return (h^(h>>>16))>>>0;
@@ -34,7 +34,7 @@ const captain=profile(1.012,.99,.96,.93,-2.0,-1,6);
 const host=profile(1.034,.77,.97,.96,-2.4,-1.5,6);
 const doorman=profile(1.015,1.07,.94,1.04,-1.9,-1.3,4);
 export function strideStyle(id: string, seed: number): Walk {
-  if(id&&id.startsWith('guest:')){
+  if(typeof id==='string'&&id.startsWith('guest:')){
     if(id.startsWith('guest:Vega:'))return host;
     if(id.startsWith('guest:Vinnie:'))return doorman;
     const h=regularSeed(id,seed),base=guests[h&7];

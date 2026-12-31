@@ -258,3 +258,7 @@ The first Node preflight lacked intermediate leg updates for moving actors and i
 ## Dec 31 · 08:05 PT · Phone viewer
 
 The viewer's compact controls now use equal-width columns with safe-area padding. Landscape keeps the canvas alongside the buttons as the list scrolls. The standalone Vite export carries the Three.js license. The new phone-sized check taps Pause, Step and overlays, verifies a 30 Hz step and records portrait and landscape controls on the actual single-file page. This camera is queued, not a result yet. [Test ledger](TESTS.md) records checkpoint coverage separately from the original checks.
+
+## Dec 31 · 08:07 PT · Comparison in progress
+
+All eight comparison takes have been captured. I checked the sample from each, then reviewed a [split frame](review/chad-jog-compare.jpg) in the encoded layout. The two camera pairs are readable. I updated the [review](REVIEW.md) with provisional scores, five remaining weak movements and unmeasured categories. The later name seed now stays inside the existing speech generator's precision range. The walk resolver tolerates a missing or non-string guest key. The still-to-do items include checking the final duration, retesting the adjusted dance and regulars, checking types, the full build, original checks and a full still patio minute.

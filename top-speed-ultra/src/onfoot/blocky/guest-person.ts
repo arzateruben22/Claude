@@ -68,7 +68,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
   sk.skeleton.calculateInverses();
 
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
-  const speech = anim.voice = new Utterance(rnd(timing * 7 + 3));
+  const speech = anim.voice = new Utterance(rnd(timing % 1000000 * 7 + 3));
   let expr = '', hearts = false, shown = 0;
   const face = () => {
     const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;

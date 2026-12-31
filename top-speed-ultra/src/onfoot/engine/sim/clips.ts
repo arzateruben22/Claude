@@ -78,8 +78,9 @@ export class ClipLayer {
     // Older venue callers select from the first three entries. Keep
     // their requested action name for staffing, logging and ownership,
     // while assigning unchoreographed guests a stable variant.
-    const guest=o.seconds!==undefined&&o.phase===undefined&&DANCES.indexOf(name)>=0&&DANCES.indexOf(name)<3;
-    const style=guest?DANCES[(DANCES.indexOf(name)+Math.abs(Math.trunc(p.options.seed)%8))%8]:name;
+    const request=DANCES.indexOf(name);
+    const guest=o.seconds!==undefined&&o.phase===undefined&&request>=0&&request<3;
+    const style=guest?DANCES[(request+Math.abs(Math.trunc(p.options.seed)%DANCES.length))%DANCES.length]:name;
     const current=musicBeat();
     const beat=Number.isFinite(current)?current:0;
     this.on.set(p, { name,style,beat, t: 0, dur: o.seconds ?? (d === 'loop' ? Infinity : d), upper: !!o.upper, phase: o.phase ?? (p.options.seed % 17) * 0.37, tempo: o.tempo ?? 1 + ((p.options.seed % 7) - 3) * 0.02, jump: o.jump ?? 0, out: 0, near, nearT });
