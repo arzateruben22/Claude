@@ -13,7 +13,7 @@ const out = process.env.OUT || 'tests/out/round26/' + [size, time, style].join('
 mkdirSync(out, { recursive: true });
 const { ctx, page, errors } = await open({
   game: path.resolve(process.env.GAME_HTML || 'dist/top-speed-ultra.html'), dpr: 1,
-  landscape: width > height, init: () => { window.__copsOpen = true; },
+  landscape: width > height, init: () => { window.__copsOpen = true; window.__allStreets = true; },
   settings: { v: 9, graphicsCheck:'done', owner:true, quality: style === 'ultra' ? 'ultra' : 'low', style: style === 'ultra' ? 'standard' : style, time },
 });
 await page.setViewportSize({ width, height });
