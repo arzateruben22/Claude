@@ -1051,6 +1051,7 @@ export class Crowd {
   private animate(n: Npc) {
     const step = Math.min(n.acc, 0.25);
     this.aim(n, step);
+    n.p.group.userData.footHeight = this.ctx?.height;
     if (n.group) {
       n.p.group.userData.restSlot = n.group.members.indexOf(n);
       n.p.group.userData.restTime = this.simT + n.group.id*3.57;

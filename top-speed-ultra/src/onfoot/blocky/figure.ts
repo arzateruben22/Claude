@@ -101,6 +101,10 @@ export function blockyRig(L: Look, y: Layout): Rig {
     neckSeam: y.headBase,
     wrist: [{ p: J[B.handL], n: dU }, { p: J[B.handR], n: mirror(dU) }],
     heel: 0, pitch: 0, toeBend: 0,
+    // Rigid shoe edges differ from the flexing foot's ball. Shape.ts places
+    // the polished shoe separately. Luna has a custom tilting heel solver.
+    soleBack: L.id === 'luna' ? undefined : y.stance ? .096*y.H/1.88 : y.legD*.5 + .01*s + .001,
+    soleFront: L.id === 'luna' ? undefined : y.stance ? .216*y.H/1.88 : y.footLen - y.legD*.5 - .01*s + .009,
     dims: {
       hipY: y.hipY, kneeY: y.kneeY, ankleY: y.ankleY, crotchY: y.hipY, waistY: y.waistY, chestY: y.waistY + 0.12 * s, shoulderY: y.shoulderTop, navelY: y.waistY,
       hipHalf: y.thip / 2, waistHalf: y.twaist / 2, chestHalf: y.tw / 2, shoulderX: y.armX, thighR: y.leg / 2, seatZ: -y.td / 2, bellyZ: y.td / 2, chestZ: y.td / 2,

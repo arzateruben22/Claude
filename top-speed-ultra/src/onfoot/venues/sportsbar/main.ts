@@ -1044,6 +1044,7 @@ async function main(page: Embed, options: MountOptions) {
     p.group.userData.floor = grid.height(player.x, player.z);
     p.group.userData.seatKind = player.seat?.kind;
     p.group.userData.previousStep = player.previousStep;
+    p.group.userData.footHeight = player.ground;
     p.group.userData.booth = player.seat?.booth;
     p.update(dt);
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)

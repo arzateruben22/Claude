@@ -48,3 +48,21 @@ Pass two. Re-aimed Danny's forearm and Kate's wrist. Lot 57 and the sports bar n
 [Pass two](review/rest-2.jpg) moves the hand off Danny's eye and turns Kate's forearm into her line of sight. [Pass three](review/rest-3.jpg) gives Danny's wrist a little follow-through, closes Chad's empty-arm gap and adds a glance when a guest actually raises a phone. [Third paired-camera take](review/standing.mp4), 15 source frames/s replayed at quarter speed. The saved take uses commit ebd940a38. I inspected the two sampled sheets plus individual frames. This covers standing posture, a shoulder roll and short idle acts. The phone screen, mouth during a yawn and every hand collision in the venue still need an in-game check. No full rating yet.
 
 The frozen legacy queues are paused to avoid starving other captures. Four high-detail Luna seated rows passed before the pause. The stride strip has no final result. Neither is a completed test. The raw logs and first interrupted records are preserved. Foot pressure review on the pre-walk code (tests/motion-feet.mjs) exposed 3.07 cm of toe penetration in Chad's walk and a 31.394 cm peak displacement on the sidestep. The test uses ankle transforms and independently derives the extents of the rendered soles for seven block rigs. It also has a 15 cm kerb and a 7% slope.
+
+## Dec 31 · 06:28 PT · Walking, first contact pass
+
+The old turn code edited the world point under a loaded shoe. The pitch solver also used the ball of a flexible foot as a hinge on a rigid shoe. A corner pulled the shoe sideways while a roll pushed its tip into the ground. Walking repairs preserve world anchors, choose the outside foot on a side step, use both actual shoe edges, sample the venue floor at both ends and delay the elbow and wrist response to an opposing shoulder swing. No geometry, skeleton or thumb speed changed.
+
+`node tests/motion-feet.mjs` ran 147 cases (seven rigs × 30/60/120 Hz × seven drills). Same harness and heights as before. Values in cm, rounded to three places.
+
+| Case | Earlier peak drift | First pass | Earlier penetration | First pass |
+| --- | ---: | ---: | ---: | ---: |
+| Standing | 0.000 | 0.000 | 0.000 | 0.000 |
+| Forward | 0.597 | 0.171 | 3.070 | 0.000 |
+| Side step | 31.394 | 0.000 | 3.070 | 0.000 |
+| Reverse | 3.861 | 0.035 | 3.070 | 0.000 |
+| Quarter turn | 27.485 | 0.171 | 3.070 | 0.000 |
+| 7% slope | 0.597 | 0.171 | 2.814 | 0.000 |
+| 15 cm kerb | 0.597 | 0.171 | 15.574 | 0.000 |
+
+The test follows the loaded heel or toe during each plant. It checks centerline shoe geometry at pose times. It cannot establish skinned-vertex clearance for all costumes, Luna or continuity between sparse crowd updates. The unmodified onfoot-walkers check passed 12/12. At 60 fps it still sees 2.08 cm of backward ankle motion between poses at 24 m and 22.24 cm at 42 m on High, where the crowd updates at only 5 Hz. The earlier figures were 2.08 and 22.09 cm. That remains visible-risk territory. Joint speed, transition and venue checks remain open.

@@ -35,6 +35,9 @@ export interface Rig {
   legAngle: number;             // rest leg spread from vertical (rad)
   neckSeam: number;             // y of the head mesh / body mesh seam
   wrist: { p: V3; n: V3 }[];    // the hand-mesh seams (n points toward the hand), L then R
+  /** Rigid sole offsets from the ankle axis, used by the foot roll. */
+  soleBack?: number;
+  soleFront?: number;
   heel: number;                 // heel height the feet are posed for (m)
   pitch: number;                // the feet's pitch for that heel (rad, about x at the ankle)
   /** (graphics pass, 2026-11-15) the pitch again when the toes lie flat on the ground (the foot bends at its ball, as in

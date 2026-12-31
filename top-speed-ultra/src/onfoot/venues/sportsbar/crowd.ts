@@ -2037,6 +2037,7 @@ export class Crowd {
    *  person at their own moment (they start at their own time), none with reduced motion */
   private hop(from: number, until: number, reduced: boolean) { return reduced ? 0 : 0.085 * Math.abs(Math.sin((until - this.drawnT) * Math.PI * 2.2)) * Math.min(1, (this.drawnT - from) * 6); }
   private drawnT = 0;
+  private readonly footHeight = (x: number,z: number) => this.c.grid.height(x,z);
   private drawBodies(dt: number) {
     const C = this.cards, night = this.c.clock().night;
     C.begin();
@@ -2073,6 +2074,7 @@ export class Crowd {
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
       p.group.userData.seatKind = chair?.kind;
+      p.group.userData.footHeight = this.footHeight;
       p.group.userData.restSlot = n.party.members.indexOf(n);
       p.group.userData.restTime = now + n.party.id*3.57;
       p.group.userData.booth = chair?.booth;

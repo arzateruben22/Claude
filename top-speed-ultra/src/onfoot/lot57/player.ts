@@ -136,7 +136,7 @@ export class Player {
     this.set = set ?? this.street[0]; this.grid = grid ?? this.street[1]; this.room = room;
   }
   /** the ground of the level you are on */
-  ground(x: number, z: number) { return this.grid.height(x, z); }
+  readonly ground = (x: number, z: number) => this.grid.height(x, z);
   follow(path: P2[]) { this.path = path; this.pathI = 1; this.pathGoal = null; this.stuckT = 0; this.lastProgress = Infinity; this.gaveUp = null; this.pathBlock = ''; }
 
   place(x: number, z: number) {
