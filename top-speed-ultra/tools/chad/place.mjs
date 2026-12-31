@@ -43,6 +43,11 @@ try{
   page.setDefaultTimeout(900000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(String(e));note('Error',String(e).slice(0,140))});
+  page.on('console',m=>{
+    if(m.type()==='error'&&/shader|webglprogram|gl_invalid/i.test(m.text())){
+      errors.push(m.text());note('Renderer error',m.text().slice(0,190));
+    }
+  });
   if(warm){
     const seed=await context.newPage();
     await seed.goto(origin+'/cache');
@@ -84,7 +89,9 @@ try{
     window.__THREE_DEVTOOLS__=tools;
     window.__actor=()=>{
       const candidates=[],contacts=[];
+      let lampPass=false;
       for(const ref of scenes)ref.deref()?.traverseVisible(o=>{
+        if(o.name==='lot-pools'&&o.material?.customProgramCacheKey?.().endsWith('|chad-soles'))lampPass=true;
         if(o.isInstancedMesh&&o.userData.chadPatches){
           const n=o.userData.chadPatches;
           contacts.push({batch:o.name,crowd:o.count-n,patches:n});
@@ -94,7 +101,7 @@ try{
         o.traverseVisible(m=>{if(m.isMesh)mats.push({name:m.name,tris:m.geometry.index.count/3,fill:!!m.material.userData.filled})});
         candidates.push(mats);
       });
-      return {candidates,contacts,loader:window.__chadState,shown:window.__chadShown};
+      return {candidates,contacts,lampPass,loader:window.__chadState,shown:window.__chadShown};
     };
   },tier);
   await page.goto(origin+'/?char=chad&pack=test&view=third&day=Sat&hour=13&quality='+quality+'&hint=0');
@@ -139,6 +146,7 @@ try{
     assert(status.actor.candidates.some(ms=>ms.length===(tier==='ultra'?4:2)),'The requested driver was absent');
     if(bar)assert(status.feet.every(y=>Math.abs(y-.091)<.012),'Standing foot height');
     if(quality==='low'){
+      if(bar&&name==='night')assert(status.actor.lampPass,'Missing foot attenuation in the ground lights');
       const contacts=status.actor.contacts;
       assert.deepEqual(contacts,status.first,'Repeated camera duplicated contact patches');
       assert.equal(contacts.length,1,'One active driver contact batch');

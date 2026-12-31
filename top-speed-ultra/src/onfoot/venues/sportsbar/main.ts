@@ -27,7 +27,7 @@ import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../..
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitorsSteps } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
-import { dressForVenue, groundChad } from '../../chad/venue';
+import { chadLampContacts, dressForVenue, groundChad } from '../../chad/venue';
 import * as THREE from 'three';
 import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -196,6 +196,7 @@ async function main(page: Embed, options: MountOptions) {
   await stage();
   await run(groundSteps(), turn);
   const [mats, paint] = paintLater(() => makeBarMats());
+  const driverLamps = chadLampContacts(mats.pool);
   await run(paint, turn);
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
@@ -1096,7 +1097,7 @@ async function main(page: Embed, options: MountOptions) {
   };
   const render = () => {
     const cards = life.crowd?.cards;
-    if (cards) groundChad(person?.group, cards.blobs, cards.blobCount, quality === 'low' && !renderer.shadowMap.enabled);
+    groundChad(person?.group, cards?.blobs, cards?.blobCount ?? 0, quality === 'low' && !renderer.shadowMap.enabled, driverLamps);
     renderer.info.reset();
     // the shadow maps once a frame: the frame's first render draws them and clears the flag
     renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;

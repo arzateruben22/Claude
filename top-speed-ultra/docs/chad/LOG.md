@@ -351,3 +351,11 @@ Reviewed all sixty paired images in five boards and the original-size landings, 
 The same adult Chad reads clearly without relying on a close-up. His head sits over his collar more naturally. The frames and hair silhouette are visible. The part and individual stubble hairs are too small to check here. His shoulder tapers more evenly to the sleeve. The coat lifts at the returning leg. The knee silhouette at landing now separates in profile. In motion the rear shin passes near horizontal for a short recovery, then the foot swings under the hip. The remaining five issues here are a very steady head, a short coat fold over the front thigh, very dark shoes, limited finger detail at this scale and the abrupt end of the longer run. Neither new cut contains the final stop.
 
 NEXT. The production and import checks are in the serial queue, followed by one more actual venue lighting pass to assess the darker contact. Keep the remaining host and device checks in REVIEW.md open.
+
+## Dec 31, 08:30 PT · Light pooling at the toe
+
+The second review of the native street shots contradicted the contact count. Both Ultra and Retro had three entries and both ankles at 91 mm, but a 9 × 5 pavement sample near the shoe dropped from luminance 75 to 51 by day and stayed at 43 in both night images. The additive pavement lamps draw after the crowd shadows. Changing the size of the contact alone would have left almost all of that light intact.
+
+The opt-in driver now contributes two sole positions to the existing pavement light pass at V&V. Each falls away as the actual foot lifts. This only operates on Low close to ground level. It never changes a guest's matrix or the batch order. Normal sessions retain the original material hook. The CPU test checks both tiers, removal, hiding, lifting one foot, disabling Low, the original material callback and the orientation and centre of the dimming. It rejected a shifted sole, a misaligned sole and stale shading. The count and capacity checks still passed. Native confirmation remains pending.
+
+NEXT. Compare native light on both shoes with the paired before views. Check day, sunset and night, errors and unaffected pavement away from the contacts. Keep working on the abrupt transition from sprint to idle.

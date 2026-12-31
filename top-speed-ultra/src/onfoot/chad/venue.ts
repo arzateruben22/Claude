@@ -1,10 +1,50 @@
 // On Low the venues have no sun map or ambient occlusion. Put the driver
 // in the existing people shadow batch, after the crowd's own entries. A
 // repeated render (photo, custom camera) must replace, never append, them.
-import {Matrix4,Vector3,type Group,type Mesh,type InstancedMesh} from 'three';
+import {Matrix4,Vector3,Vector4,type Material,type Group,type Mesh,type InstancedMesh} from 'three';
+
+// In V&V the ground lights are added after every crowd shadow. Preserve
+// the contact directly beneath each Oxford in that same light pass. Only
+// the explicit preview installs this hook, before the material's first use.
+// Feet, ground lights and shadow batch all share the venue's local frame.
+type Contacts=[Vector4,Vector4];
+export function chadLampContacts(material:Material):Contacts|undefined{
+  const tier=(globalThis as typeof globalThis & {__realChad?:string}).__realChad;
+  if(tier!=='ultra'&&tier!=='retro')return;
+  const pair:Contacts=[new Vector4(0,0,0,0),new Vector4(0,0,0,0)];
+  const compile=material.onBeforeCompile.bind(material),key=material.customProgramCacheKey();
+  material.onBeforeCompile=(shader,renderer)=>{
+    compile(shader,renderer);
+    shader.uniforms.uChadSoles={value:pair};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`
+      #include <common>
+      varying vec2 vChadFloor;`).replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vChadFloor = position.xz;`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`
+      #include <common>
+      varying vec2 vChadFloor;
+      uniform vec4 uChadSoles[2];
+      float chadOcclusion(vec4 sole) {
+        vec2 offsetXZ = vChadFloor - sole.xy;
+        if (dot(offsetXZ, offsetXZ) > 0.10) return 0.0;
+        float weight = length(sole.zw);
+        if (weight < 0.001) return 0.0;
+        vec2 axis = sole.zw / weight;
+        vec2 d = vec2(dot(offsetXZ, axis), dot(offsetXZ, vec2(-axis.y, axis.x)));
+        d *= vec2(3.48, 6.84);
+        return 0.62 * weight * (1.0 - smoothstep(0.03, 1.0, dot(d, d)));
+      }`).replace('#include <color_fragment>',`
+      #include <color_fragment>
+      diffuseColor.a *= 1.0 - max(chadOcclusion(uChadSoles[0]), chadOcclusion(uChadSoles[1]));`);
+  };
+  material.customProgramCacheKey=()=>key+'|chad-soles';
+  return pair;
+}
 
 const stamp=new Matrix4(),size=new Vector3(),sole=new Vector3();
-export function groundChad(root:Group|undefined,batch:InstancedMesh|undefined,count:number,low:boolean){
+export function groundChad(root:Group|undefined,batch:InstancedMesh|undefined,count:number,low:boolean,lamps?:Contacts){
+  if(lamps){lamps[0].set(0,0,0,0);lamps[1].set(0,0,0,0)}
   if(!batch)return;
   const real=root?.userData.realChad;
   if(!real&&!batch.userData.chadPatches)return;
@@ -21,7 +61,11 @@ export function groundChad(root:Group|undefined,batch:InstancedMesh|undefined,co
     if(body?.visible&&body.layers.isEnabled(0)){
       const floor=root.userData.floor??root.position.y;
       const yaw=root.rotation.y;
-      patch(root.position.x,floor,root.position.z,yaw,.71,.57);
+      // The ankles sit well behind the middle of the Oxford soles.
+      // Centre the broad occlusion over the standing footprint. This
+      // also leaves a visible edge on the far side in the night view.
+      patch(root.position.x+.063*Math.sin(yaw),floor,
+        root.position.z+.063*Math.cos(yaw),yaw,.82,.74);
       // A foot aloft cannot have a dark contact directly underneath it.
       // Sample the heel and toe from the actual ankle through toe-off.
       for(const name of ['footL','footR']){
@@ -33,7 +77,12 @@ export function groundChad(root:Group|undefined,batch:InstancedMesh|undefined,co
         const gap=sole.y-floor-.144*Math.abs(e[9]);
         if(gap>=.096||gap<-.06)continue;
         const s=1-Math.max(0,gap)/.096;
-        patch(sole.x,floor,sole.z,Math.atan2(e[8],e[10]),.23*s,.44*s);
+        // The shared decal sits just above the pavement. At a low
+        // camera the projected toe consumes its front falloff. Carry
+        // the stamp 24 mm toward that toe, keeping the heel covered.
+        const x=sole.x+.024*e[8],z=sole.z+.024*e[10];
+        patch(x,floor,z,Math.atan2(e[8],e[10]),.28*s,.55*s);
+        if(lamps&&Math.abs(floor)<.10)lamps[name==='footL'?0:1].set(x,z,s*e[8],s*e[10]);
       }
     }
   }
