@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { B } from '../people/body';
 import { makeSkeleton } from '../people/skeleton';
 import { Animator } from '../people/anim';
+import { regularSeed } from '../people/strideStyle';
 import { lodMaterial } from '../people/lod';
 import type { Person } from '../people/person';
 import type { PersonOptions } from '../people/params';
@@ -36,7 +37,8 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
   const U = faceUniforms(g);
   group.userData.guest = o.name ?? ''; group.userData.faceU = U;
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) };
-  const anim = new Animator(rig, o.body, o.seed);
+  const timing=regularSeed(group.userData.guest,o.seed);
+  const anim = new Animator(rig, o.body, timing);
   const lods: (THREE.Group | null)[] = [null, null, null];
   const meshes: (THREE.SkinnedMesh | null)[] = [null, null, null];
   // (a material a level, as the cast's: a venue adds its own light to each level's material once)
@@ -66,7 +68,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
   sk.skeleton.calculateInverses();
 
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
-  const speech = anim.voice = new Utterance(rnd(o.seed * 7 + 3));
+  const speech = anim.voice = new Utterance(rnd(timing * 7 + 3));
   let expr = '', hearts = false, shown = 0;
   const face = () => {
     const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
