@@ -34,3 +34,9 @@ Proof ran on the 24 original camera positions, 24/384 captures completed at that
 The frozen page has 69 of the intended 384 original PNG captures at this checkpoint. The latest recorded one is Diamond 09, wet, Ultra wide. The first 24 wide golden references are in the review sheets. The others still need review. GPU time is shared with the character and motion work. No new street renderer is enabled. Diner and motel studies are still off the live path.
 
 NEXT. Complete and inspect the matched baseline sets. Resume the hero block before any expansion to the remaining streets or Part 2. Keep these control cameras separate from new renders.
+
+## 23:23 PT · Second and third groups
+
+Reviewed 24 clear night and 24 rainy night previews in the Ultra wide sheets. All 48 sidecars report the intended night, weather and wetness values. In each sheet Harbor is on the left and Diamond on the right, ordered 01 to 12 per half. Harbor 01 and 11 have strong long cyan and magenta road reflections even on the clear setting. Diamond 07–09 expose a broad wall, empty stretches and a venue prompt. Both streets rely heavily on bright vertical accents and tall background silhouettes. This is evidence of the original appearance. The matched rainy set adds a windshield effect, but the clear and wet road contrast is weak at contact sheet scale. The overview sheets are not a full-resolution defect inspection.
+
+NEXT. Complete the remaining original camera combinations and inspect the hero block at street height. Keep the owner's Southern California silhouette and low storefronts as the direction for the redesign.
