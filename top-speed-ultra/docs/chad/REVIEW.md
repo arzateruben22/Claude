@@ -24,7 +24,7 @@ The first command rebuilds tests/out/chad/chad.glb from the master. Its four nam
 
 For an animated file, the third command produces Chad-motion.glb. This separate 3,641,852-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. Loading the file independently in Three.js and playing four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
 
-For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default and custom outfits continue using the original until approved. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
+For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
 ## Mesh costs
 
@@ -56,4 +56,17 @@ The extra Ultra passes separate the textured face, tailored suit, reflective rim
 
 A small dip at jogging contact and a very steady front view of the sprint are still noticeable. The roughly 0.6-second hard stop has a brief hip acceleration spike at 60 Hz. The chair transfer needs better shoe contact. The hair still reads as sculpted in places. Sleeve and lapel deformation, long-walk variation and the gaze need more work. The study is a straight-line studio test. It does not cover turning in a venue, getting out of a car or fastening the jacket.
 
-Remaining work includes the wardrobe, cockpit and door continuity, fuller cloth and hair dynamics, actor-specific habits, every appearance and lighting combination, the 30-second story film, real-device measurements and the full unchanged regression suite. Keep the replacement opt-in.
+## Wardrobe and hands
+
+The new Wardrobe selector in the downloadable studio shows the same ten Classic outfits as the game. It uses a display-only preview. Fitted sleeves, coat, trousers, shoes, gloves and headwear reuse the portrait skeleton and the existing four level budgets. Motifs and most accessories are simplified for this rig. A separate tint check reads the actual face map and compares the driving and door-sill hands under five controlled illuminants. It checks material response, not what the camera sees through the windshield. In game, the existing wheel and sill geometry now share a skin and cuff palette with the preview when the actor is ready.
+
+```sh
+node tests/chad-skin.mjs --self-test
+node tests/chad-outfits.mjs --self-test
+node tools/chad/outfit-check.mjs
+node tools/chad/stride-check.mjs --self-test
+```
+
+The CPU checks passed 120 outfit poses across the two close models. The sill and steering checks rejected 30 deliberately incorrect material samples. The independent fallback check passed 13 cases including an unowned item. An early gesture interfered with the stop test. The watch check and jacket adjustment now wait through settling and blend out on movement. Both 30 and 60 Hz stride tests passed after this correction.
+
+Still open are action-by-action cloth fit, finer accessories, the camera match through the entire door transition, a full scene and lighting matrix, real-device measurements and the complete unchanged regression suite. Keep the replacement opt-in.

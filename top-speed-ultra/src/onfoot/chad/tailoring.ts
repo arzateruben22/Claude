@@ -1,8 +1,9 @@
 import {Surface,budget,type Level} from './mesh';
 import {g,step,spline,tau,type Point} from './sculpt';
 
-const wool=0x242634, seam=0x13141c, black=0x17181e, satin=0x303446;
-const white=0xf5f4f1, edge=0xd7d9df;
+import {wool,white} from './palette';
+const seam=0x13141c, black=0x17181e, satin=0x303446;
+const edge=0xd7d9df;
 // Very restrained changes in the dye. The key light still supplies the folds.
 function shade(tint:number,k:number){
   return [16,8,0].reduce((v,b)=>v+(Math.max(0,Math.min(255,Math.round(((tint>>b)&255)*k)))<<b),0);
@@ -29,7 +30,7 @@ function section(sn:number,y:number){
   const p=2+.99*step(1150,985,y);
   return Math.pow(Math.max(0,1-Math.pow(Math.abs(sn),p)),1/p);
 }
-const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)+tailor(x,y);
+export const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)+tailor(x,y);
 // One continuous neck and breast. The shirt has an actual opening, so
 // there is no separate patch or change of material across the throat.
 const throat=[
@@ -38,7 +39,7 @@ const throat=[
   [1574,74,78,-5],[1597,65,71,-6],[1617,61,66,-6],[1638,59,62,-4],
   [1660,55,55,3],[1690,51,50,11],[1720,45,42,20]
 ];
-function neckline(s:Surface,q:Level){
+function neckline(s:Surface,q:Level,closed=false){
   const az=budget(q,44,24,18,10);
   const rows=q==='ultra'?[1435,1451,1472,1492,1510,1527,1535,1543,1550,1558,1567,1577,1588,1599,1608,1617,1629,1643,1660,1690,1720]:
     q==='retro'?[1435,1451,1485,1512,1535,1548,1561,1576,1597,1612,1632,1660,1720]:
@@ -54,7 +55,7 @@ function neckline(s:Surface,q:Level){
     const clavicle=(3*g(y-1541-.26*r,6.4)-1.3*g(y-1552-.26*r,7))*step(1,15,r)*step(60,38,r);
     const hollow=-2.9*g(x,13)*g(y-1540,9)-.9*g(x,5.6)*g(y-1504,39);
     const larynx=4.4*g(x,11)*g(y-1609,12)-1.15*g(x,10)*g(y-1594,5);
-    const w=step(.14,.8,cs)*step(1596,1542,y);
+    const w=closed?0:step(.14,.8,cs)*step(1596,1542,y);
     const neck=mix(throat,y,3)+mix(throat,y,2)*cs;
     const z=neck*(1-w)+(front(x,y)+3.3)*w+tendon+(hollow+larynx+clavicle)*step(.46,.91,cs);
     return {x,y,z,cs,ridge,window};
@@ -186,14 +187,14 @@ export function shoulderSlope(s:Surface){
     s.p[j+2]-=.004*slope*step(.01,-.078,z);
   }
 }
-export function jacket(s:Surface,q:Level) {
+export function jacket(s:Surface,q:Level,closed=false) {
   const n=budget(q,40,26,20,10);
   const heights=[901,904,918,946,978,1012,1054,1082,1096,1110,1124,1138,1156,1171,1186,1196,1214,1240,1290,1330,1370,1400,1420,1440,1480,1510,1531,1545,1557,1571,1583];
   const ys=heights.filter((h,i)=>i===heights.length-1||i%budget(q,1,2,2,6)===0||(q==='far'&&h===1531));
   const start=s.patch('jacket',n,ys.length-1,(u,v)=>{
     const y=ys[Math.round(v*(ys.length-1))],t=(u-.5)*tau,cs=Math.cos(t),x=mix(coat,y,1)*Math.sin(t);
     const z=Math.sign(cs)*section(Math.sin(t),y)*mix(coat,y,cs>0?2:3)+(cs>0?tailor(x,y)*step(0,.48,cs):3.2*g(x,6)+3.6*step(1230,960,y)*Math.cos(x*.046));
-    const channel=13*step(120,44,Math.abs(x))*step(1415,1520,y)*step(.14,.7,cs);
+    const channel=closed?0:13*step(120,44,Math.abs(x))*step(1415,1520,y)*step(.14,.7,cs);
     const hem=step(970,901,y)*(4.2*g(x+46,16)+1.3*Math.sin(.031*x));
     return [x,y+hem,z-channel];
   },(u,v)=>{
@@ -202,7 +203,8 @@ export function jacket(s:Surface,q:Level) {
   });
   s.cap(start,n,[0,905,0],seam,true);
   s.cap(start+(ys.length-1)*(n+1),n,[0,1585,0],black);
-  neckline(s,q);
+  neckline(s,q,closed);
+  if(closed)return;
   s.patch('collar',budget(q,34,20,14,8),budget(q,4,3,3,2),(u,v)=>band(.45+(tau-.9)*u,v),
     (_,v)=>shade(white,.75+.25*step(.13,.93,v)),false,false);
   if(q!=='far')s.patch('collar',budget(q,34,20,14,8),q==='ultra'?2:1,(u,v)=>{
@@ -254,10 +256,16 @@ const sleeve=[
   [1234,253,-16,60,68],[1305,251,-11,65,73],[1383,243,-6,70,80],
   [1434,231,-6,70,84],[1470,223,-8,70,86],[1501,213,-9,68,83],
   [1526,201,-8,58,69],[1543,182,-7,47,51],[1552,160,-8,24,21]];
-export function sleeves(s:Surface,q:Level,d:number){
+export function sleeves(s:Surface,q:Level,d:number,bare=false){
   const n=budget(q,20,12,10,6), name=d>0?'sleeveL':'sleeveR';
   const ys=[929,933,962,1006,1063,1102,1130,1150,1164,1176,1188,1204,1216,1237,1270,1312,1362,1404,1440,1472,1499,1519,1536,1546,1552]
     .filter((_,i)=>i===24||i%budget(q,1,2,2,5)===0);
+  if(bare){
+    // Extra close rings make a folded sleeve edge, stopping the shirt
+    // colour at the opening even on low-detail arms.
+    const rows=[929,948,986,1040,1093,1140,1172,1215,1260,1294,1298,1303,1306,1310,1322,1350,1400,1440,1480,1510,1536,1552];
+    ys.splice(0,ys.length,...rows.filter((h,j)=>q!=='far'||j%3===0||h===1298||h===1303||h===1552));
+  }
   const k=s.patch(name,n,ys.length-1,(u,v)=>{
     const a=tau*u,y=ys[Math.round(v*(ys.length-1))];
     const fold=(4.3*Math.cos((y-1158)*.15+d*2*Math.sin(a))*g(y-1179,50)+2.9*g(y-1390,38)*Math.sin((y-1370)*.074+2*a))*step(-1,.5,Math.cos(a));
@@ -270,6 +278,19 @@ export function sleeves(s:Surface,q:Level,d:number){
       -.12*step(951,929,y)+.034*Math.sin(3*a+.014*y));
   });
   s.cap(k,n,[254*d,930,43],seam,true);s.cap(k+(ys.length-1)*(n+1),n,[d*155,1553,-8],wool);
+  // The rolled hems and bare forearms meet around a common ring.
+  if(bare){
+    const end=s.p.length/3;
+    for(let i=k;i<end;i++){
+      const j=i*3,y=s.p[j+1]*1000;
+      if(y>1299)continue;
+      const center=d*mix(sleeve,y,1)*.001,z=mix(sleeve,y,2)*.001;
+      const r=.564+.157*step(929,976,y)+.128*g(y-1112,83)+.087*g(y-1250,82);
+      s.p[j]=center+(s.p[j]-center)*r;s.p[j+2]=z+(s.p[j+2]-z)*r;
+      s.p[j+1]-=.037*step(1000,929,y);
+    }
+    return;
+  }
   const cuff=s.patch('cuff'+name.slice(-1),n,2,(u,v)=>[d*254+39*Math.sin(tau*u),914+19*v,43+44*Math.cos(tau*u)],white);
   s.cap(cuff,n,[d*254,914,43],edge,true);
   if(q==='ultra'||q==='retro'){

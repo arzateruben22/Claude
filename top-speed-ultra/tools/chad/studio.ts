@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import {buildPerson,type Person} from '../../src/onfoot/people';
 import {armPose} from '../../src/onfoot/lot57/npcs';
+import {gesture} from '../../src/onfoot/chad/gesture';
+import {IDS,LOOKS,defaults,change,type Outfit} from '../../src/ultra/wardrobe/outfits';
 import {castPerson} from '../../src/onfoot/cast';
 import {keepFaces,facesReady} from '../../src/onfoot/blocky';
 // esbuild links the new model only on a candidate build.
@@ -32,6 +34,7 @@ const focus=new THREE.Vector3(), look=new THREE.Vector3();
 const track=new THREE.Group();
 rig.add(track);
 let action='idle',time=0;
+let outfit:Outfit|null=null;
 let expression:ReturnType<typeof attachFace>|null=null,glasses=true;
 let mood=0,vowel=0;
 function lenses(){
@@ -40,7 +43,7 @@ function lenses(){
     if(mesh)mesh.visible=glasses;
   }
 }
-const qArm=new THREE.Quaternion(), axis=new THREE.Vector3();
+const qArm=new THREE.Quaternion(),axis=new THREE.Vector3();
 const status=window as Window&{__chadMaps?:number};
 keepFaces(['chad']);
 async function load(next:Mode,q:Level){
@@ -58,9 +61,11 @@ async function load(next:Mode,q:Level){
   actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
   if(next==='candidate'){
     if(!hasHead)throw Error('Candidate unavailable');
-    if(whole&&(!capture||args.has('walk'))){
-      actor=realDriver({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0},q==='ultra'?'ultra':'retro');
+    if(whole&&(!capture||args.has('walk')||args.has('wardrobe'))){
+      actor=realDriver({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0,
+        wardrobe:outfit?change(defaults(),outfit,'classic'):undefined,wardrobePreview:!!outfit},q==='ultra'?'ultra':'retro');
       model=actor.group;
+      model.userData.directed=true;
       if(q!=='far')expression=attachFace(model);
     }else model=whole?chadBody(q):chadHead(q);
   } else {
@@ -118,6 +123,17 @@ async function begin(){
   await load(mode,(args.get('level')??'ultra') as Level);
   if(capture){
     if(mode==='candidate')draw(480,560,true,0,0);
+    if(args.has('wardrobe')&&actor){
+      Object.assign(window,{__looks:IDS,__fit:async (id:Outfit,q:Level)=>{
+        if(!IDS.includes(id))throw Error('Unknown outfit');
+        outfit=id;
+        await load('candidate',q);
+        while(status.__chadMaps)await new Promise(r=>setTimeout(r,20));
+        const count=draw(320,512,false,.31,0);
+        return {count,png:canvas.toDataURL().split(',')[1]};
+      }});
+      return;
+    }
     if(args.has('walk')&&actor){
       const dst=document.createElement('canvas');
       const w=460,h=680;
@@ -231,6 +247,18 @@ async function begin(){
     });
     button('Turn',spin,()=>{spin=!spin});
     button('Front',false,()=>{yaw=pitch=0;spin=false});
+    if(actor&&!head&&mode==='candidate'){
+      const selector=document.createElement('select');
+      selector.setAttribute('aria-label','Classic outfit');
+      selector.add(new Option('Midnight suit',''));
+      for(const id of IDS)selector.add(new Option(LOOKS[id].name,id));
+      selector.value=outfit??'';
+      selector.onchange=async()=>{
+        outfit=selector.value as Outfit||null;
+        await load('candidate',level);ui();repaint();
+      };
+      controls.append(selector);
+    }
   }
   let x=0,y=0;
   canvas.onpointerdown=e=>{x=e.clientX;y=e.clientY;spin=false;canvas.setPointerCapture(e.pointerId);ui()};
@@ -251,7 +279,9 @@ async function begin(){
       track.position.z=-model.position.z;
       actor.play(pace?'walk':action==='talk'?'talk':action==='sit'?'sit':'idle');
       actor.update(dt);
-      if(action==='wave'&&time>.25&&time<2.45)
+      if(action==='wave'&&time>.25&&time<2.45&&mode==='candidate')
+        gesture((model.getObjectByName('Tailoring') as THREE.SkinnedMesh).skeleton.bones,'greet',time-.25);
+      if(action==='wave'&&time>.25&&time<2.45&&mode==='original')
         armPose(actor,'R',Math.sin((time-.25)*Math.PI/2.2),22+11*Math.sin(time*6),112,qArm,axis);
       actor.settle?.();
       if((action==='wave'||action==='talk')&&time>4){action='idle';ui()}

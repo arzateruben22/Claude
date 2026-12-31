@@ -1,5 +1,6 @@
 // Explicit owner preview. Never wait for the replacement in a menu and never
 // change a character already on screen while the player is interacting.
+import {resolve} from '../../ultra/wardrobe/outfits';
 import type {PersonOptions} from '../people/params';
 import type {Person} from '../people/person';
 type Tier='ultra'|'retro';
@@ -27,8 +28,12 @@ if(tier==='ultra'||tier==='retro'){
   }
 }
 export function previewChad(o:PersonOptions) {
-  if(!factory||!tier||!state.__realChad||low()||/:(crowd|staff)$/.test(o.name??'')||
-    o.wardrobePreview||Object.keys(o.wardrobe?.slots??{}).length)return null;
+  if(!factory||!tier||!state.__realChad||low()||/:(crowd|staff)$/.test(o.name??''))return null;
+  // A display-only fit can be viewed by anyone in the wardrobe. A worn
+  // selection still has to pass the game's ownership and rig checks.
+  if(o.wardrobePreview||Object.keys(o.wardrobe?.slots??{}).length){
+    if(!o.wardrobe||!resolve('chad',o.wardrobe,!!o.wardrobePreview))return null;
+  }
   try{
     const model=factory(o,tier);
     state.__chadShown=(state.__chadShown??0)+1;

@@ -4,11 +4,11 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
-export async function studio(out,original=false) {
+export async function studio(out,original=false,entry="studio.ts") {
   const root=fileURLToPath(new URL('../..',import.meta.url)), folder=resolve(root,'tools/chad');
   const head=resolve(root,'src/onfoot/chad/head.ts');
   if(!original&&!existsSync(head)) throw Error('No new head yet. Use --original to build the game reference.');
-  const result=await build({entryPoints:[folder+'/studio.ts'],bundle:true,write:false,minify:true,
+  const result=await build({entryPoints:[resolve(folder,entry)],bundle:true,write:false,minify:true,
     platform:'browser',target:'es2020',format:'iife',define:{'import.meta.env':'{}'},
     loader:{'.glb':'dataurl','.webp':'dataurl','.jpg':'dataurl','.jpeg':'dataurl','.png':'dataurl','.svg':'dataurl'},
     plugins:[{name:'head-source',setup(b){

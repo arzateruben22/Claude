@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type {Look} from '../blocky/spec';
+import {cut,dye} from './outfit';
 import {B} from '../people/body';
 import {makeSkeleton} from '../people/skeleton';
 import {frame,chin,skinSuit} from './frame';
@@ -10,18 +12,21 @@ import {trousers} from './trousers';
 import {lining} from './lining';
 import {jacket,sleeves,shoulderSlope} from './tailoring';
 
-export function chadBody(q:Level) {
+export function chadBody(q:Level,look?:Look) {
   const root=new T.Group(),sk=makeSkeleton(frame()),s=new Surface();
   root.name='Chad · '+q;
-  jacket(s,q);
+  const top=look?.pieces?.top;
+  jacket(s,q,!!top&&top!=='plum_double_breasted');
+  if(look)cut(s,q,look);
   for(const side of [1,-1]){
-    sleeves(s,q,side);
+    sleeves(s,q,side,!!top&&!look?.outer);
     trousers(s,side,q);
     hand(s,side,q);
   }
   shoulderSlope(s);
   lining(s);
-  const portrait=chadHead(q);
+  if(look)dye(s,look);
+  const portrait=chadHead(q,top);
   portrait.position.set(0,chin-1.69,.027);
   const suit=s.finish('Suit',new T.MeshStandardMaterial({vertexColors:true,roughness:.69}));
   let geo=suit.geometry,mat=suit.material;

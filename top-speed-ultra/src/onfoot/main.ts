@@ -420,6 +420,15 @@ async function main(page: Embed, o: MountOptions) {
     if (person) { scene.remove(person.group); person.dispose(); }
     const o = { ...personOpts, quality: PRESET[qq].people, lod: 1 as const };
     person = buildPerson(o);
+    if (person.group.userData.realChad) {
+      // One active tier, with the same local light as the crowd. Never
+      // recreate it on the player's first switch to third person.
+      person.setLod(0);
+      person.group.traverse(o => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) withFill(m.material as THREE.Material, avFill, avRim);
+      });
+    }
     g1 = person.group.getObjectByName('lod1')?.parent ?? null;
     scene.add(person.group);
     lod0Ready = false; avatarLod = 1; avatarKey = -1; fillAvatar();
@@ -427,7 +436,7 @@ async function main(page: Embed, o: MountOptions) {
   };
   const buildLod0 = () => {
     const p = person; if (!p || lod0Ready) return;
-    p.setLod(0); p.setLod(1); fillAvatar();
+    p.setLod(0); if (!p.group.userData.realChad) p.setLod(1); fillAvatar();
     lod0Ready = true; avatarKey = -1;
   };
   building.push(buildAvatar(quality));
@@ -1032,6 +1041,17 @@ async function main(page: Embed, o: MountOptions) {
   const applyAvatar = (third: boolean) => {
     const p = person; if (!p) return;
     const close = third && lod0Ready && wantsLod0(quality), ultra = quality === 'ultra';
+    if (p.group.userData.realChad) {
+      avatarLod = 0;
+      p.group.traverse(o => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.layers.set(third ? 0 : 1);
+        m.castShadow = quality !== 'low' && m.name !== 'Lenses';
+        m.receiveShadow = true;
+      });
+      return;
+    }
     p.setLod(close ? 0 : 1); avatarLod = close ? 0 : 1;
     // (P1d: on Low your driver casts no sun shadow, as the people don't: the phone's triangle budget)
     p.group.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.layers.set(third ? 0 : 1); m.castShadow = quality !== 'low' && (!close || ultra) && !m.userData.noShadow; m.receiveShadow = !m.userData.noShadow && !m.userData.noRecv; } });

@@ -5,7 +5,8 @@ import { g, tau } from './sculpt';
 
 type Ring = [x:number,y:number,z:number,depth:number,width:number,tilt?:number];
 type Paint = (row:number,out:number,across:number)=>number;
-const tan=0xd59170, palm=0xde9878, crease=0xbc7657;
+import {tan} from './palette';
+const palm=0xe6a481, crease=0xbc7657;
 function shade(hex:number,k:number) {
   const channel=(d:number)=>Math.max(0,Math.min(255,Math.round(((hex>>d)&255)*k)));
   return channel(16)<<16 | channel(8)<<8 | channel(0);

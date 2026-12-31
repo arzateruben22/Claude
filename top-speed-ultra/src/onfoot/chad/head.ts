@@ -1,3 +1,4 @@
+import {headwear} from './outfit';
 import {wavesOfHair} from './waves';
 import {mouth} from './face';
 import {groom} from './groom';
@@ -138,10 +139,11 @@ function glasses(s:Surface,lens:Surface,q:Level) {
   }
   s.cord('bridge',[[-11,116,98.6],[-5,114.8,98.9],[5,114.8,98.9],[11,116,98.6]],4.1,6.4,black,sides);
 }
-export function chadHead(q:Level) {
+export function chadHead(q:Level,top?:string) {
   const skin=new Surface(),rim=new Surface(),lens=new Surface(),group=new T.Group();
   group.name='Chad';
   headSurface(skin,q);
+  headwear(skin,q,top);
   mouth(skin,q);
   for(const d of [-1,1]){ear(skin,d,q);features(skin,d,q)}
   const far=q!=='ultra';

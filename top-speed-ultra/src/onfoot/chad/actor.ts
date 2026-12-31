@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {fitted} from '../../ultra/wardrobe/fit';
+import {LOOKS} from '../blocky/spec';
+import {gesture,type Gesture} from './gesture';
 import {Animator} from '../people/anim';
 import {B} from '../people/body';
 import type {Person} from '../people/person';
@@ -26,6 +29,7 @@ function shape(c:string):Viseme{
 export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   const group=new T.Group(),rig=frame(),anim=new Animator(rig,o.body,o.seed);
   group.name=o.name??'Chad';group.userData.realChad=true;
+  const wardrobe=Object.keys(o.wardrobe?.slots??{}).length?fitted(LOOKS.chad,o.wardrobe):undefined;
   anim.hinge=true;
   const stride=new ChadStride();
   anim.driverStride=stride;
@@ -35,6 +39,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   let face:ReturnType<typeof attachFace>|null=null;
   let mood:Mood='calm',lod=-1,tris=0,calls=0,t=0,blinkIn=2.4;
   let vowels:Viseme[]=[],duration=0,elapsed=0;
+  let walking=false,walkingFor=0,restingFor=0,stops=0,habit:Gesture='nod',since=5,engage=0;
   const buildMs:Record<string,number>={};
   function release(){
     face?.dispose();face=null;follow=null;
@@ -58,7 +63,15 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
     setExpression(name,w=1){mood=w>.05&&MOODS.some(m=>m===name)?name as Mood:'calm'},
     say(line,seconds){vowels=Array.from(line.toLowerCase(),shape);elapsed=0;duration=Math.max(0,seconds)},
     lookAt(v){anim.lookTarget=v?.clone()??null},
-    play(name){anim.play(name)},
+    play(name){
+      if(walking&&name==='idle'&&walkingFor>2.7){
+        const choice=++stops%4;
+        if(choice===1||choice===3){habit=choice===1?'button':'watch';since=-2.45-.22*Math.cos(stops+o.seed)}
+      }
+      walking=name==='walk';
+      if(name!=='idle'){restingFor=0;if(since<0)since=5}
+      anim.play(name);
+    },
     rising(){return anim.transit===2},
     seated(){return anim.transit?1:anim.seated},
     dance(x,h,a){anim.dance(bones,rest,group.rotation.y,x,h,a)},
@@ -66,7 +79,21 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
       t+=dt;elapsed+=dt;blinkIn-=dt;
       if(blinkIn<-.156)blinkIn=3.08+.85*Math.sin(1.31*t);
       anim.update(dt,bones,rest,out=>bones[B.head].getWorldPosition(out),group);
+      walkingFor=walking?walkingFor+dt:0;
       const talk=elapsed<duration&&vowels.length>0;
+      // Wait until braking and settling have finished. Moving or
+      // speaking can interrupt a watch glance without snapping the wrist.
+      const idle=!group.userData.directed&&!walking&&!talk&&anim.anim==='idle'&&!anim.transit;
+      engage=T.MathUtils.clamp(engage+(idle?dt*5:-dt*6),0,1);
+      since+=dt;
+      if(idle){
+        restingFor+=dt;
+        if(restingFor>17.35+3.7*Math.sin(o.seed+stops)){
+          habit=stops++%3===1?'watch':'nod';since=0;restingFor=0;
+        }
+      }
+      if(since<2.2&&engage>0&&!group.userData.directed)gesture(bones,habit,since,engage);
+      else if(!idle&&!engage)since=5;
       anim.talkAmount+=((talk?1:0)-anim.talkAmount)*Math.min(1,dt*4);
       if(!face)return;
       const a=talk?elapsed*vowels.length/duration:0;
@@ -79,7 +106,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
     setLod(n){
       if(lod===n)return;
       const level:Level=n===0?near:n===1?'mid':'far';
-      const start=performance.now(),next=chadBody(level);
+      const start=performance.now(),next=chadBody(level,wardrobe);
       const body=next.getObjectByName('Tailoring') as T.SkinnedMesh;
       const joints=body.skeleton.bones,initial=joints.map(v=>v.position.clone());
       const controls=n!==2?attachFace(next):null;

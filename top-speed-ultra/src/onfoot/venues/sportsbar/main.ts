@@ -424,13 +424,16 @@ async function main(page: Embed, options: MountOptions) {
     // and Ultra show LOD 0 in third person, so their LOD 1 is as before
     const fine = PRESET[qq].people === 'phone' ? { handStep: AVATAR_HAND_STEP, cleanLines: true } : {};
     person = buildPerson({ ...personOpts, ...fine, quality: PRESET[qq].people, lod: 1 as const });
+    // The opt-in driver owns one skinned body. Build it at his selected
+    // quality before warmup and keep it across camera changes.
+    if (person.group.userData.realChad) person.setLod(0);
     person.group.userData.group = 'avatar';
     scene.add(person.group);
     if (old) { scene.remove(old.group); disposePerson(old, person); }
     lod0Ready = false; avDirty = true;
     return person;
   };
-  const buildLod0 = () => { const p = person; if (!p || lod0Ready) return; p.setLod(0); markRetroSkip(p); p.setLod(1); lod0Ready = true; avDirty = true; };
+  const buildLod0 = () => { const p = person; if (!p || lod0Ready) return; p.setLod(0); markRetroSkip(p); if (!p.group.userData.realChad) p.setLod(1); lod0Ready = true; avDirty = true; };
   const markRetroSkip = (p: Person) => p.group.traverse((o) => { if (o.name === 'hair-cap' || o.name === 'hair-cards') o.userData.retroSkip = true; });
   building.push(buildAvatar(quality));
   await stage();
@@ -1017,6 +1020,23 @@ async function main(page: Embed, options: MountOptions) {
     // view, which hides it (it stands just under that camera: a dark shape at the frame's edge, at every preset)
     const third = life.gameCamOn ? !life.gameHidesYou : view !== 'first' && !(view === 'third' && hideThird), low = quality === 'low';
     const close = view === 'third' && third && wantsLod0(quality) && lod0Ready;
+    if (p.group.userData.realChad) {
+      p.group.visible = third || !low;
+      p.group.traverse(o => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        withFillRim(m.material as THREE.Material, avFill);
+        setHiddenCaster(m, !third && !low);
+        m.castShadow = !low && m.name !== 'Lenses';
+        m.receiveShadow = true;
+        if (m.castShadow) {
+          m.userData.maps = 1;
+          m.onBeforeShadow = vis.before;
+          m.onAfterShadow = vis.after;
+        }
+      });
+      return;
+    }
     p.setLod(close ? 0 : 1);
     const lod1 = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;
     // (2026-12-08) LOD 0 too: third person at HD and Ultra shows your LOD 0, and it alone had no fill and no rim (the
@@ -1152,6 +1172,10 @@ async function main(page: Embed, options: MountOptions) {
   const folkAhead = () => {
     if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); more.unshift(folkAhead); return; }
     const p = person;
+    if (p?.group.userData.realChad) p.group.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) withFillRim(m.material as THREE.Material, avFill);
+    });
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
