@@ -6,7 +6,7 @@
 <title>Layover Barbers, Fullerton: next open chair and times today</title>
 <meta name="description" content="See who’s free today and take the time, with the price before you book. Four barbers across from the station in Fullerton.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#C9CBC1">
+<meta name="theme-color" content="#C6C9CC">
 <link rel="icon" href="img/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,6 +27,7 @@ addEventListener("click", function (event) {
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
+<script defer src="../core/calendar.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="shared.js"></script>
 <script defer src="sheets.js"></script>
@@ -38,8 +39,8 @@ addEventListener("click", function (event) {
   <header class="open" id="top">
     <div class="shop" id="shop">
       <div class="shop__frame" id="frame">
-        <img class="shop__still js-only" id="still" src="img/shop-0800.webp" width="1920" height="1024" fetchpriority="high" alt="A barbershop with four red chairs, green tile and a clock. The sun throws the name on the window across the floor.">
-        <noscript><img class="shop__still" src="img/shop-1100.webp" width="1920" height="1024" alt="A barbershop with four red chairs, green tile and a clock. The sun throws the name on the window across the floor."></noscript>
+        <img class="shop__still js-only" id="still" src="img/shop-0800.webp" width="1920" height="1024" fetchpriority="high" alt="A barbershop with four red chairs, cocoa tile and a clock. The sun throws the name on the window across the floor.">
+        <noscript><img class="shop__still" src="img/shop-1100.webp" width="1920" height="1024" alt="A barbershop with four red chairs, cocoa tile and a clock. The sun throws the name on the window across the floor."></noscript>
         <video class="shop__film" id="film" muted playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>
         <span class="lamps js-only" id="lamps" aria-hidden="true"></span>
         <svg class="shop__clock js-only" viewBox="-100 -100 200 200" aria-hidden="true"><path id="hand-hour" d="M-5 16h10l-1.500-66h-7z"/><path id="hand-minute" d="M-3.500 20h7l-1-100h-5z"/><circle r="6"/></svg>
@@ -91,10 +92,10 @@ addEventListener("click", function (event) {
         </div>
       </div>
       <div class="day" id="day">
-        <div class="line" style="--c:#17584A;--i:0"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Manny</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#8C2B20;--i:1"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Dre</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#1F5F86;--i:2"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Marisol</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#80590C;--i:3"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Jun</b><span>$30</span></p><div class="line__times"></div></div>
+        <div class="line" style="--c:#8A5318;--i:0"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Manny</b><span>$38</span></p><div class="line__times"></div></div>
+        <div class="line" style="--c:#46525E;--i:1"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Dre</b><span>$38</span></p><div class="line__times"></div></div>
+        <div class="line" style="--c:#7E1F24;--i:2"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Marisol</b><span>$38</span></p><div class="line__times"></div></div>
+        <div class="line" style="--c:#5A3424;--i:3"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Jun</b><span>$30</span></p><div class="line__times"></div></div>
       </div>
       <div class="bar" id="block">
         <div class="bar__when">
@@ -171,13 +172,13 @@ addEventListener("click", function (event) {
       <p class="lead js-only">Tap a name to see their next openings.</p>
       <table class="map" role="table" aria-labelledby="week-h">
         <tbody role="rowgroup">
-          <tr role="row"><td role="cell"></td><th role="columnheader" scope="col" style="--c:#17584A"><span>Manny</span></th><th role="columnheader" scope="col" style="--c:#8C2B20"><span>Dre</span></th><th role="columnheader" scope="col" style="--c:#1F5F86"><span>Marisol</span></th><th role="columnheader" scope="col" style="--c:#80590C"><span>Jun</span></th></tr>
-          <tr role="row" data-dow="2"><th role="rowheader" scope="row"><abbr title="Tuesday">Tue</abbr></th><td role="cell" class="on first" data-who="Manny" style="--c:#17584A">8 to 4</td><td role="cell" class="on first" data-who="Dre" style="--c:#8C2B20">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#1F5F86">11 to 7</td><td role="cell" class="on first" data-who="Jun" style="--c:#80590C">12 to 7</td></tr>
-          <tr role="row" data-dow="3"><th role="rowheader" scope="row"><abbr title="Wednesday">Wed</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#17584A">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#8C2B20">11 to 7</td><td role="cell" class="on last" data-who="Marisol" style="--c:#1F5F86">11 to 7</td><td role="cell" class="on" data-who="Jun" style="--c:#80590C">12 to 7</td></tr>
-          <tr role="row" data-dow="4"><th role="rowheader" scope="row"><abbr title="Thursday">Thu</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#17584A">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#8C2B20">11 to 7</td><td role="cell" data-who="Marisol">Off</td><td role="cell" class="on" data-who="Jun" style="--c:#80590C">12 to 7</td></tr>
-          <tr role="row" data-dow="5"><th role="rowheader" scope="row"><abbr title="Friday">Fri</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#17584A">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#8C2B20">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#1F5F86">11 to 7</td><td role="cell" class="on last" data-who="Jun" style="--c:#80590C">12 to 7</td></tr>
-          <tr role="row" data-dow="6"><th role="rowheader" scope="row"><abbr title="Saturday">Sat</abbr></th><td role="cell" class="on last" data-who="Manny" style="--c:#17584A">8 to 5</td><td role="cell" class="on last" data-who="Dre" style="--c:#8C2B20">8 to 5</td><td role="cell" class="on" data-who="Marisol" style="--c:#1F5F86">8 to 5</td><td role="cell" data-who="Jun">Off</td></tr>
-          <tr role="row" data-dow="0"><th role="rowheader" scope="row"><abbr title="Sunday">Sun</abbr></th><td role="cell" data-who="Manny">Off</td><td role="cell" data-who="Dre">Off</td><td role="cell" class="on last" data-who="Marisol" style="--c:#1F5F86">10 to 3</td><td role="cell" class="on first last" data-who="Jun" style="--c:#80590C">10 to 3</td></tr>
+          <tr role="row"><td role="cell"></td><th role="columnheader" scope="col" style="--c:#8A5318"><span>Manny</span></th><th role="columnheader" scope="col" style="--c:#46525E"><span>Dre</span></th><th role="columnheader" scope="col" style="--c:#7E1F24"><span>Marisol</span></th><th role="columnheader" scope="col" style="--c:#5A3424"><span>Jun</span></th></tr>
+          <tr role="row" data-dow="2"><th role="rowheader" scope="row"><abbr title="Tuesday">Tue</abbr></th><td role="cell" class="on first" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on first" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on first" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
+          <tr role="row" data-dow="3"><th role="rowheader" scope="row"><abbr title="Wednesday">Wed</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on last" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
+          <tr role="row" data-dow="4"><th role="rowheader" scope="row"><abbr title="Thursday">Thu</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" data-who="Marisol">Off</td><td role="cell" class="on" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
+          <tr role="row" data-dow="5"><th role="rowheader" scope="row"><abbr title="Friday">Fri</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on last" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
+          <tr role="row" data-dow="6"><th role="rowheader" scope="row"><abbr title="Saturday">Sat</abbr></th><td role="cell" class="on last" data-who="Manny" style="--c:#8A5318">8 to 5</td><td role="cell" class="on last" data-who="Dre" style="--c:#46525E">8 to 5</td><td role="cell" class="on" data-who="Marisol" style="--c:#7E1F24">8 to 5</td><td role="cell" data-who="Jun">Off</td></tr>
+          <tr role="row" data-dow="0"><th role="rowheader" scope="row"><abbr title="Sunday">Sun</abbr></th><td role="cell" data-who="Manny">Off</td><td role="cell" data-who="Dre">Off</td><td role="cell" class="on last" data-who="Marisol" style="--c:#7E1F24">10 to 3</td><td role="cell" class="on first last" data-who="Jun" style="--c:#5A3424">10 to 3</td></tr>
           <tr role="row" data-dow="1"><th role="rowheader" scope="row"><abbr title="Monday">Mon</abbr></th><td role="cell" class="shut" colspan="4">Closed</td></tr>
         </tbody>
       </table>

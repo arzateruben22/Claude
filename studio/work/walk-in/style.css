@@ -135,12 +135,36 @@ a{color:inherit}
 .c-times__day.is-chosen{background:var(--ink);color:var(--paper)}
 .c-times__chosen{margin-top:1rem}
 .c-times__part-name{margin-top:.75rem;color:var(--worn)}
-.c-times__slots,.c-wait__slots,.c-problem__next,.c-pay__next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:.5rem;padding:1px;background:var(--ink)}
+.c-times__slots,.c-wait__slots,.c-problem__next,.c-pay__next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:.5rem;padding:1px}
 .c-problem__next,.c-pay__next{grid-template-columns:1fr}
-.c-times__slots>li,.c-wait__slots>li{background:var(--paper)}
+.c-times__slots>li,.c-wait__slots>li,.c-problem__next>li,.c-pay__next>li{background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
 .paper :is(.c-times__slot,.c-wait__slots button,.c-problem__next button,.c-pay__next button){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;min-height:3.25rem;padding:.25rem;background:var(--paper);color:var(--ink);font-size:1.0625rem;font-weight:700;font-stretch:80%;text-align:center}
 .paper :is(.c-times__slot:active,.c-times__slot.is-chosen){background:var(--ink);color:var(--paper)}
 @media(hover:hover){.paper :is(.c-times__slot,.c-times__day:not([disabled]),.c-wait__slots button,.c-problem__next button):hover{background:var(--ink);color:var(--paper)}}
+/* the calendar: a desk pad on the receipt */
+.c-cal{margin-top:.75rem}
+.paper button.c-cal__open{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;width:100%;min-height:3.5rem;padding:.5rem 1rem;border:2px solid var(--ink);font-weight:750;font-size:1.125rem}
+.c-cal__open-word{font-size:1rem;font-weight:600;text-decoration:underline;text-underline-offset:.3em}
+.c-cal__box{padding:.5rem 0 .75rem;border:solid var(--ink);border-width:0 2px 2px}
+.c-cal__bar{display:flex;align-items:center;justify-content:space-between}
+.c-cal__month{font-size:1.25rem;font-weight:750;font-stretch:75%}
+.c-cal__turn{display:grid;place-items:center;width:2.75rem;height:2.75rem}
+.c-cal__turn[disabled]{color:#cfcabd;cursor:default}
+.c-cal__grid{width:100%;table-layout:fixed;border-collapse:collapse}
+.c-cal__grid th{padding:.25rem 0;font-size:.8125rem;font-weight:500;font-stretch:70%;color:var(--worn)}
+.c-cal__grid td{padding:0}
+.c-cal__day{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:3.125rem;font-size:1.1875rem;line-height:1.1;font-weight:750;text-align:center}
+.c-cal__day.is-out{color:#a9a294;font-weight:450}
+.c-cal__day.is-off{color:var(--worn);font-weight:450}
+.paper .c-cal__day[aria-disabled=true]{opacity:1}
+.c-cal__why{font-size:.75rem;font-weight:500;font-stretch:62%;white-space:nowrap}
+.c-cal__day.is-today:not(.is-chosen){box-shadow:inset 0 -2px var(--ink)}
+.c-cal__day.is-chosen{background:var(--ink);color:var(--paper)}
+.is-asking .c-cal__day{color:var(--worn)}
+@media(hover:hover){.c-cal__day:not(.is-out,[aria-disabled=true]):hover{background:var(--ink);color:var(--paper)}}
+.c-cal__day:focus-visible,.c-cal__turn:focus-visible{outline-offset:-3px}
+.c-cal__last{padding:.5rem 1rem 0;font-size:.9375rem;color:var(--worn)}
+.has-calendar .c-times__part-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .c-times__earlier,.c-times__later{margin-top:.25rem}
 .is-busy>.c-times__body{opacity:.6}
 .c-fields__field{margin-top:1rem}

@@ -37,7 +37,7 @@ window.SHOP = {
 
   tax: { percent: 0, on: [] },
   tips: { percents: [] },
-  booking: { slotMinutes: 60, leadMinutes: 1080, horizonDays: 28, holdMinutes: 10, moves: 2, travelMinutes: 30, contact: "email", maxUpcoming: 2 },
+  booking: { slotMinutes: 60, leadMinutes: 1080, horizonDays: 30, holdMinutes: 10, moves: 2, travelMinutes: 30, contact: "email", maxUpcoming: 2 },
 
   visitFields: [{ id: "did", label: "What we did", type: "long", toClient: true }],
   alerts: { email: null, on: ["booking", "cancel"] },

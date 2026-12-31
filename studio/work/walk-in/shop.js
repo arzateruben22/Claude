@@ -56,7 +56,7 @@ window.SHOP = {
     { id: "wash", name: "Wash", priceCents: 1000, minutes: 10 }
   ],
 
-  booking: { slotMinutes: 15, leadMinutes: 30, horizonDays: 21, holdMinutes: 10, moves: 2, contact: "email" },
+  booking: { slotMinutes: 15, leadMinutes: 30, horizonDays: 30, holdMinutes: 10, moves: 2, contact: "email" },
 
   // Fifteen dollars down, taken off the price.
   policy: { type: "deposit", depositCents: 1500, cancelHours: 24, graceMinutes: 10, lateFee: "deposit", noShow: "deposit" },

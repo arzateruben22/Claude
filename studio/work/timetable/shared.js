@@ -400,7 +400,7 @@ window.LayoverShared = function (core) {
     return core.parts.pay(place, payment, Object.assign(payOptions({ level: 3, focus: true }), more, { text: payWords((more || {}).text) }));
   }
   function payOptions(more) {
-    const ink = "#17202B";
+    const ink = "#2B1A14";
     const font = new URL("fonts/special-gothic.woff2", document.baseURI).href;
     return Object.assign({
       appearance: { theme: "flat", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#ffffff", colorDanger: ink, borderRadius: "0px", fontFamily: "'Libre Franklin', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "2px solid " + ink }, ".Label": { fontWeight: "700" } } },

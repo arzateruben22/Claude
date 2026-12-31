@@ -149,14 +149,28 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .time::before { content: ""; position: absolute; inset: -1px -100vw auto -1px; height: 1px; background: var(--rule); }
 .time[aria-pressed="true"] { background: var(--go); color: var(--on-go); }
 @media (hover: hover) { .time:not([aria-pressed="true"]):hover { background: var(--text); color: var(--ground); } }
-.time:focus-visible, .date:focus-visible { outline-offset: -4px; }
+.time:focus-visible { outline-offset: -4px; }
 
-.fortnight { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, 13%), 1fr)); margin-top: .7rem; border-top: 1px solid var(--rule); }
-.date { width: 100%; min-height: 3.6rem; padding: .3rem 0; text-align: center; font: 700 1.5rem/1 var(--display); border-bottom: 1px solid var(--rule); }
-.date small { display: block; padding-bottom: .15rem; font: 400 .875rem/1.2 var(--read); }
-.date.is-shut { color: var(--quiet); font-weight: 400; }
-.date.is-full span { text-decoration: line-through; text-decoration-thickness: 2px; }
-.date[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+/* The calendar: a ruled wall sheet. */
+.c-cal { margin-top: .9rem; }
+.c-cal__bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--rule); }
+.c-cal__month { font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
+.c-cal__turn { display: grid; place-items: center; width: 2.75rem; height: 3rem; }
+.c-cal__turn:first-child { margin-left: -.6rem; }
+.c-cal__turn:last-child { margin-right: -.6rem; }
+.c-cal__turn:disabled { opacity: .3; cursor: default; }
+.c-cal__grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.c-cal__grid th { padding: .5rem 0 .3rem; font: 400 .875rem/1.2 var(--read); color: var(--quiet); }
+.c-cal__grid td { padding: 0; border-bottom: 1px solid var(--rule); }
+.c-cal__day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 3.5rem; padding: 0; text-align: center; font: 700 1.625rem/1 var(--display); }
+.c-cal__day.is-out { color: var(--quiet); opacity: .55; font-weight: 400; }
+.c-cal__day.is-off { color: var(--quiet); font-weight: 400; }
+.c-cal__why { padding-top: .1rem; font: 400 .75rem/1 var(--read); letter-spacing: -.02em; }
+.c-cal__day.is-today:not(.is-chosen) .c-cal__number { border-bottom: 2px solid; }
+.c-cal__day.is-chosen { background: var(--text); color: var(--ground); }
+.c-cal__day:focus-visible, .c-cal__turn:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .c-cal__day:not(.is-out, .is-chosen, [aria-disabled="true"]):hover { background: var(--text); color: var(--ground); } }
+.c-cal__last { padding-top: .6rem; color: var(--quiet); }
 .small-head { padding: 1.1rem 0 .5rem; font: 800 1.5rem/1 var(--display); text-transform: uppercase; }
 .one-day .times { border-bottom: 1px solid var(--rule); }
 
@@ -346,7 +360,6 @@ div.group .row-do { float: right; padding-top: .55rem; font-size: 1.0625rem; lin
   .bar .wide { display: flex; }
   .bar nav { justify-content: flex-end; padding-right: 1.5rem; }
   .opt-day { display: inline; }
-  .fortnight { grid-template-columns: repeat(14, 1fr); }
   .fields { grid-template-columns: 1fr 1fr; gap: 1.25rem 2rem; }
   .fields > :not(.field) { grid-column: 1 / -1; }
 }
@@ -576,8 +589,8 @@ button[class*="__button"][aria-disabled="true"] { opacity: .6; cursor: default; 
 
 /* Windows high contrast: a picked time looks picked, and a button has an edge. */
 @media (forced-colors: active) {
-  .time, .date, .solid, .opt-go, .bar-book, .next, .chosen, button[class*="__button"] { border: 1px solid ButtonText; }
-  .time[aria-pressed="true"], .date[aria-pressed="true"], .chosen, .pick[aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .time, .c-cal__day, .solid, .opt-go, .bar-book, .next, .chosen, button[class*="__button"] { border: 1px solid ButtonText; }
+  .time[aria-pressed="true"], .c-cal__day.is-chosen, .chosen, .pick[aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .filter::after { background: LinkText; }
   .wax { color: Highlight; forced-color-adjust: none; }
 }
