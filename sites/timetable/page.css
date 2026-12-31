@@ -108,7 +108,7 @@
 /* ---------- prices: what lies on the counter, and what it costs ---------- */
 
 .prices { --side: 1rem; margin-top: 4.5rem; }
-.prices__pic { display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; object-fit: cover; background: #6B4A33; }
+.prices__pic { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 66%; background: #6B4A33; }
 .prices__list { padding: 2.25rem var(--side) 0; }
 .svcs { margin-top: 1.25rem; }
 .svc { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding: 1rem 0; border-top: 1px solid rgb(43 26 20 / .22); }
@@ -235,7 +235,7 @@
   .bar__who { padding: 0; align-self: end; }
   .bar .button { grid-column: auto; }
   .prices { display: grid; grid-template-columns: 2fr 3fr; }
-  .prices__pic { height: 100%; aspect-ratio: auto; }
+  .prices__pic { height: 100%; aspect-ratio: auto; object-position: 88% 50%; }
   .prices__list { padding: 0 var(--side) 0 2rem; }
   .ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ahead__pic { grid-row: 1 / 3; height: 100%; aspect-ratio: auto; }

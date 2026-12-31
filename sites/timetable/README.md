@@ -8,7 +8,8 @@ picture is that same day: its thick white parts are the open times, the knob sta
 moves the sun. Pick a barber and the lamp over their chair comes on. Below it: the same wall with every open time under
 its chair, the counter with the prices, the punched card for five paid cuts, and the front of the shop at dusk.
 
-**The pictures** are one 3D model made for this site, not photographs, and the page says so. `tools/build.sh` lists the
+**The pictures** are one 3D model made for this site, not photographs, and the page says so. The counter and the card are
+generated from the model's own pictures (the owner made them in ChatGPT, December 30, 2026); do not let `stills.py` write over them. `tools/build.sh` lists the
 commands behind every file in `img/`; the room is in `tools/scene.py`, the sun's path in `tools/sun.py`, the front, the
 counter and the card in `tools/stills.py`. `img/day.mp4` has a frame for every five minutes and is sought, never played.
 `shop-0800.webp` to `shop-1800.webp` are the same hours for before the film is in, for reduced data and for browsers
