@@ -29,3 +29,5 @@ The third-person car study reuses the project's Rossini, its door rig and the sa
 ```sh
 magick docs/chad/review/rooftop/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
 ```
+
+For a scale comparison only, see the [FAA Human Factors Design Standard, 2016, Exhibit 5.12.3.2.1](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf#page=539). The cited figures are aggregate adult measurements. No photographs, individual likenesses, model data, charts or PDF pages are redistributed. The descriptive age and sex ranges in a reference population do not set a costume size or define attractiveness.

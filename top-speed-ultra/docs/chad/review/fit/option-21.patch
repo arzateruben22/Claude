@@ -1,0 +1,31 @@
+--- a/src/onfoot/chad/stride.ts
++++ b/src/onfoot/chad/stride.ts
+@@ -81,9 +81,12 @@
+     for(let i=0;i<2;i++){
+       const arm=i?B.armR:B.armL,side=i?-1:1;
+       const settle=weight*(i?3.2:5.4)+weight*1.35*Math.sin(t*1.74+side);
+-      R(arm,Z,side*1.32*weight*DEG);
++      R(arm,Z,side*2.28*weight*DEG);
+       R(arm,X,settle*.57*DEG);
+-      R(arm+1,X,-settle*DEG);
++      // As the elbow softens the palm hangs slightly in front of the
++      // thigh. Let the watch side finish a little farther in.
++      R(arm+1,X,-(settle+weight*(i?4.7:6.3))*DEG);
++      R(arm+1,Z,-side*weight*(i?1.70:2.15)*DEG);
+       R(arm+2,X,-.36*settle*DEG);
+       R(arm+3,Z,-side*(10*weight+settle)*DEG);
+     }
+--- a/src/onfoot/chad/tailoring.ts
++++ b/src/onfoot/chad/tailoring.ts
+@@ -269,7 +269,10 @@
+   const k=s.patch(name,n,ys.length-1,(u,v)=>{
+     const a=tau*u,y=ys[Math.round(v*(ys.length-1))];
+     const fold=(4.3*Math.cos((y-1158)*.15+d*2*Math.sin(a))*g(y-1179,50)+2.9*g(y-1390,38)*Math.sin((y-1370)*.074+2*a))*step(-1,.5,Math.cos(a));
+-    return [d*mix(sleeve,y,1)+(mix(sleeve,y,3)+fold)*Math.sin(a),y,mix(sleeve,y,2)+(mix(sleeve,y,4)+fold)*Math.cos(a)];
++    // Taper the outer upper sleeve into the armhole and the elbow.
++    // Leave the inner seam, front creases and shoulder support in place.
++    const taper=13.5*step(1190,1310,y)*step(1490,1366,y)*step(-.82,1,d*Math.sin(a));
++    return [d*(mix(sleeve,y,1)-taper)+(mix(sleeve,y,3)+fold)*Math.sin(a),y,mix(sleeve,y,2)+(mix(sleeve,y,4)+fold)*Math.cos(a)];
+   },(u,v)=>{
+     const a=tau*u,y=ys[Math.round(v*(ys.length-1))];
+     const crease=Math.cos((y-1158)*.15+2*d*Math.sin(a))*g(y-1179,50);
