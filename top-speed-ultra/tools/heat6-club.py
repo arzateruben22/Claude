@@ -25,6 +25,38 @@ def sweep(x, fc, q=1.2):                                    # state-variable low
             o[i] = lo
         x = o; q = 0.8
     return x
+def lines(voice):                                           # the take, low, dry and close: its two lines
+    v = dec(voice, 'silenceremove=start_periods=1:start_threshold=-40dB,rubberband=pitch=0.9:formant=preserved'); v = F(v, 'high', 95, 4); e = np.sqrt(np.convolve(v * v, np.ones(720) / 720, 'same')); v = v * (e.max() / np.maximum(e, e.max() * 0.09)) ** 0.62; v += 0.55 * F(v, 'high', 2600) ; v = np.tanh(2.3 * nz(v)); v = F(v, 'high', 110)
+    e = np.sqrt(np.convolve(v * v, np.ones(960) / 960, 'same')); lo = np.where(e[int(.8 * SR):int(1.7 * SR)] < e.max() * 0.12)[0] + int(.8 * SR); a_end, b0 = lo[0], lo[-1]; A, Bv = v[:a_end + 900].copy(), v[b0:].copy()
+    def ends(x, s=0.004): k = int(s * SR); x = x.copy(); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); return x
+    A, Bv = ends(A), ends(Bv, .01); print(f'voice: first line {len(A) / SR:.2f} s, second {len(Bv) / SR:.2f} s')
+    return A, Bv, ends
+def over(voice, out, fx=1.0, bars=16):
+    """the voice over the song the game already has (owner, 2026-12-31: "try mixing the original heat level 6 soundtrack we have into the voice
+    effect ... using sample 4. Just slightly add in the voice effect more"): the song's last four bars, muffled and opening, then its start"""
+    song = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', 'src/game/audio/music/heat6-edm.m4a', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
+    B = 60 / 170; bar = 4 * B; loop = int(round(40 * bar * SR)); song = song[:loop]; lead = int(4 * bar * SR); x = np.concatenate([song[-lead:], song[:int(bars * bar * SR)]]); tot = len(x)
+    k = np.clip(np.arange(tot) / lead, 0, 1)[:, None]; dull = F(x, 'low', 420, 2); half = F(x, 'low', 1800, 2); u = np.clip(k * 2 - .5, 0, 1); intro = dull * (1 - u) + half * u; w = np.clip((np.arange(tot) - lead + 480) / 480, 0, 1)[:, None]
+    y = intro * .8 * (1 - w) + x * w
+    A, Bv, ends = lines(voice); V = np.zeros((tot, 2)); S = np.zeros((tot, 2))
+    def put(buf, s, t, g=1.0, pan=0.0): i = int(t * SR); m = min(len(s), tot - i); buf[i:i + m, 0] += s[:m] * g * min(1, 1 - pan); buf[i:i + m, 1] += s[:m] * g * min(1, 1 + pan)
+    def say(s, t, tail, g=1.0):
+        put(V, s, t, g)
+        lo = F(dec_shift(s, .5), 'low', 700); put(V, lo, t, .3 * fx * g)                                        # an octave under it
+        put(S, F(s, 'high', 300), t + .013, .3 * fx * g, -1); put(S, F(s, 'high', 300), t + .021, .3 * fx * g, 1)   # a double either side
+        e = ends(s[-int(tail * SR):], .02); at = t + (len(s) - len(e)) / SR
+        for i in range(1, 6): e = F(F(e, 'high', 320), 'low', 3600); put(S, e, at + i * .75 * B, .34 * fx * g * .66 ** (i - 1), .7 if i % 2 else -.7)   # its last word, thrown side to side
+    say(A, .5 * B, .35); say(Bv, 6 * B, .4)                    # over the muffled bars: the second line ends as the song opens
+    say(A, 4 * bar + 8 * bar, .35, .9); say(Bv, 4 * bar + 8 * bar + 5.5 * B, .4, .9)
+    n = int(1.9 * SR); hall = np.stack([F(rng.standard_normal(n), 'band', [250, 5500]) * np.exp(-np.arange(n) / (.42 * SR)) for _ in '..'], 1)
+    wet = np.stack([fftconvolve(V[:, c] + .5 * S[:, c], hall[:, c])[:tot] for c in (0, 1)], 1) * (.14 * fx / 9)
+    e = np.sqrt(np.convolve(V.mean(1) ** 2, np.ones(4800) / 4800, 'same')); e = np.clip(e * 3.2, 0, 1)[:, None]; y = y * (1 - .28 * e) - .4 * F(y, 'band', [400, 3500], 1) * e
+    y = y + .95 * V + S + wet; f = int(1.5 * SR); y[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5; y = np.tanh(y * .95); y *= .87 / np.abs(y).max()
+    r = lambda a, a0, a1: 20 * np.log10(np.sqrt((a[int(a0 * SR):int(a1 * SR)] ** 2).mean()) + 1e-9); t2 = 12 * bar
+    print(out, f'{tot / SR:.1f} s; voice against song: {r(V + S, .2, 3) - r(intro * .8, .2, 3):.1f} dB in the intro, {r(V + S, t2, t2 + 3) - r(x, t2, t2 + 3):.1f} dB in the full song')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-ar', '44100', '-b:a', '256k', out], input=y.astype(np.float32).tobytes(), check=True)
+def dec_shift(s, k):
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'rubberband=pitch={k}', '-f', 'f32le', '-'], input=s.astype(np.float32).tobytes(), capture_output=True, check=True); return np.frombuffer(p.stdout, np.float32).astype(float)
 def main(voice, out, bpm, bars):
     B = 60 / bpm; bar = 4 * B; BUILD = 4; tot = int((BUILD + bars) * bar * SR + 1.2 * SR); L = np.zeros((tot, 2)); W = np.zeros((tot, 2)); LOW = np.zeros(tot); V = np.zeros((tot, 2)); K = np.zeros(tot)
     def put(buf, s, t, g=1.0, pan=0.0):
@@ -84,14 +116,11 @@ def main(voice, out, bpm, bars):
     crash = nz(F(noise(2.2), 'high', 3500) * np.exp(-T(2.2) / 0.5)); put(L, np.stack([crash, np.roll(crash, 777)], 1), D0, 0.3); s8 = T(1.1); put(LOW, np.sin(2 * np.pi * (36 * s8 + 60 * (1 - np.exp(-s8 * 7)) / 7)) * np.exp(-s8 * 3), D0, 0.5)
     if bars > 8: put(L, crash, D0 + 8 * bar, 0.22)
     # the voice: low, dry and close, its words on the beat; then its first word cut up over the drop
-    v = dec(voice, 'silenceremove=start_periods=1:start_threshold=-40dB,rubberband=pitch=0.9:formant=preserved'); v = F(v, 'high', 95, 4); e = np.sqrt(np.convolve(v * v, np.ones(720) / 720, 'same')); v = v * (e.max() / np.maximum(e, e.max() * 0.09)) ** 0.62; v += 0.55 * F(v, 'high', 2600) ; v = np.tanh(2.3 * nz(v)); v = F(v, 'high', 110)
-    e = np.sqrt(np.convolve(v * v, np.ones(960) / 960, 'same')); lo = np.where(e[int(.8 * SR):int(1.7 * SR)] < e.max() * 0.12)[0] + int(.8 * SR); a_end, b0 = lo[0], lo[-1]; A, Bv = v[:a_end + 900].copy(), v[b0:].copy()
-    def ends(x, s=0.004): k = int(s * SR); x = x.copy(); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); return x
-    A, Bv = ends(A), ends(Bv, .01); print(f'voice: first line {len(A) / SR:.2f} s, second {len(Bv) / SR:.2f} s; a bar {bar:.2f} s')
+    A, Bv, ends = lines(voice)
     def throw(x, t, g=0.22, n=4):                            # an echo a dotted eighth apart, side to side, darker each time
         y = x
         for i in range(1, n + 1): y = F(F(y, 'high', 350), 'low', 3200); put(V, y, t + i * .75 * B, g * .62 ** (i - 1), 0.6 if i % 2 else -0.6)
-    un = ends(A[:int(.2 * SR)]); stop = ends(A[int(.0 * SR):int(.36 * SR)])
+    un = ends(A[:int(.2 * SR)]); _ = ends(A[int(.0 * SR):int(.36 * SR)])
     # (no stutter as it opens: the owner, 2026-12-31, "I don't like that stutter in the beginning". `clean`: none anywhere)
     put(V, A, 4 * B, 1.0); throw(A[-int(.35 * SR):], 4 * B + (len(A) - int(.35 * SR)) / SR); put(V, Bv, 8 * B, 1.0); throw(Bv[-int(.4 * SR):], 8 * B + (len(Bv) - int(.4 * SR)) / SR, .3, 3)
     for i, q in enumerate(() if CLEAN else (12, 12.5, 13, 13.5, 14, 14.25, 14.5, 14.75, 15, 15.125, 15.25)): put(V, F(un, 'high', 150 + 60 * i), q * B, 0.4 + .03 * i)
@@ -116,4 +145,5 @@ def main(voice, out, bpm, bars):
     y = y - .45 * F(y, 'low', 52, 1) + dr * (1.0 * F(y, 'high', 1400, 1) + .35 * F(y, 'band', [180, 900], 1)); m_, s_ = y.mean(1), (y[:, 0] - y[:, 1]) / 2; s_ = F(s_, 'high', 160) * 1.7; y = np.stack([m_ + s_, m_ - s_], 1)
     y = y * (0.8 + .2 * dr); y = np.tanh(1.15 * y / np.percentile(np.abs(y), 99.7)); y /= np.abs(y).max()
     p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'alimiter=limit=0.87:attack=2:release=60:level=false', '-ar', '44100', '-b:a', '256k', out], input=y.astype(np.float32).tobytes()); print(out, f'{tot / SR:.1f} s'); p.check_returncode()
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 12)
+if __name__ == '__main__' and sys.argv[1] == 'over': over(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
+elif __name__ == '__main__': main(sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 12)
