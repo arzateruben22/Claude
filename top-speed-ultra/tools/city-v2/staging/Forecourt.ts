@@ -1,0 +1,130 @@
+import type { Batch } from '../StreetMesh';
+import { F_PARKED } from '../Kit';
+import { crowdBits,dressCode,lampCode,wardrobe } from '../Crowd';
+
+// Design estimates. The original service spines 3780, 3826 and 1457 pass
+// between these terraces. Never narrow the mapped drive through the motel.
+function slab(b:Batch,x:number,z:number,w:number,d:number,y:number,color:number) {
+  const dx=w*.5,dz=d*.5;
+  b.quad(color,x-dx,y,z-dz,x-dx,y,z+dz,x+dx,y,z+dz,x+dx,y,z-dz);
+}
+function bed(b:Batch,x:number,z:number,w:number,d:number,ultra:boolean) {
+  b.box(x,.124,z,w,.39,d,0,0xc59267);
+  b.box(x,.332,z,w+.09,.083,d+.09,0,0xefcea4);
+  slab(b,x,z,w-.12,d-.12,.379,0x664633);
+  const n=Math.ceil(Math.max(w,d)/.73);
+  for(let i=0;i<n;i++) {
+    const u=(i+.5)/n-.5,px=x+(w>d?u*w:.05),pz=z+(w>d?.05:u*d);
+    for(let k=0;k<(ultra?11:5);k++){
+      const a=k*2.4+i,s=Math.sin(a),c=Math.cos(a),r=.28+.24*Math.sin(a*1.441)**2;
+      const y=.62+.43*Math.cos(a*2.17)**2;
+      b.triangle([0x537046,0x7b8f4f,0x3e6a56,0x6b935c][(k+i)%4],
+        px-.135*c,.381,pz+.135*s,px+.135*c,.381,pz-.135*s,px+r*s,y,pz+r*c);
+      if(ultra&&k%4===0){
+        const X=px+r*s,Z=pz+r*c;
+        b.triangle(i%3?0xec7358:0xb8396b,X-.093,y-.035,Z,X+.1,y,Z+.054,X,y+.145,Z);
+      }
+    }
+  }
+}
+function parasol(b:Batch,x:number,z:number,c:number,ultra:boolean){
+  b.box(x,1.34,z,.052,2.52,.052,0,0x695647);
+  const pt=(i:number,y:number)=>[x+1.33*Math.cos(i*Math.PI/5),y,z+1.33*Math.sin(i*Math.PI/5)];
+  for(let i=0;i<10;i++){
+    const paint=i%2?c:0xf9dec0;
+    b.triangle(paint,x,2.62,z,...pt(i,2.20),...pt(i+1,2.20));
+    b.quad(paint,...pt(i,2.20),...pt(i,2.08),...pt(i+1,2.08),...pt(i+1,2.20));
+  }
+  b.box(x,.839,z,1.38,.072,.78,0,0xdaac7c);
+  b.box(x,.43,z,.13,.78,.15,0,0x684736);
+  for(const side of [-1,1]){
+    b.box(x,.54,z+side*.68,1.35,.105,.41,0,0x98513a);
+    if(ultra) for(const k of [-.49,.49])b.box(x+k,.316,z+side*.68,.093,.398,.21,0,0x553d31);
+    else b.box(x,.316,z+side*.68,.76,.398,.18,0,0x553d31);
+  }
+  if(ultra)for(const k of [-.41,.32]){
+    b.box(x+k,.947,z+.1,.092,.145,.092,0,0xeec990);
+    b.box(x+k,1.026,z+.1,.11,.016,.11,0,0xfaf3cf);
+  }
+}
+function guest(b:Batch,x:number,z:number,y:number,a:number,seed:number,len=0) {
+  const random=(k:number)=>.5+.5*Math.sin(seed*217.43+k*179.71);
+  const clothes=wardrobe(random,seed%8,seed%4===1?2:0);
+  b.kit.person(1,x,y,z,.94+random(1)*.12,a,dressCode(clothes),0,0,
+    crowdBits(len?0:1,false,false,true,clothes),len,(seed*785)%4096,lampCode(2,1));
+}
+function parking(b:Batch,x:number,z:number,n:number,ultra:boolean,seed:number){
+  for(let k=0;k<=n;k++)slab(b,x+k*2.94,z,.095,5.17,.009,0xc7baa0);
+  for(let k=0;k<n;k++){
+    const X=x+(k+.5)*2.94;
+    b.box(X,.075,z-2.21,1.5,.16,.23,0,0xcebeab);
+    if((seed+k)%3===1)continue;
+    const tone=[0x558e90,0xd9934f,0x9c3630,0xe9d9c4,0x374657][(k+seed)%5];
+    b.kit.put(F_PARKED,1,X,0,z+.21,.98,1,1,(seed+k)%2?Math.PI:0,tone,0,0,seed+k);
+    if(ultra)slab(b,X,z+.21,1.84,3.86,.013,0x403c3c);
+  }
+}
+
+export function dinerWalk(b:Batch,ultra:boolean) {
+  // Concrete, joints and the warm shadow beneath the overhang. Keep the
+  // sill exposed. Skip the lawn border at the two public entries.
+  slab(b,-7854.45,-8438.8,15.3,21.2,-.024,0x9b8f80);
+  slab(b,-7858.69,-8440.51,6.78,18.77,-.021,0xc9ac86);
+  slab(b,-7856.42,-8430.56,11.37,2.09,-.023,0xb89a7b);
+  if(ultra)b.near(()=>{
+    for(let i=1;i<14;i++)slab(b,-7858.69,-8449.8+i*1.36,6.76,.022,-.018,0x907a64);
+    for(let i=1;i<5;i++)slab(b,-7862.1+i*1.35,-8440.51,.019,18.68,-.017,0x967f66);
+  });
+  b.box(-7850.6,-.039,-8440.25,6.03,.22,21.5,0,0xc4a585);
+  b.box(-7835.2,-.034,-8426.25,24.58,.19,4.09,0,0xc7ac8e);
+  slab(b,-7849.05,-8440.21,2.87,21.44,.075,0x937662);
+  slab(b,-7835.16,-8427.43,24.55,1.71,.065,0x9b755e);
+  if(ultra)b.near(()=>{
+    for(let i=1;i<16;i++)slab(b,-7850.6,-8451+i*1.34,6.01,.022,.079,0x78604d);
+    for(let i=1;i<18;i++)slab(b,-7847.5+i*1.365,-8426.25,.024,4.06,.067,0x806752);
+  });
+  bed(b,-7852.65,-8432.83,1.2,3.76,ultra);
+  bed(b,-7852.65,-8447.87,1.2,4.87,ultra);
+  bed(b,-7843.3,-8424.84,4.6,1.1,ultra);
+  bed(b,-7828.52,-8424.87,4.73,1.12,ultra);
+  parasol(b,-7851.5,-8442.94,0xa33827,ultra);
+  parasol(b,-7834.76,-8425.71,0x2a7268,ultra);
+  // A low waiting bench, a stainless bin and an enamel sandwich board.
+  b.box(-7852.12,.494,-8438.48,.44,.105,1.9,0,0x9c613d);
+  for(const z of [-8439.24,-8437.72])b.box(-7852.12,.25,z,.33,.383,.089,0,0x52473e);
+  b.box(-7852.5,.51,-8430.18,.54,.9,.53,0,0x797d78);
+  b.box(-7852.5,.986,-8430.18,.61,.064,.59,0,0x394740);
+  b.box(-7851.12,.64,-8433.34,.64,1.16,.13,-.73,0x93643d);
+  guest(b,-7849.8,-8436.1,.078,-1.17,15);
+  guest(b,-7850.92,-8435.47,.078,1.93,22);
+  guest(b,-7840.2,-8425.69,.067,1.56,7,3.1);
+  guest(b,-7852.84,-8440.67,.078,2.19,51);
+}
+
+export function motelCourt(b:Batch,ultra:boolean) {
+  slab(b,-7821.15,-8491,39.6,70.22,-.018,0x6e6460);
+  slab(b,-7846.42,-8463.8,14.88,16.02,-.021,0xa4917b);
+  slab(b,-7856.97,-8463.7,9.08,15.93,-.025,0x8e8277);
+  slab(b,-7858.57,-8497.12,7.75,50.93,-.024,0x857d72);
+  slab(b,-7844.31,-8465.39,19.96,2.22,-.012,0xba9879);
+  if(ultra)b.near(()=>{
+    for(let i=0;i<14;i++)slab(b,-7853.96+i*1.46,-8465.39,.028,2.206,-.006,0x876850);
+  });
+  // Wall-wash sconces on the side of each long span. Leave the covered
+  // service passage free across its full width, including the light cones.
+  for(const z of [-8476.6,-8493.3,-8500.0,-8508.2,-8516.1,-8524.3]){
+    const x=-7851.15+(z+8473)*.053;
+    b.lamps.push({x:x-1.66,z});
+  }
+  b.box(-7849.5,-.027,-8469.95,8.51,.16,5.61,0,0xc29972);
+  for(let i=0;i<5;i++)slab(b,-7853.35+1.48*i,-8469.95,.022,5.58,.058,0x886d56);
+  bed(b,-7853.16,-8469.76,1.02,3.89,ultra);
+  bed(b,-7843.25,-8463.88,5.42,1.1,ultra);
+  bed(b,-7835.03,-8470.42,1.41,6.91,ultra);
+  guest(b,-7848.17,-8469.89,.056,.5,14);
+  guest(b,-7847.56,-8468.61,.056,-2.55,3);
+  guest(b,-7839.25,-8476.5,-.016,1.58,12,6.3);
+  parking(b,-7833.58,-8475.47,6,ultra,34);
+  parking(b,-7838.62,-8522.42,10,ultra,102);
+  parking(b,-7832.89,-8461.4,7,ultra,21);
+}

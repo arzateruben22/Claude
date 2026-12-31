@@ -1,3 +1,4 @@
+import { dinerWalk,motelCourt } from './Forecourt';
 import { ShapeUtils, Vector2 } from 'three';
 import survey from '../../../data/anaheim/harbor-v2.json';
 import type { Batch } from '../StreetMesh';
@@ -178,8 +179,8 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
 export function harborBuilding(b:Batch,data:number[],ultra:boolean){
   const lot=lots.get(data[0]*1e6+data[1]);
   if(!lot)return false;
-  if(lot.id===3869)diner(b,lot,ultra);
-  else if(lot.id===3868)motel(b,lot,ultra);
+  if(lot.id===3869){diner(b,lot,ultra);dinerWalk(b,ultra);}
+  else if(lot.id===3868){motel(b,lot,ultra);motelCourt(b,ultra);}
   else {
     const style=finishOf(lot);
     roofDeck(b,lot,lot.h*.1-.64);

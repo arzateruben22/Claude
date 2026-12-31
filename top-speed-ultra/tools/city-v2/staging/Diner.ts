@@ -200,7 +200,7 @@ export function diner(b:Batch,lot:Lot,ultra:boolean) {
   // Two blades of the kitchen exhaust above the low roof.
   b.box(x+7,4.77,z-7,2.18,1.15,1.32,0,0xa69e8d);
   b.box(x+7,5.37,z-7,2.32,.09,1.49,0,0x776d58);
-  const bx=x-23.7,bz=z+3.65;
+  const bx=x-20.5,bz=z+.78;
   blade(b,bx,bz,ultra);
   b.box(bx,.17,bz,4.8,.42,1.64,-.77,0xd4a379);
   b.box(bx,.38,bz,4.57,.068,1.43,-.77,0x765141);

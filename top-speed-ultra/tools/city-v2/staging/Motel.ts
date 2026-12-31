@@ -281,6 +281,19 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
       }
     }
     if(west||court)balcony(b,f,w,ultra&&west);
+    if((west||court)&&!bridge&&w>=4.8){
+      const fixtures=Math.max(1,Math.round(w/5.4));
+      for(let k=0;k<fixtures;k++){
+        const u=(k/fixtures-.5)*w+.29;
+        for(const y of [2.29,5.57]){
+          const [x,,z]=f.pt(u,y,.112);
+          b.box(x,y,z,.23,.42,.16,f.wall.a,0x83573b);
+          f.face(u-.084,u+.084,y-.146,y+.146,0xffce89,.21);
+          b.code(1,8192+970);
+          if(ultra)b.glints.push({x,z,y,colour:0xffb65e,width:.26,reach:14});
+        }
+      }
+    }
     if(!ultra)continue;
     const rolled=i===22||i===23||i===25;
     f.face(-half,half,eave-.19,eave,chalk,rolled?.29:.062);

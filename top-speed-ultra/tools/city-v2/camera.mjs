@@ -1,12 +1,10 @@
 // Run from top-speed-ultra after npm run build. node tools/city-v2/camera.mjs --set=before
 // Optional --game=<file> --match='^harbor-0[1-4]' --frames=3 --redo. Does not open the shipping build.
-import {chromium} from 'playwright';
+import {openBrowser,launch} from './boot.mjs';
 import {mkdirSync,writeFileSync,existsSync,readFileSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {gpuMemInit} from '../../tests/gpu-mem.mjs';
 import {stations,lights,sizes} from './points.mjs';
 const option=(key,def)=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)??def;
 const set=option('set','trial'), match=new RegExp(option('match','.*')), frames=Number(option('frames','2'));
@@ -14,44 +12,8 @@ const out=resolve('tests/out/city-v2',set), game=resolve(option('game','dist/top
 const file=readFileSync(game), gameBytes=file.length, gzipBytes=gzipSync(file).length, hash=createHash('sha256').update(file).digest('hex');
 mkdirSync(out,{recursive:true});
 const log=(...a)=>console.log(new Date().toISOString(),...a);
-const browser=await chromium.launch({executablePath:process.env.CITY_CHROME||undefined,
-  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-precise-memory-info','--disable-gpu-watchdog']});
+const browser=await openBrowser();
 const errors=[];
-async function launch(viewport,quality) {
-  const ctx=await browser.newContext({viewport,deviceScaleFactor:3,hasTouch:true,isMobile:true});
-  await ctx.addInitScript(gpuMemInit);
-  await ctx.addInitScript(()=>{
-    globalThis.__allStreets=true;
-    let seed=0x6a31;
-    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-    localStorage.setItem('tsu.settings',JSON.stringify({v:9,quality:'low',style:'retro',adaptive:false,qualityChosen:true,
-      start:'Anaheim: Harbor Blvd',density:'moderate',time:'day',weather:'clear'}));
-    localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality:'low',scale:1,target:60,skipped:true,rounds:[]}));
-  });
-  const page=await ctx.newPage();page.setDefaultTimeout(600000);
-  function error(e){errors.push(String(e));log('ERROR',String(e).slice(0,500))}
-  page.on('pageerror',error);page.on('console',m=>{if(m.type()==='error'&&/WebGL|shader|context lost/i.test(m.text()))error(m.text())});
-  await page.goto(pathToFileURL(game).href+'?device=phone');
-  await page.waitForFunction(()=>window.__game?.net&&document.querySelector('.overlay.menu')&&!document.querySelector('.overlay.loading-screen'));
-  await page.evaluate(async()=>{const g=window.__game;g.hold(true);await g.warmIdle()});
-  log('menu',quality);
-  log('starting Free Drive',viewport);
-  await page.getByRole('radio',{name:/Free Drive/}).click();
-  await page.getByRole('button',{name:'Start run',exact:true}).click();
-  await page.waitForFunction(()=>!window.__game.inAttract&&!document.querySelector('.overlay.menu,.loadbar'));
-  log('warming',quality);
-  log('drive',await page.evaluate(async q=>{
-    const g=window.__game;await g.warmIdle();g.hold(true);
-    const ultra=q==='ultra';
-    g.updateSettings({...g.settings,quality:ultra?'ultra':'low',style:ultra?'standard':'retro',
-      look:ultra?'hd':'retro',adaptive:false,qualityChosen:true,density:'moderate'});
-    await g.warmIdle();g.hold(true);
-    if(!g.city)g.enterCity({x:-7871,z:-8380,h:Math.PI});
-    const gl=g.renderer.getContext(), ext=gl.getExtension('WEBGL_debug_renderer_info');
-    return [g.settings.quality,g.settings.style,g.dev.phone,g.city.graph.links[13].closed,ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)];
-  },quality));
-  return {ctx,page};
-}
 function pose({v,time,weather,quality,frames}){
   const g=window.__game,p=g.phys,gl=g.renderer.getContext(),link=g.city.graph.links[v.id],path=link.path(v.reverse);
   if(link.closed||(!link.twoWay&&v.reverse)||v.s>path.len)throw Error('Invalid station '+v.point);
@@ -108,7 +70,7 @@ try {
     }
     if(!todo.length)continue;
     log(set,shape,quality,todo.length);
-    const {page,ctx}=await launch({width,height},quality);
+    const {page,ctx}=await launch(browser,game,{width,height},quality,errors,log);
     for(const job of todo){
       const {name,v,lighting}=job;
       const row=await page.evaluate(pose,job);
