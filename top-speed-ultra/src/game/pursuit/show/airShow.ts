@@ -35,7 +35,7 @@ export interface AirFrame {
   chase: Chase; view: PlayerView; traffic: Traffic; env: AirWorld; scene: THREE.Scene; camera: THREE.Camera;
   root: THREE.Vector3;                               // where the car is drawn (scene metres)
   show: boolean; street: boolean; high: boolean; retro: boolean; hdr: boolean; still: boolean; outside: boolean;   // `still`: reduced motion; `outside`: the camera is outside the car
-  hold?: boolean;                                    // Unstoppable Heat's comic page is up: its aircraft wait for it
+  hold?: boolean;                                    // Unstoppable Heat's first moment: its aircraft wait for it
   gap?: { l: number; r: number };                    // a phone on its side: the free sky between the rear view and the heat box, -1..1 of the picture (l >= r: not known)
 }
 

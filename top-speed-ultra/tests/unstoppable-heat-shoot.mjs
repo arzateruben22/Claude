@@ -1,4 +1,4 @@
-// Unstoppable Heat in the real game, seen and checked: the comic page as the drive freezes, then the jets, the planes and the wide view.
+// Unstoppable Heat in the real game, seen and checked: the driver's thought while the drive goes on, then the jets, the planes and the wide view.
 //   node tests/unstoppable-heat-shoot.mjs <game.html> <out dir> [--look=retro|ultra] [--size=390x844] [--time=day|night] [--cam=chase|cockpit] [--scale=1] [--who=chad] [--reduced]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -23,18 +23,16 @@ const until = (f, arg) => page.waitForFunction(f, arg, { polling: 50 }), words =
 await until(() => window.__game.hudT !== undefined && document.querySelector('.hud-heat:not([hidden])')); await page.waitForTimeout(1500);
 expect(await page.evaluate(() => document.querySelector('.heat-pips').getClientRects().length > 0), 'before it, the five-level icon is there');
 await page.evaluate(() => { const g = window.__game; g.over = false; g.pur.bust = 0; g.chase.goSix(); });
-await until(() => document.querySelector('.comic')); await page.evaluate(() => { window.__game.comicT = 60; const c = document.querySelector('.comic'); c.style.animation = 'none'; }); await page.waitForTimeout(900);
-const s0 = await page.evaluate(() => window.__game.phys.s); await page.screenshot({ path: `${out}/${name}-comic.png` });
-expect((await page.evaluate(() => window.__game.phys.s)) === s0, 'the drive stands still behind the page');
-await page.evaluate(() => window.__game.setPaused(true)); await page.waitForTimeout(400); expect(!(await page.$('.comic')), 'the page is away from the pause screen');
-await page.evaluate(() => { window.__game.setPaused(false); }); await page.waitForTimeout(400); expect(!!(await page.$('.comic')), 'and back after it'); let all = await words();
-await page.evaluate(() => { window.__game.comicT = 0.01; }); await until(() => !document.querySelector('.comic')); expect(true, 'the page goes and the game is back');
+const s0 = await page.evaluate(() => { const g = window.__game, s = g.phys.s; g.pur.bust = 0; g.fastForward(0.8, {}, 101); return s; });
+await until(() => document.querySelector('.hud-thought:not([hidden])')); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${name}-thought.png` }); let all = await words();
+expect((await page.evaluate(() => window.__game.phys.s)) > s0 + 40, 'the drive goes on under it'); expect(/they've cut my brakes!!/i.test(all), 'the bubble says it'); expect(!(await page.$('.comic')), 'no comic page');
+{ const b = await page.evaluate(() => { const r = document.querySelector('.hud-thought p').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }); expect(b[0] > 8 && b[1] < w - 8 && b[2] > 8 && b[3] < h, `it is all on the screen: ${b.map(Math.round)}`); }
 // (stepped by hand after that: a software renderer draws too few frames a second to fly in)
 for (const [k, secs] of [['coming', 1.5], ['over', 7]]) {
   await page.evaluate(async (secs) => { const g = window.__game; g.paused = false; for (let i = 0; i < secs * 30; i++) { g.pur.bust = 0; g.over = false; g.pur.free = 5; g.traffic.cars.splice(0, 1e9, ...g.traffic.cars.filter((c) => c.cop)); g.fastForward(1 / 30 - 1e-6, {}, 101); g.updateCamera(1 / 30); g.car.root.position.y += 0; g.airFrame(1 / 30); } }, secs);
   const f = await page.evaluate(() => window.__game.frames); await until((f) => window.__game.frames > f + 2, f); await page.screenshot({ path: `${out}/${name}-${k}.png` });
 }
-all += await words();
+all += await words(); expect(!(await page.$('.hud-thought:not([hidden])')), 'and it goes');
 const s = await page.evaluate(() => { const g = window.__game, q = document.querySelector('.hud-heat'), S = g.airShow.six; return { six: g.chase.six, icon: q.querySelector('.heat-pips').getClientRects().length + q.querySelector('b').getClientRects().length, min: g.floorMph, fov: g.camera.fov, planes: S?.planes?.filter((p) => p.here).length, mph: Math.round(g.phys.vx * 2.236936) }; });
 expect(s.six && s.icon === 0, `the five-level icon is gone`); expect(s.min === 225 && /225/.test(all), `the minimum on the screen is ${s.min}`); expect(!/heat (6|six)/i.test(all), 'no "Heat 6" on the screen'); expect(s.planes === 5, `${s.planes} aircraft hold over you`);
 console.log(name, JSON.stringify(s)); await browser.close(); process.exit(bad ? 1 : 0);

@@ -46,15 +46,10 @@ await check('it never cools, and it is gone with the run', () => {
 });
 await check('its words: the voice line is the owner\'s; no player reads "Heat 6"; no long dashes', () => {
   expect(M.LINES.heat6.text === "Unstoppable heat. There's no going back.", M.LINES.heat6.text); expect(!/six|6/i.test(M.LINES.heat6.from + M.LINES.heat6.text), 'its line names a number');
-  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''), files = ['src/ui/ComicPage.tsx', 'src/ui/comicPage.css', 'src/ui/HUD.tsx', 'src/ui/App.tsx', 'src/game/Game.ts', 'src/ui/Settings.tsx', 'src/game/pursuit/radio.ts'];
-  for (const f of files) expect(!/heat[\s-]+(6|six)\b/i.test(strip(src(f))), `${f} says it`); const page = strip(src('src/ui/ComicPage.tsx')); expect(!/\u2014|\u2013/.test(page), 'a long dash');
-  expect(/They've cut <br \/>my brakes!!/.test(page) && /Unstoppable<\/span> <span>Heat/.test(page), 'the page\'s words');
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''), files = ['src/ui/HUD.tsx', 'src/ui/App.tsx', 'src/game/Game.ts', 'src/ui/Settings.tsx', 'src/game/pursuit/radio.ts'];
+  for (const f of files) expect(!/heat[\s-]+(6|six)\b/i.test(strip(src(f))), `${f} says it`); const hud = /<div className="hud-thought"[^\n]*/.exec(src('src/ui/HUD.tsx'))?.[0] ?? ''; expect(!/\u2014|\u2013/.test(hud), 'a long dash');
+  expect(/<p>They've cut my brakes!!<\/p>/.test(hud), 'the driver\'s bubble'); expect(!/comic/i.test(src('src/ui/App.tsx') + strip(src('src/game/Game.ts'))), 'the comic page is still there');
   expect(/data-six', pu\.six/.test(src('src/ui/HUD.tsx')) && /\.hud-heat\[data-six\] > :is\(b, \.heat-pips\) \{ display: none !important/.test(src('src/ui/styles.css')), 'the icon stays');
-});
-
-await check('every driver has a face for the page', () => {
-  const ids = [...src('src/ui/CastPicker.tsx').match(/PORTRAITS: Record<CastId, string> = \{([^}]*)\}/)[1].matchAll(/'([a-z-]+)':|\b(chad|chadaline|luna)\b/g)].map((m) => m[1] ?? m[2]); expect(ids.length === 9, ids.join());
-  for (const id of ids) expect(readFileSync(join(root, `src/ui/assets/heat/faces/${id}.webp`)).length > 3000, id); return ids.join(', ');
 });
 
 // ---- the aircraft
@@ -83,17 +78,17 @@ await check('the faster song goes round with no gap', () => {
   expect(s.jump < s.usual, `a jump of ${s.jump.toFixed(3)}`); expect(s.before > 0.01 && s.after > 0.01, `silence at the join: ${s.before.toFixed(3)} | ${s.after.toFixed(3)}`); return `${(n / SR).toFixed(2)} s round; ${s.before.toFixed(2)} | ${s.after.toFixed(2)} at the join, a step of ${s.jump.toFixed(3)} (the song's own go to ${s.usual.toFixed(2)})`;
 });
 const js = (await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { AudioEngine } from './src/game/audio/AudioEngine'; export { LINES } from './src/game/pursuit/radio'; export { round } from './src/game/audio/pursuitSound';` }, bundle: true, write: false, format: 'iife', globalName: 'PS', logLevel: 'error', loader: { '.mp3': 'empty', '.m4a': 'empty' }, define: { 'import.meta.env': '{}' } })).outputFiles[0].text;
-const uri = (f) => `data:audio/mpeg;base64,${readFileSync(join(root, f)).toString('base64')}`, clips = { './radio/heat6.mp3': uri('src/game/audio/radio/heat6.mp3') }; for (const f of ['brake-line-cut', 'comic-slam', 'heat6-riser', 'fighter-flyover', 'spyplane-overhead']) clips[`./heat/${f}.mp3`] = uri(`src/game/audio/heat/${f}.mp3`);
+const uri = (f) => `data:audio/mpeg;base64,${readFileSync(join(root, f)).toString('base64')}`, clips = { './radio/heat6.mp3': uri('src/game/audio/radio/heat6.mp3') }; for (const f of ['brake-line-cut', 'heat6-riser', 'fighter-flyover', 'spyplane-overhead']) clips[`./heat/${f}.mp3`] = uri(`src/game/audio/heat/${f}.mp3`);
 const args = ['--no-sandbox'], browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })), page = await browser.newPage(); page.on('pageerror', (e) => { fail++; console.log('  FAIL  page error', String(e)); });
 await page.setContent('<p>heat</p>'); await page.addScriptTag({ content: js });
-/** 9 s: at 1 s it begins; at 4.1 s the page is gone and the jets come. `loud`: every slider at its end */
+/** 9 s: at 1 s it begins; at 3.9 s the voice is out and the jets are heard. `loud`: every slider at its end */
 const run = (o) => page.evaluate(async ({ clips, SR, o }) => {
   const SECS = 9, raw = new OfflineAudioContext(2, SR * SECS, SR); Object.defineProperty(raw, 'state', { get: () => 'running' }); const go = raw.resume.bind(raw); window.AudioContext = function () { return raw; };
   let q = 7; Math.random = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const E = new PS.AudioEngine(); E.vol = o.loud ? { master: 1, engine: 1, ambient: 1 } : { master: 0.8, engine: 0.6, ambient: 0.7 }; E.start(); E.beginPursuit(); const P = E.pursuit; await P.load(clips, (p) => /([^/]+)\.mp3$/.exec(p)[1]); const DT = 0.05, L = PS.LINES.heat6, got = {};
   for (let k = 0; k * DT < SECS - 1e-6; k++) { const t = k * DT, f = () => {
-    if (k === 20 && !o.none) { E.chaseSound('six'); got.secs = E.radioSay('heat6', L.from, L.text, 2, true); got.loaded = P.clips.size; } if (k === 82 && !o.none) E.chaseSound('flyover');
-    E.update(DT, { rpm: 7000, throttle: 1, speed: 100, slip: 0, limiter: false, scrape: 0, cockpit: false }); E.hearPursuit(DT, { heat: 5, near: 25, side: 0, units: 7, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 100, six: k > 82 && !o.none && !(o.end && k > 130) }); got.planes = !!P.planes; };
+    if (k === 20 && !o.none) { E.chaseSound('six'); got.secs = E.radioSay('heat6', L.from, L.text, 2, true); got.loaded = P.clips.size; } if (k === 78 && !o.none) E.chaseSound('flyover');
+    E.update(DT, { rpm: 7000, throttle: 1, speed: 100, slip: 0, limiter: false, scrape: 0, cockpit: false }); E.hearPursuit(DT, { heat: 5, near: 25, side: 0, units: 7, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 100, six: k > 78 && !o.none && !(o.end && k > 130) }); got.planes = !!P.planes; };
     if (!k) f(); else void raw.suspend(t).then(() => { f(); go(); }); }
   const b = await raw.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1); let peak = 0; for (let i = 0; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
   const rms = (a, z) => { let e = 0; for (let i = a * SR | 0; i < z * SR; i++) e += l[i] ** 2; return 10 * Math.log10(e / ((z - a) * SR) + 1e-12); };
@@ -102,9 +97,9 @@ const run = (o) => page.evaluate(async ({ clips, SR, o }) => {
   return { ...got, peak: 20 * Math.log10(peak), page: rms(1, 1.4), voice: rms(1.7, 3.6), fly: rms(4.4, 6), loop: { secs: s.duration, jump: Math.abs(d[0] - d[d.length - 1]), usual, low } };
 }, { clips, SR, o });
 const on = await run({}), none = await run({ none: true }), loud = await run({ loud: true }), end = await run({ end: true }); await browser.close();
-await check('the cut and the slam as the page lands, the voice over everything, done before the page goes; the jets after it', () => {
-  expect(on.loaded === 6, `${on.loaded} of 6 recordings decoded`); expect(on.page - none.page > 0, `the slam: ${f1(on.page - none.page)} dB over the mix`); expect(on.voice - none.voice > 3, `the voice: ${f1(on.voice - none.voice)} dB`); expect(on.secs < six.comic, `the voice is out after ${on.secs.toFixed(2)} s, the page after ${six.comic}`); expect(on.fly - none.fly > 1, `the jets: ${f1(on.fly - none.fly)} dB`);
-  return `slam +${f1(on.page - none.page)} dB, voice +${f1(on.voice - none.voice)} dB (out at ${on.secs.toFixed(2)} s of ${six.comic}), jets +${f1(on.fly - none.fly)} dB over the mix`;
+await check('the line is cut, the voice over everything, the jets as it ends', () => {
+  expect(on.loaded === 5, `${on.loaded} of 5 recordings decoded`); expect(on.page - none.page > 0, `the snap: ${f1(on.page - none.page)} dB over the mix`); expect(on.voice - none.voice > 3, `the voice: ${f1(on.voice - none.voice)} dB`); expect(on.secs < six.roar + 0.35, `the voice is out after ${on.secs.toFixed(2)} s, the jets at ${six.roar}`); expect(on.fly - none.fly > 1, `the jets: ${f1(on.fly - none.fly)} dB`);
+  return `snap +${f1(on.page - none.page)} dB, voice +${f1(on.voice - none.voice)} dB (out at ${on.secs.toFixed(2)} s the jets at ${six.roar}), jets +${f1(on.fly - none.fly)} dB over the mix`;
 });
 await check('never over the ceiling, with every slider up too', () => { expect(on.peak <= -1 && loud.peak <= -1, `${f1(on.peak)}, ${f1(loud.peak)} dBFS`); return `${f1(on.peak)} dBFS, turned up ${f1(loud.peak)}`; });
 await check('the planes\' loop has no seam and stops with the level', () => { const L = on.loop; expect(L.jump < L.usual && L.low > 0.1, `a jump of ${L.jump.toFixed(3)}, down to ${L.low.toFixed(3)}`); expect(on.planes && !end.planes, 'it plays on after it'); return `${L.secs.toFixed(2)} s round, never under ${L.low.toFixed(2)}`; });

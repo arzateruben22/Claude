@@ -129,7 +129,7 @@ export class Chase {
   /** Heat 6 begins (the suite and the owner's preview call it too) */
   goSix() {
     if (this.six) return; this.six = true; this.sixT = 0; this.bar.lost = 0; this.warned = false; this.beat = false;
-    this.jets.next = this.t + CHASE.six.comic + 6; this.jets.called = false;
+    this.jets.next = this.t + CHASE.six.roar + 6; this.jets.called = false;
     // (no spikes from here on (owner, 2026-12-29): you can't brake for them. Those on the road, and those on their way, are off)
     for (const k of this.strips.list) k.live = false; for (const k of this.squad.rows) if (k.live && k.kind === 'strip') k.met = true;
     this.radio.say('heat6', this.t, true); this.on('six', '');

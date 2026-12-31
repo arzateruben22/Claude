@@ -1,6 +1,6 @@
 // The aircraft of Unstoppable Heat (Chase.six; owner, 2026-12-29: "fighter jets and black spy planes hover over you"): three
-// fighters close over the road and two black spy planes higher and further on. They come over you from behind as the comic page
-// goes, hold their places while it lasts, and climb away ahead when it ends. Our own shapes, no marking.
+// fighters close over the road and two black spy planes higher and further on. They come over you from behind as the voice
+// ends, hold their places while it lasts, and climb away ahead when it ends. Our own shapes, no marking.
 //
 // One mesh, one draw call: the air show's own material again (airShader.ts), so nothing is compiled as they come; each has one of
 // its part matrices. Their fires, lamps and shadows go into the air show's one buffer of light.

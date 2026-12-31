@@ -6,6 +6,7 @@ chopped over a build, a riser, half a beat of nothing, then a rolling tech house
 import subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
+PITCH, TEMPO = 0.84, 1.08      # ("Slightly deeper and a tad bit faster", 2026-12-31; samples 1 to 5: 0.9, 1)
 CLEAN = 'clean' in sys.argv; SR = 48000; rng = np.random.default_rng(66)
 def dec(f, af=None): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, *(['-af', af] if af else []), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
 def F(x, kind, f, o=2): return sosfilt(butter(o, f, kind, fs=SR, output='sos'), x, axis=0)
@@ -26,7 +27,7 @@ def sweep(x, fc, q=1.2):                                    # state-variable low
         x = o; q = 0.8
     return x
 def lines(voice):                                           # the take, low, dry and close: its two lines
-    v = dec(voice, 'silenceremove=start_periods=1:start_threshold=-40dB,rubberband=pitch=0.9:formant=preserved'); v = F(v, 'high', 95, 4); e = np.sqrt(np.convolve(v * v, np.ones(720) / 720, 'same')); v = v * (e.max() / np.maximum(e, e.max() * 0.09)) ** 0.62; v += 0.55 * F(v, 'high', 2600) ; v = np.tanh(2.3 * nz(v)); v = F(v, 'high', 110)
+    v = dec(voice, f'silenceremove=start_periods=1:start_threshold=-40dB,rubberband=pitch={PITCH}:tempo={TEMPO}:formant=preserved'); v = F(v, 'high', 95, 4); e = np.sqrt(np.convolve(v * v, np.ones(720) / 720, 'same')); v = v * (e.max() / np.maximum(e, e.max() * 0.09)) ** 0.62; v += 0.55 * F(v, 'high', 2600) ; v = np.tanh(2.3 * nz(v)); v = F(v, 'high', 110)
     e = np.sqrt(np.convolve(v * v, np.ones(960) / 960, 'same')); lo = np.where(e[int(.8 * SR):int(1.7 * SR)] < e.max() * 0.12)[0] + int(.8 * SR); a_end, b0 = lo[0], lo[-1]; A, Bv = v[:a_end + 900].copy(), v[b0:].copy()
     def ends(x, s=0.004): k = int(s * SR); x = x.copy(); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); return x
     A, Bv = ends(A), ends(Bv, .01); print(f'voice: first line {len(A) / SR:.2f} s, second {len(Bv) / SR:.2f} s')

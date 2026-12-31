@@ -141,6 +141,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   // and once more among the mode's numbers, for the seat of a car whose own display shows the mph: the speed and its tag are off the screen there (hud-neon.css)
   const seatMin = useRef<HTMLParagraphElement>(null), seatNo = useRef<HTMLElement>(null);
   // the Autopilot's row in the heat panel
+  const thought = useRef<HTMLDivElement>(null);
   const pilotEl = useRef<HTMLSpanElement>(null), pilotRing = useRef<HTMLElement>(null), pilotT = useRef<HTMLElement>(null), pilotGot = useRef<HTMLSpanElement>(null);
   // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
   const flash = useRef<HTMLDivElement>(null), lock = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
@@ -246,6 +247,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.six ? 'Unstoppable Heat' : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
+          { const th = thought.current, at = pu.thought; if (th) { if (th.hidden === !!at) th.hidden = !at; if (at) { th.style.left = `${(at.x * 100).toFixed(1)}%`; th.style.top = `${(at.y * 100).toFixed(1)}%`; } } }
           const pl = pu.pilot, pe = pilotEl.current;
           if (pe) {
             if (pe.hidden === !!pl) pe.hidden = !pl;
@@ -557,6 +559,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           </div>
           {showFps && <span className="hud-fps" ref={fps}>-- fps</span>}
         </div>
+        <div className="hud-thought" ref={thought} hidden role="status"><p>They've cut my brakes!!</p><i /><i /></div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-haz" ref={haz} hidden>{[0, 1, 2, 3, 4, 5, 6].map((k) => <i key={k} hidden />)}</span>
