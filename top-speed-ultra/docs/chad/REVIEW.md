@@ -123,3 +123,18 @@ node tests/chad-bend.mjs --self-test
 node tools/chad/stride-check.mjs --self-test
 node tools/chad/sequence.mjs seq-03 --contacts
 ```
+
+### Arm carriage during the adjustment
+
+[The 24-frame study](review/Contact-study.jpg) and [the first pinch](review/Jacket.jpg) show the corrected transfer and the earlier, wider elbows. In that pose the right forearm slopes down to the wrist and the other one is nearly level. The latest version brings both elbows under the shoulders, lets the left cuff lead and turns both palms in to keep contact. The upper trapezius and the neck have the same dimensions as before.
+
+| Measurement at the pinch | Earlier | Revised |
+| --- | ---: | ---: |
+| Right elbow outside shoulder | 123.4 mm | 75.1 mm |
+| Right shoulder to elbow drop | 288.3 mm | 303.9 mm |
+| Right wrist above elbow | −58.6 mm | −2.9 mm |
+| Left wrist above elbow | 3 mm | 66.9 mm |
+| Right fingertip to button centre | 10.2 mm | 8.4 mm |
+| Left fingertip to button centre | 9.7 mm | 8.5 mm |
+
+The contact test uses the moving jacket front. It checked 1,220 exposed hand and 866 sleeve points for each of 100 poses. No point passed behind the front panel. It rejected the previous wide pose, then caught a deliberate point behind the jacket, two displaced contacts and four elbow faults. The check only covers this gesture in the original Ultra suit. It cannot prove the absence of contact between fingers.

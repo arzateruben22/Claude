@@ -38,13 +38,13 @@ export function gesture(bones:Bone[],action:Gesture,seconds:number,amount=1){
     const arm=side>0?B.armL:B.armR,delay=side===1?.095:0;
     const w=blend(delay,.56+delay,.95+delay,1.53+delay);
     const pinch=blend(.58,.78,.86,1.18);
-    // Keep elbows out of the side seam. Fold the forearm toward the
-    // overlap first and only then close the fingers over the button.
+    // Relax the upper arms against the ribs. The wrists lift and turn in
+    // over the overlap. Leave the left cuff higher to clear the other hand.
     const upper=side>0;
-    ease(arm,w,upper ? -.036 : .057,-side*((upper ? 1.038 : 1.021)-.06*(1-pinch)),side*(upper ? .405 : .331));
+    ease(arm,w,upper ? .0131 : .0107,-side*((upper ? 1.0543 : 1.0305)-.06*(1-pinch)),side*(upper ? .1721 : .1695));
     ease(arm+1,blend(delay,.51+delay,1.06+delay,1.53+delay),
-      (upper ? -1.747 : -1.49)+.037*(1-pinch),-side*(upper ? .348 : .249));
-    ease(arm+2,w,upper ? -.126 : -.175,side*(upper ? .06 : -.118),.015);
+      (upper ? -1.8934 : -1.3545)+.037*(1-pinch),upper ? -1.2678 : -1.019,upper ? -.9952 : -1.2371);
+    ease(arm+2,w,upper ? .0729 : .1569,upper ? -.279 : .359,upper ? -.7365 : .6971);
     ease(arm+3,w,0,0,-side*(.565+.23*pinch));
   }
   bones[B.head].rotateX(.19*blend(.06,.49,.78,1.31));

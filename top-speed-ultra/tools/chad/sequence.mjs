@@ -1,4 +1,4 @@
-// node tools/chad/sequence.mjs [take] [--proof|--contacts]  Game driver, game car & door on a review set.
+// node tools/chad/sequence.mjs [take] [--proof|--contacts|--jacket]  Game driver, game car & door on a review set.
 import {chromium} from 'playwright';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -8,8 +8,9 @@ import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
 const dir=resolve('tests/out/chad',process.argv[2]||'sequence'),proof=process.argv.includes('--proof');
 const count=600;
-const inspect=process.argv.includes('--contacts');
-const frames=new Set([17,20,23,25,27,28,29,31,34,39,67,71,75,77,79,83,86,94,153,414,431,460,473,504]);
+const jacket=process.argv.includes('--jacket'),inspect=jacket||process.argv.includes('--contacts');
+const frames=new Set(jacket?[67,71,75,77,79,83,86,94]:
+  [17,20,23,25,27,28,29,31,34,39,67,71,75,77,79,83,86,94,153,414,431,460,473,504]);
 mkdirSync(dir,{recursive:true});await studio(dir,false,'sequence.ts');
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
