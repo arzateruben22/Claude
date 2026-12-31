@@ -1,0 +1,7 @@
+PASS mateo-reyes air 45 frames, elbow 71.9 degrees, knee speed 828 at 143 change 34569 at 115 launch 766
+PASS danny-tran air 42 frames, elbow 69.7 degrees, knee speed 868 at 163 change 37783 at 137 launch 703
+PASS marcus-bell air 44 frames, elbow 69.1 degrees, knee speed 761 at 96 change 31232 at 102 launch 646
+PASS kate-morgan air 43 frames, elbow 69.4 degrees, knee speed 854 at 170 change 33915 at 30 launch 730
+PASS leila-farahani air 41 frames, elbow 70.0 degrees, knee speed 926 at 119 change 38734 at 171 launch 770
+PASS jas-cruz air 44 frames, elbow 70.0 degrees, knee speed 969 at 94 change 39569 at 155 launch 843
+PASS chad air 43 frames, elbow 71.4 degrees, knee speed 813 at 96 change 36096 at 138 launch 680

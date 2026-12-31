@@ -443,7 +443,11 @@ export class Animator {
       // leg's path. Never pull the support along with the turning pelvis.
       if (this.moving) {
         const ph = (this.phase + 0.5 * i) % 1, stance = ph+1e-7 < duty;
-        if (f.down && !stance) this.liftOff(f, 0, liftMax);
+        // A long-legged runner can land a fraction before the phase
+        // wraps. Do not immediately lift the same leg for a second time.
+        if (f.down && !stance && (ph < duty+.55*(1-duty) || f.err > .7*Lg)) {
+          this.liftOff(f, 0, liftMax);
+        }
         if (!f.down) {
           if (f.dur > 0) { f.dur = 0; }
           // The phase clock may stall or jump when decelerating or
@@ -457,20 +461,25 @@ export class Animator {
           const pace = sm((spd-1.4)/1.2);
           const shortest = .19+.07*pace;
           const u = stance ? 1 : (ph-duty)/(1-duty);
-          const lo = f.s + dt/Math.max(shortest,Math.min(.38,duration*1.25));
+          const lo = f.s + dt/Math.max(shortest,Math.min(.38+.14*this.runW,duration*1.25));
           const hi = f.s + dt/Math.max(shortest,duration*.93);
           f.s = Math.min(1,Math.max(lo,Math.min(u,hi)));
           // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
           // body for the first third of a long jogging swing while the body ran on)
           const rem = (1 - f.s) * f.flight, e = this.blocky ? mix(f.s, sm(f.s), .62-.27*pace) : sm(f.s);
-          const reach = Math.max(0, spd*rem + lead + clamp(this.accel*.012, -.045, .025)*(1-this.runW));
+          // Absorb part of the ground travel since crossing the
+          // calculated touch-down, instead of bracing a full frame late.
+          const plant = f.s>=1 && stance ? .4*Math.min(dt,ph*Tc)*spd*pace : 0;
+          const reach = Math.max(0, spd*rem + lead - plant + clamp(this.accel*.012, -.045, .025)*(1-this.runW));
           const Lx = hm.x + vhx*reach, Lz = hm.z + vhz*reach;
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           // Zero vertical speed at takeoff and landing. On a block
           // knee even a centimeter of instantaneous lift reads as a kick.
           const rise = Math.sin(Math.PI * f.s);
-          f.h = f.lift * rise * rise;
+          // The heel rolls up first. Bring the toe through a little
+          // later so toe-off does not jerk the knee into deep flexion.
+          f.h = f.lift * rise * rise * (.79+.21*sm(f.s/.5));
           f.pitch = mix(f.pitch0, -(this.forward<0 ? this.forward*.45 : this.forward) * (this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
@@ -500,6 +509,27 @@ export class Animator {
 
   /** advance and write the pose into the bones; returns the head's aim (yaw, pitch) for the eyes */
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
+    // The player controller publishes one position per 60 Hz tick. A
+    // high-refresh display can show a tick twice, while a 30 Hz display
+    // receives two different positions per draw. Process each position's
+    // dynamics once and copy to the visible skeleton only on the last.
+    const prev = group.userData.previousStep;
+    if (prev) {
+      const count = prev.tick-this.lastStep;
+      this.lastStep = prev.tick;
+      if (this.inited && dt > 0 && dt < .05 && !this.wasSit && !this.trans &&
+          (this.anim==='walk' || this.anim==='idle' || this.anim==='turn')) {
+        if (!count && dt < 1/60) return this.gaze;
+        if (count===2) this.advance(1/60,bones,rest,headWorld,group,prev);
+        if (count===1 || count===2) dt = 1/60;
+      }
+    }
+    return this.advance(dt,bones,rest,headWorld,group);
+  }
+
+  private advance(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[],
+    headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D,
+    mid?: { x: number; y: number; z: number; heading: number }) {
     this.t += dt; this.dt = dt;
     this.footHeight = group.userData.footHeight;
     const hints = group.userData;
@@ -515,16 +545,9 @@ export class Animator {
     this.passing += ((hints.passing ?? 0)-this.passing)*this.ease(.15);
     this.restSlot = group.userData.restSlot ?? -1;
     this.restClock = this.restSlot < 0 ? this.t : group.userData.restTime ?? this.t;
-    // Both fixed steps inform the plant and swing decisions. Pose and skin the
-    // body once, independent of how many times the simulation just advanced.
-    const prev = group.userData.previousStep;
-    const paired = prev && prev.tick === this.lastStep + 2 && this.inited && !this.wasSit &&
-      !this.trans && (this.anim === 'walk' || (this.moving && this.anim === 'idle')) && dt > 0 && dt < 0.1;
-    if (paired) this.locomote(dt / 2, group, prev);
     const step = this.legTime > 0 && this.legTime < dt ? dt - this.legTime : dt;
     this.legTime = 0;
-    this.locomote(paired ? dt / 2 : step, group);
-    if (prev) this.lastStep = prev.tick;
+    this.locomote(step,group,mid);
     this.blend = Math.min(1, this.blend + dt / 0.35);
     const w = this.blend * this.blend * (3 - 2 * this.blend);
     this.pose(this.anim, this.a);
@@ -545,7 +568,7 @@ export class Animator {
     }
     this.gaitPose();
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
-    const dyaw = wrap(this.vyaw - group.rotation.y);
+    const dyaw = wrap(this.vyaw - (mid ? mid.heading : group.rotation.y));
     let ty = 0, tp = 0;
     if (this.lookTarget) {
       const hp = headWorld(_p);
@@ -563,6 +586,7 @@ export class Animator {
     this.basis.copy(this.cur.root);
     this.dt = step;
     this.legs(rest);
+    if (mid) return this.gaze;
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     this.place(bones,rest,group,dyaw);
     this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
