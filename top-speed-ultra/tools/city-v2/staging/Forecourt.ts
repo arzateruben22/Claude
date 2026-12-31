@@ -25,6 +25,10 @@ function bed(b:Batch,x:number,z:number,w:number,d:number,ultra:boolean) {
         const X=px+r*s,Z=pz+r*c;
         // Fan the petals from the actual leaf tip. All three faces
         // meet there even when seen along the first petal's edge.
+        // A leaf can be edge-on. Two crossing stems still carry the
+        // petals all the way down to the soil from either approach.
+        b.quad(0x497143,px-.014,.379,pz,px+.014,.379,pz,X+.011,y+.026,Z,X-.011,y+.026,Z);
+        b.quad(0x41613b,px,.379,pz-.014,px,.379,pz+.014,X,y+.026,Z+.011,X,y+.026,Z-.011);
         const rose=i%3?0xec7358:0xb8396b;
         b.triangle(rose,X,y,Z,X-.072,y+.083,Z+.023,X+.033,y+.111,Z-.052);
         b.triangle(0xf78968,X,y,Z,X+.033,y+.111,Z-.052,X+.081,y+.056,Z+.05);

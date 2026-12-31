@@ -138,7 +138,9 @@ function balcony(b:Batch,f:Face,w:number,ultra:boolean) {
   f.face(l,r,deck+(ultra?.89:0),deck+.972,chalk,1.5);
   if(!ultra)return;
   f.slope(l,r,deck-.18,deck-.18,0,1.51,shadow);
-  f.face(l,r,deck+.106,deck+.16,chalk,1.5);
+  f.face(l,r,deck+.106,deck+.16,chalk,1.528);
+  // Thin shadow line along the exposed edge of the soffit.
+  f.face(l,r,deck-.227,deck-.177,shadow,1.49);
   b.near(()=>{
     for(const u of [l,r]){
       b.quad(chalk,...f.pt(u,deck,1.5),...f.pt(u,deck,1.439),
@@ -149,7 +151,7 @@ function balcony(b:Batch,f:Face,w:number,ultra:boolean) {
     const n=Math.round(w/.62);
     for(let i=0;i<n;i++) {
       const u=l+(i+.5)*w/n;
-      f.face(u-.026,u+.026,deck,deck+.92,chalk,1.5);
+      f.face(u-.026,u+.026,deck,deck+.91,chalk,1.47);
     }
   });
 }
@@ -233,13 +235,35 @@ function roof(b:Batch,p:number[][],eave:number,high:number) {
 
 // Connector 1457 passes under the upper floor, from edge 25 to edges
 // 18 and 19. An uninterrupted wall or foundation here blocks the court.
-function passage(b:Batch,p:number[][]) {
+function passage(b:Batch,p:number[][],ultra:boolean) {
   const P=(i:number,y:number)=>[p[i][0],y,p[i][1]], soffit=deck-.19;
   for(const [i,j] of [[25,20],[18,26]]) {
     b.quad(shadow,...P(i,-.1),...P(j,-.1),...P(j,soffit),...P(i,soffit));
     b.tone(.5,.5,.82,.82);
   }
   b.quad(0xba896a,...P(25,soffit),...P(26,soffit),...P(18,soffit),...P(20,soffit));
+  if(!ultra)return;
+  // The drive joins the forecourt to the service aisle under the rooms.
+  // Stop the gallery slabs at the actual opening rather than laying a
+  // whole rectangle across the service entrance.
+  const flat=(left:number,right:number,at:number,until:number,y:number,paint:number)=>
+    b.quad(paint,left,y,at,left,y,until,right,y,until,right,y,at);
+  flat(-7854.78,-7840.91,p[26][1],p[25][1],-.012,0x76695d);
+  flat(-7852.01,-7842.78,p[26][1]+.018,p[25][1]-.018,-.009,0x554c46);
+  for(const [start,end,edge] of [[p[25][1],p[23][1],-7851.16],[p[38][1],p[26][1],-7851.36]]){
+    flat(-7854.8,edge,start,end,-.011,0xc0a683);
+    const count=Math.round((end-start)/1.39);
+    for(let j=1;j<count;j++) {
+      const z=start+j*(end-start)/count;
+      flat(-7854.79,edge,z-.011,z+.011,-.007,0x7d6351);
+    }
+  }
+  // Continuous wall wash and two lamps fitted flush above the drive.
+  for(const u of [-7845.36,-7850.14]){
+    b.box(u,soffit-.019,-8484.9,.267,.034,1.37,0x664334);
+    flat(u-.091,u+.091,-8485.51,-8484.29,soffit-.039,-0xffdda7);
+    b.lamps.push({x:u,z:-8484.9});
+  }
 }
 
 export function motel(b:Batch,lot:Lot,ultra:boolean) {
@@ -247,7 +271,7 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
   for(let i=0;i<lot.p.length;i+=2)p.push([(lot.x+lot.p[i])/10,(lot.z+lot.p[i+1])/10]);
   const high=lot.h/10,eave=high-1.31;
   roof(b,p,eave,high);
-  passage(b,p);
+  passage(b,p,ultra);
   for(let i=0;i<p.length;i++){
     const [ax,az]=p[i],[cx,cz]=p[(i+1)%p.length];
     const w=Math.hypot(cx-ax,cz-az),half=w/2;

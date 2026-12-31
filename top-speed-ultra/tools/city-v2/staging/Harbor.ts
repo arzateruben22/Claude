@@ -5,6 +5,8 @@ import type { Batch } from '../StreetMesh';
 import { edge, type Lot, Wall } from './Wall';
 import { diner } from './Diner';
 import { motel } from './Motel';
+import { produce } from './Market';
+import { miramar } from './Miramar';
 import { letters } from './Lettering';
 
 // The name is an internal lot description unless a public legend is given.
@@ -161,6 +163,7 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
     }
   }
   if(!front)return;
+  if(ultra&&style.kind==='market')produce(w);
   if(awning)canopy(w,3.04,style.top==='tile'?0xb94c2c:trim,style.top==='tile',ultra,style.kind==='hotel'?3.2:.97);
   if(pass)return;
   if(style.legend){
@@ -203,6 +206,7 @@ export function harborBuilding(b:Batch,data:number[],ultra:boolean){
       }
       frontage(w,lot,i,style,ultra);
     }
+    if(lot.id===3867)miramar(b,lot,ultra);
     if(lot.id===2545) {
       // The passage over 3760 has no supports in the traffic lane.
       const pos=(i:number)=>[(lot.x+lot.p[2*i])*.1,3.62,(lot.z+lot.p[2*i+1])*.1];

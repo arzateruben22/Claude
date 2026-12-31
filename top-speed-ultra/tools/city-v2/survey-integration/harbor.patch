@@ -263,7 +263,9 @@
        else this.stops.set(path,[stop]);
 --- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
-@@ -1,8 +1,11 @@
+@@ -1,8 +1,13 @@
++import { HARBOR_SHADE } from './city-v2/HarborShade';
++import { harborBuilding } from './city-v2/HarborLoader';
 +import { HARBOR_GATE, HARBOR_PAVING } from './city-v2/HarborPaving';
 +import { inHarbor,harborApproach } from './city-v2/HarborZone';
  import { courtNear, padRoom } from './LotSurface';
@@ -275,7 +277,7 @@
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -56,6 +59,8 @@
+@@ -56,6 +61,8 @@
  export const INSIDE = 8192;
  const ROOM = { room: 0, nx: 0, nz: 0 };
  export class Batch {
@@ -284,7 +286,7 @@
    fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
    private pos: number[] = [];
    private indices: number[] = [];
-@@ -394,6 +399,8 @@
+@@ -394,6 +401,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -293,7 +295,7 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
-@@ -585,6 +592,7 @@
+@@ -585,6 +594,7 @@
      geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
      const mesh = new THREE.Mesh(geo,mat);
      mesh.receiveShadow = true;
@@ -301,7 +303,7 @@
      mesh.userData.neon = spreadNames(this.neon);
      mesh.userData.glints = this.glints;
      mesh.userData.gates = this.gates;
-@@ -594,9 +602,15 @@
+@@ -594,9 +604,15 @@
      return mesh;
    }
  }
@@ -318,15 +320,15 @@
    for (const road of graph.cells.get(id) ?? []) {
      const arms=road.departure ? [] : approaches(graph,road);
      b.road(road,id,graph,arms);
-@@ -683,6 +697,7 @@
+@@ -683,6 +699,7 @@
  export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
    const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
    mat.onBeforeCompile = shader => {
-+    shader.uniforms.urbanHarbor = {value:inHarbor(-7879,-8414)};
++    shader.uniforms.urbanHarbor = {get value(){return !!harborBuilding;}};
      shader.uniforms.urbanNight = night;
      shader.uniforms.urbanDetail = ultra;
      shader.uniforms.urbanWet = look.wet;
-@@ -711,6 +726,7 @@
+@@ -711,6 +728,7 @@
          if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
        #endif`);
      shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
@@ -334,14 +336,55 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -921,6 +937,80 @@
+@@ -734,6 +752,7 @@
+       float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
+       if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
+       vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
++      vec3 harborRoom = vec3(-1.);
+       float roomK = 0., wallShade = 1., leafK = 0.;
+       if (street.x > 0. && street.x < 0.95) {
+         float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
+@@ -899,7 +918,12 @@
+       }
+       // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
+       // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
+-      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && urbanDay < 0.999 && street.x > -4095.) {
++      // Both the noon glass and evening spill see the same furniture.
++      // Bounds cover just the three ground-floor glazed storefronts.
++      bool hbMarket = cityPos.x < -7858. && cityPos.x > -7861. && cityPos.z < -8369. && cityPos.z > -8380.;
++      bool hbRoom = urbanHarbor && citySkin > 135.5 && cityPos.y < 3.15 && (hbMarket ||
++        (cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8474.));
++      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && (hbRoom || urbanDay < 0.999) && street.x > -4095.) {
+         float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
+         vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
+         vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
+@@ -920,7 +944,102 @@
+         // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
-         vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
+-        vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
++        vec3 shop = vec3(0.);
++        if (!hbRoom) shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
 +        // The diner and reception desk share the shop ray. Rear teak
 +        // boards, a lit service pass and a lower foreground booth slide
 +        // at independent depths. No extra pass, atlas or program.
-+        if (urbanHarbor && shopF && cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8474.) {
++        if (hbRoom && hbMarket) {
++          // The back coolers are deeper than the wooden produce island.
++          // Warm clerestory, cool glass, an aisle in front of the doors.
++          vec2 org=vec2(dot(cityPos.xz+vec2(7859.8,8374.5),tg),cityPos.y);
++          vec2 slope=rt.xy/max(.28,rt.z), rear=org+4.7*slope, island=org+1.7*slope;
++          float aa=clamp(fw,.01,.21);
++          float frame=1.-smoothstep(.036,.04+aa,abs(mod(rear.x+.64,1.28)-.64));
++          float vents=1.-smoothstep(.023,.027+aa,abs(mod(rear.y,.39)-.195));
++          vec3 chill=mix(vec3(.025,.054,.048),vec3(.19,.34,.34),smoothstep(.05,2.53,rear.y));
++          chill=mix(chill,vec3(.053,.076,.062),max(frame,.84*vents));
++          float canopy=smoothstep(2.33,2.38+aa,rear.y);
++          vec3 color=mix(chill,vec3(.59,.33,.122),canopy);
++          color+=vec3(.93,.62,.26)*(1.-smoothstep(.033,.068+aa,abs(rear.y-2.47)));
++          float bin=1.-smoothstep(.0,aa,rBox(vec2(mod(island.x+1.65,3.3)-1.65,island.y-.53),vec2(1.23,.53)));
++          vec3 fruit=mix(vec3(.71,.16,.027),vec3(.183,.34,.056),step(.5,fract(island.x*.73)));
++          shop=mix(color,mix(vec3(.17,.067,.025),fruit,smoothstep(.82,.88+aa,island.y)),bin);
++        } else if (hbRoom) {
 +          // One continuous set of counters across all panes. Coordinates
 +          // are local metres, independent of each pane's UVs or sill.
 +          vec2 offset = rt.xy / max(.26,rt.z);
@@ -404,6 +447,10 @@
 +          float windowF=pow(1.-min(1.,rt.z),4.);
 +          shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
 +        }
++        if (hbRoom) {
++          float hazeR=smoothstep(55.,99.,length(vViewPosition));
++          harborRoom=mix(shop*.59+vec3(.007,.013,.019),vec3(.12,.093,.073),hazeR);
++        }
 +        if (urbanHarbor && !shopF) {
 +          vec2 rangeH = abs(cityPos.xz + vec2(7879.2,8413.75));
 +          float blendH = 1. - smoothstep(150.,183.,max(rangeH.x,rangeH.y));
@@ -415,7 +462,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1100,9 @@
+@@ -1010,7 +1129,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -425,7 +472,15 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1111,6 +1203,54 @@
+@@ -1049,6 +1170,7 @@
+       #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
+       #include <lights_fragment_begin>
+       #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
++      ${HARBOR_SHADE}
+       reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
+       .replace('#include <opaque_fragment>', `
+       // Cool skylight separates silhouettes from the unlit stretches.
+@@ -1111,6 +1233,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -480,7 +535,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1364,23 @@
+@@ -1224,6 +1394,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -765,6 +820,16 @@
              float lid = 1. - smoothstep(0.36, 0.36 + fw, mr);
              road = mix(road, vec3(0.085, 0.078, 0.072) * (0.75 + 0.5 * step(0.5, fract(mf.x * 9.)) * step(0.5, fract(mf.y * 9.))), lid) * (1. - 0.6 * dBand(abs(mr - 0.38), 0.02, fw));
            }
+@@ -228,7 +228,8 @@
+                 if (!shop && !door) { vec3 film = dayFilm(fract(sd * 3.3), 1. - rt.z + 0.2 * (bh - 0.5));
+                   mir = dayMirror(reflect(ray, wn)) * mix(film, vec3(1.), 0.7 * fr) * (0.34 + 0.8 * fr) * (0.8 + 0.4 * bh); room = film * (0.020 + 0.055 * citySun); }
+                 #ifndef CITY_HIGH
+-                if ((shop || door) && far < 70.) {
++                if (harborRoom.x >= 0.) room = harborRoom;
++                else if ((shop || door) && far < 70.) {
+                   // a lit shop behind the glass: one box a bay, 3.2 m high and 4 m deep (the ray meets its walls once)
+                   vec3 box_ = vec3(bw, 2.95, 3.0 + 1.6 * bh), dir = vec3(rt.xy, rt.z);
+                   vec3 at = vec3(g, 0.); vec3 tm = (mix(vec3(0.), box_, step(0., dir)) - at) / (dir + vec3(1e-4) * sign(dir + 1e-6));
 --- a/top-speed-ultra/src/game/anaheim/Skyline.ts
 +++ b/top-speed-ultra/src/game/anaheim/Skyline.ts
 @@ -1,3 +1,4 @@
