@@ -1,0 +1,252 @@
+{
+  "quality": "low",
+  "tier": "ultra",
+  "warm": false,
+  "cost": {
+    "state": [
+      [
+        "loading",
+        1234
+      ],
+      [
+        "ready",
+        7448
+      ]
+    ],
+    "decode": [
+      [
+        "portrait.webp",
+        1247,
+        7429
+      ],
+      [
+        "surface.webp",
+        1247,
+        6856
+      ],
+      [
+        "portrait-lite.webp",
+        1247,
+        6877
+      ],
+      [
+        "surface-lite.webp",
+        1247,
+        7447
+      ]
+    ],
+    "long": [
+      [
+        476,
+        550
+      ],
+      [
+        1048,
+        5322
+      ]
+    ],
+    "images": [
+      [
+        "portrait.webp",
+        6359,
+        6683,
+        887528
+      ],
+      [
+        "surface.webp",
+        6360,
+        6646,
+        174692
+      ],
+      [
+        "portrait-lite.webp",
+        6360,
+        6647,
+        134592
+      ],
+      [
+        "surface-lite.webp",
+        6360,
+        6664,
+        33570
+      ],
+      [
+        "card.webp",
+        7459,
+        7481,
+        13552
+      ]
+    ]
+  },
+  "records": [
+    {
+      "hour": 12,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25308,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 23,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 23,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": 33.393,
+        "az": 181.272,
+        "daylight": 1,
+        "city": 0
+      }
+    },
+    {
+      "hour": 16.75,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25308,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 64,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 64,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": 0.937,
+        "az": 241.445,
+        "daylight": 0.91,
+        "city": 0.701
+      }
+    },
+    {
+      "hour": 22,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25308,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [
+          {
+            "batch": "people-blobs",
+            "crowd": 64,
+            "patches": 3
+          }
+        ],
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [
+        {
+          "batch": "people-blobs",
+          "crowd": 64,
+          "patches": 3
+        }
+      ],
+      "light": {
+        "alt": -62.447,
+        "az": 285.691,
+        "daylight": 0,
+        "city": 0.9
+      }
+    }
+  ],
+  "errors": []
+}

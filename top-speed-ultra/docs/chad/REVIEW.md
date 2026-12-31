@@ -220,3 +220,11 @@ The optional `--warm` flag on `tools/chad/place.mjs` prepares the maps on a sepa
 ## Revised rig checks
 
 The updated 4,780,640-byte neutral GLB passed the static geometry, draw and allocation checks. The revised animation file had 721 matching times and transforms per track. The new bind meshes passed the four-level body check. All twelve Ultra and Retro silhouettes passed with differences of 0.745 to 1.187 percent by union area. The 120 outfit samples passed. Negative controls caught the 14 body faults, a wider Retro figure, the four budget defects, invalid sleeves, uncovered gloves and all thirty grey-hand samples. A second check retained 8.4 and 8.5 mm minimum contact distances at the jacket and detected bad elbow carriage, an overlap and misplaced fingers.
+
+## Game comparison on the same sidewalk
+
+[Compare the two model tiers](review/grounded/Driver-tiers.jpg) at noon, sunset and night. The upper row uses the Ultra model, the lower row Retro. Both worlds are on Low. [Before and after in Ultra](review/grounded/Ultra-lighting.jpg) shows the original colours and missing contacts above, and the revised version below. The native Ultra images are [noon](review/grounded/ultra/noon.png), [sunset](review/grounded/ultra/sunset.png) and [night](review/grounded/ultra/night.png).
+
+Each recording used the standalone V&V page and the same 390 × 844 camera. The local venue advanced normally, including its cloud and guest movement. Both actors stood at a 91 mm ankle height in all three lighting setups. At noon 23 crowd patches shared the batch with the driver's three. Sunset and night had 64 other entries apiece. The second render of every frame left the count unchanged. All four Ultra surfaces and both Retro surfaces received the venue's light fill. No page error appeared.
+
+These images predate the subsequent adjustment to the returning leg. The Ultra entry was cold and followed the preflight scheduling change. The earlier Retro entry used the first server setup. The pair cannot measure the relative cost of the two tiers.

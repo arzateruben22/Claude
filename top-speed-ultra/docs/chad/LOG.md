@@ -335,3 +335,11 @@ Changed only the full driver's swing trajectory. The shoe hangs back while the f
 Maximum travel for a vertex while the entire sole was flat stayed at 1.01 mm. In 311 paired samples across the fast cycle, vertices within one millimetre of the ground on consecutive ticks moved at most 1.59 mm horizontally per tick. The test rejected an intentional 14.1 mm slide. The 704-pose bend sweep still found no hand points inside the suit. Worst shoe depth was 0.63 mm at pool bend, zero while sprinting. Sprint hip acceleration increased to 10.00 m/s² in the 60 Hz straight-line test. Both sample rates and all twelve deliberate faults passed. The original body assertions passed on this rig.
 
 NEXT. Review ticks 464 to 523 in both cameras, including the contact frames and the shoulder and jaw silhouettes. Check the Ultra street views and final export and build results. The hard stop and full physical device matrix remain open.
+
+## Dec 31, 08:15 PT · Both tiers on the same sidewalk
+
+Compared all six native Ultra before and after pictures and the combined tier board. The selected four-mesh actor recorded 44,924 triangles, three contact patches and a repeated camera count that matched at each of three clocks. Both ankles read 91 mm in every frame. The number of other patches stayed at 23 in the first picture, then 64 twice. No page errors. The two tiers were captured in separate runs and the sky changes between them. Both use the game venue's Low world. Neither capture establishes the HD sun-shadow result.
+
+Both read as the same adult Chad. The hair silhouette and thick frames hold at the phone scale, though facial shading hides the exact hairs of the part and beard. The body is tall and the coat has visible turnover at the lapel without relying on the face. The profile and stride have their own tests. The new game pictures are standing poses. The five issues most apparent here are the very soft night contact, the dark side of the face, little detail along the hairline, flat-looking trousers at this resolution and the venue's curved sky boundary.
+
+NEXT. Review the new 60-tick sprint, finish the serial release checks and the remaining items in REVIEW.md. The later recovery tweak is separate from these standing shots.
