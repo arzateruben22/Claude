@@ -1,0 +1,37 @@
+You are the lead environment artist for my iPhone racing game, OC Ultra: Top Speed. It is set in Orange County, California. Two streets are closed in version 1 because the buildings need to look much better: Harbor Blvd (wide, busy, motels, diners, palm trees) and Diamond Boulevard (the rich street: luxury shops, glass, valet, black stone). Your job is the full building art for both, for version 2.
+
+I need real game textures, not concept art.
+
+THE LOOK: SOUTHERN CALIFORNIA, BUSY BUT NOT A MEGACITY
+- It must not look like New York or Tokyo. No skyscrapers, no brick walk-ups, no fire escapes, no stacked vertical signs, no walls of neon or screens, no signs in Asian scripts.
+- Low and wide: most buildings are 1 to 3 stories. The hotels go to 6, the condo tower to 8 at most.
+- Harbor: stucco, painted block, Spanish tile roofs, 1960s Googie diners and motels, big roadside signs, awnings, sun-faded color.
+- Diamond: modern coastal California. Pale stone, black stone, warm wood, wide glass, clean lines, bougainvillea and planters by the doors.
+- Busy comes from life, not height: many different shopfronts side by side, awnings, painted window signs, patio lights, posters, lit windows, a different color and shape for each shop.
+
+STAGE 1, DO THIS FIRST, THEN STOP AND SHOW ME
+4 buildings, day and night: 2 for Harbor, 2 for Diamond. I approve the look before you make the rest.
+
+STAGE 2, AFTER I SAY GO, IN BATCHES OF 4 BUILDINGS
+- Harbor Blvd, 12 buildings: retro motel, diner, taco shop, gas station, tire and wheel shop, car wash, liquor-free corner market, strip mall, donut shop, arcade, mid-rise hotel, parking structure.
+- Diamond Boulevard, 12 buildings: exotic car showroom, watch boutique, fashion flagship, jewelry store, rooftop restaurant, luxury hotel, art gallery, glass condo tower, private garage club, sneaker boutique, spa, bank-style stone building.
+
+FOR EACH BUILDING, SEPARATE PNG FILES
+1. front-day: the front wall, perfectly flat and straight on. No perspective, no sky, no ground, no people, no cars, no trees in front.
+2. front-night: the SAME image, same windows and signs in the same pixels, lit for night.
+3. glow: black everywhere except what gives off light at night (signs, windows, lamps). Same layout.
+4. side: a plain side wall that matches and tiles left to right.
+
+RULES
+- 2048 x 1024 for wide buildings, 1024 x 2048 for tall ones. The building fills the frame edge to edge.
+- Even, soft light in the day version. No strong shadows baked in.
+- Realistic, crisp, premium. It has to read well at 60 mph and at 200 mph: big clear shapes, strong signs, not tiny detail.
+- Every name and sign is invented. No real brands, logos or real buildings. No alcohol, no bars, no smoking, no gambling.
+- Spell every sign correctly. Zoom in and check each one.
+- White and warm lights mostly. Neon only as an accent, never rainbow.
+
+NAMES
+harbor-01-motel-front-day.png, harbor-01-motel-front-night.png, harbor-01-motel-glow.png, harbor-01-motel-side.png, and so on. diamond-01-... for the other street.
+
+DELIVER
+One zip per batch, plus a contact sheet showing every building day and night side by side. Tell me honestly which ones came out weak and redo those before you send the zip. If you can't match day and night exactly, say so and give me the day version and the glow only.

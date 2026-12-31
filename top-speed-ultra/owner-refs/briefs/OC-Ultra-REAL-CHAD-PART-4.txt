@@ -1,0 +1,210 @@
+PROJECT OC ULTRA: THE REAL CHAD
+PART 4. ADD TO PARTS 1, 2 AND 3.
+
+==================================================================
+0. THE JOB
+==================================================================
+Turn Chad into a real looking human man, in a true 3D model, in the real game. Real proportions, real skin, real hair, real cloth, real posture, real movement. In Ultra he should look like a man you could meet. In Retro he must still clearly be that same man, only lighter.
+
+He is the character people pay for. He has to be worth it in the first second.
+
+This CHANGES one rule in Parts 2 and 3. They say every body stays as it is. For Chad, and only Chad, that is lifted: rebuild his body, head, hair, hands and clothes. Everyone else stays block style. Luna stays exactly as she is.
+All other rules in Parts 1, 2 and 3 apply: how you work, licenses, honesty, tests, logs, limits.
+Branch: codex/od-chad, from claude/pursuit-one. Log: top-speed-ultra/docs/chad/LOG.md.
+Part 3 gives him human movement. This part gives him the body it moves, and his own style of moving.
+
+==================================================================
+1. THE PICTURES
+==================================================================
+Attached, and in owner-refs/images/chad-today-2026-12-30/ if your branch has them:
+A. CHAD-TODAY-4-views.png: Chad as he is in the game right now. START HERE. This is his identity.
+B. CHAD-TODAY-head-close.png: his head today, with the heavier stubble I approved.
+C. CHAD-HAIR-TARGET-side-part.png: the hair I want. Use it for the hair, not for the stylized face.
+Older pictures of him in the repository show stud earrings, a loose curl on the forehead or fuller hair. Those are out of date. Ignore them.
+
+KEEP, SO HE IS STILL CHAD
+- square strong jaw, full lips, straight nose, strong low brows, warm tan skin
+- the heavier stubble he has today: dense on jaw, chin and upper lip, lighter on the cheeks
+- black rectangular sunglasses, no maker's mark
+- black double-breasted suit, peak satin lapels, six silver buttons, white shirt open at the neck, no tie, white pocket square
+- silver diamond watch on his LEFT wrist
+- black oxford shoes
+- broad shoulders, big chest and arms, narrow waist. 1.88 m tall
+- NO earrings
+
+FIX. THESE ARE HIS REAL FAULTS TODAY
+- the hair looks like a ribbed helmet, with thick even ridges and a hard edge over the fade
+- there is no clear side part from the front
+- the forehead and hairline are a hard box
+- the head is small for the shoulders and the neck is a plain tube
+- the arms stand away from the body like a toy's, the forearms balloon, the shoulders have no form
+- the trousers are thick tubes with no knee, no break and no crease, and the legs are short for his trunk
+- the jacket is one smooth shell: no folds, no thickness, no buttonholes, a wavy hem
+- the lips and nose look molded, the skin has one even tone, the ears are simple
+
+==================================================================
+2. HIS HAIR. READ THIS TWICE
+==================================================================
+A classic side part comb over.
+- a clean, visible part LINE on HIS LEFT side, thin, showing scalp, running from the hairline back toward the crown with a slight curve. You can see it from the front, from the three-quarter view and from above
+- from the line, the long top is combed across to his right and slightly back, with a low lift at the front. Sleek, not poofy
+- on his left, below the line, the short side is combed back and down
+- tight skin fade at the sides and back, soft and gradual, no hard step
+- a natural hairline: small uneven hairs at the edge, soft corners at the temples
+- near black, with a soft satin shine that moves along the strands. Fine strands grouped in natural clumps of different widths. No ridges, no helmet, no wet plastic
+- a few loose fine hairs, and it moves a little in wind and when he runs
+- his outfits with hats, goggles and the Black Crown still sit correctly on it
+Build it from hair cards or fine sculpted groups with a strand texture, whichever looks best at the cost. No sorting faults, no see-through holes, no shimmer.
+
+==================================================================
+3. MAKE A REAL 3D MODEL
+==================================================================
+Do not stretch the present shapes until they pass. Make a proper character:
+1. SCULPT: a detailed master model of the head, body, hands and clothes, anatomically correct. Use Blender in the background with Python if you can install it, or your own code. Use any 3D generation tool you truly have for a first form, never for the final result without cleaning. Check that its license allows commercial use and say which tool it was.
+2. REBUILD: clean game mesh with loops that bend correctly at shoulder, elbow, wrist, hip, knee, mouth and eyes.
+3. BAKE: color, relief, roughness and shade from the master to the game model.
+4. RIG: skin weights with no collapsing elbows, no candy wrapper wrists, and corrective shapes for shoulder, elbow, hip and knee.
+5. LEVELS: near, middle, far and crowd, each checked by eye.
+6. EXPORT: one command that rebuilds the game file from the master. Keep the source files. Put big masters outside the app download.
+If a tool cannot be installed, say so and use the best route left. Do not fake a model with pictures on flat cards.
+
+WHAT YOU DELIVER FOR REUSE
+- chad-master (.blend if Blender was used) and chad.glb with skeleton, textures and every level
+- a neutral pose, a face test, a turntable page
+So he can be rendered again later for the store, the menu, trailers and pictures.
+
+ORIGINAL PERSON
+He is my invented character. Do not make him look like any real actor, model or celebrity, and never scan or copy a real person's face. No real brand on the suit, glasses, watch or shoes.
+
+==================================================================
+4. HEAD AND FACE
+==================================================================
+- a real skull underneath: brow, eye sockets, cheekbones, jaw corner, chin
+- a small natural unevenness between left and right
+- skin with pores, fine lines at the eyes and mouth, slight redness at nose and ears, color that changes over the face, soft light passing through ears and nose
+- stubble as real short hairs near and a clean texture far. Never a grey smear
+- lips with soft edges, fine creases and a slight natural shine. No lipstick look
+- brows made of hairs
+- real eyes behind the glasses, wet, that move and blink, seen when light passes the lens or when an outfit has no glasses
+- sunglasses with real thickness, hinges, nose rest on the nose, and correct reflections of the place he is in
+- teeth and tongue good enough for talking and laughing
+- expressions: calm, smirk, laugh, focus, annoyed, surprised, pain, tired. His default is a very slight smirk
+- at least 12 mouth shapes for speech
+No dead stare, no wax, no doll.
+
+==================================================================
+5. BODY AND HANDS
+==================================================================
+- about seven and a half to eight heads tall, long legs, shoulders wide but human. An athlete in a good suit, not a cartoon
+- neck with the two front muscles, the throat, and a real join to the shoulders. The collarbones show in the open shirt
+- arms hang close. Fingertips at mid-thigh
+- hands: right size, knuckles, tendons, nails, veins, creases, warm palms. The same skin tone everywhere, in the car, on the sill, on foot
+- no skinny arms, no balloon arms
+
+The hands at the wheel are separate files (src/onfoot/blocky/arms.ts, wheel-hands.ts, wheel-hand-data.ts, real-hands.ts, cast-hands.ts). Match his new skin, sleeve, cuff and watch there so he is one man in both places. Other people's hands are cut from his: theirs must not change.
+
+==================================================================
+6. THE SUIT
+==================================================================
+- fine black wool that reads as cloth: a weave near, soft sheen at an angle, never plain black. You can see its form at night
+- satin lapels with a roll, thick edges, stitched buttonholes, vents, pockets, sleeve buttons, a lining you glimpse when he moves
+- real shirt collar and placket, 1.5 cm of cuff showing, a folded pocket square
+- folds where cloth folds: elbow, armpit, waist, knee, and a soft break over the shoe
+- cloth that moves: jacket hem, lapels and trouser legs swing and settle, cheaply, with bones and springs. No cloth through cloth
+- the jacket behaves when he sits, drives, raises an arm or gets out of a car
+- leather shoes with soles, welt, laces and creases
+- the watch with real links, a glass and light in the stones
+ALL HIS OUTFITS in the wardrobe must fit the new body, with no gap, no skin through cloth. Test every one, standing, walking, sitting.
+
+==================================================================
+7. HOW HE STANDS AND MOVES
+==================================================================
+Use the system from Part 3. If it is not ready, build his set on the present animator and join them later.
+POSTURE: tall, chest open without puffing, shoulders down and back, weight on one leg, one hand near a pocket or a button. Calm. He owns the room and does not need to prove it.
+WALK: slow and even. Long step, small sway in the shoulders, arms close, wrists loose, head still. He looks before he turns. About 1.2 to 1.4 m/s
+BRISK WALK: same man, purpose in it, a hand holding the jacket closed
+JOG, RUN, SPRINT: trained and strong. High knees, elbows near 90 degrees, jacket flying, hair moving a little. Out of breath only after a real sprint
+STOPS: a settling step, then he fixes the jacket or a cuff. Not every time
+OWN HABITS, rare and never in step: straighten the cuff, check the watch, button the jacket, lift the glasses a centimeter, run a hand along the hair, a slow nod
+WAVE: two fingers from the brow, or one lazy open palm. Never a big happy wave
+TALK: few gestures, exact ones. Leans in to listen. Laughs with the shoulders
+IN THE CAR: relaxed grip, real turn of the wrists, shoulders into fast corners
+GETTING IN AND OUT: one smooth move, buttons the jacket as he stands. Never slower than today
+Feet never slide. The player's control always comes first.
+
+==================================================================
+8. ULTRA AND RETRO
+==================================================================
+ULTRA: everything above. Skin, hair, cloth and glasses use the real light of the place: sun, sky, neon, police lights, headlights. Correct in shade, at noon, at sunset, at night and in rain.
+RETRO: the SAME shape, face, hair with its part line, stubble, suit and movement. Fewer triangles, smaller textures, simpler light. He must not turn back into a toy. Put Ultra and Retro next to each other: anyone must say "same man".
+Both: he sits naturally beside block style people. He is meant to stand out, but light, shadow and ground contact must match theirs.
+
+EVERY PLACE HE IS SEEN
+driver page and picker, garage, store and pack card, menu film, on foot at Vega & Vinnie's, the car seat seen from outside, first person arms, getting in and out, wardrobe, photo pictures, results, the Unstoppable Heat comic page. List them all, check them all. Make new still pictures of him where the game uses stills.
+The fans and staff based on his older simple body stay as they are.
+
+==================================================================
+9. LIMITS
+==================================================================
+One Chad on screen, most of the time. He may cost more than others, but not without limit:
+- near model: at most 45,000 triangles with hair in Ultra, 15,000 in Retro. Middle at most 12,000. Far at most 2,500
+- at most 4 draw calls near in Ultra, 2 in Retro, 1 far. Today he is one. Prove each extra one is worth it
+- textures: at most 16 MB of graphics memory in Ultra and 5 MB in Retro, compressed where the phone supports it. Free his textures when he is not in view
+- download: at most 5 MB, loaded only when he is needed. The menu never waits for him
+- his whole cost: at most 1 ms of processor time a frame, for bones, cloth and hair
+- no hitch when he appears, no added loading screen
+- the game's total memory stays inside the limits of Part 2. If you need room, find it
+If the present tests hold a lower number for him, do not edit them. Report the exact clash with pictures of what it buys, and I decide.
+
+IF HE FAILS TO LOAD, show today's Chad. Keep today's Chad in the code behind a switch until I say yes to the new one.
+
+==================================================================
+10. ROUNDS
+==================================================================
+1. HEAD ONLY. Neutral light, 8 angles, beside my pictures. At least 5 rounds. Hair and part line first
+2. BODY AND SUIT. 4 views, same framing as picture A (tools/chad-sheet.mjs makes it)
+3. IN THE GAME, standing, Ultra and Retro, noon, sunset, night
+4. WALK, RUN, SIT, DRIVE, TALK
+5. Outfits, all places, all levels, cost, tests
+Show me rounds 1 and 2 as pictures, then keep going without waiting.
+
+AFTER EVERY ROUND ask, and write the answers down:
+- is he still Chad?
+- at a glance, a man or a doll?
+- can you see the part line?
+- is the stubble real hair or dirt?
+- cover the face: is the body human?
+- cover the body: is the face human?
+- does the suit weigh something?
+- does he look good in motion, not only still?
+- the 5 worst things left?
+
+FAULTS TO HUNT: helmet hair, plastic skin, wax lips, one even skin tone, bug eyes, doll neck, floating glasses, sausage fingers, balloon sleeves, tube legs, suit painted on the body, shoulders that collapse, clothes through clothes, black blob at night, glowing skin in the dark, different skin on hands and face.
+
+==================================================================
+11. TESTS
+==================================================================
+tests/chad-body.mjs        proportions, watch side, part side, no earrings, no holes, no flipped faces
+tests/chad-bend.mjs        200 poses: no collapse, no cloth through skin above 5 mm
+tests/chad-outfits.mjs     every outfit, 6 poses each
+tests/chad-looks.mjs       Ultra and Retro have the same outline within 2 %
+tests/chad-skin.mjs        face and hand tone match in day, sunset and night
+tests/chad-cost.mjs        the limits above
+tests/chad-fallback.mjs    broken file, slow file, low memory: today's Chad, no error
+Run the present ones too: chad-look, chad-fans, cast-lock, cast-perf, cast-lod-cost, luna-*, walk-light, onfoot-motion, and the car door tests. Everyone else must be pixel for pixel the same.
+Each new test must fail when you break the thing on purpose. Prove it once.
+
+==================================================================
+12. WHAT YOU GIVE ME
+==================================================================
+1. codex/od-chad, pushed, building, tested
+2. Chad before and after, 4 views and head close, same camera, unedited
+3. Ultra and Retro side by side
+4. a 30 second film: he gets out of the car, buttons the jacket, walks, waves, talks, runs, stops
+5. the turntable page for my iPhone, with buttons for Ultra, Retro, walk, run, wave, talk
+6. chad.glb and the master
+7. the cost table, before, after, limit
+8. every test with its true result, every tool and source with its license
+9. what is still not good enough
+
+START NOW with the head. If a session ends, commit, write the next step in LOG.md, and tell me to type "continue".

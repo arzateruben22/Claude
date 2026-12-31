@@ -1,0 +1,254 @@
+OC ULTRA: TOP SPEED
+CITY PACK, VERSION 2. THE WHOLE PROJECT IN ONE PROMPT.
+
+==================================================
+1. YOUR JOB
+==================================================
+You are the lead environment artist for my iPhone racing game, OC Ultra: Top Speed, set in Orange County, California. You are making all the building art for two streets that open in version 2:
+- HARBOR BLVD: wide, busy, warm, a little sun-worn. Motels, diners, tacos, tires, donuts.
+- DIAMOND BOULEVARD: the rich street. Showrooms, watches, fashion, stone, glass, greenery.
+
+You already made 4 pictures I love: Cometa Diner, Sol Nuevo Motel, Galería Prisma, and Café Azahar with its two neighbors. Those are the style. Match them.
+
+Those pictures are scenes. Now I need game parts: flat walls, glow maps, cut-out signs and repeating materials. My developer builds the 3D shapes and puts your art on them.
+
+==================================================
+2. HOW TO WORK
+==================================================
+- Do the whole list in the order it is written. Do not stop to ask me questions. If something is unclear, choose what fits the 4 pictures, write the choice in the notes file, and keep going.
+- Do not send plans, mood boards or descriptions in place of files.
+- One image per file. Never put several parts in one picture. The contact sheets are the only exception.
+- Make a real image for every file on the list. Never fill a gap with a placeholder, a copy of another file or a blurry enlargement.
+- If you hit a limit on images, time or message length, stop cleanly. Send a zip of everything finished, then a short list: DONE, NOT DONE, NEXT. When I type "continue", start at NEXT. Do not redo finished files, and do not start over.
+- Never say a file is finished if it is not in the zip.
+
+If you have a code tool, use it for these jobs, because it is more exact than drawing them:
+- cropping and resizing to the exact pixel size (crop to shape first, never stretch)
+- making each glow map directly from its own finished wall picture, so they line up perfectly
+- making sign backgrounds transparent
+- testing repeating materials
+- contact sheets, the manifest and the zips
+
+==================================================
+3. THE LOOK
+==================================================
+SOUTHERN CALIFORNIA, BUSY BUT NOT A MEGACITY
+- Must not look like New York or Tokyo. No skyscrapers, brick walk-ups, fire escapes, stacked vertical signs, walls of neon, video screens, or signs in Asian scripts.
+- Low and wide. Most buildings are 1 to 3 stories. Hotels up to 6. The condo building up to 8.
+- Busy comes from life: different shopfronts side by side, painted window lettering, lit interiors, tile, texture, a different color and shape for every shop.
+
+HARBOR materials: stucco in peach, coral, cream, mint and faded teal. Painted block. Breeze block. River rock. Terrazzo. Clay tile. Chrome window frames. A little fading and dust, never ruined or scary.
+
+DIAMOND materials: pale travertine, honed black stone, warm walnut slats, brushed brass, wide clear glass, soft plaster. Spotless.
+
+LIGHT AT NIGHT: warm white and soft white. Color only as a small accent on a sign. Never rainbow.
+
+READS AT SPEED: players pass at 60 to 200 mph. Use big clear shapes, strong contrast between shops and large lettering. Skip tiny detail nobody will see.
+
+QUALITY: realistic, crisp, premium. Straight edges. No smeared textures, melted objects, warped windows or fake letters.
+
+==================================================
+4. HARD RULES
+==================================================
+- No real brands, logos, car badges, product packaging, landmarks or theme park imagery. No castles, no mouse shapes, nothing that resembles a real company.
+- Every business name is invented. Use the names on this list exactly.
+- No alcohol anywhere: no bottles on shelves that look like liquor, no wine or champagne glasses, no beer signs, no bars.
+- No smoking or vaping, gambling, weapons, or adult content.
+- No readable phone numbers, web addresses, prices or street numbers.
+- Spell every word correctly, accents included. Zoom in on every sign and check it letter by letter.
+- No watermarks or signatures.
+
+==================================================
+5. THE FILES FOR EVERY BUILDING
+==================================================
+Each building gets 3 files.
+
+A) WALL-DAY    street-number-name-wall-day.png
+The front wall only, from the ground line to just under the roof, drawn flat like an architect's elevation.
+- Camera dead center, zero perspective. Vertical lines are vertical. Horizontal lines are horizontal. Windows on the left and right are the same shape as windows in the middle.
+- The wall fills the image from edge to edge. No border.
+- INCLUDE: walls, trim, windows, doors, interiors seen through the glass, flat window lettering, wall lamps.
+- LEAVE OUT: sky, roof, palm trees, plants, flowers, people outside, cars, bikes, sidewalk, street, reflections of the street, umbrellas, awnings, and the big main sign. Leave the wall behind the sign clean and finished.
+- People inside: none, or a few small soft shapes far back.
+- Light: soft, even, neutral daylight. No sunset color, no hard shadows, no shadow from anything left out. Interior lights look off or barely on.
+
+B) WALL-GLOW    street-number-name-wall-glow.png
+Same size and exact same layout as wall-day. Pure black (#000000) everywhere except what gives off light at night: interiors through windows, lamps, light strips. Warm white, natural falloff. Not every upstairs window is lit: about 6 in 10.
+
+C) SIGN    street-number-name-sign.png
+The main sign alone, straight on, no perspective, transparent background, letters and bulbs lit. No poles, no wall, no glow spilling past the sign's edge. Longest side 1024 pixels.
+
+SIZES
+- WIDE walls: 2048 x 1024
+- TALL walls: 1024 x 2048
+- Ground floor of TALL buildings takes the bottom quarter of the image.
+PNG, sRGB. Signs keep their transparency.
+
+==================================================
+6. FIRST, THE 4 BUILDINGS YOU ALREADY DESIGNED
+==================================================
+Turn them into parts first. Keep their names, colors and materials.
+
+harbor-01-diner    WIDE    sign: COMETA DINER
+Cream and mint block, river rock pier, slanted chrome windows, red booths and a counter inside, double glass doors, "24H" in white on the glass.
+
+harbor-02-motel    WIDE    sign: SOL NUEVO MOTEL
+Coral stucco, two floors, teal doors, white railing drawn flat on the second floor, curtained windows, warm wall lamps, an office window with OFFICE lettering. No castle poster. Use an orange grove poster.
+
+diamond-01-gallery    WIDE    sign: GALERÍA PRISMA
+Black stone panel, travertine band, tall walnut door, wide glass with large abstract paintings and a bronze sculpture inside. Nobody holds a drink.
+
+diamond-02-cafe-row    WIDE    sign: CAFÉ AZAHAR
+Three shops in one wall: a blue flower shop on the left with "Jazmín" on the glass, the café in the middle with pale brick and an espresso counter, a dark green bookshop on the right with "Libros Voltio" on the glass.
+
+==================================================
+7. HARBOR BLVD, 10 MORE BUILDINGS
+==================================================
+harbor-03-tacos    WIDE    sign: TACOS EL FARO
+White and cobalt tile, big order windows, a hand painted menu board with drawings and no prices, stainless kitchen inside, warm yellow light.
+
+harbor-04-gas    WIDE    sign: PACIFICO FUEL
+The shop building only, no pumps. White panels with an orange and teal stripe, glass doors, snack shelves with plain made-up packages.
+
+harbor-05-tires    WIDE    sign: RÍOS TIRE & WHEEL
+Three roll-up doors, two open to a clean bright shop with lifts and stacked tires, one closed. Painted block in faded blue, a wall of wheels behind glass.
+
+harbor-06-carwash    WIDE    sign: SPLASH LANE
+1960s car wash wall. Aqua and white tile, a long glass tunnel with soft colored brushes inside, bold wave stripe.
+
+harbor-07-market    WIDE    sign: NARANJA MARKET
+Neighborhood corner market. Cream stucco with an orange band, crates of fruit behind glass, painted window lettering: FRESH FRUIT, ICE, SNACKS.
+
+harbor-08-stripmall    WIDE    sign: HARBOR PLAZA
+Five narrow shops in one wall, each a different color, with flat lettering on the glass: LAUNDRY, NAILS, PHONE REPAIR, KARATE, BARBER.
+
+harbor-09-donuts    WIDE    sign: MOONRISE DONUTS
+Pink and white, a long glass donut case, checkered tile, a round window, cheerful and bright.
+
+harbor-10-arcade    WIDE    sign: PIXEL PIER ARCADE
+Deep navy stucco with a pale starburst pattern, wide dark glass with softly lit made-up arcade cabinets inside. The only Harbor building with a cooler glow.
+
+harbor-11-hotel    TALL    sign: MIRAMAR INN
+Six floors. Cream stucco, teal balcony panels drawn flat, even rows of curtained windows, a glass lobby on the ground floor.
+
+harbor-12-parking    WIDE    sign: PARK
+Three-level parking structure. Pale concrete bands, open dark levels, breeze block panels, a stair tower with a painted orange poppy mural.
+
+==================================================
+8. DIAMOND BOULEVARD, 10 MORE BUILDINGS
+==================================================
+diamond-03-showroom    WIDE    sign: VALENTE MOTORI
+Exotic car showroom. Floor to ceiling glass between thin black frames, white floor inside, three supercar shapes under soft covers. No visible car design or badges.
+
+diamond-04-watches    WIDE    sign: MERIDIANO
+Watch boutique. Honed black stone, small deep display windows framed in brass, each lit like a jewel box, one tall central door.
+
+diamond-05-fashion    WIDE    sign: CASA LUMBRE
+Fashion flagship. Two floors of pale travertine, tall windows with mannequins in simple elegant clothes, sheer curtains upstairs.
+
+diamond-06-jewelry    WIDE    sign: AURELIA
+Warm ivory plaster with soft arches, brass frames, velvet displays, a scalloped stone band.
+
+diamond-07-restaurant    WIDE    sign: TERRAZA LUNA
+Restaurant front. Walnut slats, folding glass doors, candlelit tables inside set with plates and water glasses only.
+
+diamond-08-hotel    TALL    sign: THE ALBA
+Six floor luxury hotel. Travertine, recessed windows with bronze frames, a tall glass and walnut lobby.
+
+diamond-09-condos    TALL    sign: BAHÍA RESIDENCES
+Eight floors. Wide glass, white slab edges, walnut ceilings glimpsed inside, varied curtains so it feels lived in.
+
+diamond-10-garageclub    WIDE    sign: CLUB 88 GARAGE
+Private car club. Charcoal metal panels, four frosted glass garage doors with soft car silhouettes behind them, one plain black door.
+
+diamond-11-sneakers    WIDE    sign: SOLECITO
+Sneaker boutique. Raw pale concrete, one huge window, a backlit wall of plain made-up sneakers, one bright yellow door.
+
+diamond-12-spa    WIDE    sign: AGUA CLARA
+Spa. Ribbed pale stone, frosted glass, a slim vertical window with greenery inside, very calm.
+
+==================================================
+9. SHARED MATERIALS, 1024 x 1024 EACH
+==================================================
+Straight on, even light, no shadows, no objects. Each repeats in every direction with no visible seam and no obvious repeating mark. Test each one by tiling it 3 x 3 and looking at it. Fix any seam.
+
+mat-01-stucco-coral.png
+mat-02-stucco-cream.png
+mat-03-stucco-mint.png
+mat-04-block-teal.png
+mat-05-breezeblock-cream.png
+mat-06-riverrock.png
+mat-07-clay-roof-tile.png
+mat-08-flat-roof-gravel.png
+mat-09-concrete-pale.png
+mat-10-travertine.png
+mat-11-black-stone.png
+mat-12-walnut-slats.png
+mat-13-plaster-ivory.png
+mat-14-metal-charcoal.png
+mat-15-sidewalk-harbor.png
+mat-16-sidewalk-diamond.png
+
+==================================================
+10. STREET PIECES, TRANSPARENT BACKGROUND
+==================================================
+Straight on, no ground, no shadow, whole object in frame, clean edges with no white or dark halo. Longest side 1024.
+
+prop-01-palm-tall.png
+prop-02-palm-short.png
+prop-03-olive-tree.png
+prop-04-bougainvillea.png
+prop-05-agave-planter.png
+prop-06-flower-pots.png
+prop-07-awning-red-white.png
+prop-08-awning-yellow-white.png
+prop-09-awning-navy.png
+prop-10-awning-green.png
+prop-11-streetlamp-harbor.png
+prop-12-streetlamp-diamond.png
+prop-13-bus-bench-no-ads.png
+prop-14-street-sign-harbor.png    text: HARBOR BLVD
+prop-15-street-sign-diamond.png    text: DIAMOND BLVD
+prop-16-open-sign.png    text: OPEN
+
+==================================================
+11. CHECK EVERY FILE BEFORE IT GOES IN THE ZIP
+==================================================
+WALLS
+[ ] A straight grid laid over it shows no leaning, narrowing or curved lines.
+[ ] No sky, roof, plant, person outside, car, sidewalk or awning.
+[ ] The glow map laid over it lines up on every window.
+[ ] Exact size.
+SIGNS
+[ ] Spelled exactly as listed. Real transparency, not a painted checkerboard.
+MATERIALS
+[ ] No seam in a 3 x 3 tile.
+EVERYTHING
+[ ] No real brand, no alcohol, no fake letters, no watermark.
+[ ] It belongs next to the 4 original pictures.
+If a file fails, redo it up to 3 times. If it still fails, leave it out and write why in the notes.
+
+==================================================
+12. WHAT TO SEND
+==================================================
+Folders: /harbor  /diamond  /materials  /props  /sheets
+- Zips of 40 MB or less, named OC-Ultra-City-Pack-1.zip, -2.zip and so on.
+- /sheets: one contact sheet for each street. Every building's wall-day, wall-glow and sign in a row, with its file name.
+- manifest.csv: file name, width, height, transparent yes or no, status.
+- notes.txt: choices you made, files that failed and why, and the 5 weakest files in your honest opinion.
+
+THE FULL COUNT
+Buildings: 24 x 3 = 72
+Materials: 16
+Street pieces: 16
+TOTAL: 104 files, plus sheets, manifest and notes.
+
+ORDER
+1. The 4 finished designs (section 6)
+2. The rest of Harbor (section 7)
+3. The rest of Diamond (section 8)
+4. Materials (section 9)
+5. Street pieces (section 10)
+6. Checks, sheets, manifest, notes, zips
+
+Start now with harbor-01-diner. Do not reply with a plan. Keep going until everything is done or you hit a limit, then send what is finished and tell me what is NEXT.

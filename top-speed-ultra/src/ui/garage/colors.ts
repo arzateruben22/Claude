@@ -26,9 +26,10 @@ export interface Colour {
 const WRAPS = ITEMS.filter((i) => i.slot === 'paint'), hexOf = (h: string) => parseInt(h.slice(1), 16);
 // (Aurora's own pearl is drawn over this clear coat: ultra/pearl.ts. Every other wrap is a finish: ultra/finish.ts)
 const wrapLook = (id: string): StageLook => carFinish(id, false).paint ?? { id, hex: hexOf(WRAPS.find((i) => i.id === id)!.hex), finish: { metalness: 0.27, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.07, flake: true } };
-/** the finish a car wears over its garage paint: an Ultra wrap (every car wears it, in Free Drive), or a store finish of its own */
-export function wornLook(car: string): StageLook | null {
-  const wrap = ultraSlot('paint');
+/** the finish a car wears over its garage paint: an Ultra wrap (whichever car you drive wears it, in Free Drive), or a store finish of its own.
+ *  A car you aren't driving (`driven` false) is shown in its own colour (owner, 2026-12-30), as the menu's row already does */
+export function wornLook(car: string, driven = true): StageLook | null {
+  const wrap = driven ? ultraSlot('paint') : null;
   return wrap && WRAPS.some((i) => i.id === wrap) ? wrapLook(wrap) : equippedPaint(car);
 }
 const or = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts[parts.length - 1]}` : parts[0] ?? '');
@@ -55,6 +56,6 @@ export function coloursOf(game: Game, car: CarDef, saved: Record<string, number>
     list.push({ id: i.id, name: i.name, kind: 'wrap', hex: hexOf(i.hex), rank: wrapRank(i.id), mine, paint: now, look: wrapLook(i.id), about: i.id === AURORA ? 'Aurora: mint, ice and lilac pearl across the painted panels.' : undefined,
       how: mine ? 'A wrap for every car you drive, in Free Drive' : or([i.gems && `${i.gems.toLocaleString()} gems`, i.credits && `${i.credits.toLocaleString()} Style Credits`, i.kind === 'case' && 'After Hours Cases'].filter(Boolean) as string[]) });
   }
-  const on = wornLook(car.id)?.id ?? `paint-${now}`;
+  const on = wornLook(car.id, game.carId === car.id)?.id ?? `paint-${now}`;
   return { list, worn: list.find((x) => x.id === on) ?? list.find((x) => x.id === `paint-${now}`) ?? list[0] };
 }
