@@ -1,0 +1,72 @@
+// Original parametric master. Linear dimensions in millimetres, +X to the wearer's left.
+// Both resolutions use the same functions for the skull and face. The map follows
+// skull height rather than deformed height to keep pigment locked to the surface.
+export type Point = [number,number,number];
+export const tau = 2*Math.PI;
+export const sq=(x:number)=>x*x;
+export const g=(x:number,w:number)=>Math.exp(-sq(x/w));
+export function step(lo:number,hi:number,x:number) {
+  const v=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
+  return v*v*(3-2*v);
+}
+export function spline(table:number[][],v:number,k:number) {
+  let i=0;
+  while(i<table.length-2&&table[i+1][0]<v)i++;
+  const a=table[i], b=table[i+1], l=table[Math.max(0,i-1)], r=table[Math.min(i+2,table.length-1)];
+  const h=b[0]-a[0], t=Math.max(0,Math.min(1,(v-a[0])/h)),s=1-t;
+  const m0=(b[k]-l[k])*h/(b[0]-l[0]),m1=(r[k]-a[k])*h/(r[0]-a[0]);
+  return (1+2*t)*s*s*a[k]+(1+2*s)*t*t*b[k]+s*t*(s*m0-t*m1);
+}
+// Horizontal station, half breadth, facial plane, occiput, side plane, squareness.
+export const skull=[
+  [0,26,79,43,60,2.1],[3,33,87,23,46,2.3],[9,43,91,7,34,2.4],
+  [18,53,92,-11,18,2.7],[25,58,90,-23,13,2.88],[35,63,89,-35,9,2.82],
+  [43,65,89,-45,6,2.76],[58,66,88,-62,5,2.57],[72,69,85,-80,2,2.61],
+  [88,73,84,-96,0,2.68],[99,74,83,-102,-2,2.75],[110,73,82,-106,-3,2.7],
+  [122,73,86,-109,-4,2.64],[136,74,88,-110,-5,2.58],[154,75,85,-107,-6,2.48],
+  [166,74,82,-103,-6,2.37],[177,72,78,-96,-6,2.24],[191,66,69,-86,-6,2.15],
+  [202,58,57,-74,-7,2.08],[212,46,42,-59,-7,2.04],[220,32,26,-41,-7,2],
+  [224,18,11,-26,-7,2],[225.6,8,1,-15,-7,2],[226,0,-7,-7,-7,2]
+];
+const dorsum=[[59,0,11],[65,2,10],[68,13,10],[71,21,11],[76,24,11],[80,22,10],
+  [88,17,9.5],[99,12,8.4],[110,8,8],[119,4,9],[129,0,9]];
+export const partAt=(z:number)=>.555-.25*(.81-z)+.045*Math.sin((.81-z)*3);
+const fringe=[[0,175],[.18,177],[.37,177],[.60,172],[.79,164],[.96,153],[1.09,147],[1.2,131],[1.32,108],[1.62,102],[1.94,82],[2.45,66],[Math.PI,61]];
+export function lipSeam(x:number){return 44.2+2.8*sq(x/27)+.044*x+.43*Math.cos(x/4)}
+export function portrait(theta:number,h:number):Point {
+  const sin=Math.sin(theta),cos=Math.cos(theta),a=Math.abs(theta),face=step(1.55,1.24,a);
+  const w=spline(skull,h,1),front=spline(skull,h,2),back=spline(skull,h,3),side=spline(skull,h,4);
+  const power=spline(skull,h,5);
+  let X=w*sin,y=h,z=cos>0?side+(front-side)*Math.pow(Math.max(0,1-Math.pow(Math.abs(sin),power)),1/power):side-(back-side)*cos;
+  const x=Math.abs(X);
+  // Under the mandible the rings climb towards the mastoid.
+  y+=(12*(1-cos)+21*step(.4,1.5,a))*step(88,0,h);
+  if(face>0){
+    const eye=110+.052*(x-31)+sin*1.2;
+    const corner=lipSeam(X);
+    z+=face*(
+      3.7*g(x-41,19)*g(h-91,13) - 2*g(x-52,13)*g(h-62,17)
+      -8.8*g(x-31,18)*g(h-eye,10) - 2.9*g(x-35,16)*g(h-101,5)
+      +5.5*g(x-25,19)*g(h-124-.05*x,6)+2*g(x,12)*g(h-125,14)
+      +spline(dorsum,h,1)*g(x,spline(dorsum,h,2))
+      +10.7*g(x-12,6.1)*g(h-71,5.7)-2.9*g(x-18,3.1)*g(h-74,5)
+      -1.8*g(x,2.8)*g(h-60,6)+2*g(x-4.3,2.6)*g(h-57,6.8)
+      -1.6*g(x-18-(68-h)*.44,3.4)*g(h-56,16)
+      +(5*g(h-corner-3.1,3.9)+5.9*g(h-corner+3.7,4.5)-2*g(h-corner,1.15))*g(x,19)
+      -2*g(x-25,5)*g(h-corner,4)-2.2*g(x,15)*g(h-31,4.9)
+      +2.6*g(x,19)*g(h-17,9) - .75*g(x,3.5)*g(h-17,5)
+      +.86*sin*g(h-70,61));
+    X+=.7*g(h-75,21)*g(x,13)*face;
+    y+=.26*sin*g(h-99,40);
+  }
+  const R=Math.sqrt((226-h)/50),u=R*sin,v=R*cos,d=u-partAt(v);
+  const fall=step(-.35,-.19,v);
+  const loft=step(-3,12+55*step(.85,1.6,a),h-spline(fringe,a,1));
+  const lift=loft*(.65+.35*step(124,191,h))*(1-.55*g(d,.042)*fall);
+  const height=13.7+5.5*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
+  const extra=lift*step(225.99,209,h)*(5.7+3.9*g(u+.32,.6)*g(v-.73,.57));
+  y+=lift*step(127,215,h)*height;
+  X+=extra*sin-2.4*lift*step(190,226,h);
+  z+=extra*cos;
+  return [X,y,z];
+}

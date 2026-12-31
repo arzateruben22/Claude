@@ -1,0 +1,157 @@
+// The cast selector's own Chad, geometry and fully painted face atlas.
+import * as THREE from 'three';
+import {buildPerson,type Person} from '../../src/onfoot/people';
+import {armPose} from '../../src/onfoot/lot57/npcs';
+import {castPerson} from '../../src/onfoot/cast';
+import {keepFaces,facesReady} from '../../src/onfoot/blocky';
+// esbuild links the new model only on a candidate build.
+import {chadHead} from 'chad:head';
+type Level='ultra'|'retro'|'mid'|'far';
+type Mode='original'|'candidate';
+const args=new URLSearchParams(location.search), capture=args.has('capture');
+const canvas=document.querySelector('canvas')!, stats=document.querySelector('small')!;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:capture});
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene(), rig=new THREE.Group();
+scene.background=new THREE.Color(0xc9ccd2);
+scene.add(rig,new THREE.HemisphereLight(0xf4f6ff,0x716875,1.35));
+for(const [color,power,x,y,z] of [[0xfff2e4,2.1,1.5,3,3],[0xe4efff,1.15,-2.5,2,-2.5],[0xffffff,.56,-3,.6,1]]){
+  const lamp=new THREE.DirectionalLight(color,power); lamp.position.set(x,y,z); scene.add(lamp);
+}
+const camera=new THREE.PerspectiveCamera(24,1,.026,30);
+let model:THREE.Group, actor:Person|undefined;
+let mode:Mode=chadHead?'candidate':'original',level:Level='ultra',head=mode==='candidate';
+let yaw=0, pitch=0, spin=false;
+const focus=new THREE.Vector3(), look=new THREE.Vector3();
+const track=new THREE.Group();
+rig.add(track);
+let action='idle',time=0;
+const qArm=new THREE.Quaternion(), axis=new THREE.Vector3();
+const status=window as Window&{__chadMaps?:number};
+keepFaces(['chad']);
+async function load(next:Mode,q:Level){
+  if(model){
+    track.remove(model);
+    if(actor)actor.dispose();
+    else model.traverse(o=>{
+      if(o instanceof THREE.Mesh){
+        o.geometry.dispose();
+        for(const m of Array.isArray(o.material)?o.material:[o.material]) m.dispose();
+      }
+    });
+  }
+  actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
+  if(next==='candidate'){
+    if(!chadHead)throw Error('Candidate unavailable');
+    model=chadHead(q);
+  } else {
+    actor=buildPerson({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0});
+    actor.play('idle');
+    await facesReady();
+    actor.update(0);
+    model=actor.group;
+    model.traverse(o=>{
+      if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])
+        if(m.alphaToCoverage){m.alphaToCoverage=false;m.needsUpdate=true}
+    });
+  }
+  track.add(model);
+  rig.rotation.y=0;
+  rig.updateMatrixWorld(true);
+  // The original neutral stance leans to his right. Locate the physical
+  // centre of the skull once, then orbit that fixed point for all angles.
+  if(actor){
+    const bounds=new THREE.Box3(), pt=new THREE.Vector3();
+    model.traverseVisible(m=>{
+      if(!(m instanceof THREE.SkinnedMesh))return;
+      const bone=m.skeleton.bones.findIndex(b=>b.name==='head');
+      if(bone<0)return;
+      const skin=m.geometry.getAttribute('skinIndex');
+      for(let i=0;i<skin.count;i++)if(skin.getX(i)===bone)
+        bounds.expandByPoint(m.getVertexPosition(i,pt).applyMatrix4(m.matrixWorld));
+    });
+    if(bounds.isEmpty())throw Error('No geometry assigned to head');
+    bounds.getCenter(focus); focus.y=bounds.max.y-.2;
+  }else focus.set(0,.1215,0);
+}
+function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
+  const original=mode==='original';
+  if(!headOnly&&!original)throw Error('A head-only candidate cannot be captured as a body.');
+  if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  rig.rotation.y=angle;
+  const scale=original?.4:.243;
+  if(headOnly)look.copy(focus).applyAxisAngle(axis.set(0,1,0),angle);
+  else look.set(0,.94,0);
+  const distance=headOnly?scale*3.36*Math.max(1,.84/camera.aspect):5.07*Math.max(1,.52/camera.aspect);
+  const elev=headOnly?tilt:.043;
+  camera.position.set(look.x,look.y+distance*Math.sin(elev),look.z+distance*Math.cos(elev));
+  camera.lookAt(look);renderer.render(scene,camera);
+  return {mode,level,angle,tilt,at:look.toArray(),distance,width:w,height:h,
+    triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};
+}
+async function begin(){
+  await load(mode,(args.get('level')??'ultra') as Level);
+  if(capture){
+    if(mode==='candidate')draw(480,560,true,0,0);
+    Object.assign(window,{__chad:{mode,frame:(w:number,h:number,head:boolean,yaw:number,pitch:number)=>{
+      const info=draw(w,h,head,yaw,pitch);
+      return {info,png:canvas.toDataURL('image/png').split(',')[1]};
+    }}});
+    return;
+  }
+  const controls=document.getElementById('tools')!;
+  const repaint=()=>{
+    const d=Math.min(2,devicePixelRatio);
+    const m=draw(Math.round(canvas.clientWidth*d),Math.round(canvas.clientHeight*d),head,yaw,pitch);
+    stats.textContent=(mode==='original'?'Original':'Head study')+' · '+m.triangles.toLocaleString()+' triangles';
+  };
+  function button(text:string,on:boolean,action:()=>void|Promise<void>){
+    const el=document.createElement('button'); el.textContent=text;el.setAttribute('aria-pressed',String(on));
+    el.onclick=async()=>{await action();ui();repaint()};controls.appendChild(el);
+  }
+  function ui(){
+    controls.replaceChildren();
+    button('Original body',!head,async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
+    button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
+    if(chadHead)for(const q of ['ultra','retro','mid','far'] as const)
+      button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=true});
+    if(actor&&!head)for(const item of ['idle','walk','run','wave','talk'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
+      action=item;time=0;
+      if(item==='talk')actor!.say('One more drive. See you out there.',3.5);
+    });
+    button('Turn',spin,()=>{spin=!spin});
+    button('Front',false,()=>{yaw=pitch=0;spin=false});
+  }
+  let x=0,y=0;
+  canvas.onpointerdown=e=>{x=e.clientX;y=e.clientY;spin=false;canvas.setPointerCapture(e.pointerId);ui()};
+  canvas.onpointermove=e=>{
+    if(!canvas.hasPointerCapture(e.pointerId))return;
+    yaw+=(e.clientX-x)*.012; pitch=THREE.MathUtils.clamp(pitch+(e.clientY-y)*.008,-.23,1.22);
+    x=e.clientX;y=e.clientY; repaint();
+  };
+  let last=0, maps=-1;
+  const tick=(t:number)=>{
+    const dt=Math.min(.05,(t-last)/1000);
+    const next=status.__chadMaps??0;
+    if(spin)yaw+=dt*.72;
+    if(actor && !head && action!=='idle'){
+      const pace=action==='walk'?1.28:action==='run'?3.3:0;
+      time+=dt;
+      model.position.z+=pace*dt;
+      track.position.z=-model.position.z;
+      actor.play(pace?'walk':action==='talk'?'talk':'idle');
+      actor.update(dt);
+      if(action==='wave'&&time>.25&&time<2.45)
+        armPose(actor,'R',Math.sin((time-.25)*Math.PI/2.2),40+25*Math.sin(time*9),125,qArm,axis);
+      actor.settle?.();
+      if((action==='wave'||action==='talk')&&time>4){action='idle';ui()}
+      repaint();
+    }else if(spin||maps!==next)repaint();
+    maps=next;
+    last=t;requestAnimationFrame(tick);
+  };
+  ui();repaint();window.onresize=repaint;requestAnimationFrame(tick);
+}
+begin().catch(e=>{stats.textContent=String(e);console.error(e)});
