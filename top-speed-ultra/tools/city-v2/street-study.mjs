@@ -63,6 +63,9 @@ window.view=(v,t)=>{
  b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'?{contents:readFileSync(path,'utf8'),loader:'text'}:undefined);
 }}]});
 const views={
+ west:[-7819.57,2.25,-8418.58,-7858,2.5,-8434],
+ booth:[-7853.4,1.63,-8434.8,-7846,1.83,-8436.7],
+ lobby:[-7854.6,1.7,-8463.01,-7846,2.6,-8472],
  diner:[-7868,1.7,-8426,-7835,3.8,-8440],
  motel:[-7864,1.7,-8454,-7837,3.7,-8480],
  junction:[-7871,1.64,-8398,-7874,3.6,-8444],

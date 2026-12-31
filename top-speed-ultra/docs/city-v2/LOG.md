@@ -118,3 +118,11 @@ Harbor 06 looked down the divided street past both signs. At the same parked pos
 Added an independent selector that reads the graph, checks the original game hash across all 384 frames, verifies PNG integrity and accepts only failed poses from the second pass. It refuses to replace good measurements or compare different games. node tests/city-v2-alignment.mjs passed all 15 valid and invalid selection cases. Full matrix NOT RUN yet. The sixth isolated build passed Vite and produced the 28,207,525 byte phone page. Physical device NOT RUN.
 
 NEXT. After the full control and any parked retakes, run node tools/city-v2/align.mjs before parked aligned from the original graph. Verify with node tools/city-v2/check-stations.mjs --audit=aligned then node tests/city-v2-budget.mjs --before-only --before-dir=tests/out/city-v2/aligned. Retain both input folders. Review study7 and prepare a fresh independent build with the approach, dining room and pavement details.
+
+## 07:32 PT · Diner and motel close views
+
+The [seventh pass](workshop/seventh-light-study.jpg) keeps the counters aligned in metres across the Cometa glass, separates the back wall, light rail and booths by depth and preserves a single street material. The first approach buffer also suppresses artificial towers, neon bands, gates and billboards from the next visible block around the survey. Verified the new patch applies to the unedited source. No shipping files changed. Ten isolated golden and night captures inspected. This is studio lighting with the street shader, not a review of the final game.
+
+Problems. At night the two standing guests block the close camera. The seated silhouettes lack visible necks. The office portico hides part of the painted sign. The background parking spots still carry the old square wheel cars. The wider skyline needs review in the real game. The preview has no store or mode changes.
+
+NEXT. Keep the street patch in sync with the isolated test source. Make the window figures a continuous profile, separate the office interior, and fit the sign between the supports. Address the cars on the entry apron and test the paving detail against this build.

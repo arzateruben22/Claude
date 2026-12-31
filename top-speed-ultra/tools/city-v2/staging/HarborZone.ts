@@ -16,3 +16,8 @@ export function pavingWet(x:number,z:number,dusk:number,water:number) {
   const t=(distance-183)/112;
   return Math.max(water,film*t*t*(3-2*t));
 }
+
+// The next block is visible from the junction. Keep its mapped low roofs
+// instead of adding the old fictitious tower storeys and cross-road gates.
+// The surveyed replacements themselves stop at the original lot boundary.
+export const harborApproach=(x:number,z:number)=>harborRange(x,z)<=360;

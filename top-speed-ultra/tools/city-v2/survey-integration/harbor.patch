@@ -255,7 +255,7 @@
 --- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 @@ -1,8 +1,10 @@
-+import { inHarbor } from './city-v2/HarborZone';
++import { inHarbor,harborApproach } from './city-v2/HarborZone';
  import { courtNear, padRoom } from './LotSurface';
  import { roadblocks } from './Roadblocks';
  import { ROOMS_GLSL } from './Rooms';
@@ -303,7 +303,7 @@
 +  // Remove the old procedurally added shops before allocating their props.
 +  for(const [k,f] of b.fronts){
 +    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
-+    if(inHarbor(q.x,q.z))b.fronts.delete(k);
++    if(inHarbor(q.x,q.z) || (f.wall && harborApproach(q.x,q.z)))b.fronts.delete(k);
 +  }
    for (const road of graph.cells.get(id) ?? []) {
      const arms=road.departure ? [] : approaches(graph,road);
@@ -324,7 +324,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -921,6 +936,43 @@
+@@ -921,6 +936,62 @@
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
          vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
@@ -332,30 +332,49 @@
 +        // boards, a lit service pass and a lower foreground booth slide
 +        // at independent depths. No extra pass, atlas or program.
 +        if (urbanHarbor && shopF && cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8474.) {
-+          vec2 offset = rt.xy / max(0.23, rt.z);
-+          vec2 back = p + offset * 3.8;
-+          vec2 nearP = p + offset * 0.83;
-+          float booth = 1. - smoothstep(.65,.72,nearP.y);
-+          float slat = fract(back.x * 4.2);
-+          vec3 wood = mix(vec3(.12,.058,.034),vec3(.44,.21,.094),smoothstep(.04,.14,slat));
-+          vec2 uv = vec2(fract(back.x*.395)-.5,back.y-1.24);
-+          float pass = 1. - smoothstep(.012,.05,rBox(uv,vec2(.425,.465)));
-+          vec3 stainless = mix(vec3(.18,.11,.064),vec3(.94,.59,.31),smoothstep(-.4,.39,uv.y));
-+          float machine = step(.13,uv.x)*step(uv.x,.31)*step(uv.y,.075);
-+          stainless = mix(stainless,vec3(.095,.135,.123),machine);
-+          vec2 china = vec2(fract(uv.x * 7.)-.5,uv.y+.29);
-+          float cup = 1. - smoothstep(.01,.045,rBox(china,vec2(.20,.11)));
-+          stainless = mix(stainless,vec3(.83,.73,.59),cup*(1. - machine));
-+          float worktop = 1. - smoothstep(.042,.085,abs(back.y-.83));
-+          vec3 wall = mix(wood,stainless,pass) + vec3(1.05,.78,.47)*worktop;
-+          wall = mix(wall,vec3(.26,.133,.072),smoothstep(2.24,2.31,back.y));
-+          float ceiling = 1. - smoothstep(.05,.23,length(vec2(fract(back.x*.42)-.5,back.y-2.43)));
-+          wall += vec3(2.1,1.38,.69)*ceiling;
-+          float pad = smoothstep(.18,.47,nearP.y);
-+          vec3 vinyl = mix(vec3(.12,.036,.018),vec3(.52,.077,.035),pad) * (.8+.2*cos(nearP.x*16.));
-+          float table = 1.-smoothstep(.014,.06,rBox(vec2(fract(nearP.x*.52)-.50,nearP.y-.39),vec2(.35,.048)));
-+          shop = mix(mix(wall,vinyl,booth),vec3(.98,.72,.43),table);
-+          shop *= 1. - smoothstep(0.8,1.47,length(rt.xy))*.5;
++          // One continuous set of counters across all panes. Coordinates
++          // are local metres, independent of each pane's UVs or sill.
++          vec2 offset = rt.xy / max(.26,rt.z);
++          vec2 roomH=vec2(dot(cityPos.xz+vec2(7835.,8440.),tg),cityPos.y);
++          vec2 back=roomH+offset*4.35, mid=roomH+offset*2.45, fore=roomH+offset*.91;
++          float aa=clamp(fw,.012,.21);
++          float grain=(1.-smoothstep(.035,.102,aa))*(.5+.5*cos(back.x*30.));
++          vec3 wood=vec3(.17,.068,.032)+vec3(.075,.042,.024)*grain;
++          // Pass-through, framed panels, steel service counter and a
++          // suspended rail in front of the warm rear wall.
++          vec2 passUV=vec2(mod(back.x+4.5,9.)-4.5,back.y-1.86);
++          float pass=1.-smoothstep(.0,aa,rBox(passUV,vec2(2.53,.72)));
++          vec3 steel=mix(vec3(.105,.088,.065),vec3(.61,.37,.215),smoothstep(-.31,.83,passUV.y));
++          float cabinet=mod(floor(back.x*1.18),7.);
++          steel*=1.-.63*(1.-smoothstep(-.04,aa,abs(passUV.y+.33)-.24))*step(3.5,cabinet);
++          vec3 wall=mix(wood,steel,pass);
++          float panel=1.-smoothstep(.0,aa,rBox(vec2(abs(passUV.x)-3.49,passUV.y-.28),vec2(.52,.59)));
++          wall=mix(wall,mix(vec3(.09,.23,.18),vec3(.54,.19,.055),step(0.,passUV.x)),panel);
++          wall=mix(wall,vec3(.28,.13,.057),smoothstep(2.8,2.8+aa,back.y));
++          // Opaque shaded partition below the chrome worktop. Vary the
++          // pendant spacing independently from the table pitch.
++          float ledge=1.-smoothstep(.026,.073+aa,abs(mid.y-1.13));
++          wall=mix(vec3(.083,.038,.023),wall,smoothstep(1.,1.+aa,mid.y));
++          wall+=vec3(1.08,.73,.38)*ledge;
++          vec2 lamp=vec2(mod(mid.x+1.69,3.38)-1.69,mid.y-2.64);
++          float shade=1.-smoothstep(.0,aa,rBox(lamp,vec2(.246,.095)));
++          wall+=vec3(1.55,.91,.42)*(shade+.17/(1.+dot(lamp,lamp)*5.6));
++          // A few seated guests seen in silhouette between the booths.
++          // All shapes are behind the outer glass and the window rail.
++          float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
++          float seat=cHash(vec2(bay,12.));
++          vec2 person=vec2(ux+mix(-.65,.65,step(.48,seat)),fore.y-1.39+.11*seat);
++          float hair=length(person*vec2(1.,.83))-.127;
++          float shoulder=length((person+vec2(.0,.51))*vec2(.8,.58))-.208;
++          vec3 shirt=mix(vec3(.032,.064,.081),vec3(.17,.055,.021),seat);
++          wall=mix(wall,mix(shirt,vec3(.041,.019,.012),step(-.187,person.y)),
++            (1.-smoothstep(-.01,aa,min(shoulder,hair)))*step(.28,fract(seat*4.)));
++          float booth=1.-smoothstep(.97,1.02+aa,fore.y+.055*abs(ux));
++          vec3 vinyl=mix(vec3(.085,.019,.013),vec3(.45,.056,.027),smoothstep(.35,1.01,fore.y));
++          float table=1.-smoothstep(.0,aa,rBox(vec2(ux,fore.y-.88),vec2(.47,.047)));
++          shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),table);
++          float windowF=pow(1.-min(1.,rt.z),4.);
++          shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
 +        }
 +        if (urbanHarbor && !shopF) {
 +          vec2 rangeH = abs(cityPos.xz + vec2(7879.2,8413.75));
@@ -368,7 +387,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1111,6 +1163,54 @@
+@@ -1111,6 +1182,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -423,7 +442,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1324,23 @@
+@@ -1224,6 +1343,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -517,12 +536,31 @@
 --- a/top-speed-ultra/src/game/anaheim/Blocks.ts
 +++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
 @@ -1,3 +1,5 @@
-+import { inHarbor } from './city-v2/HarborZone';
++import { inHarbor,harborApproach } from './city-v2/HarborZone';
 +import { harborBuilding } from './city-v2/Harbor';
  import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
  import { isVenueRoad } from '../venue-names';
  import { resort } from './Resort';
-@@ -378,6 +380,8 @@
+@@ -51,7 +53,8 @@
+ }
+ // `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
+ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
+-  const tallOutline=growth(g,data,true);
++  const approach=harborApproach(data[0]/10,data[1]/10);
++  const tallOutline=approach?null:growth(g,data,true);
+   if (footprint(b,g,data,signs,!!tallOutline)) { grow(b,g,data,tallOutline); return; }
+   const [X,Z,W,D,H,A] = data;
+   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
+@@ -79,7 +82,7 @@
+   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
+   // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
+   // skin, no neon, no signs. Its neighbours may glow.)
+-  const plain = inVenue(x-LOT57.x,z-LOT57.z);
++  const plain = approach || inVenue(x-LOT57.x,z-LOT57.z);
+   const cy = plain ? { ...look(seed,district,height), tube:0, second:0, curtain:0 } : look(seed,district,height);
+   const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
+   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
+@@ -378,6 +381,8 @@
    const q = p.at(s,side*(w+4.6));
    if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,8.7,road)) return;
    let length = n%3 ? 16 : 12;
@@ -531,7 +569,7 @@
    // Leave the return of each mapped driveway open, including the corner of
    // the planter. Shorten the bed when the apron catches just the far end.
    if (drivewayAt(q.x,q.z,1.3)) return;
-@@ -476,14 +480,15 @@
+@@ -476,14 +481,15 @@
          (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
        if (i%3 !== 1) {
          if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
@@ -544,12 +582,12 @@
          const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
            /Katella|Gene Autry|State College|Orangewood/.test(road.label);
 -        if (signView) { /* a plain mast */ }
-+        const coast=inHarbor(pt.x,pt.z);
++        const coast=harborApproach(pt.x,pt.z);
 +        if (signView || coast) { /* a plain mast */ }
          else if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
          // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
          // other one on the narrow ones).
-@@ -492,7 +497,7 @@
+@@ -492,7 +498,7 @@
            lampBanner(b,pt.x,pt.z,pt.h,out.x-pt.x,out.z-pt.z,road.id*97+i*13+side,p.at(s,side*(w-0.7)));
          }
          // and the masts that carry no neon banner a neon sleeve, one colour down each street.
@@ -558,25 +596,25 @@
          const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
          b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
          b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
-@@ -514,7 +519,7 @@
+@@ -514,7 +520,7 @@
        if (!pick && !corridor) continue;
        const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
        const q = p.at(s,side*(w+3.7));
 -      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
-+      if (inHarbor(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
++      if (harborApproach(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
        if (inSignView(q.x-LOT57.x,q.z-LOT57.z)) continue;
        if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
        else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
-@@ -524,7 +529,7 @@
+@@ -524,7 +530,7 @@
        if ((i+road.id)%2) continue;
        const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
        const q = p.at(s,side*(w+3.7));
 -      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
-+      if (inHarbor(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
++      if (harborApproach(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
        totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
      }
    }
-@@ -568,7 +573,7 @@
+@@ -568,7 +574,7 @@
    }
  }
  export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
@@ -585,7 +623,7 @@
    ballparkLots(b,id);
    const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
    if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
-@@ -576,6 +581,10 @@
+@@ -576,6 +582,10 @@
    if (id === CLAUDINA) b.venue(()=>cantina(b));
    if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
    for (const data of graph.lots.get(id) ?? []) {
@@ -596,10 +634,76 @@
      // Reserve both the backdrop and the open plaza it moved from, as on foot.
      if (onBallpark(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) continue;
      // The Shed replaces the warehouse beside the Lot 57 driveway.
+--- a/top-speed-ultra/src/game/anaheim/Footprints.ts
++++ b/top-speed-ultra/src/game/anaheim/Footprints.ts
+@@ -1,3 +1,4 @@
++import { harborApproach } from './city-v2/HarborZone';
+ import { ShapeUtils, Vector2 } from 'three';
+ import rows from '../../data/anaheim/footprints.json';
+ import type { StreetGraph } from './StreetGraph';
+@@ -97,7 +98,9 @@
+   const seed=Math.abs(x*31+z*13);
+   const district=finish(x/10,z/10);
+   // The cyber skin (Cyber.ts): liquid silver, obsidian and ice-blue walls, curtain glass on some offices and towers.
+-  const cy=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
++  const low=harborApproach(x/10,z/10);
++  const original=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
++  const cy=low?{...original,tube:0,second:0,wall:0xe3bf9b,coping:0xefe0cf,canopy:0x275c62,curtain:0}:original;
+   // (houses keep the cyber skin only: the neon belongs to the commercial streets)
+   const neon=look===HOUSE ? 0 : look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
+   const paint=look===DECK ? 0x8d949b : look===OFFICE ? cy.curtain || 0x7f95a6 : cy.curtain || cy.wall;
+@@ -133,7 +136,7 @@
+     b.tone(0.55,0.55,1.02,1.02);
+     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
+     const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
+-    if (!neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
++    if (!low && !neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
+       // Near a street, a building without tubes still gets the parapet's light bar in its second colour (under the
+       // parapet's top edge: the extract's height stays the building's height).
+       panel(-half,half,h-0.3,h,cy.second,0.03); b.code(cy.kind,cy.phase);
+@@ -157,9 +160,9 @@
+     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
+     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
+     // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
+-    const roofSign = main && !grown && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
++    const roofSign = !low && main && !grown && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
+     const before=b.neon.length;
+-    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
++    if (!low && shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
+       fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);
+     if (b.neon.length>before) bladeHousing(b,g,b.neon[before],dz,-dx);
+     if (roofSign) {
+@@ -167,7 +170,7 @@
+       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
+       if (near) roofScaffold(b,cx-dz*0.5,cz+dx*0.5,dz,-dx,top+0.18,sw,t);
+     }
+-    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
++    if (!low && i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
+       const holo=top<16, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
+       sign(b.neon,b.glints,cx+dz*0.14,cz-dx*0.14,Math.atan2(dz,-dx),h-t/2-(holo ? 1.6 : 0.9),sw,t,boardFor(cy,holo),false,cy.phase,near,3);
+     }
+@@ -257,7 +260,7 @@
+     }
+     if (main) {
+       const bays=look===SHOP ? Math.min(4,Math.max(1,Math.round(w/11))) : 1;
+-      if (neon || shop) {
++      if (!low && (neon || shop)) {
+         // The canopies' glowing lip: one line of light along the whole front (two triangles, in the far LOD too).
+         const y=Math.min(step-0.5,2.85);
+         panel(-span,span,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
+@@ -298,7 +301,7 @@
+     }
+     const mu=(u0+u1)/2, mv=(v0+v1)/2;
+     // (an outline with many edges already spends most of a lot's triangles: it gets the mast, the cheapest crown)
+-    if (!pitched && top>=14 && look!==HOUSE)
++    if (!low && !pitched && top>=14 && look!==HOUSE)
+       crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex],p.length>=10);
+   }
+   return true;
 --- a/top-speed-ultra/src/game/anaheim/Cyber.ts
 +++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
 @@ -1,3 +1,4 @@
-+import { inHarbor } from './city-v2/HarborZone';
++import { harborApproach } from './city-v2/HarborZone';
  // Futuristic Anaheim (owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk looking buildings and
  // signs throughout Anaheim"; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md). One deterministic look per building
  // from its seed (the extract's position): every lot keeps its footprint, orientation and height; only its skin, its
@@ -608,7 +712,7 @@
      }
      const { q, other, boards, A, B, mid } = gateAt(g, road, s), h = q.h;
 -    if (key(q.x, q.z) !== id) continue;
-+    if (key(q.x, q.z) !== id || inHarbor(q.x,q.z)) continue;
++    if (key(q.x, q.z) !== id || harborApproach(q.x,q.z)) continue;
      if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
      if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
      const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
