@@ -2073,6 +2073,8 @@ export class Crowd {
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
       p.group.userData.seatKind = chair?.kind;
+      p.group.userData.restSlot = n.party.members.indexOf(n);
+      p.group.userData.restTime = now + n.party.id*3.57;
       p.group.userData.booth = chair?.booth;
       // (2026-12-21) a body where a card was until this frame: posed as the card was, seated or standing, before anything
       // moves (a step of a quarter second is a pose to the animator, people/anim.ts, not a motion), so a guest who gets up

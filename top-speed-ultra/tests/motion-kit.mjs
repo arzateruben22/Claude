@@ -1,0 +1,40 @@
+// Real rig and animator without a renderer. Node 24, no new test dependencies.
+import { build } from 'esbuild';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = fileURLToPath(new URL('../',import.meta.url));
+export async function loadRig(src = root) {
+  const out = resolve(root,'tests/out/motion/kits/'+process.pid+'-'+(src===root?'local':'control')+'.mjs');
+  await build({stdin:{contents:`
+    export * as Three from 'three';
+    export { makeSkeleton } from './src/onfoot/people/skeleton';
+    export { B, BONES } from './src/onfoot/people/body';
+    export { Animator } from './src/onfoot/people/anim';
+    ${src===root ? "export { socialAct, socialStart } from './src/onfoot/people/resting';" : ""}
+    export { castPerson } from './src/onfoot/cast';
+    export { LOOKS } from './src/onfoot/blocky/spec';
+    export { blockyRig, layout } from './src/onfoot/blocky/figure';
+    export { ClipLayer, CLIP_SECONDS } from './src/onfoot/engine/sim/clips';
+  `,resolveDir:src},format:'esm',platform:'node',bundle:true,outfile:out,loader:{'.glb':'dataurl','.webp':'empty'}});
+  return import(pathToFileURL(out).href);
+}
+
+export const G = await loadRig();
+export const { Three, B, BONES } = G;
+export const cast = ['mateo-reyes','danny-tran','marcus-bell','kate-morgan','leila-farahani','jas-cruz','chad'];
+export function actor(id,seed,game=G) {
+  const look = game.LOOKS[id], dims = game.layout(look);
+  const rig = game.blockyRig(look,dims);
+  const sk = game.makeSkeleton(rig), opts = game.castPerson(id,seed);
+  const anim = new game.Animator(rig,opts.body,opts.seed);
+  anim.hinge = id==='chad'; anim.stance = dims.stance??null;
+  const group = new game.Three.Group();
+  group.add(sk.root);
+  group.userData.blocky = id;
+  const head = out=>sk.bones[B.head].getWorldPosition(out);
+  const update = dt=>anim.update(dt,sk.bones,sk.rest,head,group);
+  update(0);
+  return {group,sk,anim,rig,dims,update};
+}
+export const broken = process.argv.includes('--break');
+export function range(values) {return Math.max(...values)-Math.min(...values)}

@@ -42,6 +42,7 @@
 // The realistic builder's bodies (blocky off) keep the realistic gait unchanged.
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
+import { settle, fidget } from './resting';
 import { BodyShape } from './params';
 import { DEG, clamp, rng } from './math';
 import { boothDuration, boothPose, FOOTREST, type Booth } from './booth';
@@ -80,6 +81,7 @@ const SIT_MOVE = 0.55, SIT_LOWER = 0.38, STAND_RISE = 0.5, STAND_MOVE = 0.3;
 
 export class Animator {
   anim: AnimName = 'idle';
+  private restSlot = -1; private restClock = 0;
   private prev: AnimName = 'idle';
   private blend = 1;
   t = 0;
@@ -423,6 +425,8 @@ export class Animator {
   /** advance and write the pose into the bones; returns the head's aim (yaw, pitch) for the eyes */
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
     this.t += dt; this.dt = dt;
+    this.restSlot = group.userData.restSlot ?? -1;
+    this.restClock = this.restSlot < 0 ? this.t : group.userData.restTime ?? this.t;
     // Both fixed steps inform the plant and swing decisions. Pose and skin the
     // body once, independent of how many times the simulation just advanced.
     const prev = group.userData.previousStep;
@@ -709,45 +713,26 @@ export class Animator {
     R(B.neck, [1, 0, 0], (14 * post + 3 * soft) * DEG); R(B.head, [1, 0, 0], -(16 * post + 2 * soft) * DEG);
     R(B.clavL, [0, 1, 0], -(3 + 6 * soft) * DEG); R(B.clavR, [0, 1, 0], (3 + 6 * soft) * DEG);
     // ---- breathing (always): the chest, the shoulders, and the arms riding them
-    const br = Math.sin(t * Math.PI * 2 / (3.8 + ph[0] * 0.15) + ph[1]);
-    R(B.chest, [1, 0, 0], -1.5 * DEG * br); R(B.clavL, [0, 0, 1], 1.1 * DEG * br); R(B.clavR, [0, 0, 1], -1.1 * DEG * br);
-    R(B.spine, [1, 0, 0], 0.5 * DEG * br); R(B.head, [1, 0, 0], 0.8 * DEG * br);
+    const cycle = t * Math.PI * 2 / (3.8 + ph[0] * .15) + ph[1] + .18*Math.sin(t*.48+ph[5]);
+    const br = Math.sin(cycle + .14*Math.sin(cycle)), shoulders = Math.sin(cycle-.31);
+    R(B.chest, X, -1.3 * DEG * br); R(B.clavL, [0, 0, 1], .85 * DEG * shoulders); R(B.clavR, [0, 0, 1], -.78 * DEG * shoulders);
+    R(B.spine, X, .52 * DEG * Math.sin(cycle+.28)); R(B.head, X, .6 * DEG * br);
 
     if (n === 'idle' || n === 'talk' || n === 'turn' || n === 'laugh' || n === 'walk') {
-      // weight shift: slow, the hips over one foot then the other (the knees follow: the feet stay planted), fading
-      // out as the person walks; and the head's slow wander
       const k = 1 - this.wg;
-      const ws = Math.sin(t * Math.PI * 2 / (7 + ph[2]) + ph[3]), w2 = ws * Math.abs(ws) * 0.4 + ws * 0.6;
-      P.root.x += 0.024 * w2 * k; P.root.y -= 0.004 * Math.abs(w2) * k;
-      R(B.hips, [0, 0, 1], -3.2 * DEG * w2 * k); R(B.spine, [0, 0, 1], 2.0 * DEG * w2 * k); R(B.chest, [0, 0, 1], 1.4 * DEG * w2 * k);
-      R(B.head, [0, 0, 1], -0.9 * DEG * w2 * k);
-      R(B.armL, [0, 0, 1], -1.2 * DEG * w2 * k); R(B.armR, [0, 0, 1], -1.2 * DEG * w2 * k);
-      R(B.head, [0, 1, 0], (4 * Math.sin(t * 0.37 + ph[4]) + 2.5 * Math.sin(t * 0.83 + ph[6])) * DEG * (0.4 + 0.6 * k)); R(B.head, [0, 0, 1], 2 * DEG * Math.sin(t * 0.23 + ph[5]));
-      R(B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * 0.31 + ph[7]) * k); R(B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * 0.27 + ph[8]) * k);
-    }
-    if (n === 'idle') {
-      // (2026-12-08, the owner: "natural hand movements") idle hands aren't still: the arms drift a little with the
-      // breath and the weight, and every 10 to 15 s (each person on their own clock) the hands do something for a few
-      // seconds and go back down: clasped loosely in front, or one hand up at the chest (a phone, a drink, a cuff)
-      const k = 1 - this.wg;
-      R(B.armL, [1, 0, 0], -2.2 * DEG * Math.sin(t * 0.41 + ph[9]) * k); R(B.armR, [1, 0, 0], -2.2 * DEG * Math.sin(t * 0.37 + ph[10]) * k);
-      R(B.handL, [1, 0, 0], 6 * DEG * Math.sin(t * 0.29 + ph[11]) * k); R(B.handR, [1, 0, 0], 6 * DEG * Math.sin(t * 0.33 + ph[0]) * k);
-      const P = 10 + 5 * (ph[9] / (Math.PI * 2)), tt = t + ph[10] * 3, u = tt % P, cyc = Math.floor(tt / P), D = 4.2;
-      const w = k * (u < D ? Math.min(1, u / 0.8, (D - u) / 0.8) : 0), sw = w * w * (3 - 2 * w);
-      if (sw > 0) {
-        if ((cyc + Math.floor(ph[3] * 10)) % 2 === 0) {
-          // hands clasped loosely in front of the belt
-          R(B.armL, [1, 0, 0], -16 * DEG * sw); R(B.armR, [1, 0, 0], -16 * DEG * sw);
-          R(B.armL, [0, 0, 1], -6 * DEG * sw); R(B.armR, [0, 0, 1], 6 * DEG * sw);
-          R(B.foreL, this.armFlexL, -62 * DEG * sw); R(B.foreR, this.armFlexR, -62 * DEG * sw);
-          R(B.foreL, [0, 1, 0], -28 * DEG * sw); R(B.foreR, [0, 1, 0], 28 * DEG * sw);
-        } else {
-          // one hand up at the chest, the head tipping down to it
-          R(B.armR, [1, 0, 0], -20 * DEG * sw); R(B.armR, [0, 0, 1], 4 * DEG * sw);
-          R(B.foreR, this.armFlexR, -92 * DEG * sw); R(B.foreR, [0, 1, 0], 36 * DEG * sw);
-          R(B.handR, [1, 0, 0], -12 * DEG * sw);
-          R(B.head, [1, 0, 0], 12 * DEG * sw); R(B.neck, [1, 0, 0], 4 * DEG * sw);
-        }
+      settle(P.q, P.root, ph, t, k);
+      R(B.head, Y, (2.4 * Math.sin(t * .37 + ph[4]) + 1.4 * Math.sin(t * .83 + ph[6])) * DEG * (.4 + .6*k));
+      R(B.head, [0, 0, 1], 1.2 * DEG * Math.sin(t * .23 + ph[5]));
+      R(B.foreL, this.armFlexL, -2 * DEG * Math.sin(t * .31 + ph[7]) * k);
+      R(B.foreR, this.armFlexR, -2 * DEG * Math.sin(t * .27 + ph[8]) * k);
+      if (n === 'idle') {
+        // Rest the wrists beside the thighs, including the side view.
+        const hang = own ? 0 : 8;
+        R(B.armL, X, (hang + 1.9*Math.sin(t*.41+ph[9])) * DEG * k);
+        R(B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
+        R(B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
+        R(B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
+        fidget(P.q, ph, this.restClock, k, this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
       }
     }
     if (n === 'talk' || n === 'laugh') {
