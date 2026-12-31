@@ -126,6 +126,10 @@ export function buildings(roads,detail) {
     const roof=info?.roof??resort.dict.roof[b.r]??'flat';
     const row={id,src,x,z,h,n,roof,heightSource:b.lid?'lidar':b.h?'mapped':'estimated',front:info?.front??front,p:offset(p),
       clear:margin>=3.6 && !b.ug && !b.mh && front>=0};
+    // Two measured contours intersect the required 3.6 m service envelope.
+    // Move the affected returns only. Keep p intact for the error calculation.
+    if(id===5637) row.p[1]+=10; // 3777, canopy corner set back 1 m
+    if(id===2541) {row.p[4]-=9;row.p[6]-=9;} // 3803, return set back 90 cm
     if (b.hl?.length) row.holes=b.hl.map(g=>offset(unpack(g)));
     // Motel's main west edge contains the covered driveway. Put the
     // estimated office entry on the separate end bay facing the diner.

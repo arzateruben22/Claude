@@ -71,10 +71,10 @@
 <text x="1375" y="510" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.4 m  mapped</text>
 <path d="M1205.52 525L1257.17 555.38L1258.38 553.56L1292.42 574.83L1288.16 620.41L1279.65 615.55L1241.98 680.57L1145.96 622.84Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
 <path d="M1298.35 587.8L1245.87 673.95L1157.65 620.2L1210.13 534.05Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
-<path d="M1205.52 525L1257.17 555.38L1258.38 553.56L1292.42 574.83L1288.16 620.41L1279.65 615.55L1241.98 680.57L1145.96 622.84Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<path d="M1205.52 531.08L1257.17 555.38L1258.38 553.56L1292.42 574.83L1288.16 620.41L1279.65 615.55L1241.98 680.57L1145.96 622.84Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
 <circle cx="1231.3423076923032" cy="540.1923076923077" r="4" fill="#bd3556"/>
 <text x="1081" y="714" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.971</text>
-<text x="1375" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<text x="1375" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  1</text>
 <rect x="44" y="750" width="328" height="256" rx="9" fill="#e7efeb"/>
 <text x="61" y="778" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5636</text>
 <text x="355" y="778" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.4 m  mapped</text>
@@ -215,8 +215,8 @@
 <text x="1375" y="1582" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6 m  estimated</text>
 <path d="M1090.03 1719.96L1088 1631.36L1126.89 1631.02L1127.57 1684.45L1135 1684.45L1134.67 1678.37L1315.58 1678.71L1315.58 1682.76L1334.86 1682.76L1334.86 1674.65L1338.92 1674.65L1338.58 1666.53L1366.99 1666.19L1367.66 1720.98Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
 <path d="M1107.77 1637.14L1348.54 1638.1L1348.23 1714.86L1107.46 1713.9Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
-<path d="M1090.03 1719.96L1088 1631.36L1126.89 1631.02L1127.57 1684.45L1135 1684.45L1134.67 1678.37L1315.58 1678.71L1315.58 1682.76L1334.86 1682.76L1334.86 1674.65L1338.92 1674.65L1338.58 1666.53L1366.99 1666.19L1367.66 1720.98Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<path d="M1090.03 1719.96L1088 1631.36L1123.85 1631.02L1124.52 1684.45L1135 1684.45L1134.67 1678.37L1315.58 1678.71L1315.58 1682.76L1334.86 1682.76L1334.86 1674.65L1338.92 1674.65L1338.58 1666.53L1366.99 1666.19L1367.66 1720.98Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
 <circle cx="1367.323671497585" cy="1693.5845410628046" r="4" fill="#bd3556"/>
 <text x="1081" y="1786" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  9.697</text>
-<text x="1375" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<text x="1375" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0.9</text>
 <text x="46" y="1866" fill="#526d74" font-size="15" font-weight="400" text-anchor="start">© OpenStreetMap contributors · Overture Maps Foundation · TomTom · Microsoft ML Buildings · ODbL 1.0</text><text x="46" y="1890" fill="#526d74" font-size="15" font-weight="400" text-anchor="start">Esri Community Maps · CC BY 4.0     /     USGS 3DEP     /     Game projection and modified geometry. See SOURCES.md.</text></svg>

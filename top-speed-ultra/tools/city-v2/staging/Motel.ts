@@ -256,6 +256,8 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
     const court=i===8||i===13||i===14, office=i===22;
     const bridge=i===25||i===18||i===19;
     const base=bridge?deck-.19:-.105;
+    // Shared masonry wall with the arcade. No projecting panes or fascia.
+    if(i===40){f.face(-half,half,base,eave,apricot);continue;}
     if(office)officeFront(b,f,w,ultra);
     if(ultra && (office||court))courtFront(b,f,w,eave,office,i);
     else if(ultra && west) {

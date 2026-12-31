@@ -14,7 +14,7 @@ South Harbor Boulevard at West Orangewood Avenue. First 300 m, x ±160 m and z �
 | --- | --- | --- | --- | --- |
 | Directed road centre | 15 paths, 11064 samples | 0.393 m | PASS ≤0.50 m | Game spline chords to Overture segments in both directions, ≤0.25 m spacing |
 | Lowered kerb lips | 4 markers | 0 m | PASS ≤0.75 m | Game concrete faces to mapped ramp markers only |
-| Lot contours | 24 rings | 0 m | ≤1.00 m | Generator inputs against outer rings, both directions |
+| Lot contours | 24 rings | 1 m | ≤1.00 m | Generator inputs against outer rings, both directions |
 | Published lidar heights | 12 roofs | 0 m | ≤0.50 m | Generator inputs against the height field |
 | Zebra centres | 4 | 0.008 m | D | Paint to crossing points |
 | Stop stripe centres | 4 | 0.181 m | E | Paint to signal control points only |
@@ -93,7 +93,7 @@ The radius estimate uses the median circumradius of adjacent short sidewalk chor
 | 2542 / 43 | 4 / 18.4 × 13.7 / 249.8 | 3.8 M mapped | 1 E / 3.15 | 3.15 deck, 3.8 coping | 29.96 / 0.91 / 37.32 | 0 / -7917.25, -8281.25 | 1.58 |
 | 2541 / 42 | 14 / 82.7 × 26.6 / 1199.4 | 6 E | 1 E / 5.35 | 5.35 deck, 6 coping | 11.72 / 4.01 / 49.41 | 12 / -7898.1, -8252.4 | 9.7 |
 
-Each outline uses unmodified decimetre coordinates relative to the stable drive key. Dimensions above are axis-aligned spans. Edge indices start at zero and follow the decoded outer ring. The setback columns give the shortest separation to the nominal game road edge, mapped sidewalk centre and nearest mapped parking polygon boundary. The latter does not establish parking in front. Closed courtyards and holes stay separate. The first two entries use the recessed diner door and the south motel office. Other entry points are mid-edge estimates, with orientation chosen for the frontage that faces a street.
+The raw outline stays intact in the accuracy comparison. The build uses relative decimetres. Two fitted returns E protect mapped service lanes. Lot 5637 has a 1.00 m setback at vertex 0 by way 3777 and a recessed corner pier below the eave. Lot 2541 has a 0.90 m setback at vertices 2 and 3 by way 3803. All other plan vertices follow the source. Dimensions above are axis-aligned spans. Edge indices start at zero and follow the decoded outer ring. The setback columns give the shortest separation to the nominal game road edge, mapped sidewalk centre and nearest mapped parking polygon boundary. The latter does not establish parking in front. Closed courtyards and holes stay separate. The first two entries use the recessed diner door and the south motel office. Other entry points are mid-edge estimates, with orientation chosen for the frontage that faces a street.
 
 The lowest folded surface and the motel ridge reflect the supplied design direction. Flat decks use a provisional 0.65 m E coping and estimated upper-floor spacing. Eave, ridge, plant size and parapet splits are not present in the source. HVAC placement and surface equipment are unknown on every row. The 24 selected lots include houses on the cross street and end parcels. The 38 other intersecting records appear below and in the corridor drawing as context. No game replacement is inferred for them.
 

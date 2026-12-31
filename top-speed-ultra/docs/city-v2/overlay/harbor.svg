@@ -208,7 +208,7 @@
 <rect x="833.6" y="1155" width="44" height="22" rx="4" fill="#f8fcf8"/>
 <text x="855.6" y="1171" fill="#102d3b" font-size="14" font-weight="700" text-anchor="middle">5638</text>
 <path d="M918.4 926.8L952.4 946.8L953.2 945.6L975.6 959.6L972.8 989.6L967.2 986.4L942.4 1029.2L879.2 991.2Z" stroke="#00796e" stroke-width="3" fill="#c8e4db"/>
-<path d="M918.4 926.8L952.4 946.8L953.2 945.6L975.6 959.6L972.8 989.6L967.2 986.4L942.4 1029.2L879.2 991.2Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
+<path d="M918.4 930.8L952.4 946.8L953.2 945.6L975.6 959.6L972.8 989.6L967.2 986.4L942.4 1029.2L879.2 991.2Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
 <rect x="911.2" y="967.8" width="44" height="22" rx="4" fill="#f8fcf8"/>
 <text x="933.2" y="983.8" fill="#102d3b" font-size="14" font-weight="700" text-anchor="middle">5637</text>
 <path d="M1038.4 951.2L1039.6 1027.2L1015.2 1027.6L1015.2 1020L978.4 1020.8L976.8 952.4Z" stroke="#00796e" stroke-width="3" fill="#c8e4db"/>
@@ -266,7 +266,7 @@
 <rect x="509.20000000000005" y="1336.2" width="44" height="22" rx="4" fill="#f8fcf8"/>
 <text x="531.2" y="1352.2" fill="#102d3b" font-size="14" font-weight="700" text-anchor="middle">2542</text>
 <path d="M316.4 1493.6L314 1388.8L360 1388.4L360.8 1451.6L369.6 1451.6L369.2 1444.4L583.2 1444.8L583.2 1449.6L606 1449.6L606 1440L610.8 1440L610.4 1430.4L644 1430L644.8 1494.8Z" stroke="#00796e" stroke-width="3" fill="#c8e4db"/>
-<path d="M316.4 1493.6L314 1388.8L360 1388.4L360.8 1451.6L369.6 1451.6L369.2 1444.4L583.2 1444.8L583.2 1449.6L606 1449.6L606 1440L610.8 1440L610.4 1430.4L644 1430L644.8 1494.8Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
+<path d="M316.4 1493.6L314 1388.8L356.4 1388.4L357.2 1451.6L369.6 1451.6L369.2 1444.4L583.2 1444.8L583.2 1449.6L606 1449.6L606 1440L610.8 1440L610.4 1430.4L644 1430L644.8 1494.8Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
 <path d="M646 763.2L640.4 773.6L640.8 817.6L641.2 855.6L647.6 868" stroke="#00796e" stroke-width="1.5" fill="none"/>
 <path d="M779.6 763.6L768.4 756.4L747.2 756.4L688.8 756.4L658.8 756.4L646 763.2" stroke="#00796e" stroke-width="1.5" fill="none"/>
 <path d="M647.6 868L658.8 874.4L690.8 872.8L750.4 870.4L774.8 869.6L785.6 863.2" stroke="#00796e" stroke-width="1.5" fill="none"/>

@@ -1,0 +1,72 @@
+// Fast inspection of a block with its actual StreetMesh buffers and material.
+// This is a lighting study with fixed studio lights and no game systems.
+// The only source for proof plates and performance is camera.mjs.
+import {writeFileSync,readFileSync,mkdirSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+const flag=(k,d)=>process.argv.find(x=>x.startsWith('--'+k+'='))?.split('=')[1]||d;
+const dir=resolve('tests/out/city-v2',flag('out','study'));
+mkdirSync(dir,{recursive:true});
+const script=await build({stdin:{resolveDir:resolve(flag('src','.')),contents:`
+import * as T from 'three';
+import {StreetGraph,TILE} from './src/game/anaheim/StreetGraph';
+import {tile,streetMaterial,cityLook} from './src/game/anaheim/StreetMesh';
+const graph=new StreetGraph(),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(1080,540);r.toneMapping=T.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(51,2,.14,290),
+  n={value:0},look=cityLook(()=>true),ultra={value:${flag('tier','ultra')==='ultra'}},
+  mat=streetMaterial(n,ultra,look);
+look.retro.value=ultra.value?0:1;
+const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight();
+scene.add(hemi,sun);
+for(let j=-54;j<=-53;j++)for(let i=-50;i<=-49;i++) {
+ const mesh=tile(graph,i*TILE,j*TILE,mat,[],false,[],ultra.value);
+ scene.add(mesh);
+ console.log('tile',i,j,mesh.geometry.index.count/3,mesh.userData.harborDetail);
+}
+window.view=(v,t)=>{
+  let d=t==='noon',night=t==='night'||t==='wet';
+  look.dusk.value=d?0:night?1:.48;look.wet.value=t==='wet'?1:0;n.value=d?0:night?1:.26;
+  scene.background=new T.Color(d?0x9fc7df:night?0x1a2243:0xde9c8b);
+  scene.fog=new T.Fog(scene.background,55,245);
+  hemi.color.set(d?0xe1efff:night?0x909aca:0xd7dbff);
+  hemi.groundColor.set(night?0x4a3954:0xcb9976);
+  hemi.intensity=d?1.8:night?.51:1.31;
+  sun.color.set(d?0xffeed4:night?0xb8d9ff:0xffc18a);sun.intensity=d?3.1:night?.16:2.42;
+  sun.position.set(-.95,d?1.3:.32,.62);
+  look.sun.value.copy(sun.position).normalize();
+  look.sky.value.copy(scene.background);look.haze.value.copy(scene.background);
+  cam.position.fromArray(v);cam.lookAt(v[3],v[4],v[5]);look.cam.value.copy(cam.position);
+  r.render(scene,cam);
+  return [r.info.render.triangles,r.info.render.calls,r.domElement.toDataURL('image/png')];
+};`},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}'},plugins:[{name:'raw',setup(b){
+ b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'?{contents:readFileSync(path,'utf8'),loader:'text'}:undefined);
+}}]});
+const views={
+ diner:[-7868,1.7,-8426,-7835,3.8,-8440],
+ motel:[-7864,1.7,-8454,-7837,3.7,-8480],
+ junction:[-7871,1.64,-8398,-7874,3.6,-8444],
+ inn:[-7885,1.64,-8423,-7939,5.1,-8445],
+ south:[-7870,1.7,-8419,-7880,3.4,-8378],
+};
+const browser=await chromium.launch({executablePath:process.env.CITY_CHROME||undefined,
+ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-watchdog','--ignore-gpu-blocklist']});
+try {
+ const errors=[];
+ const page=await browser.newPage();
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text());console.log(m.text().slice(0,140))});
+ page.on('pageerror',e=>{errors.push(String(e));console.error(String(e).slice(0,380))});
+ writeFileSync(dir+'/index.html','<!doctype html><meta charset="utf-8"><body><script>window.__allStreets=true;</script><script src="study.js"></script>');
+ writeFileSync(dir+'/study.js',script.outputFiles[0].contents);
+ await page.goto(pathToFileURL(dir+'/index.html').href,{timeout:360000});
+ for(const t of flag('lights','golden,night,noon,wet').split(','))for(const key of Object.keys(views)){
+   if(!new RegExp(flag('match','.*')).test(key+'-'+t))continue;
+   const [tris,calls,url]=await page.evaluate(([v,t])=>window.view(v,t),[views[key],t]);
+   if(errors.length)throw Error(errors.join(' ').slice(-600));
+   writeFileSync(dir+'/'+key+'-'+t+'.png',Buffer.from(url.split(',')[1],'base64'));
+   console.log(key,t,tris,calls);
+ }
+}finally{await browser.close()}

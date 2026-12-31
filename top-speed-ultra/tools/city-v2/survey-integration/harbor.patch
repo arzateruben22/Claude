@@ -22,7 +22,7 @@
 @@ -11,7 +11,18 @@
  import type { Batch } from './StreetMesh';
  import { isVenueRoad, shownRoad } from '../venue-names';
- 
+
 +import { STREETS_CLOSED } from '../streets-open';
 +import { junctions } from '../../data/anaheim/harbor-v2.json';
 +
@@ -59,7 +59,7 @@
      let best=-Infinity, point=p.at(s,side*(p.edgeR+1.35)), paint=side*p.edgeR;
      for(let u=s;u>=Math.max(0,s-25);u-=.5) {
 @@ -161,13 +174,14 @@
- 
+
  export function junctionMesh(b:Batch,a:Approach) {
    const p = a.path, {s,d} = a.mast, h = p.heading(s);
 -  b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
@@ -121,7 +121,7 @@
  import type { District } from './District';
 -import { STOP, approaches, canDrive } from './Signals';
 +import { stopBack, approaches, canDrive } from './Signals';
- 
+
  export const STREET_CHASES = STREETS_CLOSED ? [] : [
    { label:'Anaheim: Platinum Triangle', name:'Platinum Triangle', metres:1000 },
 @@ -59,7 +59,7 @@
@@ -140,11 +140,16 @@
 -    return !road || isVenueRoad(road.label) ? 0 : path.len-STOP-6-s;
 +    return !road || isVenueRoad(road.label) ? 0 : path.len-stopBack(path)-6-s;
    }
- 
+
    // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across
 --- a/top-speed-ultra/src/game/anaheim/District.ts
 +++ b/top-speed-ultra/src/game/anaheim/District.ts
-@@ -6,7 +6,7 @@
+@@ -1,3 +1,4 @@
++import { harborRange } from './city-v2/HarborZone';
+ import { forgetStreets } from './KitRules';
+ import type { Banner } from './Banners';
+ import * as THREE from 'three';
+@@ -6,7 +7,7 @@
  import { Path, ORIGIN } from '../world/Path';
  import { clamp } from '../util';
  import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
@@ -153,7 +158,7 @@
  import { LocalTraffic } from './LocalTraffic';
  import type { Court } from './VenueLots';
  import { Crosswalks } from './Crosswalks';
-@@ -68,7 +68,7 @@
+@@ -68,7 +69,7 @@
    // Look up the actual directed approach, using the same clock and stop
    // stripe as the visible signal. A longer queue needs a stopped leader.
    sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
@@ -162,6 +167,40 @@
      if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
      if (path!==this.sprintPath) {
        this.sprintPath=path;
+@@ -388,7 +389,14 @@
+         this.signs.delete(id); this.glints.delete(id);
+       }
+     }
+-    for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
++    for(const [id,mesh] of this.active) {
++      if(mesh.userData.harborDetail!==undefined && mesh.userData.harborDetail!==this.detail.value) {
++        this.group.remove(mesh);mesh.geometry.dispose();this.active.delete(id);
++        this.junctions.delete(id);this.banners.delete(id);this.signs.delete(id);this.glints.delete(id);
++        continue;
++      }
++      this.range(id,mesh,x,z);
++    }
+     this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
+     const day = this.look.day.value > 0;
+     const leaf = this.look.leaf.value > 0;
+@@ -400,7 +408,7 @@
+       const signals:Approach[] = [], banners:Banner[] = [];
+       if (this.bowlTile===undefined &&
+           Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
+-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
++      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners,this.detail.value);
+       if(banners.length) this.banners.set(id,banners);
+       if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
+       if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
+@@ -414,7 +422,7 @@
+     this.lights?.update(this.junctions,this.banners);
+     this.lights?.animate(this.time);
+     // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
+-    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
++    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = harborRange((this.cx+.5)*TILE,(this.cz+.5)*TILE)<360 ? {signs:[],glints:[]} : towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
+     this.neon?.update(this.signs,this.glints,this.towerSet);
+   }
+
 --- a/top-speed-ultra/src/game/anaheim/Crosswalks.ts
 +++ b/top-speed-ultra/src/game/anaheim/Crosswalks.ts
 @@ -1,6 +1,6 @@
@@ -171,7 +210,7 @@
 +import { signalPhase, walkBack, type Approach } from './Signals';
  import { crowdBits, dressCode, nearestIn, PALETTE, shoesFor, wardrobe } from './Crowd';
  import type { Kit } from './Kit';
- 
+
 @@ -90,7 +90,7 @@
      this.mesh.count = 0;
      for (const apps of corners.values()) for (const {path:p,phaseHeading,walk} of apps) {
@@ -190,7 +229,7 @@
 -import { STOP } from './Signals';
 +import { stopBack } from './Signals';
  import type { Link, StreetGraph } from './StreetGraph';
- 
+
  // The existing high-roof passenger van has a glass band and sliding door.
 @@ -28,10 +28,10 @@
            (graph.plantingEdge && Math.abs(graph.plantingEdge(x,z))<3)) continue;
@@ -207,7 +246,10 @@
        else this.stops.set(path,[stop]);
 --- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
-@@ -3,6 +3,7 @@
+@@ -1,8 +1,10 @@
++import { inHarbor } from './city-v2/HarborZone';
+ import { courtNear, padRoom } from './LotSurface';
+ import { roadblocks } from './Roadblocks';
  import { ROOMS_GLSL } from './Rooms';
  import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
  import { STEP_U } from '../CabinStep';
@@ -215,7 +257,16 @@
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -394,6 +395,8 @@
+@@ -56,6 +58,8 @@
+ export const INSIDE = 8192;
+ const ROOM = { room: 0, nx: 0, nz: 0 };
+ export class Batch {
++  harborDetail=false;
++  surveyed=false;
+   fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
+   private pos: number[] = [];
+   private indices: number[] = [];
+@@ -394,6 +398,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -224,6 +275,31 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
+@@ -585,6 +591,7 @@
+     geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
+     const mesh = new THREE.Mesh(geo,mat);
+     mesh.receiveShadow = true;
++    if(this.surveyed) mesh.userData.harborDetail=this.harborDetail;
+     mesh.userData.neon = spreadNames(this.neon);
+     mesh.userData.glints = this.glints;
+     mesh.userData.gates = this.gates;
+@@ -594,9 +601,15 @@
+     return mesh;
+   }
+ }
+-export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
++export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[],detail=false) {
+   const id = key(x+1,z+1), b = new Batch();
++  b.harborDetail=detail;
+   b.fronts = planFrontage(b,graph,id);
++  // Remove the old procedurally added shops before allocating their props.
++  for(const [k,f] of b.fronts){
++    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
++    if(inHarbor(q.x,q.z))b.fronts.delete(k);
++  }
+   for (const road of graph.cells.get(id) ?? []) {
+     const arms=road.departure ? [] : approaches(graph,road);
+     b.road(road,id,graph,arms);
 --- /dev/null
 +++ b/top-speed-ultra/src/game/anaheim/HarborCorners.ts
 @@ -0,0 +1,64 @@
@@ -291,3 +367,118 @@
 +    });
 +  }
 +}
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -1,3 +1,5 @@
++import { inHarbor } from './city-v2/HarborZone';
++import { harborBuilding } from './city-v2/Harbor';
+ import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
+ import { isVenueRoad } from '../venue-names';
+ import { resort } from './Resort';
+@@ -483,7 +485,8 @@
+         // streets and stadium approaches. Leave minor roads unadorned.
+         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
+           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
+-        if (signView) { /* a plain mast */ }
++        const coast=inHarbor(pt.x,pt.z);
++        if (signView || coast) { /* a plain mast */ }
+         else if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
+         // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
+         // other one on the narrow ones).
+@@ -492,7 +495,7 @@
+           lampBanner(b,pt.x,pt.z,pt.h,out.x-pt.x,out.z-pt.z,road.id*97+i*13+side,p.at(s,side*(w-0.7)));
+         }
+         // and the masts that carry no neon banner a neon sleeve, one colour down each street.
+-        if (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0)) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
++        if (!coast && (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0))) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
+         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
+         b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
+         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
+@@ -514,7 +517,7 @@
+       if (!pick && !corridor) continue;
+       const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
+       const q = p.at(s,side*(w+3.7));
+-      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
++      if (inHarbor(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+       if (inSignView(q.x-LOT57.x,q.z-LOT57.z)) continue;
+       if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
+       else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
+@@ -524,7 +527,7 @@
+       if ((i+road.id)%2) continue;
+       const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
+       const q = p.at(s,side*(w+3.7));
+-      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
++      if (inHarbor(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+       totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
+     }
+   }
+@@ -568,7 +571,7 @@
+   }
+ }
+ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
+-  for (const {seed,data} of outerRows(graph,id)) b.walls(seed,()=>building(b,graph,data,signs,true));
++  for (const {seed,data} of outerRows(graph,id)) if(!inHarbor(data[0]/10,data[1]/10)) b.walls(seed,()=>building(b,graph,data,signs,true));
+   ballparkLots(b,id);
+   const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
+   if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
+@@ -576,6 +579,10 @@
+   if (id === CLAUDINA) b.venue(()=>cantina(b));
+   if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
+   for (const data of graph.lots.get(id) ?? []) {
++    if(inHarbor(data[0]/10,data[1]/10) && harborBuilding(b,data,b.harborDetail)) {
++      b.surveyed=true;
++      continue;
++    }
+     // Reserve both the backdrop and the open plaza it moved from, as on foot.
+     if (onBallpark(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) continue;
+     // The Shed replaces the warehouse beside the Lot 57 driveway.
+--- a/top-speed-ultra/src/game/anaheim/Cyber.ts
++++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
+@@ -1,3 +1,4 @@
++import { inHarbor } from './city-v2/HarborZone';
+ // Futuristic Anaheim (owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk looking buildings and
+ // signs throughout Anaheim"; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md). One deterministic look per building
+ // from its seed (the extract's position): every lot keeps its footprint, orientation and height; only its skin, its
+@@ -275,7 +276,7 @@
+       if (!found) continue;
+     }
+     const { q, other, boards, A, B, mid } = gateAt(g, road, s), h = q.h;
+-    if (key(q.x, q.z) !== id) continue;
++    if (key(q.x, q.z) !== id || inHarbor(q.x,q.z)) continue;
+     if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
+     if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
+     const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
+--- a/top-speed-ultra/src/game/anaheim/Skyline.ts
++++ b/top-speed-ultra/src/game/anaheim/Skyline.ts
+@@ -1,3 +1,4 @@
++import { harborRange } from './city-v2/HarborZone';
+ // Anaheim neon pass 2 (owner, 2026-12-20: "we need those neon buildings more HD and more GOATED ... live in 4k";
+ // owner-refs/briefs/anaheim-neon-pass2-2026-12-20.md). The skyline: megatowers on the roofs of the district's real
+ // buildings (one instanced mesh, the facade drawn by the shader: resolution-independent, no texture), sky bridges
+@@ -427,7 +428,11 @@
+   return g;
+ }
+
+-export const TOWERS = plan.towers as number[][], BRIDGES = plan.bridges as number[][];
++// Keep real low roofs in the survey area. The same filtered rows feed the
++// tower light mesh and its signs, so an obsolete roof cannot leave a sign.
++const outside=(x:number,z:number)=>harborRange(x/10,z/10)>350;
++export const TOWERS = plan.towers.filter(r=>outside(r[0],r[1]));
++export const BRIDGES = plan.bridges.filter(r=>outside(r[0],r[1])&&outside(r[2],r[3]));
+
+ export class Skyline {
+   readonly group = new THREE.Group();
+@@ -486,7 +491,12 @@
+   update(camera:THREE.PerspectiveCamera, district:THREE.Matrix4, far=camera.far) {
+     this.inv.copy(district).invert();
+     const c = this.look.cam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
+-    const reach = far * 0.74;
++    // Beyond the survey the city comes back through distance haze. Keep
++    // the local sky, sun, clouds and game fog intact all the way through.
++    const t=THREE.MathUtils.smoothstep(harborRange(c.x,c.z),205,345);
++    this.group.visible=t>0;
++    this.look.fade.value*=t;
++    const reach = Math.max(1,far * 0.74 * t);
+     this.look.reach.value = reach;
+     this.ring.position.set(c.x, 0, c.z);
+     this.ring.scale.setScalar(reach * 1.02);

@@ -28,7 +28,7 @@ export async function geometry(staging) {
       if(staging)b.onResolve({filter:/^\.\.\//},args=>{
         if(args.resolveDir!==resolve(resolveDir,dir)||existsSync(resolve(args.resolveDir,args.path)))return;
         // Staged modules keep the imports they will have after integration.
-        return b.resolve(args.path,{kind:args.kind,resolveDir:resolve(resolveDir,'src/game/anaheim/city-v2')});
+        return b.resolve(resolve(resolveDir,'src/game/anaheim/city-v2',args.path),{kind:args.kind,resolveDir});
       });
       b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'
         ? {contents:readFileSync(path,'utf8'), loader:'text'} : undefined);
