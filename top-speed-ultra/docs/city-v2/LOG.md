@@ -94,3 +94,11 @@ I reviewed all 24 wide Retro shots in the original [dry night](control-review/Ni
 The isolated fourth build passed Vite, single file assembly, the phone page build and game type check. The page with streets open is 28,204,860 bytes. The separate sixth study passed the building, clearance and words checks. All five deliberate defects (blank wall, shallow glazing, lane, driveway and approach view) failed their own checks. Across 24 buildings the smallest measured distance to pavement was 2.221 m and the nearest service path 1.843 m. This is geometry evidence only. The original game remains unchanged.
 
 NEXT. Continue original portrait and fourth candidate captures, check the actual in-car views against their controls, then carry the sixth study into a separate workshop build. Finish the original web and street regression controls before using the budget and proof commands.
+
+## 07:10 PT · Clear nights on Harbor
+
+The original scene sends 85% wetness at full dusk even when the simulated water level is zero. The second isolated workshop now uses the actual surface water over the entire block and the original night treatment beyond 295 m. The 112 m transition is smooth. The change is upstream of the mirror, sign streaks and asphalt so all three see the same water level. The closed street switch returns the original value. Grip and weather are unchanged.
+
+The first standalone test could not resolve the relative street switch in a virtual directory. Bound it to the real switch and reran the staged and workshop versions. Both passed 99,648 sampled states each. A deliberate return to the old night formula failed the dry Harbor check. The patch applies cleanly. Real appearance and frame cost remain unproven.
+
+NEXT. Compare the same game cameras from the untouched original, fourth candidate (hero-game1) and new weeknight build (refine.log). Continue the portrait sweep in before4.log. It has reached Harbor 02 at night. The 24 wide dry and rainy controls are under control-review.

@@ -145,7 +145,7 @@
 --- a/top-speed-ultra/src/game/anaheim/District.ts
 +++ b/top-speed-ultra/src/game/anaheim/District.ts
 @@ -1,3 +1,4 @@
-+import { harborRange } from './city-v2/HarborZone';
++import { harborRange,pavingWet } from './city-v2/HarborZone';
  import { forgetStreets } from './KitRules';
  import type { Banner } from './Banners';
  import * as THREE from 'three';
@@ -167,7 +167,15 @@
      if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
      if (path!==this.sprintPath) {
        this.sprintPath=path;
-@@ -388,7 +389,14 @@
+@@ -272,6 +273,7 @@
+   readonly night = { value:0 };
+   readonly detail = { value:false };
+   // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
++  readonly pavingWet = pavingWet;
+   readonly look = cityLook(() => this.fast || this.detail.value);
+   neon: NeonSigns | null = null;
+   private readonly signs = new Map<number,NeonSign[]>();
+@@ -388,7 +390,14 @@
          this.signs.delete(id); this.glints.delete(id);
        }
      }
@@ -183,7 +191,7 @@
      this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
      const day = this.look.day.value > 0;
      const leaf = this.look.leaf.value > 0;
-@@ -400,7 +408,7 @@
+@@ -400,7 +409,7 @@
        const signals:Approach[] = [], banners:Banner[] = [];
        if (this.bowlTile===undefined &&
            Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
@@ -192,7 +200,7 @@
        if(banners.length) this.banners.set(id,banners);
        if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
        if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
-@@ -414,7 +422,7 @@
+@@ -414,7 +423,7 @@
      this.lights?.update(this.junctions,this.banners);
      this.lights?.animate(this.time);
      // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
@@ -638,3 +646,14 @@
      this.look.reach.value = reach;
      this.ring.position.set(c.x, 0, c.z);
      this.ring.scale.setScalar(reach * 1.02);
+--- a/top-speed-ultra/src/game/Game.ts
++++ b/top-speed-ultra/src/game/Game.ts
+@@ -4897,7 +4897,7 @@
+       // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
+       const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
+       look.dusk.value = dusk;
+-      look.wet.value = Math.max(0.85 * dusk, this.env.wet);
++      look.wet.value = streets.pavingWet(this.phys.x, this.phys.z, dusk, this.env.wet);
+       look.clock.value = (now / 1000 + this.fxClock) % 3600;
+       LOT_NEON.clock.value = look.clock.value; LOT_NEON.level.value = lotLevel(this.env.daylight); LOT_NEON.still.value = look.motion.value > 0.5 ? 0 : 1;
+       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
