@@ -1,8 +1,28 @@
 # Cops & Robbers
 
-**Still closed.** `COPS_SOON` is unchanged. Tests set `window.__copsOpen = true` before startup. The last reviewer wanted to play the decider, but clarity, looks and replay still fell short of 8.5.
+**Still closed.** The release switches are unchanged. [New touch review](drive-8/review.md) · [Earlier video with game sound, 93 s, 18.3 MB](round.mp4) · [Original 12 drives and 15 issues](BEFORE.md) · [Matched drives](TOUCH.md) · [Diamond Boulevard](diamond.jpg)
 
-[Full round with sound, 93 s, 18.3 MB](round.mp4) · [First 12 drives and 15 issues](BEFORE.md) · [Matched drives](TOUCH.md) · [Diamond Boulevard](diamond.jpg)
+## December 31 retest
+
+The eighth independent reviewer played one full round at 375 × 667 with touch, lost by $60 after six swaps, then chose Again. Their scores were 7 for clarity, 7 for ease, 9 for pace, 8 for appearance and 9 for replay. They played the version before the following changes. The thumb harness steps the game between pictures. It can miss short cues and cannot measure real phone speed.
+
+The first chase now heads south on South State College. There are 95 metres of usable directions before the last legal turn at Orangewood. A swipe overrides the traffic assist. It checks the adjacent lane and tells you when it takes over. The paint count identifies who is taking the splashes. At the finish the driver sees the $50 bag bonus, the set score and the real points left to rank up. [Turn](drive-8/375-guide-3.png) · [Return](drive-8/667-guide-5.png) · [Result](drive-8/375-0.png) are isolated UI fixtures.
+
+| Check | Base `2d5e2192` | Revision `af77fccd` |
+| --- | --- | --- |
+| Rules and splash with shipped streets | 36/38 | 36/38 |
+| Same tests on the full town | Both suites passed | 38/38 |
+| Full town, 100 scripted first games | 98% wins | 61% wins |
+| First splash, median and 90th percentile | 7.2 s and 9.4 s | 4.9 s and 4.9 s |
+| Swaps, median and minimum | 3 and 1 | 6 and 1 |
+| Moments, median | 14 | 31 |
+| Longest quiet stretch, median | 18.6 s | 14.1 s |
+| New lane, guidance and route checks | N/A | 9/9 |
+| New score and guidance layouts | N/A | 212 results and 32 in-round layouts passed |
+
+The first-game comparison uses `node --import='data:text/javascript,globalThis.__allStreets=true' tests/cops-robbers-play.mjs --rounds=100 --scripts=first`. The full street network is required to reach the intended arena. The shipped map omits the Platinum Triangle start and fails the escape check on both branches. On that map the base stand-in won 100% of first games and took 29.1 seconds to land a splash. Opening only the mode does not reopen the streets. The 100-game results are a scripted proxy, and some games fall outside the requested swap range.
+
+The image pairs, round film and test matrix below are earlier evidence from December 28. A fresh review and the remaining release checks are pending.
 
 | Before on the left, after on the right | Upright | Sideways |
 | --- | --- | --- |
@@ -36,7 +56,7 @@ Seven fresh agents played without seeing the code. I revised steering, prompts a
 
 **Steering felt optional.** In 16 separate rematches Splash alone won 7/8. Steering also won 7/8 with more drops (2.6 vs 1.1). Twelve had over six swaps. Stronger drivers and speed changes were inconsistent. Changing the boundary earlier reduced swaps but yielded 16/16 wins twice. I left that change out.
 
-## Verification
+## December 28 verification
 
 After merging `claude/pursuit-one` at `edd5ce1`, TypeScript and the production build passed. Play used 100 rounds per active script. No existing tests or limits changed.
 
