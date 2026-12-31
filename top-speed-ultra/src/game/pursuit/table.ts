@@ -172,7 +172,7 @@ export const CHASE = {
     grace: 6,                        // s under the minimum before the meter fills
     pace: 2.35, thin: 0.35, ease: 5, // the traffic's own pace and share, and s it takes to get there
     jets: [16, 24] as [number, number], worth: 1.5,   // s between the low passes; what a second is worth against Heat 5's
-    sky: 1.6, roar: 2.9, thought: [0.5, 4.7] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
+    sky: 1.6, roar: 2.9, thought: [0.5, 3.3] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
   },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {

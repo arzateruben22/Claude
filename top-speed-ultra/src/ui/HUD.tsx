@@ -85,6 +85,9 @@ const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Purs
 const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall' };
 type El = React.RefObject<HTMLElement>;
 
+/** the thought bubble's cloud: eight round puffs, and two small ones down towards the car */
+const Cloud = () => <>{[[42, 58, 25], [68, 36, 25], [102, 28, 27], [136, 36, 25], [160, 57, 25], [134, 72, 24], [100, 76, 25], [66, 73, 24], [100, 54, 34], [52, 107, 8], [36, 121, 4.5]].map(([x, y, r]) => <circle key={x + y * 200} cx={x} cy={y} r={r} />)}</>;
+
 export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; chips: string[]; onAbility: () => void; onThrust: (on: boolean) => void; assists?: AssistsProps | null; onGear?: () => void; queue: NoticeQueue }>(function HUD({ showFps, visible, chips, onAbility, onThrust, assists = null, onGear, queue }, ref) {
   const root = useRef<HTMLDivElement>(null), plate = useRef<HTMLDivElement>(null);
   // the plate's bottom edge, for what hangs under it (the Ultra skin's ABS | TCS bar): only when its box changes
@@ -247,7 +250,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.six ? 'Unstoppable Heat' : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
-          { const th = thought.current, at = pu.thought; if (th) { if (th.hidden === !!at) th.hidden = !at; if (at) { th.style.left = `${(at.x * 100).toFixed(1)}%`; th.style.top = `${(at.y * 100).toFixed(1)}%`; } } }
+          attr(thought.current, 'data-on', pu.thought);
           const pl = pu.pilot, pe = pilotEl.current;
           if (pe) {
             if (pe.hidden === !!pl) pe.hidden = !pl;
@@ -559,7 +562,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           </div>
           {showFps && <span className="hud-fps" ref={fps}>-- fps</span>}
         </div>
-        <div className="hud-thought" ref={thought} hidden role="status"><p>They've cut my brakes!!</p><i /><i /></div>
+        <div className="hud-thought" ref={thought} aria-hidden="true">
+          <svg viewBox="0 0 200 128"><g className="shade"><Cloud /></g><g className="white"><Cloud /></g></svg><p>They've cut<br />my brakes!!</p></div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-haz" ref={haz} hidden>{[0, 1, 2, 3, 4, 5, 6].map((k) => <i key={k} hidden />)}</span>
