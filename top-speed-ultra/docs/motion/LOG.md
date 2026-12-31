@@ -24,3 +24,9 @@ The second film under before/ uses the same original animation and all nine case
 [WORST-30.md](WORST-30.md) ranks 30 observations with actor, action and playback times. Chad’s left ball travelled 21.90 cm while both left markers stayed low in the corner. His jog had the largest acceleration change on right shin tick 31. Danny’s first side step displaced the right ball 14.83 cm. Danny and Tyrone’s pool stance correlated at 0.999959. These are candidates for visual review. The flat-contact proxy cannot identify the animator’s internal plant state.
 
 Correction to the 22:46 entry. The long film queue has 192 planned slots. At 23:04 PT, 52 completed MP4 and metadata pairs existed, covering the first eight actions on all six actors plus four pace takes. The audit film was still in progress. The nine-example clean reel and separate sampled frames are available for review. The 192 measurements do not establish 192 completed films or a full visual review. Continue the same resumable audit capture and review the listed moments at quarter speed and in their venues before reporting fixes. No game animation changed during this audit.
+
+## 23:18 PT · Movie audit checkpoint
+
+82 individual MP4 files exist at this checkpoint. Count complete MP4 and metadata pairs before reporting a completed take. The full 192-take numeric audit and the ranking are separate from the film review. The current walk and jog work in the other worktree is the opt-in high-detail Chad rig, isolated from these stock control captures.
+
+NEXT. Complete the 192 control film pairs and visual review, then repair the ranked faults on the movement branch. Check the original actor hashes against the captured sources before comparing. No general cast motion changes are claimed here.
