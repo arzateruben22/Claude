@@ -26,7 +26,7 @@ node tools/chad/movement.mjs
 
 The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
-For an animated file, the third command produces Chad-motion.glb. This separate 3,641,864-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,868-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -183,6 +183,10 @@ The motion worktree also changes the common animator. This driver still uses its
 
 ## Weight transfer and sleeve shape after the paired film
 
+[The same two sprint keys before and after](review/Sprint-landing.jpg) · [The walking and jogging shoulders](review/Sleeve-seam.jpg) · [Sixteen paired poses from the revised rig](review/Running-poses.jpg)
+
+In both comparisons the paired film is on the left and the revised arm and hip positions are on the right. Each half contains the full three-quarter view and the profile. The upper sprint frame shows the early support pose. The lower one shows the roll to the toe.
+
 The profile at frame 0190 showed a slight seated look as the left foot landed. The shoe stayed attached to the floor. The shoulders and hips were late moving over it. I moved the hip forward and up through support, tilted the torso forward and kept the neck counter-rotation. The upper sleeve is now a little flatter and hangs from the clavicle while the arm rotates beneath it. The raised trapezius and the 448 mm distance between the shoulder joints have not changed.
 
 | World-space observation | Paired film | Revised rig |
@@ -204,3 +208,15 @@ Use `node tools/chad/walk.mjs poses11 --poses` to draw sixteen exact paired came
 [Compare Retro before and after in the same three lighting setups](review/grounded/Retro-lighting.jpg). The top row is before and the lower row is after. The original 390 × 844 game frames are [noon](review/grounded/retro/noon.png), [sunset](review/grounded/retro/sunset.png) and [night](review/grounded/retro/night.png). These capture the Low contact and exposure correction. They predate the changes to the upper sleeve.
 
 Each shot had one active people shadow batch with three additional instances for the player. The other 23, 64 and 64 crowd instances stayed in the list. The extra instances did not multiply on a second render. Both ankles were 91 mm above the ground. The suit is now visibly navy against the black wall. The shirt retains warmer detail in the sunset. The contacts are subtle and the night shot retains very little separation between the soles and pavement. No change was made to the venue sky.
+
+## Cold entry and map timing
+
+The original cold Ultra attempt hit the eight-second limit under load. A second attempt with a local map server returned the original driver too. Both failures count. The optional preview now starts the portrait and surface maps with the actor chunk. Its timeout and fallback have not changed. It still requires all four images for Ultra and two for Retro. No images are requested for the standard driver.
+
+The next cold Ultra attempt started in a fresh browser context with HTTP caching enabled, a local server and no seed request. The portrait preflight completed in 6,214 ms. A 5,322 ms main-thread task occupied most of the deadline. All four image decode requests began within 13 ms of entering the loader. Resource timing first reported the four transfers about 5.1 seconds later. Each took 286 to 324 ms. These data come from a shared software host. The run neither proves the cause of both earlier failures nor predicts an iPhone time.
+
+The optional `--warm` flag on `tools/chad/place.mjs` prepares the maps on a separate same-origin page before a repeat test. It uses a separate folder with an explicit warm tag. The successful cold timing above did not use it.
+
+## Revised rig checks
+
+The updated 4,780,640-byte neutral GLB passed the static geometry, draw and allocation checks. The revised animation file had 721 matching times and transforms per track. The new bind meshes passed the four-level body check. All twelve Ultra and Retro silhouettes passed with differences of 0.745 to 1.187 percent by union area. The 120 outfit samples passed. Negative controls caught the 14 body faults, a wider Retro figure, the four budget defects, invalid sleeves, uncovered gloves and all thirty grey-hand samples. A second check retained 8.4 and 8.5 mm minimum contact distances at the jacket and detected bad elbow carriage, an overlap and misplaced fingers.

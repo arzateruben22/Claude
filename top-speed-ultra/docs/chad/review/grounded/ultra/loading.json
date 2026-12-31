@@ -1,0 +1,82 @@
+{
+  "quality": "low",
+  "tier": "ultra",
+  "warm": false,
+  "cost": {
+    "state": [
+      [
+        "loading",
+        1234
+      ],
+      [
+        "ready",
+        7448
+      ]
+    ],
+    "decode": [
+      [
+        "portrait.webp",
+        1247,
+        7429
+      ],
+      [
+        "surface.webp",
+        1247,
+        6856
+      ],
+      [
+        "portrait-lite.webp",
+        1247,
+        6877
+      ],
+      [
+        "surface-lite.webp",
+        1247,
+        7447
+      ]
+    ],
+    "long": [
+      [
+        476,
+        550
+      ],
+      [
+        1048,
+        5322
+      ]
+    ],
+    "images": [
+      [
+        "portrait.webp",
+        6359,
+        6683,
+        887528
+      ],
+      [
+        "surface.webp",
+        6360,
+        6646,
+        174692
+      ],
+      [
+        "portrait-lite.webp",
+        6360,
+        6647,
+        134592
+      ],
+      [
+        "surface-lite.webp",
+        6360,
+        6664,
+        33570
+      ],
+      [
+        "card.webp",
+        7459,
+        7481,
+        13552
+      ]
+    ]
+  },
+  "errors": []
+}
