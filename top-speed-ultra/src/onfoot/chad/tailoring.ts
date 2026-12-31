@@ -174,6 +174,18 @@ function button(s:Surface,q:Level,x:number,y:number,r:number){
   if(q==='ultra')s.cord('welt',[[x-17,y,depth-1],[x+15,y,depth-1]],1.1,1.4,seam,5);
 }
 
+// Shape the upper trapezius beneath the suit. Raise all matching layers
+// together, easing out before the sleeve crown, clavicle and upper neck.
+export function shoulderSlope(s:Surface){
+  for(let j=0;j<s.p.length;j+=3){
+    const y=s.p[j+1];
+    if(y<1.445||y>1.641)continue;
+    const r=Math.abs(s.p[j]),z=s.p[j+2];
+    const slope=step(.032,.092,r)*step(.23,.1,r)*step(1.445,1.564,y)*step(1.641,1.592,y);
+    s.p[j+1]+=.013*slope*(1-.49*step(.032,.106,z));
+    s.p[j+2]-=.004*slope*step(.01,-.078,z);
+  }
+}
 export function jacket(s:Surface,q:Level) {
   const n=budget(q,40,26,20,10);
   const heights=[901,904,918,946,978,1012,1054,1082,1096,1110,1124,1138,1156,1171,1186,1196,1214,1240,1290,1330,1370,1400,1420,1440,1480,1510,1531,1545,1557,1571,1583];

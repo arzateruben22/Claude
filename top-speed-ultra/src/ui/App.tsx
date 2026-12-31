@@ -551,6 +551,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, []);
 
   const loadingOn = (screen === 'loading' || (busy && !tagWait) || benchBoot || !!stillsBoot) && !error;
+  // Start an explicitly requested portrait after boot, ahead of picker shader setup.
+  useEffect(() => {
+    const preview = (window as Window & { __realChad?: string }).__realChad;
+    if (!loadShown && !loadingOn && screen === 'menu' && settings.character === 'chad' && (preview === 'ultra' || preview === 'retro'))
+      void import('./castStage').catch(() => {});
+  }, [loadShown, loadingOn, screen, settings.character]);
   // the menu's car pictures: once the menu is up (under the loading screen) and the graphics check is done, wait until every
   // card shows its car's own picture (CarPicture marks it data-ready: the shipped ones at once, a repainted car's when it is
   // made) or STILLS_MAX_MS, whichever comes first

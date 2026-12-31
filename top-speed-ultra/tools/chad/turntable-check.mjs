@@ -30,7 +30,7 @@ try{
   };
   const tap=async name=>{await page.getByRole('button',{name,exact:true}).tap();await page.waitForTimeout(320)};
   await shot('stand');
-  for(const m of ['Walk','Run','Wave','Talk','Sit']){
+  for(const m of ['Walk','Jog','Run','Wave','Talk','Sit']){
     await tap(m);await page.waitForTimeout(600);await shot(m.toLowerCase());
   }
   await tap('Idle');await tap('Ultra');

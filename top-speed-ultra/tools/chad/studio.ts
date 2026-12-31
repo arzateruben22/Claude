@@ -123,19 +123,40 @@ async function begin(){
       const w=460,h=680;
       dst.width=2*w;dst.height=h;
       const ctx=dst.getContext('2d')!;
-      const grid=new THREE.GridHelper(18,36,0x9fa4b1,0xa7abb4);
-      rig.add(grid);
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:0xb8bdc7}));
-      floor.rotation.x=-Math.PI/2;floor.position.y=-.002;rig.add(floor);
+      // A neutral sweep with contact shadows that stay under the moving
+      // soles. Both cameras see the same simulation tick and lighting.
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(32,32),new THREE.MeshBasicMaterial({color:0xc9ccd2,toneMapped:false}));
+      floor.rotation.x=-Math.PI/2;floor.position.y=-.004;rig.add(floor);
+      const map=document.createElement('canvas');
+      map.width=map.height=96;
+      const brush=map.getContext('2d')!,soft=brush.createRadialGradient(48,48,0,48,48,48);
+      soft.addColorStop(0,'rgba(24,23,38,1)');soft.addColorStop(.42,'rgba(24,23,38,.51)');
+      soft.addColorStop(1,'rgba(24,23,38,0)');brush.fillStyle=soft;brush.fillRect(0,0,96,96);
+      const stamp=new THREE.CanvasTexture(map);stamp.colorSpace=THREE.SRGBColorSpace;
+      const spot=(width:number,length:number,opacity:number)=>{
+        const shadow=new THREE.Mesh(new THREE.PlaneGeometry(width,length),
+          new THREE.MeshBasicMaterial({map:stamp,transparent:true,opacity,depthWrite:false,toneMapped:false}));
+        shadow.rotation.x=-Math.PI/2;shadow.position.y=-.002;rig.add(shadow);return shadow;
+      };
+      spot(1.23,1.85,.15);
+      const shoes=['footL','footR'].map(name=>({bone:model.getObjectByName(name)!,shadow:spot(.26,.49,.3)}));
+      const shoe=new THREE.Vector3();
       const ease=(t:number,d:number)=>THREE.MathUtils.smoothstep(time,t,t+d);
       actor.setExpression('smirk');
       Object.assign(window,{__walk:()=>{
-        for(let i=0;i<3;i++){
+        for(let i=0;i<2;i++){
           time+=1/60;
-          const pace=(1.3*ease(.35,.53)+1.9*ease(4.3,.63))*(1-ease(7.25,.8));
+          const pace=(1.3*ease(.35,.53)+1.4*ease(3.72,.71)+1.4*ease(6.67,.85))*(1-ease(9.78,1.16));
           actor!.play(pace?'walk':'idle');model.position.z+=pace/60;
-          track.position.z=-model.position.z;grid.position.z=track.position.z%.5;
+          track.position.z=-model.position.z;
           actor!.update(1/60);
+        }
+        rig.rotation.y=0;rig.updateMatrixWorld(true);
+        for(const {bone,shadow} of shoes){
+          shoe.set(0,-.088,.056).applyMatrix4(bone.matrixWorld);
+          const ground=THREE.MathUtils.clamp(shoe.y*3.8,0,1);
+          shadow.material.opacity=.44*(1-ground)**2;
+          shadow.scale.set(1+ground,1+.7*ground,1);shadow.position.set(shoe.x,-.001,shoe.z);
         }
         draw(w,h,false,0,0);ctx.drawImage(canvas,0,0);
         draw(w,h,false,Math.PI/2,0);ctx.drawImage(canvas,w,0);
@@ -204,7 +225,7 @@ async function begin(){
       button('Mouth · '+VISEMES[vowel],false,()=>{vowel=(vowel+1)%VISEMES.length;expression!.pose(MOODS[mood],VISEMES[vowel],vowel?1:0)});
       if(level==='ultra')button('Glasses',glasses,()=>{glasses=!glasses;lenses()});
     }
-    if(actor&&!head)for(const item of ['idle','walk','run','wave','talk','sit'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
+    if(actor&&!head)for(const item of ['idle','walk','jog','run','wave','talk','sit'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
       action=item;time=0;
       if(item==='talk')actor!.say('One more drive. See you out there.',3.5);
     });
@@ -224,7 +245,7 @@ async function begin(){
     const next=status.__chadMaps??0;
     if(spin)yaw+=dt*.72;
     if(actor && !head){
-      const pace=action==='walk'?1.28:action==='run'?3.3:0;
+      const pace=action==='walk'?1.28:action==='jog'?2.7:action==='run'?4.1:0;
       time+=dt;
       model.position.z+=pace*dt;
       track.position.z=-model.position.z;

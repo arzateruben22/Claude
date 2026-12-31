@@ -171,3 +171,19 @@ The additional fallback test covering a local file origin passed with all 12 ear
 ## 23:24 PT · Latest complete bundle
 
 The full npm run build completed successfully, including game TypeScript, Vite and the single-file packager. Vite warned about large chunks. Parsed the resulting three script blocks as script/module sources and checked all four od-chad maps against the source files byte for byte. This checks syntax and packaging. The separate browser runs used the earlier game bundles. tools/chad/stage.mjs now supports an isolated loopback server for the built page and its four maps, cold or with explicit --preload. Device testing remains outstanding.
+
+## 23:38 PT · Shoulder line and arm timing
+
+1. Identity. The same driver, midnight suit, open white collar, wine pocket square and thick black acetate. The paired rooftop drawings provided later by the owner supersede the earlier smooth hair reference.
+2. Silhouette. The long neck was conspicuous in profile. The upper trapezius now lifts the jacket and inner collar together by up to 13 mm and adds up to 4 mm toward the back. The slope eases out before the sleeve. Shoulder joint spacing stays 448 mm and height stays 1879.31 mm in the neutral Ultra mesh.
+3. Part. Still visible on his left. The dark sweep and sideburn shape have stayed the same.
+4. Stubble. The short tapered hairs read at portrait distance, less so in a full body shot.
+5. Body. The first gait took very long steps and pulled the upper body down at contact. The new gait prepares for contact by loading the knee earlier, rolls over the back toe and lands closer under the hips. At 60 Hz the straight 4 m/s test went from about 70 mm of head movement to 24.51 mm. Step rates at 1.3, 2.7 and 4 m/s measured 100.12, 158.50 and 179.42 per minute.
+6. Face. The smirk and blue eyes are recognizable. The skin still looks more uniform than the supplied drawing.
+7. Suit. The back vent now lifts behind the hips and follows the opposite shoulder with a delay. A few millimetres of motion through the front locks soften the silhouette. Both use bind positions, without new joints, materials or mesh allocations per step. This is a limited response to motion, not a full cloth simulation.
+8. Motion. Walking elbow flexion used to range from 19.5 to 25.2 degrees. Now 17.9 to 36.9 degrees. The 3.2 m/s jog covers 67.5 to 105 degrees. The shoulders lead, elbows follow, wrists settle last. The knuckles close into a loose grip on acceleration. In the extended circuit, a sprint finger first entered the coat by 1.3 mm. Additional finger flexion then exposed a separate 8.92 mm hand overlap returning to idle. A little more clearance at rest fixed that. The final test sampled 704 poses in 1868 ticks, including each sprint and braking tick. No exposed hand vertex entered coat or trousers. Worst retained section was 58.3% at the right knee, worst measured shirt or cuff case had 1.94 mm cover. The four deliberate failures were rejected.
+9. Five issues. There is still a pelvis acceleration spike in an abrupt 0.6 s stop, 14.91 mm midpoint travel on chair rise, up to 9.9 mm shoe penetration during seating, limited coat deformation and visible sculpting in the hair.
+
+The isolated cast picker test before the trap adjustment showed all eight front, angle, side and rear views across Ultra and Retro, with at least 21 pixels above and below. The menu now asks for the cast module after loading finishes, only on a requested Chad preview. The production build before the motion change passed. CPU-only benchmark with this motion on this host averaged 0.225, 0.087 and 0.127 ms per frame for Ultra walk, jog and sprint. One 60-frame talk batch averaged 1.401 ms. These figures omit drawing and uploads and do not prove phone performance.
+
+NEXT. Review the new film and touch controls, verify the new build, then check appearance and movements in game. All remaining Part 4 work is listed in REVIEW.md.

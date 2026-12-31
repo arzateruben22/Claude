@@ -294,7 +294,7 @@ function phase(label,anim,n,advance=()=>{}){
     ground(rec,t);
     // Densely sample seat transfer. A hand can sweep through a thigh
     // between two ordinary checks while the torso pitches forward.
-    const transfer=(label==='rise'&&t<20)||(label==='sit'&&t>=48&&t<88);
+    const transfer=label==='sprint'||label==='brake'||(label==='rise'&&t<20)||(label==='sit'&&t>=48&&t<88);
     if(t%4!==0&&!transfer)continue;
     sample();poses++;rec.count++;
     const pose=label+' frame '+t;
@@ -371,6 +371,24 @@ try{
   phase('recover','idle',36);
   actor.say('Ready?',1.4);
   phase('talk','talk',92);
+  // Keep the original circuit intact. Repeat the full speed progression in
+  // the two-camera reel and check every tick at its fastest point.
+  root.rotation.y=0;
+  phase('reset','idle',60);
+  const ease=(t,start,d)=>{
+    const u=Math.max(0,Math.min(1,(t-start)/d));
+    return u*u*(3-2*u);
+  };
+  let time=0;
+  const reel=()=>{
+    time+=dt;
+    drive((1.3*ease(time,.35,.53)+1.4*ease(time,3.72,.71)+1.4*ease(time,6.67,.85))*(1-ease(time,9.78,1.16)));
+  };
+  phase('reel walk','walk',228,reel);
+  phase('light jog','walk',174,reel);
+  phase('sprint','walk',186,reel);
+  phase('brake','walk',69,reel);
+  phase('finish','idle',63,reel);
   for(const rec of summary)console.log(JSON.stringify(rec));
   console.log('Ultra in original suit.',frames,'ticks at 60 Hz,',poses,'actual skinned poses. Worst section',worstShape.at,(100*worstShape.ratio).toFixed(1)+'% at',worstShape.pose);
   console.log('Neck / shirt projected checks',shirt,'of',under.length*poses,'and wrist / cuff checks',cuffs,'worst signed gap',mm(worstSkin.depth),'mm at',worstSkin.pose,worstSkin.where);
@@ -378,7 +396,7 @@ try{
   console.log('Near-floor means same vertex below 4 mm at adjacent samples. Heel roll can count. No contact classification, no claim of planted drift.');
   console.log('Heel and toe held below 5 mm for at least four ticks. Flat travel is midpoint displacement from entry, including pivots and slides. A count of zero gives no flat-foot result.');
   console.log(exposed.length,'exposed hand vertices per pose,',hits,'inside coat/trousers. Worst depth',mm(digits.depth),'mm',digits.where??'',digits.pose??'');
-  console.log('Flat readings include landing. Ground checked at 60 Hz. Clothing and sections every fourth frame plus every tick during the seat transfer windows. No occlusion or continuous collision tests.');
+  console.log('Flat readings include landing. Ground checked at 60 Hz. Clothing and sections every fourth frame plus every tick during sprint, braking and the seat transfer windows. No occlusion or continuous collision tests.');
   console.log('Bone length error from bind position',mm(maxBoneError),'mm. No test of unseen skin beneath solid sleeve/leg geometry, accessories, other clothes or lower detail.');
   assert(maxBoneError<.0001,'Scaled joint length');
   assert(poses>=200&&summary.find(r=>r.action==='seated').kneeDeg>65,'Incomplete bends or seating');

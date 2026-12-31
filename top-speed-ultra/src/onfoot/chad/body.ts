@@ -8,7 +8,7 @@ import {Surface,type Level} from './mesh';
 import {hand} from './hands';
 import {trousers} from './trousers';
 import {lining} from './lining';
-import {jacket,sleeves} from './tailoring';
+import {jacket,sleeves,shoulderSlope} from './tailoring';
 
 export function chadBody(q:Level) {
   const root=new T.Group(),sk=makeSkeleton(frame()),s=new Surface();
@@ -19,6 +19,7 @@ export function chadBody(q:Level) {
     trousers(s,side,q);
     hand(s,side,q);
   }
+  shoulderSlope(s);
   lining(s);
   const portrait=chadHead(q);
   portrait.position.set(0,chin-1.69,.027);

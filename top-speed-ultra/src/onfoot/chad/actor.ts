@@ -4,6 +4,7 @@ import {B} from '../people/body';
 import type {Person} from '../people/person';
 import type {PersonOptions} from '../people/params';
 import {chadBody} from './body';
+import {followThrough} from './follow';
 import {ChadStride} from './stride';
 import {frame} from './frame';
 import {attachFace,MOODS,type Mood,type Viseme} from './face';
@@ -26,7 +27,9 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   const group=new T.Group(),rig=frame(),anim=new Animator(rig,o.body,o.seed);
   group.name=o.name??'Chad';group.userData.realChad=true;
   anim.hinge=true;
-  anim.driverStride=new ChadStride();
+  const stride=new ChadStride();
+  anim.driverStride=stride;
+  let follow:ReturnType<typeof followThrough>|null=null;
   anim.stance={hang:5.4,fwd:-1.6,bend:3.4,knees:.86,sit:28};
   let figure:T.Group|null=null,bones:T.Bone[]=[],rest:T.Vector3[]=[];
   let face:ReturnType<typeof attachFace>|null=null;
@@ -34,7 +37,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   let vowels:Viseme[]=[],duration=0,elapsed=0;
   const buildMs:Record<string,number>={};
   function release(){
-    face?.dispose();face=null;
+    face?.dispose();face=null;follow=null;
     if(!figure)return;
     group.remove(figure);
     figure.traverse(v=>{
@@ -69,6 +72,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
       const a=talk?elapsed*vowels.length/duration:0;
       const blink=blinkIn>0?0:Math.sin(-blinkIn*Math.PI/.156);
       face.pose(mood,talk?vowels[Math.floor(a)]:'rest',talk?.4+.48*Math.sin((a%1)*Math.PI):0,blink);
+      follow?.(dt,stride);
     },
     eyes(out=new T.Vector3()){return point(out,.0575,.108)},
     mouth(out=new T.Vector3()){return point(out,-.008,.121)},
@@ -84,6 +88,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
       }
       release();
       bones=joints;rest=initial;figure=next;group.add(next);
+      if(controls)follow=followThrough(next);
       lod=n;face=controls;tris=calls=0;
       next.traverse(obj=>{if(obj instanceof T.Mesh){calls++;tris+=obj.geometry.index.count/3}});
       buildMs[level]=performance.now()-start;

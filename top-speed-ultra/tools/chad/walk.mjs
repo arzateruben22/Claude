@@ -16,10 +16,10 @@ try{
   page.on('pageerror',e=>{errors.push(String(e));console.log(String(e).slice(0,200))});
   await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&walk=1');
   await page.waitForFunction(()=>window.__walk&&window.__chadMaps===0);
-  for(let i=0;i<180;i++){
+  for(let i=0;i<360;i++){
     const jpeg=await page.evaluate(()=>window.__walk());
     assert.deepEqual(errors,[]);writeFileSync(dir+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(jpeg,'base64'));
     if(i%10===0)console.log(i);
   }
 }finally{await browser.close()}
-execFileSync('ffmpeg',['-y','-loglevel','error','-threads','1','-filter_threads','1','-framerate','20','-i',dir+'/%04d.jpg','-frames:v','180','-c:v','libx264','-threads','2','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',dir+'/Chad-walk-jog.mp4']);
+execFileSync('ffmpeg',['-y','-loglevel','error','-threads','1','-filter_threads','1','-framerate','30','-i',dir+'/%04d.jpg','-frames:v','360','-c:v','libx264','-threads','2','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',dir+'/Chad-walk-jog.mp4']);

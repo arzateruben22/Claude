@@ -5,62 +5,95 @@ type Axis=[number,number,number];
 const X:Axis=[1,0,0],Y:Axis=[0,1,0],Z:Axis=[0,0,1];
 type Rotate=(index:number,axis:Axis,radians:number)=>void;
 
-// Only the full-height driver opts in. The foot planner owns timing, ground
-// contacts and IK. His shoulders follow the actual leading foot, including
-// when the player interrupts a step or changes direction.
+// Only the full-height driver opts in. The foot planner owns contacts and IK.
+// Carry the shoulder through heel strike instead of waiting for the opposite
+// shoe to catch up. Follow the actual planted feet through starts and stops.
 export class ChadStride{
   private pump=0;
   private drive=0;
   private follow=0;
+  private trail=0;
   private roll=0;
   private lean=0;
 
+  impact=0;
+  get swing(){return this.drive}
+  get effort(){return this.pump>.001?this.pump:0}
+
   cycle(speed:number,run:number){
     const walk=1.63+.41*(Math.min(1.95,speed)-1.28);
-    return 2/(walk+run*(2.62+.17*(speed-2.6)-walk));
+    return 2/(walk+run*(2.62+.22*(speed-2.6)-walk));
+  }
+  absorb(phase:number,g:number,run:number,speed:number){
+    const walking=(1-run)*.047*clamp((speed-.5)/.8,0,1);
+    const running=run*(.019+.021*clamp((speed-2.7)/1.3,0,1));
+    const drop=.5+.5*Math.cos(4*Math.PI*(phase+.054));
+    // Load the knee as he lands, then let the toe finish the push.
+    const support=.5+.5*Math.cos(4*Math.PI*(phase-.086));
+    return g*(drop*drop*(walking+running)+.013*run*support);
+  }
+  relaxed(R:Rotate,t:number,weight:number){
+    for(let i=0;i<2;i++){
+      const arm=i?B.armR:B.armL,side=i?-1:1;
+      const settle=weight*(i?3.2:5.4)+weight*1.35*Math.sin(t*1.74+side);
+      R(arm,Z,side*1.32*weight*DEG);
+      R(arm,X,settle*.57*DEG);
+      R(arm+1,X,-settle*DEG);
+      R(arm+2,X,-.36*settle*DEG);
+      R(arm+3,Z,-side*(10*weight+settle)*DEG);
+    }
   }
   pose(R:Rotate,dt:number,sw:number,g:number,run:number,speed:number,accel:number,
-       height:number,forward:number,lateral:number){
-    this.pump+=(g*run-this.pump)*(1-Math.exp(-dt/.102));
-    this.drive+=(sw-this.drive)*(1-Math.exp(-dt/.036));
-    this.follow+=(this.drive-this.follow)*(1-Math.exp(-dt/.065));
-    this.roll+=(clamp(height/.058,-1,1)*g-this.roll)*(1-Math.exp(-dt/.053));
-    const {drive,roll,pump}=this;
-    const energy=Math.min(1,speed/1.25);
-    const load=forward*(1.05*g+7.8*pump+clamp(accel*.93,-2.5,4.2)*g);
-    this.lean+=(load-this.lean)*(1-Math.exp(-dt/.087));
+       height:number,forward:number,lateral:number,phase:number){
+    this.impact=Math.sin(4*Math.PI*(phase-.057));
+    this.pump+=(g*run-this.pump)*(1-Math.exp(-dt/.114));
+    const pump=this.pump,energy=Math.min(1,speed/1.25);
+    const sprint=clamp((speed-2.65)/1.45,0,1)*pump;
+    const wave=-Math.cos(2*Math.PI*(phase+.027+.067*pump))*g*forward;
+    const swing=sw+(.69*energy)*(wave-sw);
+    this.drive+=(swing-this.drive)*(1-Math.exp(-dt/.043));
+    this.follow+=(this.drive-this.follow)*(1-Math.exp(-dt/.082));
+    this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.073));
+    this.roll+=(clamp(height/.072,-1,1)*g-this.roll)*(1-Math.exp(-dt/.062));
+    const {drive,roll}=this;
+    const load=forward*(1.4*g+10.3*pump+4.3*sprint+clamp(accel*.86,-3,4.1)*g);
+    this.lean+=(load-this.lean)*(1-Math.exp(-dt/.109));
     const lean=this.lean*DEG;
-    // Lead from the hips. Resolve the opposite shoulder rotation through
-    // both spine joints, with a steady eye line and a slightly raised chin.
+    // Counter-rotate through the spine. Let the eyes keep the road level
+    // while the shoulders turn, drop and lead into the next step.
     R(B.hips,Y,(4.85+1.1*pump)*sw*DEG);
     R(B.hips,Z,roll*1.48*DEG);
-    R(B.spine,Z,(-.93*roll-3*lateral*g)*DEG);
-    R(B.spine,Y,-3.1*drive*DEG);
-    R(B.chest,Y,-(6.35+2.9*pump)*drive*DEG);
-    R(B.chest,Z,-.98*roll*DEG);
+    R(B.spine,Z,(-.86*roll-3*lateral*g)*DEG);
+    R(B.spine,Y,-3.35*drive*DEG);
+    R(B.chest,Y,-(7.85+2.35*pump)*drive*DEG);
+    R(B.chest,Z,(-1.28*roll+.55*drive)*DEG);
     R(B.spine,X,.62*lean);
     R(B.chest,X,.38*lean-1.52*g*DEG);
-    R(B.neck,X,-.46*lean);
-    R(B.head,X,-.32*lean-(1.75*g-.97*pump)*DEG);
-    R(B.neck,Y,(3.9+1.95*pump)*drive*DEG);
-    R(B.head,Z,.4*roll*DEG);
+    R(B.neck,X,-.47*lean);
+    R(B.head,X,-.31*lean-(1.75*g-.97*pump)*DEG);
+    R(B.neck,Y,(5.55+2.1*pump)*drive*DEG);
+    R(B.head,Z,(.64*roll-.4*drive)*DEG);
     for(let i=0;i<2;i++){
       const side=i?-1:1,arm=i?B.armR:B.armL;
-      const reach=drive*side,follow=this.follow*side;
-      const sweep=(15*energy+18*pump)*(i?1:.96);
-      R(arm-1,Y,side*(4.1*g-1.65*reach)*DEG);
-      R(arm-1,Z,side*(-.86*g+.85*reach)*DEG);
-      R(arm,Z,side*(.97*g+4.9*pump)*DEG);
-      R(arm,X,(2.5*g+4.1*pump-sweep*reach)*DEG);
-      R(arm,Y,-side*(3.1+7.5*Math.max(0,reach))*pump*DEG);
-      // The forearm is already flexed 13 degrees in the master. Close the
-      // elbow by another ~68 degrees in a jog. Let the hand lag the wrist.
-      R(arm+1,X,-(2.2*g+6*Math.max(0,follow)+65*pump+6*pump*reach)*DEG);
-      R(arm+2,X,(-3.8*follow+1.6*g+3.1*pump)*DEG);
-      R(arm+2,Y,side*(2.7*follow-7*pump)*DEG);
-      R(arm+3,X,-(9*g+4*pump)*DEG);
-      R(arm+3,Z,-side*(3*g+29*pump)*DEG);
-      R(arm+4,Z,-side*(3*g+7*pump)*DEG);
+      const reach=drive*side,follow=this.follow*side,trail=this.trail*side;
+      const sweep=(19.8*energy+15.3*pump+6.4*sprint)*(i?1:.956);
+      const ahead=Math.max(0,reach),behind=Math.max(0,-reach);
+      // Each arm has a slightly different carriage. The upper arm reverses
+      // first, the elbow folds on the return and the watch follows last.
+      R(arm-1,Y,side*(3.9*g-(2.9+pump)*reach)*DEG);
+      R(arm-1,Z,side*(-1.36*g+1.55*reach+.76*(reach-follow))*DEG);
+      R(arm,Z,side*(1.65*g+5.2*pump+2.7*behind+.8*sprint)*DEG);
+      R(arm,X,((i?4.9:6.5)*g+(3.1+2.4*behind)*pump-sweep*reach)*DEG);
+      R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);
+      const walk=(i?8.4:11.6)*g+9.3*follow+2.6*(follow-reach);
+      const chase=71.2+11.6*reach+7.1*follow+3.6*sprint;
+      R(arm+1,X,-(walk*(1-pump)+pump*chase)*DEG);
+      R(arm+2,X,(2.5*g-4.7*trail+8.1*(reach-follow)+.7*pump)*DEG);
+      R(arm+2,Y,side*(4.2*trail-9.4*pump)*DEG);
+      R(arm+2,Z,-side*(1.8*g+3.1*pump+2.1*trail)*DEG);
+      R(arm+3,X,-(9.8*g+4.7*pump)*DEG);
+      R(arm+3,Z,-side*(10*g+38*pump+3.6*follow)*DEG);
+      R(arm+4,Z,-side*(3*g+22*pump)*DEG);
     }
   }
 }

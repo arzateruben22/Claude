@@ -331,7 +331,7 @@ export class Animator {
 
     // ---- the gait for this speed: the share of a cycle a foot is down, the cycle's length, how far a stance travels
     const Lg = this.legL, sC = Math.min(spd, 3.6);
-    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.blocky ? 0.32 : 0.38, this.runW);
+    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.driverStride ? .329 : this.blocky ? 0.32 : 0.38, this.runW);
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
     if (this.driverStride) Tc = this.driverStride.cycle(sC, this.runW);
     // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
@@ -352,7 +352,7 @@ export class Animator {
     const stanceLen = (1 - 0.3 * turn) * spd * duty * Tc;
     // Chad rolls off a long Oxford toe. A centred stride makes the front
     // knee lock at heel strike and tugs the entire body down by 8 cm.
-    const lead = this.driverStride ? mix(.411, .45, this.runW) * stanceLen : this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    const lead = this.driverStride ? mix(.384, .355 - .028 * sm((spd - 2.7) / 1.25), this.runW) * stanceLen : this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
@@ -363,7 +363,7 @@ export class Animator {
       for (const f of F) if (!f.down) f.dur = 0;
     }
     if (this.moving) this.phase = (this.phase + dist / (Math.max(spd, 0.2) * Tc)) % 1;
-    const liftMax = this.driverStride ? mix(.022 + .026 * Math.min(spd, 1.6), .149 + .04 * (sC - 2.5), this.runW) : mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
+    const liftMax = this.driverStride ? mix(.022 + .026 * Math.min(spd, 1.6), .163 + .048 * (sC - 2.5), this.runW) : mix(0.03 + 0.028 * Math.min(spd, 1.6), this.blocky ? 0.085 : 0.13, this.runW);
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
       for (let i = 0; i < 2; i++) {
@@ -398,14 +398,14 @@ export class Animator {
           // portion of the final simulation tick spent past contact, too.
           const after = this.driverStride && stance && f.s >= 1 ? Math.min(ph * Tc, dt) : 0;
           const rem = (1 - f.s) * (1 - duty) * Tc - after;
-          const e = this.driverStride ? f.s + .87 * f.s ** 3 * (1 - f.s)
+          const e = this.driverStride ? f.s + .87 * f.s ** 5 * (1 - f.s)
             : this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
           const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
           f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 11 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
-          if (this.driverStride) f.pitch += this.forward * this.runW * 21 * DEG * Math.sin(Math.PI * f.s);
+          if (this.driverStride) f.pitch += this.forward * this.runW * 25 * DEG * Math.sin(Math.PI * f.s);
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {
@@ -514,7 +514,7 @@ export class Animator {
       _ax.normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
     };
     if (this.driverStride) {
-      this.driverStride.pose(R, this.dt, sw, g, run, this.spd, this.accel, F[1].h - F[0].h, this.forward, this.lateral);
+      this.driverStride.pose(R, this.dt, sw, g, run, this.spd, this.accel, F[1].h - F[0].h, this.forward, this.lateral, this.phase);
       return;
     }
     const spdK = Math.min(1, this.spd / 1.3);
@@ -556,6 +556,9 @@ export class Animator {
     const settle = this.highSeat ? 0.08 * Math.sin(Math.PI * sit) : this.trans === 1 && !this.booth && !this.stepOver ? -0.016 * Math.sin(Math.PI * clamp((xs - 0.72) / 0.28)) : 0;
     let y = mix(standY, sitY, sit) + P.root.y + settle + this.benchRise;
     if (this.runW > 0.01 && this.moving) y -= 0.022 * this.runW * Math.cos(4 * Math.PI * (this.phase - this.duty / 2));
+    // Sink onto the front shoe progressively, before the hard IK limit
+    // can tug the torso down at contact. The feet remain world-anchored.
+    if (this.driverStride) y -= this.driverStride.absorb(this.phase, this.wg, this.runW, this.spd);
     const floor = this.floorY - this.vy;
     _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
     const hj = J[B.hips];
@@ -573,7 +576,7 @@ export class Animator {
         const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
         const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
-        const toeUp = this.driverStride ? 11 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 38 : this.blocky ? 22 : 58;
+        const toeUp = this.driverStride ? 11 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 38 + 7 * this.runW : this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
@@ -743,6 +746,7 @@ export class Animator {
       // weight shift: slow, the hips over one foot then the other (the knees follow: the feet stay planted), fading
       // out as the person walks; and the head's slow wander
       const k = 1 - this.wg;
+      this.driverStride?.relaxed(R, t, k);
       const ws = Math.sin(t * Math.PI * 2 / (7 + ph[2]) + ph[3]), w2 = ws * Math.abs(ws) * 0.4 + ws * 0.6;
       P.root.x += 0.024 * w2 * k; P.root.y -= 0.004 * Math.abs(w2) * k;
       R(B.hips, [0, 0, 1], -3.2 * DEG * w2 * k); R(B.spine, [0, 0, 1], 2.0 * DEG * w2 * k); R(B.chest, [0, 0, 1], 1.4 * DEG * w2 * k);
