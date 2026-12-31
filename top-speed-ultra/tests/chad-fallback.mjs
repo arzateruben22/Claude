@@ -50,13 +50,13 @@ async function stage(fault){
     loader:{'.glb':'file','.webp':'file','.png':'file','.jpg':'file'}
   });
   const code=result.outputFiles.find(f=>f.path.endsWith('.js')).text;
-  return compileFunction('const {require,Image,navigator,performance,setTimeout,clearTimeout,console}=globalThis;\n'+
+  return compileFunction('const {require,Image,location,navigator,performance,setTimeout,clearTimeout,console}=globalThis;\n'+
     code+'\nreturn OC;', ['globalThis'],{filename:'chad-fallback-stage.js'});
 }
 
 // Every boot gets its own module singletons and fake clock. Keep a decode
 // pending until the test chooses to resolve, reject or return an empty map.
-function boot(script,tier,{gb=8,low=false}={}){
+function boot(script,tier,{gb=8,low=false,protocol='https:'}={}){
   let clock=0,key=0,trip=false;
   const timers=new Map(),pending=new Map(),requests=[];
   class Image {
@@ -82,7 +82,7 @@ function boot(script,tier,{gb=8,low=false}={}){
   const env={
     require,Image,URL,URLSearchParams,TextEncoder,TextDecoder,atob,btoa,
     console:{...console,error:(...args)=>errors.push(args.join(' '))},
-    navigator:{deviceMemory:gb},performance:{now(){
+    location:{protocol},navigator:{deviceMemory:gb},performance:{now(){
       if(trip){trip=false;throw Error('Injected constructor failure')}
       return clock;
     }},
@@ -285,7 +285,15 @@ async function construction(script){
   assertSettled(b,'failed');
   fallback(b,'Next construction');
 }
+async function localGame(script){
+  const b=boot(script,'ultra',{protocol:'file:'});
+  await nextTurn();
+  assert.deepEqual(b.requests,[],'External file texture attempted on an opaque origin');
+  assertSettled(b,'failed');
+  fallback(b,'Opaque local game origin');
+}
 const checks=[
+  ['opaque local file origin',localGame],
   ['release default and late enable',defaults],
   ['missing Ultra portrait',s=>badMap(s,'missing','portrait.webp')],
   ['broken Retro surface',s=>badMap(s,'broken','surface-lite.webp','retro')],
