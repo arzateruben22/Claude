@@ -343,3 +343,11 @@ Compared all six native Ultra before and after pictures and the combined tier bo
 Both read as the same adult Chad. The hair silhouette and thick frames hold at the phone scale, though facial shading hides the exact hairs of the part and beard. The body is tall and the coat has visible turnover at the lapel without relying on the face. The profile and stride have their own tests. The new game pictures are standing poses. The five issues most apparent here are the very soft night contact, the dark side of the face, little detail along the hairline, flat-looking trousers at this resolution and the venue's curved sky boundary.
 
 NEXT. Review the new 60-tick sprint, finish the serial release checks and the remaining items in REVIEW.md. The later recovery tweak is separate from these standing shots.
+
+## Dec 31, 08:22 PT · Continuous sprint
+
+Reviewed all sixty paired images in five boards and the original-size landings, mid-stance, release and full extension. Compared ticks 478 and 483 against the previous capture. Both video encodings decoded in full. The files show the actual 60 Hz simulation with no interpolated poses. Source margins exceeded ten pixels in each half of every image.
+
+The same adult Chad reads clearly without relying on a close-up. His head sits over his collar more naturally. The frames and hair silhouette are visible. The part and individual stubble hairs are too small to check here. His shoulder tapers more evenly to the sleeve. The coat lifts at the returning leg. The knee silhouette at landing now separates in profile. In motion the rear shin passes near horizontal for a short recovery, then the foot swings under the hip. The remaining five issues here are a very steady head, a short coat fold over the front thigh, very dark shoes, limited finger detail at this scale and the abrupt end of the longer run. Neither new cut contains the final stop.
+
+NEXT. The production and import checks are in the serial queue, followed by one more actual venue lighting pass to assess the darker contact. Keep the remaining host and device checks in REVIEW.md open.
