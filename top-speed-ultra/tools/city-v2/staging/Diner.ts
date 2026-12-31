@@ -45,7 +45,7 @@ function blade(b:Batch,x:number,z:number,ultra:boolean) {
   for(let i=0;i<8;i++){
     const angle=i*Math.PI*.25, r=i%2 ? .65 : 1, u=Math.sin(angle)*r,y=8.95+Math.cos(angle)*r;
     stroke(b,sx,0,sz,a,0,8.95,u,y,.066,0xffcb63,.84);
-    b.box(sx+c*u,y,sz-s*u,.13,.13,.13,a,-0xffdf92);
+    if(ultra)b.box(sx+c*u,y,sz-s*u,.13,.13,.13,a,-0xffdf92);
   }
   b.box(sx,8.95,sz,.34,.34,.26,a,-0xffc252);
   b.glints.push({x,z,y:5.92,colour:0xff9037,width:.88,reach:16});
@@ -115,6 +115,18 @@ function pier(w:Wall,mid:number,ultra:boolean) {
 
 function windowRow(w:Wall,lo:number,hi:number,ultra:boolean) {
   const n=Math.max(1,Math.round((hi-lo)/3.15)), step=(hi-lo)/n, b=w.b;
+  if(!ultra) {
+    // One uninterrupted tilted ribbon on the outer low-cost shell.
+    // Real reveals, tables and fittings belong to the Ultra interior.
+    w.face(lo,hi,-.095,.55,0,0xcd9873);
+    w.face(lo,hi,3.63,4.06,0,bronze);
+    w.pane(lo,hi,.55,3.63,.008,11,true,true,.24);
+    for(let j=0;j<n;j++) {
+      const u=lo+step*j;
+      w.face(u,u+.08,.55,3.63,.016,cream,.256);
+    }
+    return;
+  }
   w.box((lo+hi)/2,.229,-.12,hi-lo,.55,.33,0xcfa17b);
   w.box((lo+hi)/2,.516,0,hi-lo,.086,.31,cream);
   w.box((lo+hi)/2,3.81,0,hi-lo,.44,.38,bronze);
@@ -159,6 +171,11 @@ export function diner(b:Batch,lot:Lot,ultra:boolean) {
     for(const [a,k] of [[0,u],[u,r]])if(k-a>.001)
       b.quad(0x835136,w.X(a,0),base,w.Z(a,0),w.X(k,0),base,w.Z(k,0),
         w.X(k,0),rise(k),w.Z(k,0),w.X(a,0),rise(a),w.Z(a,0));
+    if(!ultra && (j===0 || j===7)){
+      w.face(0,r,-.07,3.94,0,cream);
+      w.pane(r*.27,r*.73,.65,3.26,.177,5,true,true);
+      continue;
+    }
     if(j===4) {
       const m=r/2;
       w.doors(m,0,17,ultra);

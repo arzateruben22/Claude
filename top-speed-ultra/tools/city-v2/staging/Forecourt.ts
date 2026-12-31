@@ -94,6 +94,12 @@ export function dinerWalk(b:Batch,ultra:boolean) {
     for(let i=1;i<16;i++)slab(b,-7850.6,-8451+i*1.34,6.01,.022,.079,0x78604d);
     for(let i=1;i<18;i++)slab(b,-7847.5+i*1.365,-8426.25,.024,4.06,.067,0x806752);
   });
+  if(!ultra) {
+    guest(b,-7849.8,-8436.1,.078,-1.17,15);
+    guest(b,-7840.2,-8425.69,.067,1.56,7,3.1);
+    bed(b,-7852.65,-8432.83,1.2,3.76,false);
+    return;
+  }
   bed(b,-7852.65,-8432.83,1.2,3.76,ultra);
   bed(b,-7852.65,-8447.87,1.2,4.87,ultra);
   bed(b,-7843.3,-8424.84,4.6,1.1,ultra);
@@ -121,6 +127,14 @@ export function motelCourt(b:Batch,ultra:boolean) {
   if(ultra)b.near(()=>{
     for(let i=0;i<14;i++)slab(b,-7853.96+i*1.46,-8465.39,.028,2.206,-.006,0x876850);
   });
+  if(!ultra){
+    guest(b,-7848.17,-8469.89,-.016,.5,14);
+    guest(b,-7847.56,-8468.61,-.016,-2.55,3);
+    for(const [x,z,tone] of [[-7831.42,-8461.19,0xe59549],[-7825.41,-8461.19,0xefdbbf],[-7822.38,-8475.26,0x456f88]]){
+      b.kit.put(F_PARKED,1,x,0,z,.98,1,1,0,tone,0,0,7);
+    }
+    return;
+  }
   // Wall-wash sconces on the side of each long span. Leave the covered
   // service passage free across its full width, including the light cones.
   for(const z of [-8476.6,-8493.3,-8500.0,-8508.2,-8516.1,-8524.3]){

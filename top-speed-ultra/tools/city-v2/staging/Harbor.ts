@@ -7,6 +7,7 @@ import { diner } from './Diner';
 import { motel } from './Motel';
 import { produce } from './Market';
 import { miramar } from './Miramar';
+import { retroFront } from './RetroFront';
 import { letters } from './Lettering';
 
 // The name is an internal lot description unless a public legend is given.
@@ -191,6 +192,11 @@ export function harborBuilding(b:Batch,data:number[],ultra:boolean){
   else if(lot.id===3868){motel(b,lot,ultra);motelCourt(b,ultra);}
   else {
     const style=finishOf(lot);
+    if(!ultra){
+      roofDeck(b,lot,lot.h*.1);
+      retroFront(b,lot,style);
+      return true;
+    }
     roofDeck(b,lot,lot.h*.1-.64);
     for(let i=0;i<lot.p.length/2;i++){
       let w=edge(b,lot,i);

@@ -242,7 +242,10 @@ function passage(b:Batch,p:number[][],ultra:boolean) {
     b.tone(.5,.5,.82,.82);
   }
   b.quad(0xba896a,...P(25,soffit),...P(26,soffit),...P(18,soffit),...P(20,soffit));
-  if(!ultra)return;
+  if(!ultra){
+    b.quad(0x706456,-7855,-.016,-8478.7,-7839,-.016,-8478.7,-7839,-.016,-8491,-7855,-.016,-8491);
+    return;
+  }
   // The drive joins the forecourt to the service aisle under the rooms.
   // Stop the gallery slabs at the actual opening rather than laying a
   // whole rectangle across the service entrance.
@@ -282,6 +285,28 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
     const base=bridge?deck-.19:-.105;
     // Shared masonry wall with the arcade. No projecting panes or fascia.
     if(i===40){f.face(-half,half,base,eave,apricot);continue;}
+    if(!ultra) {
+      // Retain every mapped jog, the portal and the painted room line.
+      // The edge strips deliberately share a broad gallery instead of
+      // building railings, lamp housings and trim separately per room.
+      if(office) {
+        officeFront(b,f,w,false);
+        f.face(-half,half,deck,eave,apricot);
+      } else f.face(-half,half,base,eave,apricot);
+      if(w>=3.5 && (west||office||court)){
+        for(const y of bridge||office?[deck]:[floor,deck]){
+          const n=Math.max(1,Math.round(w/6.0));
+          for(let k=0;k<n;k++){
+            const l=w*k/n-half,r=l+w/n;
+            f.face(l+.14,l+1.06,y,y+2.13,teal,.041);
+            f.wall.pane(l+1.24,r-.28,y+.59,y+2.13,.169,i+k+4,(i+k)%3===0);
+          }
+        }
+        f.slope(-half,half,deck,deck,1.51,0,0xe3b691);
+        f.face(-half,half,deck-.16,deck+.86,chalk,1.51);
+      }
+      continue;
+    }
     if(office)officeFront(b,f,w,ultra);
     if(ultra && (office||court))courtFront(b,f,w,eave,office,i);
     else if(ultra && west) {
