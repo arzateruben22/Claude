@@ -3001,3 +3001,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "I don't like the repeated un un un - try mixing the original heat level 6 soundtrack we have into the voice effect we just made rn using sample 4. Just slightly add in the voice effect more": sample 5, the game's own song (170 bpm) with sample 4's voice, whole lines only, a little more echo, doubling and low octave (`tools/heat6-club.py over`). Waiting for the owner's yes.
 - "And just make there be a 💭 icon that's says "they've cut my brakes" from the driver when heat level 6 kicks in": a white thought bubble over the car, about 4 s, the drive never stops. The comic page, its pictures and its slam are out of the game.
 - On sample 5: "Slightly deeper and a tad bit faster": sample 6 (pitch 0.84 from 0.9, 8% faster). The game keeps its earlier voice until the owner says yes to a sample.
+- On sample 6: "Okay a little deeper still": sample 7 (pitch 0.77, the same speed).
