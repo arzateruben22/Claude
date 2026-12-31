@@ -37,14 +37,18 @@ try{
     tools.addEventListener('observe',e=>{if(e.detail?.isScene)scenes.push(new WeakRef(e.detail))});
     window.__THREE_DEVTOOLS__=tools;
     window.__actor=()=>{
-      const candidates=[];
+      const candidates=[],contacts=[];
       for(const ref of scenes)ref.deref()?.traverseVisible(o=>{
+        if(o.isInstancedMesh&&o.userData.chadPatches){
+          const n=o.userData.chadPatches;
+          contacts.push({batch:o.name,crowd:o.count-n,patches:n});
+        }
         if(!o.userData?.realChad)return;
         const mats=[];
         o.traverseVisible(m=>{if(m.isMesh)mats.push({name:m.name,tris:m.geometry.index.count/3,fill:!!m.material.userData.filled})});
         candidates.push(mats);
       });
-      return {candidates,loader:window.__chadState,shown:window.__chadShown};
+      return {candidates,contacts,loader:window.__chadState,shown:window.__chadShown};
     };
   },tier);
   await page.goto('http://127.0.0.1/?char=chad&pack=test&view=third&day=Sat&hour=13&quality='+quality+'&hint=0');
@@ -67,11 +71,13 @@ try{
       else o.sim(1.5);
       const p=o.pos(),a=(p.heading??p.yaw??0)+202*Math.PI/180,y=p.y??0;
       o.camera([p.x-Math.sin(a)*3.25,y+1.35,p.z-Math.cos(a)*3.25,p.x,y+.97,p.z]);
-      o.render();o.render();
+      o.render();
+      const first=window.__actor().contacts;
+      o.render();
       const light=o.light();
       const joints=bar?o.avatarLegs():null;
       const feet=joints?['footL','footR'].map(k=>joints.j[k][1]-joints.y):[];
-      return {hour,chosen:o.cast().avatar,actor:window.__actor(),feet,
+      return {hour,chosen:o.cast().avatar,actor:window.__actor(),feet,first,
         light:{alt:light.alt,az:light.az,daylight:light.daylight,city:light.city}};
     },[bar,hour]);
     note(name,JSON.stringify(status));records.push(status);
@@ -80,6 +86,12 @@ try{
     assert.equal(status.chosen,'chad');assert.equal(status.actor.loader,'ready');
     assert(status.actor.candidates.some(ms=>ms.length===(tier==='ultra'?4:2)),'The requested driver was absent');
     if(bar)assert(status.feet.every(y=>Math.abs(y-.091)<.012),'Standing foot height');
+    if(quality==='low'){
+      const contacts=status.actor.contacts;
+      assert.deepEqual(contacts,status.first,'Repeated camera duplicated contact patches');
+      assert.equal(contacts.length,1,'One active driver contact batch');
+      assert.equal(contacts[0].patches,3,'Both shoes and body should be grounded');
+    }else assert.deepEqual(status.actor.contacts,[],'Sun map also has a Low contact');
     if(name==='sunset')assert(Math.abs(status.light.alt)<6,'Sun should be near the horizon');
     assert.deepEqual(errors,[]);
   }

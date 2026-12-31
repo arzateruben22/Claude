@@ -25,6 +25,7 @@ import { STEP_U } from '../game/CabinStep';
 import { lotVisitorsSteps } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
+import { dressForVenue, groundChad } from './chad/venue';
 import * as THREE from 'three';
 import { LookTip } from './engine/look-tip';
 import { PLAZA_PALM } from './schefller/plan';
@@ -424,6 +425,7 @@ async function main(page: Embed, o: MountOptions) {
       // One active tier, with the same local light as the crowd. Never
       // recreate it on the player's first switch to third person.
       person.setLod(0);
+      dressForVenue(person.group, qq === 'low');
       person.group.traverse(o => {
         const m = o as THREE.Mesh;
         if (m.isMesh) withFill(m.material as THREE.Material, avFill, avRim);
@@ -715,6 +717,7 @@ async function main(page: Embed, o: MountOptions) {
       for (const o of [...world.children]) if (o.name === 'trees') world.remove(o);
       plantTrees(world, trees, qq);
     }
+    if (person?.group.userData.realChad) dressForVenue(person.group, qq === 'low');
     avatarKey = -1;
     wantCloseUps(qq);
     if (wantsLod0(qq) && !lod0Ready && !lod0Pending) {
@@ -1111,6 +1114,10 @@ async function main(page: Embed, o: MountOptions) {
     const tc = performance.now();
     schefller?.before();
     if (!schefller?.blind) crowd.draw(camera, schefller?.share(stats) ?? stats);
+    if (person?.group.userData.realChad) {
+      const blobs = crowd.view.root.getObjectByName('crowd-blobs') as THREE.InstancedMesh | undefined;
+      groundChad(person.group, blobs, crowd.view.stats.blobs, quality === 'low' && !schefller?.inside && !renderer.shadowMap.enabled);
+    }
     crowdMs += performance.now() - tc;
     renderer.info.reset();
     // All doors share this scene and camera. Give the eye a few steps to adapt to the shaded hall.

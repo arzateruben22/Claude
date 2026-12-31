@@ -27,6 +27,7 @@ import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../..
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitorsSteps } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
+import { dressForVenue, groundChad } from '../../chad/venue';
 import * as THREE from 'three';
 import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -426,7 +427,7 @@ async function main(page: Embed, options: MountOptions) {
     person = buildPerson({ ...personOpts, ...fine, quality: PRESET[qq].people, lod: 1 as const });
     // The opt-in driver owns one skinned body. Build it at his selected
     // quality before warmup and keep it across camera changes.
-    if (person.group.userData.realChad) person.setLod(0);
+    if (person.group.userData.realChad) { person.setLod(0); dressForVenue(person.group, qq === 'low'); }
     person.group.userData.group = 'avatar';
     scene.add(person.group);
     if (old) { scene.remove(old.group); disposePerson(old, person); }
@@ -744,6 +745,7 @@ async function main(page: Embed, options: MountOptions) {
     hud.setQuality(qq);
     vis.update(camera, view, qq, nearPoint(), true);
     vis.applyCasting(qq);
+    if (person?.group.userData.realChad) dressForVenue(person.group, qq === 'low');
     life.setQuality(qq, rebuildPeople);
     barLook.setQuality(qq);
     if (qq === 'low' && barLook.retroOn) retroRoom = batchRetroRoom(world);
@@ -1072,8 +1074,8 @@ async function main(page: Embed, options: MountOptions) {
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)
     { const kq = quality === 'low' ? 1 : 0.55; if (indoorAt(player.x, player.z) && open) avFill.value.setRGB(0.34 * kq, 0.29 * kq, 0.24 * kq); else avFill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night); }
     if (p.group.userData.realChad) {
-      suitRim.value = quality === 'low' ? .32 + .38 * night : RIM_GAIN.value;
-      if (quality === 'low' && !indoorAt(player.x, player.z)) avFill.value.setRGB(.08 + .22 * night, .08 + .19 * night, .1 + .16 * night);
+      suitRim.value = quality === 'low' ? .31 + .55 * night : RIM_GAIN.value;
+      if (quality === 'low' && !indoorAt(player.x, player.z)) avFill.value.setRGB(.055 + .235 * night, .06 + .215 * night, .08 + .235 * night);
     }
     p.signature?.(!hide && !life.gameCamOn && view === 'third');
     const gameShow = !life.gameCamOn ? '' : life.gameHidesYou ? 'hide' : 'show';
@@ -1093,6 +1095,8 @@ async function main(page: Embed, options: MountOptions) {
     if (moved || view === 'overhead') venue.poseDoors(cutNow);
   };
   const render = () => {
+    const cards = life.crowd?.cards;
+    if (cards) groundChad(person?.group, cards.blobs, cards.blobCount, quality === 'low' && !renderer.shadowMap.enabled);
     renderer.info.reset();
     // the shadow maps once a frame: the frame's first render draws them and clears the flag
     renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
