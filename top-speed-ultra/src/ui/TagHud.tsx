@@ -30,16 +30,32 @@ function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: ()
   });
   const margin = r.rival - r.you;
   const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : v.drops === 0 ? 'Steer for $150' : 'Stay close for ×2 cash';
-  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch ' + v.driver
-    : !r.credits ? '' : set.wins === 1 && set.losses === 1 ? 'Decider for ' + set.challenger
-    : set.wins === 2 ? 'Go for 3–0!' : !r.win ? tip : 'Win set → ' + set.challenger;
+  const next = !r.credits ? '' : set.cleared ? 'Next up · ' + set.next : set.done ? 'Rematch ' + v.driver
+    : set.wins === 2 ? 'Go for 3–0!' : set.losses === 2 ? 'Take the last round'
+    : set.wins === 1 && set.losses === 1 ? 'Win to face ' + set.challenger
+    : !r.win ? tip : 'Win the set to face ' + set.challenger;
   const highlight = r.win && r.streak > 1 ? 'Streak ' + r.streak
     : r.newBest ? 'New best!' : v.drops ? v.drops + (v.drops === 1 ? ' drop' : ' drops') : '';
   return <section className="tag-result" data-win={r.win ? 'yes' : 'no'} aria-labelledby="tag-outcome" role="status">
     {r.win && <div className="tag-party" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>}
-    <div className="tag-kicker"><strong>{set.rank}{!!r.credits && set.remaining > 0 && <small> · {set.remaining} to rank up</small>}</strong><span>{r.credits ? '+' + r.credits + ' credits' : r.why}</span></div>
+    <div className="tag-kicker">
+      <strong>{set.promoted && <span>Rank up · </span>}{set.rank}
+        {r.credits > 0 && !set.promoted && set.remaining > 0 && <small> · {set.remaining} {set.remaining === 1 ? 'pt' : 'pts'} to rank up</small>}
+      </strong>
+      <span>{r.credits ? '+' + r.credits + ' credits' : r.why}</span>
+    </div>
+    {r.credits > 0 && <div className="tag-progress" role="meter" aria-label={set.rank + ' progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(set.progress * 100)}>
+      <i style={{ width: (set.progress * 100) + '%' }} />
+    </div>}
     <h2 id="tag-outcome">{r.win ? 'You win!' : margin > 0 ? 'Lost by ' + money(margin) : 'Bag decides'} <b>{money(r.you)} – {money(r.rival)}</b></h2>
-    <div className="tag-line"><span>{v.driver} · {set.wins}–{set.losses}{highlight && <em> · {highlight}</em>}</span> <strong>{next}</strong></div>
+    <div className="tag-line">
+      <span>You {set.wins}–{set.losses} {v.driver}</span>
+      <strong>{next}</strong>
+    </div>
+    {r.credits > 0 && <div className="tag-recap">
+      <span>+{set.earned} rank {set.earned === 1 ? 'pt' : 'pts'}</span>
+      {highlight && <em>{highlight}</em>}
+    </div>}
     <div className="tag-actions">
       <button type="button" {...action(exit)}>Free Drive <small>{Math.ceil(r.left)}</small></button>
       <button type="button" data-tag-again {...action(again)} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
@@ -138,7 +154,7 @@ function hint(v: TagView, touch: boolean) {
   if (s.count === 1) return 'Two more splashes!';
   if (s.slow) return 'Gold paint slows you down';
   if (v.t < 2 || (v.lesson && !s.fair && s.onIt === 0))
-    return touch ? 'Hold SPLASH · most cash wins' : 'Hold W · most cash wins';
+    return touch ? 'Hold SPLASH · pop the bag' : 'Hold W · chase the bag';
   if (s.fair && v.grace <= 0) return touch ? '3 splashes pop the bag' : 'Hold F · 3 splashes to pop';
   return '';
 }

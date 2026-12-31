@@ -42,5 +42,11 @@ export function finishSet(set: Ladder, win: boolean, eligible: boolean) {
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* play without storage */ }
   }
   const i = thresholds.filter(n => n <= points).length - 1;
-  return { wins, losses, next: driver(next), challenger: names[(set.level + 1) % names.length], cleared, done, rank: ranks[i], remaining: (thresholds[i + 1] ?? points) - points };
+  const end = thresholds[i + 1], floor = thresholds[i];
+  const remaining = (end ?? points) - points;
+  // A title is cosmetic. Measure progress within this rank, so a 3-point
+  // win fills half the Rookie meter and never changes a saved score.
+  const progress = end === undefined ? 1 : (points - floor) / (end - floor);
+  return { wins, losses, next: driver(next), challenger: names[(set.level + 1) % names.length], cleared, done,
+    rank: ranks[i], remaining, progress, promoted: set.points < floor, earned: points - set.points };
 }
