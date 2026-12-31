@@ -1,0 +1,17 @@
+{
+  "siteSHA256": "71025786f9e330d7c18bb13ac221d19bc0a39b81b4aa44a335ec326a921c0bb4",
+  "mode": "walk",
+  "fps": 12,
+  "seconds": 3,
+  "frames": 36,
+  "camera": {
+    "pose": "patio",
+    "state": "outside",
+    "view": "third",
+    "camera": {
+      "x": -6627.883,
+      "z": -9336.465,
+      "y": 2.03
+    }
+  }
+}
