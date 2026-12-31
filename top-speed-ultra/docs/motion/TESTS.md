@@ -52,3 +52,14 @@ The [31-file check](review/checked-types.txt) reported zero diagnostics. It chec
 ### Solver at 97964951f
 
 [Five retests](review/solver-979.txt). Cost, planted feet, joint angles and rates, dance and time-step checks passed. The 48-body preflight reported 1.582 ms per frame on the original and 1.041 ms on the revision. The measured retained difference was −2,096,916 bytes. The gzip change on the two test bundles was +16,631 bytes. Process order and shared load varied, so this does not prove the game became faster or smaller. The maximum planted drift at tested pose times was 0.171 cm. The 30 and 120 Hz probes matched 60 Hz to three decimal places in degrees and mm.
+
+### Production build
+
+[`npm run build` output](review/production-979.txt). The level generator, `tsc --noEmit -p tsconfig.game.json`, Vite and the single-file step completed. Vite warned that a minified chunk exceeds 4,000 kB. No size limit was changed. The comparison below uses the same unmarked HTML file from each production build.
+
+| Revision | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Original | 28,157,986 | `ff7665c77980ea4b9710e11e791528b227d8a4298344efca8afb6b82999ddbf1` |
+| Solver 97964951f | 28,192,583 | `0b205ca49cf7275d29e7a1a495d5a3acabeec48ff406fa63d203fc51c3eada47` |
+
+The raw page grew 34,597 bytes. This measures HTML, not the installed app. The last game source change for this build was 97964951f. The later documentation and measurement tools are excluded.

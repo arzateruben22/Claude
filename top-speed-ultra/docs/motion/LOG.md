@@ -304,3 +304,7 @@ The project exposes its animation timer in Lot 57 through `crowdParts.anim`. I a
 ## Dec 31 · 08:34 PT · Handoff boundaries
 
 [Integration notes](INTEGRATION.md) separate player-visible actions, review-only poses and event hooks that still need a caller. The Real Chad branch has additional conditional handling for the last step at a hard stop, shorter landing and upward recovery. I recorded those alongside its earlier body, reach and toe guards. The Part 3 build is in progress, with the new venue measurements and fault checks queued serially. No integration has been attempted.
+
+## Dec 31 · 08:52 PT · Production output
+
+[`npm run build`](review/production-979.txt) finished. The project TypeScript check succeeded. Vite transformed 993 modules, with a warning about chunks over 4,000 kB. The resulting page grew by 34,597 bytes against the archived original. [Exact sizes and hashes](TESTS.md). The standalone venue page is now compiling for the fixed camera. The role of the separate driver branch remains unchanged.
