@@ -16,9 +16,12 @@ export const isStool = (kind: string | undefined) => kind === 'stool' || kind ==
 export function mountPose(t: number, x: number, z: number, yaw: number, ax: number, az: number) {
   const c = Math.cos(yaw), s = Math.sin(yaw), dx = ax - x, dz = az - z;
   const side = dx * c - dz * s < -0.02 ? -1 : 1;
-  const across = smooth((t - 0.60) / 0.36);
+  // Carry the hips towards the plate while the leading foot lifts.
+  // Waiting until after the lift leaves both feet beside the plate.
+  // Camera and skeleton use this same path and the same total time.
+  const across = smooth((t - 0.30) / 0.51);
   const step = smooth((t - 0.16) / 0.36), lift = smooth((t - 0.40) / 0.36);
-  const offset = (side * 0.48 - (dx * c - dz * s) * (1 - step)) * smooth(t / 0.26) * (1 - across);
+  const offset = (side * 0.39 - (dx * c - dz * s) * (1 - step)) * smooth(t / 0.26) * (1 - across);
   return { x: x + dx * (1 - step) + c * offset, z: z + dz * (1 - step) - s * offset, step, sit: lift, side };
 }
 

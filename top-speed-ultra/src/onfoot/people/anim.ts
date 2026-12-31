@@ -329,7 +329,7 @@ export class Animator {
           if (this.stepOver && this.modest) this.beside(sitNow, sitNow ? tyaw : tyaw + this.oyaw, tyaw);
           if (!sitNow && this.seatStart > .985) {
             // standing up: the feet go down where they hang, under the knees
-            for (let i = 0; i < 2; i++) { const f = this.feet[i], c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), w = this.homeX * (i ? -1 : 1), fw = this.L1 * 0.9; f.x = this.vx + c * w + s * fw; f.z = this.vz - s * w + c * fw; f.yaw = this.vyaw; f.down = true; f.h = 0; f.pitch = 0; }
+            for (let i = 0; i < 2; i++) { const f = this.feet[i], c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), w = this.homeX * (i ? -1 : 1), fw = this.blocky&&!this.booth&&!this.highSeat&&!this.stepOver ? this.L1+.112 : this.L1*.9; f.x = this.vx + c * w + s * fw; f.z = this.vz - s * w + c * fw; f.yaw = this.vyaw; f.down = true; f.h = 0; f.pitch = 0; }
           }
         } else this.snap(tx, ty, tz, tyaw);
       } else if (jump > Math.max(0.5, 5.5 * dt) || jy > 0.6) this.snap(tx, ty, tz, tyaw);
@@ -344,6 +344,20 @@ export class Animator {
       let kh: number, kyaw: number, kv: number;
       if (this.trans === 1) { kh = 1 - sm(u / SIT_MOVE); kyaw = 1 - sm(u / (SIT_MOVE * 0.85)); const x = (u - SIT_LOWER) / (1 - SIT_LOWER); kv = 1 - sm(x); this.sitW = mix(this.seatStart,1,sm(x)); }
       else { const x = u / STAND_RISE; kv = 1 - sm(x); this.sitW = this.seatStart*(1 - sm(x)); kh = 1 - sm((u - STAND_MOVE) / (1 - STAND_MOVE)); kyaw = kh; }
+      if(this.blocky&&!this.booth&&!this.highSeat&&!this.stepOver) {
+        // A regular seat is approached along its front. Stop in front
+        // of the cushion and fold back onto it. Reversing this timing
+        // puts the feet under the chest before stepping away.
+        const face=sitNow?tyaw:tyaw+this.oyaw;
+        const ahead=(sitNow?1:-1)*(this.ox*Math.sin(face)+this.oz*Math.cos(face));
+        if(ahead>.24) {
+          const edge=clamp((this.L1+.151)/ahead);
+          const near=sitNow?1-sm(u/.46):sm((u-.48)/.52);
+          const fold=sitNow?1-sm((u-.40)/.56):sm(u/.46);
+          const fromSeat=(1-edge)*near+edge*fold;
+          kh=sitNow?fromSeat:1-fromSeat;
+        }
+      }
       this.vx = tx + this.ox * kh; this.vz = tz + this.oz * kh; this.vy = ty + this.oy * kv; this.vyaw = tyaw + this.oyaw * kyaw;
       if (this.stepOver) {
         const p = benchPose(sitNow ? u : 1 - u);
@@ -631,6 +645,7 @@ export class Animator {
     }
     this.recover();
     this.gaitPose();
+    if(this.trans || this.seatLook+this.seatReach+this.seatLead>.0001)this.seatTransfer();
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
     const dyaw = wrap(this.vyaw - (mid ? mid.heading : group.rotation.y));
     let ty = 0, tp = 0;
@@ -740,6 +755,38 @@ export class Animator {
       hand.getWorldPosition(_v).lerp(_p,weight);
       bring(arm,fore,hand,_v);
     }
+  }
+
+  /** The eyes find the seat first. Fold over the supporting foot, then
+   * let the head settle behind the ribs. On rising move the chest over
+   * the feet before the hips leave the seat. Keep both hands off a glass. */
+  private seatLook=0; private seatReach=0; private seatLead=0; private seatSide=0;
+  private seatTransfer() {
+    const down=this.trans===1, u=this.trans?clamp(this.tT/this.tD):1, limited=this.booth||this.highSeat||this.stepOver;
+    const glance=down ? sm(u/.16)*sm((.60-u)/.27) : sm(u/.13)*sm((.58-u)/.31);
+    const brace=down ? sm((u-.16)/.31)*sm((.95-u)/.35) : sm(u/.21)*sm((.72-u)/.35);
+    const bend=down ? sm((u-.23)/.37)*sm((.98-u)/.23) : sm(u/.19)*sm((.63-u)/.36);
+    const side=this.highSeat?this.mountSide:this.ph[3]>Math.PI?1:-1;
+    const k=this.ease(.054);
+    const look=this.seatLook+=(glance-this.seatLook)*k;
+    const grasp=this.seatReach+=(brace-this.seatReach)*k;
+    const lead=this.seatLead+=(bend-this.seatLead)*k;
+    const arm=this.seatSide+=((down?brace:-brace)-this.seatSide)*k;
+    if(!this.lookTarget) {
+      this.rotPost(B.head,Y,side*13*DEG*look);
+      this.rotPost(B.neck,X,9*DEG*look);
+    }
+    this.rotPost(B.chest,Y,side*3.5*DEG*look);
+    this.rotPost(B.spine,X,(limited?2:down?5:8)*DEG*lead);
+    this.rotPost(B.head,X,-2*DEG*grasp);
+    if(this.load>.01)return;
+    this.rotPost(B.clavL,Z,-2*DEG*grasp);
+    this.rotPost(B.clavR,Z,3*DEG*grasp);
+    if(limited)return;
+    this.rotPost(B.armL,X,8*DEG*arm);
+    this.rotPost(B.armR,X,(-9*grasp-3*arm)*DEG);
+    this.rotPost(B.foreL,this.armFlexL,-9*DEG*lead);
+    this.rotPost(B.handR,X,8*DEG*lead);
   }
 
   /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
@@ -859,9 +906,12 @@ export class Animator {
     const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st * (this.blocky ? 0.4 : 1);
     this.swayX += (wantSway - this.swayX) * this.ease(0.13);
     P.root.x += this.swayX;
+    const plainSeat=this.blocky&&!this.booth&&!this.highSeat&&!this.stepOver;
+    // Keep knees forward of the cushion lip even on the shortest rig.
+    if(plainSeat)P.root.z+=.088*rig.s*sit;
     const cushion = this.blocky && !this.trans ? .017*Math.max(this.wg,Math.min(1,Math.abs(this.yawRate))) : 0;
     const standY = -cushion + rig.heel * 0.92 - rig.dims.thigh * (this.stance ? 0.004 - 0.003 * this.stance.knees : 0.004) - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
-    const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
+    const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + (plainSeat?.003:.012) * rig.s : 0;
     const sitY = this.blocky ? 0.47 - (this.stepOver ? 0.024 : this.booth || this.highSeat ? 0.012 : 0) + seatDrop - J[B.hips][1] : this.seatHeight + 0.085 * rig.s - (J[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
     // (seated, the body settles into the seat: a dip of a centimetre and a half that comes back)
     const u = this.trans === 1 ? Math.min(1, this.tT / this.tD) : 1, xs = (u - SIT_LOWER) / (1 - SIT_LOWER);
@@ -941,6 +991,13 @@ export class Animator {
         const gap = this.floorKnown ? sy2 - this.ankleH - floor : 1;
         if (gap < 0) { sy2 = floor + this.ankleH; sz = kz + Math.min(0.12, -gap * 0.8); sp2 = 0; }
         else if (gap < 0.16) sp2 = Math.asin(Math.min(0.5, gap / (this.ballFwd * 1.1)));
+        if (this.blocky && !this.highSeat && !this.booth) {
+          // Keep the dangling shoe clear of the edge of a flat bench.
+          // As the guest gets up, let one shoe tuck back before the other.
+          const tuck=this.trans===2?sm(this.tT/this.tD/.16)*sm((.46-this.tT/this.tD)/.23):0;
+          sz=Math.max(sz,kz+.047*rig.s)+.088*rig.s-(i?.023:.045)*tuck;
+          sp2=Math.min(sp2,8*DEG);
+        }
         if (this.highSeat) {
           sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - 0.42) / 0.12)) : 0.12 * (1 - sit));
           if (lead) sx -= this.mountSide * 0.17 * (1 - sm((mountT - 0.59) / 0.22)) * sm((mountT - 0.4) / 0.14);

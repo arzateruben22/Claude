@@ -124,7 +124,14 @@ export class ClipLayer {
         // forward, the arm turns in less and the elbow bends more)
         const lift = c.name === 'drink' ? 1 : 0.9, e = sipUp(c);
         set('armR', arm(1, 12 - 2 * e, 16 + 44 * e * lift, 16 - 6 * e));
-        set('foreR', fore(1, 80 + 72 * e * lift));
+        set('foreR', fore(1, 80 + 68 * e * lift));
+        // A small swallow follows the tilt. Engage the neck after the
+        // elbow has arrived and settle before the arm starts down.
+        const swallow=smooth((c.t-.89)/.2)*smooth((1.52-c.t)/.27)*e;
+        mul('neck',1,0,0,(c.name==='drink'?3.8:-2.7)*DEG*swallow);
+        mul('chest',1,0,0,-1.7*DEG*swallow);
+        mul('clavR',0,0,1,-3.7*DEG*e);
+        mul('clavL',0,0,1,1.6*DEG*swallow);
         mul('head', 1, 0, 0, (c.name === 'drink' ? -12 : 6) * DEG * e);
         break;
       }

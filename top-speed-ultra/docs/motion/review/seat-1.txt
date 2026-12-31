@@ -1,0 +1,15 @@
+549 base transitions, peak first-frame angle 12.82 degrees talk to sit head root 0.0022 m
+PASS handshake 0.796 cm
+PASS high-five 1.788 cm
+PASS hug 0.785 cm
+PASS fist-bump 0.785 cm
+PASS glass anchor 0.243 cm
+PASS door handle path 0.256 cm
+PASS chair cushion 0.937 cm
+PASS idle drift 0.000 cm (jas-cruz at 60) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran at 120)
+PASS walk drift 0.171 cm (chad@5 poses/s at 60) below 0.000 cm (chad at 120) gap 0.000 cm (chad@5 poses/s at 60)
+PASS side drift 0.000 cm (mateo-reyes at 120) below 0.000 cm (chad at 120) gap 0.000 cm (marcus-bell at 30)
+PASS back drift 0.035 cm (chad at 120) below 0.000 cm (leila-farahani at 60) gap 0.000 cm (marcus-bell at 120)
+PASS corner drift 0.171 cm (chad@5 poses/s at 60) below 0.000 cm (chad@30 poses/s at 60) gap 0.000 cm (mateo-reyes@5 poses/s at 60)
+PASS slope drift 0.171 cm (chad at 30) below 0.000 cm (kate-morgan at 60) gap 0.000 cm (chad at 120)
+PASS curb drift 0.171 cm (chad at 30) below 0.000 cm (chad at 60) gap 0.000 cm (chad at 120)
