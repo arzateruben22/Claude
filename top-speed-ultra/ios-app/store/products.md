@@ -50,7 +50,7 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 | Review Screenshot | The Store's Founders Package card, taken in the app on an iPhone |
 | Review Notes | the text below |
 
-> Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
+> Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It also turns off the ads on the freeway billboards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
 
 ## What happens after a purchase
 
