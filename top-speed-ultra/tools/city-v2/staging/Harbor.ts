@@ -7,7 +7,7 @@ import { edge, type Lot, Wall } from './Wall';
 import { diner } from './Diner';
 import { motel } from './Motel';
 import { produce } from './Market';
-import { miramar } from './Miramar';
+import { miramar,miramarGuests } from './Miramar';
 import { retroFront } from './RetroFront';
 import { letters } from './Lettering';
 
@@ -218,6 +218,7 @@ export function prepareHotel(graph:StreetGraph,ctor:typeof Batch,needed:boolean)
 export function harborBuilding(b:Batch,data:number[],ultra:boolean,graph?:StreetGraph){
   const lot=lots.get(data[0]*1e6+data[1]);
   if(!lot)return false;
+  if(lot.id===3867 && ultra)miramarGuests(b,lot);
   if(lot.id===3867 && graph){
     const work=hotels.get(graph);
     if(work){

@@ -57,11 +57,29 @@ function parasol(b:Batch,x:number,z:number,c:number,ultra:boolean){
     b.box(x+k,1.026,z+.1,.11,.016,.11,0,0xfaf3cf);
   }
 }
-function guest(b:Batch,x:number,z:number,y:number,a:number,seed:number,len=0) {
+// The crowd already supplies the animated pose, shoe contact, rain gate and
+// near shadow. Light in this record is measured in the visitor's own frame.
+const poses={look:1,talk:2,phone:3,wait:4};
+type Visit={
+  pose?:keyof typeof poses; walk?:number; bag?:'pack'|'tote';
+  nightOnly?:boolean; fairOnly?:boolean; lamp?:[number,number];
+};
+export function visitor(b:Batch,x:number,z:number,y:number,a:number,seed:number,v:Visit) {
   const random=(k:number)=>.5+.5*Math.sin(seed*217.43+k*179.71);
-  const clothes=wardrobe(random,seed%8,seed%4===1?2:0);
+  const len=v.walk??0,mode=len?0:poses[v.pose??'look'];
+  const prop=v.pose==='phone'?1:v.bag==='tote'?2:v.bag==='pack'?3:0;
+  const clothes=wardrobe(random,seed%8,prop);
+  let light=lampCode(2,1);
+  if(v.lamp){
+    const dx=v.lamp[0]-x,dz=v.lamp[1]-z,s=Math.sin(a),c=Math.cos(a);
+    light=lampCode(dx*s+dz*c,dx*c-dz*s);
+  }
   b.kit.person(1,x,y,z,.94+random(1)*.12,a,dressCode(clothes),0,0,
-    crowdBits(len?0:1,false,false,true,clothes),len,(seed*785)%4096,lampCode(2,1));
+    crowdBits(mode,false,!v.nightOnly,!v.fairOnly,clothes),len,(seed*785)%4096,light);
+}
+// Preserve the original two Retro records at each forecourt.
+function guest(b:Batch,x:number,z:number,y:number,a:number,seed:number,len=0) {
+  visitor(b,x,z,y,a,seed,{walk:len,nightOnly:true,bag:seed%4===1?'tote':undefined});
 }
 function parking(b:Batch,x:number,z:number,n:number,ultra:boolean,seed:number){
   for(let k=0;k<=n;k++)slab(b,x+k*2.94,z,.095,5.17,.009,0xc7baa0);
@@ -72,7 +90,6 @@ function parking(b:Batch,x:number,z:number,n:number,ultra:boolean,seed:number){
     const tone=[0x558e90,0xd9934f,0x9c3630,0xe9d9c4,0x374657][(k+seed)%5];
     if(ultra && k<5 && seed!==102) parked(b,X,z+.21,tone,seed+k);
     else b.kit.put(F_PARKED,1,X,0,z+.21,.98,1,1,(seed+k)%2?Math.PI:0,tone,0,0,seed+k);
-    if(ultra)slab(b,X,z+.21,1.84,3.86,.013,0x403c3c);
   }
 }
 
@@ -112,10 +129,16 @@ export function dinerWalk(b:Batch,ultra:boolean) {
   b.box(-7852.5,.51,-8430.18,.54,.9,.53,0,0x797d78);
   b.box(-7852.5,.986,-8430.18,.61,.064,.59,0,0x394740);
   b.box(-7851.12,.64,-8433.34,.64,1.16,.13,-.73,0x93643d);
-  guest(b,-7849.8,-8436.1,.078,-1.17,15);
-  guest(b,-7850.92,-8435.47,.078,1.93,22);
-  guest(b,-7840.2,-8425.69,.067,1.56,7,3.1);
-  guest(b,-7852.84,-8440.67,.078,2.19,51);
+  // Catch up outside the entrance. A second pair waits past the teal
+  // parasol. Keep the two walks on opposite faces, outside the V supports.
+  const door:[number,number]=[-7848.2,-8436.1],south:[number,number]=[-7832.3,-8427.35];
+  visitor(b,-7849.8,-8436.1,.078,-1.17,15,{pose:'talk',lamp:door});
+  visitor(b,-7850.92,-8435.47,.074,1.93,22,{pose:'look',lamp:door});
+  visitor(b,-7852.84,-8440.67,.074,2.19,51,{pose:'phone',nightOnly:true,lamp:door});
+  visitor(b,-7849.86,-8449.41,.078,0,45,{walk:7.66,bag:'tote',lamp:[-7848.48,-8445.96]});
+  visitor(b,-7840.2,-8425.69,.065,Math.PI/2,7,{walk:3.1,fairOnly:true,lamp:[-7838.12,-8427.35]});
+  visitor(b,-7832.94,-8426.48,.068,.89,34,{pose:'talk',fairOnly:true,lamp:south});
+  visitor(b,-7831.82,-8425.58,.065,-2.29,20,{pose:'wait',fairOnly:true,lamp:south});
 }
 
 export function motelCourt(b:Batch,ultra:boolean) {
@@ -146,9 +169,14 @@ export function motelCourt(b:Batch,ultra:boolean) {
   bed(b,-7853.16,-8469.76,1.02,3.89,ultra);
   bed(b,-7843.25,-8463.88,5.42,1.1,ultra);
   bed(b,-7835.03,-8470.42,1.41,6.91,ultra);
-  guest(b,-7848.17,-8469.89,.056,.5,14);
-  guest(b,-7847.56,-8468.61,.056,-2.55,3);
-  guest(b,-7839.25,-8476.5,-.016,1.58,12,6.3);
+  // Check in at the awning and gather on the terrace. The gallery walk
+  // stays on concrete, away from the service drive and parked cars.
+  const office:[number,number]=[-7846.88,-8470.66];
+  visitor(b,-7849.22,-8471.72,.056,3.07,37,{bag:'tote',lamp:office});
+  visitor(b,-7850.42,-8470.94,.056,2.12,16,{pose:'talk',bag:'pack',lamp:office});
+  visitor(b,-7851.67,-8469.12,.056,1.09,14,{pose:'look',fairOnly:true,lamp:office});
+  visitor(b,-7850.32,-8468.42,.056,-2.05,3,{pose:'talk',fairOnly:true,lamp:office});
+  visitor(b,-7854.15,-8516.28,-.007,0,12,{walk:8.65,bag:'pack',lamp:[-7854.67,-8508.2]});
   parking(b,-7833.58,-8475.47,6,ultra,34);
   parking(b,-7838.62,-8522.42,10,ultra,102);
   parking(b,-7832.89,-8461.4,7,ultra,21);

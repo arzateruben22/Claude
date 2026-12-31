@@ -1,6 +1,6 @@
 // Geometry checks use the generated mesh vertices, including the palm's
 // true root rather than the wind-bent crown in the planting instance.
-// node tests/city-v2-shade.mjs [--src=<isolated game root>] [--break-root]
+// node tests/city-v2-shade.mjs [--src=<isolated game root>] [--break-root] [--break-tyre]
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -12,7 +12,7 @@ const script=await build({
     export {StreetGraph,key} from './src/game/anaheim/StreetGraph';
     export {Batch,streetMaterial} from './src/game/anaheim/StreetMesh';
     export {streetside} from './src/game/anaheim/Blocks';
-    export {HARBOR_SHADE} from './src/game/anaheim/city-v2/HarborShade';
+    export {HARBOR_SHADE,HARBOR_CONTACT} from './src/game/anaheim/city-v2/HarborShade';
     export {harborBuilding} from './src/game/anaheim/city-v2/Harbor';`},
   bundle:true,platform:'node',format:'esm',write:false,define:{'import.meta.env':'{}'},
   plugins:[{name:'raw',setup(b){
@@ -27,7 +27,8 @@ async function load(open){
 }
 
 assert.equal((await load(false)).HARBOR_SHADE,'');
-const {HARBOR_SHADE:shade,StreetGraph,key,Batch,streetside,streetMaterial,harborBuilding}=await load(true);
+assert.equal((await load(false)).HARBOR_CONTACT,'');
+const {HARBOR_CONTACT:contact,HARBOR_SHADE:shade,StreetGraph,key,Batch,streetside,streetMaterial,harborBuilding}=await load(true);
 const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_end>\n#include <opaque_fragment>'};
 streetMaterial({value:0},{value:true}).onBeforeCompile(shader);
 assert.match(shade,/urbanHarbor && urbanDetail && urbanRetro < .5 && urbanBare < 1. && urbanNight < .49/);
@@ -92,3 +93,49 @@ for(const [a,b,c,d] of decks){
 }
 console.log('PASS 6 palm contacts, 2 signs, 4 planters, 3 V feet, 2 gallery spans. Peak palm offset',
   drift.toFixed(4),'m. Closed source empty, Ultra gates and sun direction checked.');
+
+// The contact occlusion acts on the sum of the diffuse and lamp layers.
+// Pin it after the night spill and before the specular image of the road.
+assert.ok(contact && shader.fragmentShader.includes(contact));
+assert.ok(shader.fragmentShader.indexOf(contact)>shader.fragmentShader.indexOf('vec3 spill'));
+assert.ok(shader.fragmentShader.indexOf(contact)<shader.fragmentShader.indexOf('float mirrorK'));
+assert.doesNotMatch(contact,/\b(uniform|varying|texture\w*|discard|gl_FragDepth|for|while)\b/);
+const tyres=[],piers=[];
+class Court extends Batch {
+  patch(color,index,vertices,...rest){
+    if(color===0x201f21&&vertices.length===60){
+      const base=[];
+      for(let i=0;i<vertices.length;i+=3)if(vertices[i+1]<.01)base.push([vertices[i],vertices[i+2]]);
+      assert.equal(base.length,4);
+      tyres.push([0,1].map(j=>base.reduce((s,p)=>s+p[j],0)/4));
+    }
+    super.patch(color,index,vertices,...rest);
+  }
+  box(x,y,z,w,h,d,...rest){
+    if(w===.56&&d===.54&&h===3.31)piers.push([x+7910,z+8436.5]);
+    super.box(x,y,z,w,h,d,...rest);
+  }
+}
+for(const lot of lots.filter(l=>l.id===3867||l.id===3868)){
+  const model=new Court();model.harborDetail=true;
+  assert(harborBuilding(model,[lot.x,lot.z],true));
+}
+assert.equal(piers.length,4);
+for(const [x,z] of piers){
+  const east=z<x, pitch=east?6.7:7.15, u=east?-z:-x;
+  const station=(Math.floor(u/pitch)+.5)*pitch, depth=east?x-.00746*z:z;
+  assert.ok(Math.hypot(u-station,depth-2.94)<.03,'pier contact');
+}
+assert.match(contact,/vec2\(\.821,1\.357\)/);
+assert.match(contact,/mod\(k\+seed,3\.\) != 1\./);
+assert.equal(tyres.length,24);
+if(process.argv.includes('--break-tyre'))tyres[0][0]+=.20;
+let worst=0;
+for(const [x,z] of tyres){
+  const front=z>-8467,first=front?-7831.42:-7832.11;
+  const k=Math.round((x-first)/2.94);
+  assert.ok(k>=0&&k<5&&(k+(front?21:34))%3!==1,'empty bay');
+  worst=Math.max(worst,Math.hypot(Math.abs(x-first-k*2.94)-.821,Math.abs(z+(front?8461.19:8475.26))-1.357));
+}
+assert.ok(worst<.012,'tyre contact error '+worst);
+console.log('PASS 4 canopy piers and 24 tyre contacts. Maximum tyre centre error',worst.toFixed(4),'m.');

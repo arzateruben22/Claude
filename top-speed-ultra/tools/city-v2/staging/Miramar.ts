@@ -1,3 +1,4 @@
+import { visitor } from './Forecourt';
 import type { Batch } from '../StreetMesh';
 import { letters } from './Lettering';
 import { edge, type Lot, Wall } from './Wall';
@@ -95,6 +96,23 @@ function court(w:Wall) {
     b.triangle(cloth,x,2.61,z,...brim(i,2.24),...brim(i+1,2.24));
     b.quad(cloth,...brim(i,2.24),...brim(i,2.13),...brim(i+1,2.13),...brim(i+1,2.24));
   }
+}
+
+// The prepared shell is static. Put these records on the destination tile
+// exactly once, whether the hotel was built in advance or on arrival.
+export function miramarGuests(b:Batch,lot:Lot) {
+  const east=edge(b,lot,8),south=edge(b,lot,9),lobby=edge(b,lot,lot.front);
+  const lamp:[number,number]=[east.X(east.width*.16,1.64),east.Z(east.width*.16,1.64)];
+  // A conversation just inside the corner canopy and a guest following
+  // the southern colonnade. The posts are at 2.94 m and the walk at 1.5 m.
+  visitor(b,east.X(.76,1.89),east.Z(.76,1.89),-.012,east.a+1.25,43,{pose:'talk',lamp});
+  visitor(b,east.X(2.09,2.21),east.Z(2.09,2.21),-.012,east.a-1.72,30,{pose:'look',lamp});
+  visitor(b,south.X(1.36,1.5),south.Z(1.36,1.5),-.012,south.a+Math.PI/2,25,
+    {walk:9.85,bag:'tote',lamp:[south.X(south.width*.5,1.64),south.Z(south.width*.5,1.64)]});
+  // Off to one side of reception, leaving the path to the doors open.
+  const u=lobby.width*.5+2.53;
+  visitor(b,lobby.X(u,1.77),lobby.Z(u,1.77),-.02,lobby.a-.58,46,
+    {pose:'phone',lamp:[lobby.X(lobby.width*.5,1.4),lobby.Z(lobby.width*.5,1.4)]});
 }
 
 export function miramar(b:Batch,lot:Lot,ultra:boolean) {

@@ -1,3 +1,4 @@
+import { visitor } from './Forecourt';
 import type { Wall } from './Wall';
 
 // One original packing-crate print on the warm stucco beside the entrance.
@@ -13,6 +14,13 @@ export function produce(w:Wall) {
   ground(-.02,W+.02,-.03,.26,-.016,0x806647);
   ground(W*.75-1.449,W*.75+1.449,.05,.684,-.011,0x6f5642);
   for(let j=1;j<7;j++)ground(j*W/7-.013,j*W/7+.013,.265,1.27,-.014,0x8e775c);
+  // One shopper facing the oranges and a companion at the free end.
+  // The public path and both door leaves remain clear.
+  const lamp:[number,number]=[w.X(W*.75,.37),w.Z(W*.75,.37)];
+  visitor(b,w.X(W*.75+.31,1.12),w.Z(W*.75+.31,1.12),-.017,w.a+2.80,29,
+    {bag:'tote',fairOnly:true,lamp});
+  visitor(b,w.X(W*.75+1.87,.95),w.Z(W*.75+1.87,.95),-.017,w.a-1.35,10,
+    {pose:'talk',fairOnly:true,lamp});
   w.face(.01,W-.01,.02,.125,.012,0x865235);
   // Stepped dark green skirting ends at each entry jamb.
   for(const [l,r] of [[.02,.25*W-.93],[.25*W+.93,W-.02]]){

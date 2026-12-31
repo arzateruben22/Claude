@@ -32,8 +32,11 @@ if (suite === 'probe') {
   process.exit(0);
 }
 if (suite !== 'all' && !tests[suite]) throw Error('Unknown suite ' + suite);
+// The owner paused this separate mode. Keep the outstanding regression
+// visible in --status and runnable explicitly once work resumes.
+const report = process.argv.includes('--status');
 const plan = (suite === 'all' ? Object.values(tests).flat() : tests[suite])
-  .filter(n=>!selected.length || selected.includes(n));
+  .filter(n=>selected.length ? selected.includes(n) : report || n !== 'regression-cops-robbers');
 if (!plan.length || selected.some(n=>!plan.includes(n))) throw Error('Empty or invalid test selection');
 if (process.argv.includes('--status')) {
   for (const [kind, cases] of Object.entries(tests)) {

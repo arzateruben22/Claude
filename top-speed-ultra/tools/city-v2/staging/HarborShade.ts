@@ -73,3 +73,54 @@ export const HARBOR_SHADE = STREETS_CLOSED ? '' : /* glsl */ `
         }
       }
 `;
+
+// Fixed cast contacts under the covered loading apron and occupied parking
+// stalls. Apply after shop and lamp spill so the light cannot erase them.
+// Keep the specular reflection on top. Positions use the same world grid
+// as the car rows and the two surveyed walls meeting at the hotel corner.
+export const HARBOR_CONTACT = STREETS_CLOSED ? '' : /* glsl */ `
+      if (urbanHarbor && urbanDetail && urbanRetro < .5 && urbanBare < 1. &&
+          cityPos.y < .09 && abs(cityNor.y) > .84 && dot(vViewPosition,vViewPosition) < 3600.) {
+        vec2 apron = cityPos.xz + vec2(7910.,8436.5);
+        float dim = 0.;
+        if (apron.x > -17. && apron.x < 9. && apron.y > -15. && apron.y < 8.) {
+          bool east = apron.y < apron.x;
+          vec2 uvH = east ? vec2(-apron.y,apron.x-.00746*apron.y) : vec2(-apron.x,apron.y);
+          float pitch = east ? 6.70 : 7.15;
+          float anchor = clamp(floor(uvH.x/pitch),0.,1.)*pitch+.5*pitch;
+          vec2 pier = max(abs(uvH-vec2(anchor,2.94))-vec2(.28,.27),vec2(0.));
+          float root = .68/(1.+21.*dot(pier,pier));
+          vec2 planter = east ? (uvH.x < 6. ? vec2(3.62,2.37) : vec2(7.96,1.88)) : vec2(2.78,1.9);
+          vec2 rim = max(abs(uvH-vec2(planter.x,east?6.68:5.32))-vec2(planter.y,.55),vec2(0.));
+          root = max(root,.63/(1.+15.*dot(rim,rim)));
+          // Both long canopy sides shelter an unbroken pedestrian route.
+          vec2 q = apron + urbanSun.xz * (3.2/max(.04,urbanSun.y));
+          vec2 a = abs(q - vec2(-6.27,1.82))-vec2(7.91,1.82);
+          vec2 c = abs(q - vec2(1.82,-5.81))-vec2(1.82,7.46);
+          float awning = 1.-smoothstep(-.12,.12,min(max(a.x,a.y),max(c.x,c.y)));
+          float wall = 1.-smoothstep(0.,1.14,max(apron.x,apron.y));
+          dim = max(root,.29*wall + awning*.31*urbanDay);
+        } else if (apron.x > -51. && apron.x < -42. && apron.y > 1. && apron.y < 6.) {
+          vec2 gap = max(abs(vec2(abs(apron.x+46.8)-2.64,apron.y-2.82))-vec2(.62,.55),vec2(0.));
+          dim = .65/(1.+16.*dot(gap,gap));
+        } else if (apron.x > 71. && apron.x < 102. && apron.y < -20. && apron.y > -90.) {
+          // The court has three rows. Keep the exact skips in parking().
+          bool frontRow = apron.y > -31., backRow = apron.y < -63.;
+          float first = frontRow ? 78.58 : backRow ? 72.85 : 77.89;
+          float z = frontRow ? -24.69 : backRow ? -85.71 : -38.76;
+          float k = floor((apron.x-first)/2.94+.5);
+          float end = frontRow ? 7. : backRow ? 10. : 6.;
+          float seed = frontRow ? 21. : backRow ? 102. : 34.;
+          if (k >= 0. && k < end && mod(k+seed,3.) != 1. && abs(apron.y-z)<2.64) {
+            vec2 bay = abs(apron-vec2(first+k*2.94,z));
+            vec2 body = max(vec2(0.),bay-vec2(.69,1.52));
+            vec2 tyre = max(vec2(0.),abs(bay-vec2(.821,1.357))-vec2(.119,.134));
+            dim = max(.61/(1.+6.7*dot(body,body)),.87/(1.+53.*dot(tyre,tyre)));
+            dim *= 1.-smoothstep(1.25,1.465,bay.x);
+            dim *= 1.-smoothstep(2.23,2.63,bay.y);
+          }
+        }
+        outgoingLight *= 1. - dim * (1.-urbanBare) *
+          (1.-smoothstep(900.,3600.,dot(vViewPosition,vViewPosition))) * vec3(1.,.965,.816);
+      }
+`;
