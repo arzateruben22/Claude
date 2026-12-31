@@ -43,6 +43,7 @@
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { settle, fidget } from './resting';
+import { strideStyle, walks } from './strideStyle';
 import { BodyShape } from './params';
 import { DEG, clamp, rng } from './math';
 import { boothDuration, boothPose, FOOTREST, type Booth } from './booth';
@@ -139,6 +140,12 @@ export class Animator {
   private footHeight?: (x: number, z: number) => number;
   private followSwing = 0;
   private bank = 0;
+  private bearing = walks.relaxed;
+  private load = 0;
+  private screen = 0;
+  private passing = 0;
+  private readonly styleSeed: number;
+  private readonly gaze = {yaw:0, pitch:0};
   private qThigh0 = [new THREE.Quaternion(), new THREE.Quaternion()]; private qShin0 = [new THREE.Quaternion(), new THREE.Quaternion()];
   private blocky: boolean;
   /** for the checks: the gait's state */
@@ -149,6 +156,7 @@ export class Animator {
   get gait() { return { speed: this.spd, moving: this.moving, run: this.runW, phase: this.phase, sit: this.sitW, stepsPerSecond: this.moving ? 2 / this.Tc : 0, stance: this.stanceLen, transit: this.trans }; }
 
   constructor(private rig: Rig, private body: BodyShape, seed: number) {
+    this.styleSeed = seed;
     this.seed = rng(seed * 31 + 7);
     this.ph = Array.from({ length: 12 }, () => this.seed.next() * Math.PI * 2);
     const a = rig.armAngle, l = rig.legAngle;
@@ -356,7 +364,10 @@ export class Animator {
       this.lateral = (this.velX * c - this.velZ * s) / spd;
     }
     // Give equal-height walkers distinct cadence without moving a support.
-    const rhythm = (this.ph[0]/Math.PI - 1)*.055;
+    const style = this.bearing;
+    const care = .045*this.load + .035*Math.abs(this.passing);
+    const breathe = Math.sin(this.t*(.87+.03*this.ph[2])+this.ph[8])*.016;
+    const rhythm = (this.ph[0]/Math.PI - 1)*.042 + (style.period-1-care+breathe)*(1-this.runW);
     Tc *= 1 + rhythm;
     const stride = (1 + rhythm) * (1 - 0.54 * this.lateral ** 2 - 0.22 * Math.max(0, -this.forward));
     const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg * stride;
@@ -377,7 +388,7 @@ export class Animator {
       for (const f of F) if (!f.down) f.dur = 0;
     }
     if (this.moving) this.phase = (this.phase + Math.min(1.3*dt, dist/Math.max(spd,.2)) / Tc) % 1;
-    const liftMax = mix((.026 + .024*Math.min(spd,1.6)) * (1-.55*this.lateral**2),
+    const liftMax = mix((.022 + .020*Math.min(spd,1.6)) * (1-.55*this.lateral**2) * style.lift,
       this.blocky ? .085 : .13, this.runW);
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
@@ -386,7 +397,10 @@ export class Animator {
         const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
         // (a blocky figure's foot steps sooner when the body turns off it: 0.3 leg lengths aside put a foot under the
         // other hip on a corner, the square legs crossed)
-        if (-along > stanceLen - lead + (this.blocky ? .025 : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+        // Let the cycle carry its fractional frame through an ordinary
+        // straight, reserving early release for acceleration and corners.
+        const early = this.blocky && (Math.abs(this.accel)>.35 || turn>.03 || this.forward<.9);
+        if (-along > stanceLen - lead + (early ? .025 : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
       }
     }
     for (let i = 0; i < 2; i++) {
@@ -439,7 +453,7 @@ export class Animator {
     // standing: a foot out of place steps home, one at a time, the worse one first
     if (!this.moving && F[0].down && F[1].down && this.sitW < 0.5) {
       const i = F[0].err >= F[1].err ? 0 : 1, f = F[i];
-      if (f.err > 0.07) this.liftOff(f, clamp(0.2 + 0.25 * f.err, 0.2, 0.34), clamp(0.025 + 0.12 * f.err, 0.03, 0.07));
+      if (f.err > 0.07) this.liftOff(f, clamp(.26 + .20 * f.err, .26, .36), clamp(0.025 + 0.12 * f.err, 0.03, 0.07));
     }
   }
 
@@ -447,6 +461,13 @@ export class Animator {
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
     this.t += dt; this.dt = dt;
     this.footHeight = group.userData.footHeight;
+    const hints = group.userData;
+    if (!this.inited) this.bearing = strideStyle(hints.blocky || hints.guest, this.styleSeed);
+    const grip = bones[B.handR].userData.holds;
+    const load = hints.carrying || (grip && grip.left > 0 && grip.as);
+    this.load += ((load ? 1 : 0) - this.load)*this.ease(.16);
+    this.screen += ((load === 'phone' ? 1 : 0) - this.screen)*this.ease(.18);
+    this.passing += ((hints.passing ?? 0)-this.passing)*this.ease(.15);
     this.restSlot = group.userData.restSlot ?? -1;
     this.restClock = this.restSlot < 0 ? this.t : group.userData.restTime ?? this.t;
     // Both fixed steps inform the plant and swing decisions. Pose and skin the
@@ -489,9 +510,9 @@ export class Animator {
     } else if (this.sitW < 0.5) ty = clamp(-dyaw * 0.9 + this.yawRate * 0.14, -42 * DEG, 42 * DEG);
     const k = 1 - Math.exp(-dt * (this.lookTarget ? 6 : 11));
     this.yaw += (ty - this.yaw) * k; this.pitch += (tp - this.pitch) * k;
-    this.rotPost(B.chest, [0, 1, 0], this.lookTarget ? 0 : this.yaw * 0.2);
-    this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * (this.lookTarget ? 0.6 : 0.45));
-    this.rotPost(B.neck, [1, 0, 0], -this.pitch * 0.3); this.rotPost(B.head, [1, 0, 0], -this.pitch * 0.6);
+    this.rotPost(B.chest, Y, this.lookTarget ? 0 : this.yaw * 0.2);
+    this.rotPost(B.neck, Y, this.yaw * 0.35); this.rotPost(B.head, Y, this.yaw * (this.lookTarget ? 0.6 : 0.45));
+    this.rotPost(B.neck, X, -this.pitch * 0.3); this.rotPost(B.head, X, -this.pitch * 0.6);
     this.legs(rest);
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
@@ -499,12 +520,13 @@ export class Animator {
     const cd = Math.cos(dyaw), sd = Math.sin(dyaw), r = this.cur.root;
     bones[0].position.set(rest[0].x + (c * ex - s * ez) + cd * r.x + sd * r.z, rest[0].y + (this.vy - group.position.y) + r.y, rest[0].z + (s * ex + c * ez) - sd * r.x + cd * r.z);
     if (Math.abs(dyaw) > 1e-5) bones[0].quaternion.premultiply(_q.setFromAxisAngle(Y, dyaw));
-    return { yaw: ty - this.yaw * 0.95, pitch: tp - this.pitch * 0.9 };
+    this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
+    return this.gaze;
   }
 
-  private rotPost(i: number, ax: [number, number, number], ang: number) {
+  private rotPost(i: number, ax: THREE.Vector3, ang: number) {
     if (Math.abs(ang) < 1e-5) return;
-    _ax.set(ax[0], ax[1], ax[2]).normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
+    _q.setFromAxisAngle(ax, ang); this.cur.q[i].multiply(_q);
   }
 
   /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
@@ -515,48 +537,67 @@ export class Animator {
     const zL = (F[0].x - this.vx) * s + (F[0].z - this.vz) * c, zR = (F[1].x - this.vx) * s + (F[1].z - this.vz) * c;
     const want = clamp((zR - zL) / (2 * Math.max(this.lead, 0.12)), -1, 1) * g;
     this.swing += (want - this.swing) * this.ease(0.04);
-    const sw = this.swing, R = (i: number, ax: THREE.Vector3 | [number, number, number], ang: number) => {
-      if (Math.abs(ang) < 1e-6) return;
-      if (Array.isArray(ax)) _ax.set(ax[0], ax[1], ax[2]); else _ax.copy(ax);
-      _ax.normalize(); _q.setFromAxisAngle(_ax, ang); this.cur.q[i].multiply(_q);
-    };
+    const sw = this.swing, style = this.bearing, walk = g*(1-run);
+    const carry = this.load*walk, near = this.passing*walk;
+    const read = this.lookTarget ? 0 : this.screen*walk;
+    // The forward swing disappears when travelling sideways. Let the
+    // forearms balance over the loaded knee as the trailing foot closes.
+    const side = Math.abs(this.lateral)*walk;
+    if (side > .001) {
+      const shift = clamp((F[0].h-F[1].h)/.024,-1,1);
+      this.rotPost(B.armL,Z, DEG*side*(5.2+4.3*shift));
+      this.rotPost(B.armR,Z,-DEG*side*(5.7-4.1*shift));
+      this.rotPost(B.foreL,this.armFlexL,-DEG*side*(8+3*shift));
+      this.rotPost(B.foreR,this.armFlexR,-DEG*side*(9-4*shift));
+      this.rotPost(B.chest,Z, DEG*1.7*side*shift);
+      this.rotPost(B.neck,Z,-DEG*1.2*side*shift);
+      if (!this.lookTarget) this.rotPost(B.head,Y,DEG*11*side*this.lateral);
+    }
+    this.rotPost(B.chest, X, style.chest*DEG*walk);
+    this.rotPost(B.head, X, DEG*(style.chin*walk + walks.reading.chin*read));
+    this.rotPost(B.chest, Y, -13*DEG*near);
+    if (!this.lookTarget) this.rotPost(B.neck,Y, 22*DEG*near);
+    this.rotPost(B.armR,Z, 1.6*DEG*Math.max(0,-near));
+    this.rotPost(B.armL,Z,-1.6*DEG*Math.max(0,near));
     const spdK = Math.min(1, this.spd / 1.3);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
     // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
     if (this.blocky && !this.modest) {
       const drop = clamp((F[1].h-F[0].h)/.06,-1,1)*g;
-      R(B.hips,Y,2.6*DEG*sw);
-      R(B.spine,Y,-2.2*DEG*sw);
-      R(B.chest,Y,-3.3*DEG*sw);
-      R(B.neck,Y,2.0*DEG*sw);
-      R(B.hips,Z,1.25*DEG*drop);
-      R(B.spine,Z,-.95*DEG*drop);
+      this.rotPost(B.hips,Y,2.6*DEG*sw);
+      this.rotPost(B.spine,Y,-2.2*DEG*sw);
+      this.rotPost(B.chest,Y,-3.3*DEG*sw);
+      this.rotPost(B.neck,Y,2.0*DEG*sw);
+      this.rotPost(B.hips,Z,1.25*DEG*drop*style.roll);
+      this.rotPost(B.spine,Z,-.95*DEG*drop);
       this.bank += (clamp(-this.yawRate*this.spd*.025,-.085,.085)-this.bank)*this.ease(.14);
-      R(B.spine,Z,this.bank*g);
-      R(B.neck,Z,-.72*this.bank*g);
+      this.rotPost(B.spine,Z,this.bank*g);
+      this.rotPost(B.neck,Z,-.72*this.bank*g);
     } else if (!this.blocky) {
-      R(B.hips, [0, 1, 0], (6 + 3 * run) * DEG * sw); R(B.chest, [0, 1, 0], -(9 + 5 * run) * DEG * sw);
-      R(B.hips, [0, 0, 1], 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
+      this.rotPost(B.hips, Y, (6 + 3 * run) * DEG * sw); this.rotPost(B.chest, Y, -(9 + 5 * run) * DEG * sw);
+      this.rotPost(B.hips, Z, 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
     }
     // the lean: into the speed, and into a start or out of a stop
     const tilt = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
     const lean = this.forward * tilt;
-    if (this.lateral) R(B.spine, [0, 0, 1], -this.lateral * tilt * 0.55);
-    R(B.spine, [1, 0, 0], lean * 0.6); R(B.chest, [1, 0, 0], lean * 0.4); R(B.neck, [1, 0, 0], -lean * 0.35); R(B.head, [1, 0, 0], -lean * 0.3);
+    if (this.lateral) this.rotPost(B.spine, Z, -this.lateral * tilt * 0.55);
+    this.rotPost(B.spine, X, lean * 0.6); this.rotPost(B.chest, X, lean * 0.4); this.rotPost(B.neck, X, -lean * 0.35); this.rotPost(B.head, X, -lean * 0.3);
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
-    const amp = mix(24 * Math.pow(spdK, 0.7), 44, run) * DEG, post = 1 - 0.4 * this.body.posture;
+    const amp = mix(24 * style.swing * Math.pow(spdK, 0.7), 44, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
-    const lag = this.followSwing;
+    const lag = this.followSwing, bend = style.elbow*DEG*walk;
     const asym = (this.ph[7]/Math.PI-1)*.07;
-    const fl = sw*(1+asym), fr = -sw*(1-asym); // + forward
+    const fl = sw*(1+asym), fr = -sw*(1-asym)*(1-.84*carry); // + forward
     const hang = (this.stance ? 0 : 6.5) * DEG * (1-run)*g;
-    R(B.armL,X,hang); R(B.armR,X,hang);
-    R(B.handL,X,DEG*(lag*4 - (sw-lag)*11));
-    R(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
-    R(B.armL, [1, 0, 0], -amp * fl * post - run * 8 * DEG); R(B.armR, [1, 0, 0], -amp * fr * post - run * 8 * DEG);
-    R(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), 58 + 14 * fl, run)) * DEG * g); R(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), 58 + 14 * fr, run)) * DEG * g);
-    R(B.clavL, [0, 1, 0], -3 * DEG * fl * g); R(B.clavR, [0, 1, 0], -3 * DEG * fr * g);
+    this.rotPost(B.armL,X,hang); this.rotPost(B.armR,X,hang);
+    this.rotPost(B.handL,X,DEG*(lag*4 - (sw-lag)*11));
+    this.rotPost(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
+    this.rotPost(B.armL, X, -amp * fl * post - run * 8 * DEG); this.rotPost(B.armR, X, -amp * fr * post - run * 8 * DEG);
+    this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), 58 + 14 * fl, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), 58 + 14 * fr, run)) * DEG * g);
+    this.rotPost(B.foreL,this.armFlexL,-bend);
+    this.rotPost(B.foreR,this.armFlexR,-bend - 9*DEG*carry);
+    this.rotPost(B.clavL, Y, -3 * DEG * fl * g); this.rotPost(B.clavR, Y, -3 * DEG * fr * g);
   }
 
   /** the pelvis's height and the legs, solved to the feet (and, seated, to where the feet hang) */

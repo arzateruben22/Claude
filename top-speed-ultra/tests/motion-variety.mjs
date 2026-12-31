@@ -39,3 +39,26 @@ for (let j=0;j<20;j++) {
 assert.equal(signatures.size,20,'Two people have the same movement trace');
 assert(worst<.01,'Planted foot moved');
 console.log('20 independent idle traces,',schedules.flat().length,'acts, peak ankle drift', (worst*1000).toFixed(3),'mm');
+
+// Watch the regulars for a minute on parallel straight paths at equal speed.
+// Compare every support change, then compare the 60-second activity trace.
+// Unlike checking independent random seeds, these signatures must actually
+// differ in the body animation at the same wall clock times.
+const plants=new Set();
+for(let j=0;j<20;j++){
+  const p=actor(cast[j%cast.length],983+71*j);
+  p.anim.play('walk');
+  const marks=[];
+  let prior=3;
+  for(let i=0;i<1800;i++) {
+    p.group.position.z+=1.25/30;
+    p.update(1/30);
+    const state = (p.anim.feet[0].down?1:0)|(p.anim.feet[1].down?2:0);
+    if(prior!==state) marks.push(i*4+state);
+    prior=state;
+  }
+  assert(marks.length>100,'Gait stopped during the walk');
+  plants.add(marks.join(','));
+}
+assert.equal(plants.size,20,'Two walkers matched for a minute');
+console.log(plants.size,'distinct 60-second contact traces at 1.25 m/s');

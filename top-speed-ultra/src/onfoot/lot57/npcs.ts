@@ -1051,7 +1051,18 @@ export class Crowd {
   private animate(n: Npc) {
     const step = Math.min(n.acc, 0.25);
     this.aim(n, step);
-    n.p.group.userData.footHeight = this.ctx?.height;
+    const hints = n.p.group.userData;
+    hints.footHeight = this.ctx?.height;
+    hints.carrying = n.held ? n.hold : null;
+    hints.passing = 0;
+    if (n.moving && n.dist < 3) {
+      const dx = this.you.x-n.x, dz = this.you.z-n.z;
+      const x = dx*Math.cos(n.heading) - dz*Math.sin(n.heading);
+      const z = dx*Math.sin(n.heading) + dz*Math.cos(n.heading);
+      if (z > -.5 && z < 1.6 && Math.abs(x) < 1.2) {
+        hints.passing = Math.sign(x)*clamp((1.2-Math.abs(x))*2,0,1)*clamp(1.6-z,0,1);
+      }
+    }
     if (n.group) {
       n.p.group.userData.restSlot = n.group.members.indexOf(n);
       n.p.group.userData.restTime = this.simT + n.group.id*3.57;
