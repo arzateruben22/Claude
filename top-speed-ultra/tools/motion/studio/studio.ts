@@ -15,7 +15,7 @@ import { STOOL_TREAD } from '../../../src/onfoot/people/furniture';
 import { GLASS, Holding } from '../../../src/onfoot/engine/hold-pose';
 import { gripAt } from '../../../src/onfoot/blocky/grip';
 import {touchSkin} from './touch';
-import { meet } from '../../../src/onfoot/people/meeting';
+import { meet, PALM_TURN } from '../../../src/onfoot/people/meeting';
 import { signals, type Signal } from '../../../src/onfoot/people/gesture';
 import { CASE_CAST } from '../../../src/onfoot/cast';
 import { guestPerson } from '../../../src/onfoot/guests/guest';
@@ -287,10 +287,12 @@ const hooks = {
   pairSections() {
     if(!pair||!person)return null;
     const axis=pair.person.group.position.clone().sub(person.group.position).normalize();
+    const normal=axis.clone();
+    if(pair.action==='handshake') normal.applyAxisAngle(new THREE.Vector3(0,1,0),PALM_TURN);
     const origin=person.group.position.clone().lerp(pair.person.group.position,.5);
     const point=new THREE.Vector3();
     function skin(p:Person,touch:THREE.Vector3[],faces:THREE.Triangle[]) {
-      const ranges={body:[Infinity,-Infinity,0],right:[Infinity,-Infinity,0],left:[Infinity,-Infinity,0]};
+      const ranges={plane:[Infinity,-Infinity],sole:[Infinity,Infinity],body:[Infinity,-Infinity,0],right:[Infinity,-Infinity,0],left:[Infinity,-Infinity,0]};
       p.group.updateMatrixWorld(true);
       p.group.traverseVisible(o=>{
         const m=o as THREE.SkinnedMesh;if(!m.isSkinnedMesh)return;
@@ -299,6 +301,8 @@ const hooks = {
         if(!si||!sw)return;
         const patch=new Map<number,THREE.Vector3>();
         const regions=m.skeleton.bones.map(n=>{
+          if(/^(foot|toe)L$/.test(n.name))return 1;
+          if(/^(foot|toe)R$/.test(n.name))return 2;
           if(/^(hips|spine|chest|neck)$/.test(n.name))return ranges.body;
           if(/^(hand|fing|thumb|index|middle|ring|little)[0-2]?R$/.test(n.name))return ranges.right;
           if(/^(hand|fing|thumb|index|middle|ring|little)[0-2]?L$/.test(n.name))return ranges.left;
@@ -310,10 +314,18 @@ const hooks = {
           const r=regions[si.getComponent(i,at)];
           if(!r)continue;
           m.getVertexPosition(i,point);
-          const z=point.applyMatrix4(m.matrixWorld).sub(origin).dot(axis);
+          point.applyMatrix4(m.matrixWorld);
+          if(typeof r==='number'){
+            ranges.sole[r-1]=Math.min(ranges.sole[r-1],point.y);
+            continue;
+          }
+          const z=point.sub(origin).dot(axis);
           if(r===ranges.right){
             const v=point.clone();
-            if(Math.abs(z)<.035)touch.push(v);
+            const h=point.dot(normal);
+            ranges.plane[0]=Math.min(ranges.plane[0],h);
+            ranges.plane[1]=Math.max(ranges.plane[1],h);
+            if(Math.abs(h)<.035)touch.push(v);
             patch.set(i,v);
           }
           r[0]=Math.min(r[0],z);r[1]=Math.max(r[1],z);r[2]++;
@@ -325,7 +337,7 @@ const hooks = {
           if(!a)continue;
           const b=patch.get(index?index.getX(j+1):j+1);
           const c=patch.get(index?index.getX(j+2):j+2);
-          if(b&&c&&Math.min(Math.abs(a.dot(axis)),Math.abs(b.dot(axis)),Math.abs(c.dot(axis)))<.035)faces.push(new THREE.Triangle(a,b,c));
+          if(b&&c&&Math.min(Math.abs(a.dot(normal)),Math.abs(b.dot(normal)),Math.abs(c.dot(normal)))<.035)faces.push(new THREE.Triangle(a,b,c));
         }
       });
       return ranges;
@@ -338,7 +350,7 @@ const hooks = {
     let nearest=Infinity;
     for(const u of first)for(const v of two)nearest=Math.min(nearest,u.distanceTo(v.closestPointToPoint(u,point)));
     for(const u of second)for(const v of one)nearest=Math.min(nearest,u.distanceTo(v.closestPointToPoint(u,point)));
-    return {a,b,nearest,t:T,firstToTorso:b.body[0]-a.right[1],secondToTorso:b.right[0]-a.body[1],palmGap:b.right[0]-a.right[1]};
+    return {a,b,nearest,t:T,firstToTorso:b.body[0]-a.right[1],secondToTorso:b.right[0]-a.body[1],palmGap:b.plane[0]-a.plane[1]};
   },
   /** the lowest point of the seat of the body (hips and thighs) inside a box over the seat, and of the feet (skinned) */
   contact(o: { x: number; z: number; r: number }) {

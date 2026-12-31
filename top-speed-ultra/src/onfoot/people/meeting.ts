@@ -7,6 +7,7 @@ import { bring } from '../engine/hold-pose';
 
 type Greeting = 'handshake'|'high-five'|'hug'|'fist-bump';
 const wrist=new THREE.Vector3(), surface=new THREE.Vector3(), request=new THREE.Vector3();
+const up=new THREE.Vector3(0,1,0);
 const axis=new THREE.Vector3(), base=new THREE.Vector3(), point=new THREE.Vector3(), other=new THREE.Vector3();
 const smooth=(x: number)=>x<=0?0:x>=1?1:x*x*(3-2*x);
 
@@ -33,6 +34,9 @@ export function reachPalm(bones: THREE.Bone[],left: boolean,where: THREE.Vector3
 
 // t is measured from the gesture start. A caller must drop the pairing if
 // either person leaves. Never drag the root, extend a bone or freeze input.
+// Turn the plane across the palm. The wrists pass alongside one another
+// while the broad inside edges of the hands meet, unlike a fist bump.
+export const PALM_TURN=1.04;
 type Touch=(bones:THREE.Bone[],left:boolean,plane:THREE.Vector3,normal:THREE.Vector3,dir:number,k:number)=>void;
 export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number,touchA?:Touch,touchB?:Touch) {
   const k=smooth((t-.21)/.42)*smooth((1.98-t)/.46);
@@ -48,6 +52,10 @@ export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number,
   const raised=.043*smooth((d-.58)/.16);
   const lift=kind==='high-five'?.11:kind==='hug'?-.08:kind==='handshake'?-.18+raised+.026*Math.sin((t-.68)*10):-.075;
   base.y=(l+r)*.5+lift;
+  if(kind==='handshake'&&touchA&&touchB) {
+    base.y-=.064;
+    axis.applyAxisAngle(up,PALM_TURN);
+  }
   const sides=kind==='hug'?2:1;
   for(let i=0;i<sides;i++) {
     const sr=i===1?1:-1;

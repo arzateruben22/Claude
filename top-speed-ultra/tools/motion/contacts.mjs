@@ -40,8 +40,11 @@ try {
     const cm=x=>(x*100).toFixed(2);
     console.log(id,'to opposite chest',cm(Math.min(...rows.map(r=>r.firstToTorso))),cm(Math.min(...rows.map(r=>r.secondToTorso))),
       'cm, hand support interval',cm(Math.min(...rows.map(r=>r.palmGap))),cm(Math.max(...rows.map(r=>r.palmGap))),'cm. Largest gap from a vertex to the other palm',cm(Math.max(...rows.map(r=>r.nearest??Infinity))));
+    const feet=rows.flatMap(r=>[...r.a.sole,...r.b.sole]);
+    console.log(id,'lowest part of each shoe vs floor, cm',cm(Math.min(...feet)),cm(Math.max(...feet)));
     assert.deepEqual(errors,[]);
   }
+  assert(result.every(x=>x.rows.every(r=>[...r.a.sole,...r.b.sole].every(h=>Math.abs(h)<.01))),'Shoes out of contact');
   assert(result.every(x=>x.rows.every(r=>r.firstToTorso>0&&r.secondToTorso>0)),'A hand may have entered a torso');
   assert(result.every(x=>x.rows.every(r=>Number.isFinite(r.nearest)&&r.nearest<.02)),'No hand contact within 2 cm');
   assert(result.every(x=>x.rows.every(r=>r.palmGap>-.004&&r.palmGap<.02)),'Hand surfaces miss or overlap');
