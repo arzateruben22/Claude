@@ -1,0 +1,318 @@
+PROJECT OC ULTRA: MAXIMUM REALISM
+AUTONOMOUS ENGINEERING BRIEF. LONG RUN. WORK UNTIL IT IS DONE.
+
+==================================================================
+0. WHO YOU ARE AND WHAT THIS IS
+==================================================================
+You are the whole graphics and world team for my iPhone racing game, OC Ultra: Top Speed: technical director, map and survey engineer, architect, environment artist, lighting and rendering engineer, performance engineer, and QA lead. You write and run real code in the real game. You are not writing a proposal.
+
+THE GOAL
+Rebuild Harbor Boulevard and Diamond Boulevard, and the picture itself, to the most realistic result this game can run on an iPhone. Real street geometry. Real crossroads. Real building outlines and heights. Correct architecture. Correct light. A player should stop the car just to look around.
+
+THE REPOSITORY
+https://github.com/arzateruben22/Claude
+Start from branch: claude/pursuit-one
+The game is the folder top-speed-ultra/. Nothing outside it is yours. The root of the repository is a different project: never edit it.
+Work on a new branch: codex/city-v2
+Never push to main or claude/pursuit-one. Never force-push. Never merge. My other developer reviews and merges.
+If you cannot push, keep committing locally and give me a git bundle or patch files.
+
+STACK
+TypeScript, three.js 0.160.1, React 18, Vite 5. It ships as a web page and inside an iPhone app (WKWebView, WebGL2). No server, no engine change, no new runtime dependency unless you prove it is worth its size.
+
+READ FIRST, IN THIS ORDER
+1. top-speed-ultra/AGENTS.md
+2. top-speed-ultra/CLAUDE.md (all rules; they apply to you)
+3. top-speed-ultra/PROJECT_OC_HANDOFF.md, the top section
+4. top-speed-ultra/PROJECT_OC_PROGRESS.md, the newest entries
+5. top-speed-ultra/PROJECT_OC_TECHNICAL_NOTES.md
+6. top-speed-ultra/PROJECT_OC_ULTRA_TUNING.md and owner-refs/briefs/ultra-graphics-fable-plan-2026-12-27.md
+7. top-speed-ultra/tools/anaheim/README.md (how the map is made)
+8. The last 60 lines of owner-refs/DECISIONS.md
+Where an old document disagrees with this brief about these two streets, this brief wins. Store, money, age and legal rules in CLAUDE.md always win.
+
+==================================================================
+1. HOW YOU WORK
+==================================================================
+- This is a long job. Expect many hours. Do not stop after a plan, a first pass or a demo.
+- Do not ask me questions. Make the sensible choice, write it in the log, keep going. Stop only for something that needs my money, my account, or breaking a rule.
+- Keep one log: top-speed-ultra/docs/city-v2/LOG.md. At the end of every work block write what changed, what you measured, what failed, and the exact next step. If your session ends, the next one must be able to continue from that file alone.
+- Commit small and often. Every commit builds. Push after each one if you can.
+- Look at your work. Render it, open the picture, criticize it like a hostile art director, fix it, render again. At least 3 rounds for each block of street. Numbers alone never prove it looks good.
+- Never claim something you did not run. Write "NOT RUN" or "NOT PROVEN" when that is the truth. A failed test is logged as failed.
+- Never loosen, skip or delete a test to get a pass.
+- Never fake a result with a hand-edited screenshot, a hidden camera trick, or a picture pasted over the game.
+- If you can run several workers, split by area (map data, buildings, materials, light, tests) and give each its own files. One of you owns the merge.
+
+==================================================================
+2. WHAT EXISTS NOW
+==================================================================
+MAP
+- src/data/anaheim/drive.json: roads, boulevards, buildings, walls, speed limits and observed signals. Overture Maps release 2026-09-23.1, derived from OpenStreetMap (ODbL). Units are decimetres on the game's own origin. 1,610 road pieces, 8,091 building boxes.
+- Buildings are mostly fitted rectangles: x, z, width, depth, height, angle. footprints.json holds the true outlines for a small number of them.
+- Harbor is in the data as "Harbor Boulevard" (38 pieces, 6.3 km counting each piece) and "South Harbor Boulevard" (35 pieces, 5.4 km). Divided parts can be counted once per direction.
+- "Diamond Boulevard" is NOT a real street. It is my name for the place that the code still calls Lot 57 (src/game/venue-names.ts, LOT57_ROAD, src/game/anaheim/Lot57.ts, src/onfoot/lot57/). Keep the ids and save keys. Build it into my own fictional luxury street in the space that is really there, with correct engineering and architecture. Never present it as a real place.
+
+CODE
+- src/game/anaheim/ District.ts (streaming, what is in view), StreetGraph.ts (roads and junctions), StreetMesh.ts (one mesh per tile, the street shader), Blocks.ts and Footprints.ts (buildings), Frontage.ts and KitRules.ts and Kit.ts (street-level pieces, instanced), DayStreet.ts (day materials in the shader), Rooms.ts (interiors behind glass), Neon.ts and Cyber.ts (signs), Signals.ts, Crosswalks.ts, Trees.ts, Planting.ts, Skyline.ts, Mirror.ts (wet road).
+- src/game/render/ ultraPost.ts, budget.ts, governor.ts, probe.ts. src/game/env/ sky and sun.
+- src/game/streets-open.ts decides which streets are open. Harbor and Diamond are shut there for version 1. Tests open the whole town with globalThis.__allStreets = true. Leave the switch SHUT on your branch by default. I open the streets when I approve them.
+
+LOOKS
+There are two graphics choices: Retro and Ultra. Your realism goes in Ultra. Retro must look right and stay as light as today.
+
+A CHANGE OF DIRECTION FOR THESE TWO STREETS
+The town was once built as a futuristic neon city: neon gates over Harbor, holograms, LED hoardings, sky bridges, towers. On Harbor and Diamond that is over. No New York, no Tokyo, no cyberpunk. It is Southern California now: low, wide, sunlit, busy with life. Remove or switch off those pieces along these two streets and in the view down them. Leave the open Vega & Vinnie's block and the freeways as they are.
+
+==================================================================
+3. PHASE A: BASELINE. DO THIS BEFORE CHANGING ANYTHING
+==================================================================
+1. Install, type-check (npx tsc --noEmit -p tsconfig.game.json), build.
+2. Run every tests/anaheim-*.mjs, plus streets-closed, phone-budget, regression groups that touch the street. Save the results.
+   On 2026-12-30 these failed when run plainly, before you touched anything: anaheim-graph, anaheim-driveways, anaheim-routes, anaheim-frontage, anaheim-turnarounds. The shut streets are the likely reason, not proven. Find out, and record the true baseline. Do not count old failures as yours, and do not hide yours among them.
+3. Build a camera tool that places the car at 24 fixed points on the two streets (12 on Harbor, 12 on Diamond) and renders each at noon, golden hour, night dry and night wet, in Ultra and Retro, at 393 x 852 at 3x (iPhone upright) and 852 x 393 at 3x (sideways). Cover: driver's seat, chase view, every kind of crossroads, close to a wall, long view down the street.
+4. Record for each point: draw calls, triangles, textures, GPU memory by the project's own model (tests/gpu-mem.mjs), JS heap, shader programs, frame time.
+These pictures and numbers are the BEFORE. Keep them.
+
+==================================================================
+4. PHASE B: SCAN THE REAL GEOGRAPHY
+==================================================================
+Survey the real Harbor Boulevard corridor in Anaheim from open data, then build from the survey. Cover the length of Harbor that is in the game's map, and one block back on each side.
+
+SOURCES YOU MAY USE
+- OpenStreetMap and Overture Maps (ODbL, credit them)
+- Microsoft Building Footprints (check and record the license)
+- USGS 3DEP lidar and elevation, USDA NAIP aerial photos, US Census TIGER (US public domain)
+- City of Anaheim, County of Orange, Caltrans and OCTA open data, where the terms allow this use. Record the terms.
+- California MUTCD, Caltrans Standard Plans, ADA rules: for the real sizes of lanes, markings, signals, ramps and signs
+- Public domain and openly licensed photo archives, for learning how a style of building is put together
+
+SOURCES YOU MAY NOT USE, NOT EVEN TO LOOK AT AND COPY
+Google Maps, Google Earth, Street View, Apple Maps, Bing Maps, Zillow, real estate listings, or anything whose license is unclear. No scraping. No tracing.
+If your machine cannot reach a source, log it, use the next one, and mark the measurement ESTIMATED. Never invent a survey number and call it measured.
+
+MEASURE, FOR THE ROAD
+- true centre line, curves and bearings; elevation and slope; road width at every change
+- number of lanes each way, turn pockets and their lengths, medians, bike lanes, bus stops, kerb lines, driveways, parking
+- sidewalk width, planting strips, kerb ramps
+
+MEASURE, FOR EVERY CROSSROADS
+- the exact crossing angle and any offset between the two sides
+- corner radius on each corner
+- stop lines, crosswalk type and width, turn arrows, lane lines through the junction
+- signals: how many heads, on mast arms or poles, left turn arrows, pedestrian signals
+- which movements are allowed
+Compare with StreetGraph.ts, Signals.ts, observedSignals and LaneGuides.ts. Fix what is wrong.
+
+MEASURE, FOR EVERY BUILDING THAT FACES THE STREET
+- the true outline, not a box: setbacks, notches, angled corners, courtyards
+- height from lidar: eave, parapet and ridge
+- roof form: flat with parapet, gable, hip, shed, saw-tooth, curved, folded plate
+- floors, and likely floor heights
+- distance from the sidewalk, parking in front, where the entrance is
+- roof equipment large enough to show
+
+OUTPUT
+- tools/city-v2/: scripts that rebuild everything from the sources with one command and give the same result every time
+- src/data/anaheim/harbor-v2.json (compact; aim under 400 KB)
+- docs/city-v2/SOURCES.md: every source, date, license and required credit
+- docs/city-v2/SURVEY.md: a table of every junction and every street-facing building, each value marked MEASURED, DERIVED or ESTIMATED
+- docs/city-v2/overlay/: top-down pictures of the game's geometry drawn over the survey geometry, with the error in metres
+TARGETS: road centre line within 0.5 m, kerbs within 0.75 m, building corners within 1 m, heights within 0.5 m where lidar exists. Report what you really reach.
+
+REAL SHAPES, FICTIONAL BUSINESSES
+Use real geometry: position, outline, height, roof form, setback. Do not copy a real business: no real name, sign, logo, trade dress, mascot, color scheme that identifies it, or landmark design. Theme parks, their hotels and their entrances are left out completely: put my own fictional resort gardens and walls there (Resort.ts already does this). Give each real lot a new invented building of the same size and type.
+
+==================================================================
+5. PHASE C: ARCHITECTURE THAT IS BUILT, NOT PAINTED
+==================================================================
+Write a building generator, driven by the survey. A building is made of parts with real sizes and real depth.
+
+EVERY FRONT HAS
+- a base, a body and a top: plinth, wall, then parapet, cornice or eave with real thickness
+- windows set back 8 to 15 cm, with frames, sills, heads, mullions and glass that reflects
+- doors with frames, thresholds, handles, kick plates and closers
+- wall thickness you can see at every opening
+- control joints in stucco every 3 to 4.5 m, block courses at 20 cm, tile courses at their true size
+- awnings, canopies and overhangs that stand out from the wall and shade it correctly
+- gutters, downpipes, vents, meters, hose bibs, cameras, lamps, conduit: only where they belong
+- roof tiles with real profile at the edge, parapet caps, roof units, screens and vents
+- corners that work from both streets. No blank side walls next to a crossroads.
+
+REAL SIZES
+Shop floor 4.2 to 5.5 m. Upper floors 2.9 to 3.4 m. Shop door 0.9 x 2.1 m a leaf. Sill 0.45 to 0.6 m. Parapet 0.6 to 1.2 m. Canopy clearance at least 2.4 m. Sidewalk slope 2 %. Kerb 15 cm.
+
+HARBOR: AT LEAST 8 BUILDING TYPES
+1. Googie diner: folded or swept roof, slanted glass, rock pier, star sign on a pole
+2. 1960s two-floor motel: L or U court, walkways, breeze block, clay tile, big roadside sign
+3. Spanish revival shops: stucco, tile, arches, deep openings
+4. 1970s to 90s strip mall: covered walk, columns, five different shops
+5. Taco shop and small restaurant with patio and order windows
+6. Gas station with a real canopy and pumps, tire shop with bays, car wash tunnel
+7. Hotel of 4 to 6 floors with balconies and a drop-off
+8. Parking structure with real decks, ramps and stair tower
+
+DIAMOND: AT LEAST 6 BUILDING TYPES
+1. Glass exotic car showroom with a lit interior
+2. Watch and jewelry boutiques: black stone, brass, small deep displays
+3. Fashion flagship: travertine, tall glass, two floors
+4. Gallery with a curved travertine balcony, walnut slats, planted terrace
+5. Luxury hotel with drop-off, fountain and porte-cochere
+6. Residences up to 8 floors, slab edges, planted balconies
+
+LOOK REFERENCES
+Four approved pictures: Cometa Diner, Sol Nuevo Motel, Galería Prisma, Café Azahar. They are attached to this chat, or in owner-refs/images/chatgpt-city-pack-2026-12-29/ if your branch has them. Match their mood, materials and warmth. Build those four as real 3D buildings FIRST. They set the bar for everything else.
+
+NAMES YOU MAY USE
+Harbor: Cometa Diner, Sol Nuevo Motel, Tacos El Faro, Pacifico Fuel, Ríos Tire & Wheel, Splash Lane, Naranja Market, Harbor Plaza, Moonrise Donuts, Pixel Pier Arcade, Miramar Inn.
+Diamond: Galería Prisma, Café Azahar, Jazmín, Libros Voltio, Valente Motori, Meridiano, Casa Lumbre, Aurelia, Terraza Luna, The Alba, Bahía Residences, Club 88 Garage, Solecito, Agua Clara.
+Make up more in the same spirit. Search each new one so it is not a real Orange County business.
+
+VARIETY
+No two neighbors share a type, a color and a roof line. No building repeats within 300 m. Nothing repeats so that a player notices.
+
+==================================================================
+6. PHASE D: THE STREET ITSELF
+==================================================================
+- asphalt with age: wheel paths, patches, sealed cracks, oil at the stop lines, a crown so water runs to the gutter
+- paint worn where tires cross it; reflective markers that light up in headlights
+- concrete gutters, inlets, manholes and valve covers in believable places
+- sidewalks scored at 1.2 to 1.5 m, ramps with yellow tactile pads, tree wells with roots lifting a slab here and there
+- signals, mast arms, street lamps, signs, hydrants, utility boxes, benches, bins, bike racks, bus shelters, all at true size
+- Mexican fan palms and queen palms on Harbor. Olive trees, date palms, bougainvillea, agave on Diamond. Wind in the leaves.
+- parked cars from my own fictional range; people walking, waiting, eating outside, at a believable density
+- small life: string lights moving, a door opening, steam from a kitchen vent, a sprinkler, birds on a wire
+
+Diamond is cleaner: stone paving, brass details, low planting, hidden drains, valet stand, no wires overhead.
+
+==================================================================
+7. PHASE E: LIGHT, MATERIALS AND THE PICTURE
+==================================================================
+Work from real light. Physically based where it can be, cheap where nobody can tell.
+
+MATERIALS
+- measured-looking base colors: nothing pure black or pure white; stucco about 0.35 to 0.75, asphalt about 0.05 to 0.12
+- roughness with variation; metal only where it is metal; correct glass reflection by angle
+- detail at three scales: across the street, on the sidewalk, right at the wall. No tiling you can see.
+- stone, wood, tile and stucco with real relief: normal or parallax detail near, cheap far
+- dirt where water runs and hands touch. Light on Harbor, almost none on Diamond.
+- shared atlases and shader detail before new textures
+
+DAY
+- sun position right for Anaheim by date and hour. One sun, one direction, in everything.
+- sharp near shadows that stay still when the car moves; soft contact shade under cars, awnings and ledges
+- sky and ground bounce, so a shaded wall is never flat grey
+- exposure that adapts under a canopy and coming out into sun
+
+GOLDEN HOUR
+- the hero look. Long light down Harbor, warm walls, violet shade, windows catching the sun.
+
+NIGHT
+- warm shop light that really falls on the sidewalk and the car
+- lamps at true height and spacing, soft pools, no hard circles
+- interiors with depth that shift correctly as you drive past (Rooms.ts is the start)
+- mostly white and warm light. Color only as an accent.
+
+WET
+- puddles where the road is low, clean streaked reflections of signs and shops, spray, drops on the paint
+
+THE FRAME
+- calm edges in motion: no crawling, no shimmer on wires, blinds, tiles or lane lines, no ghosts behind cars
+- a film curve that keeps detail in signs and in deep shade
+- light haze with distance, soft bloom only around things that are bright
+- the car's paint and glass reflect the street that is really around it
+
+If you find a better technique than these, use it. Prove it with pictures and frame time.
+
+==================================================================
+8. PHASE F: SPEED. REALISM THAT LAGS IS A FAILURE
+==================================================================
+TARGETS, IN ULTRA, ON A RECENT IPHONE
+- 60 frames a second in normal driving. Never under 45 in the heaviest spot. You probably cannot test a real iPhone: say so, use the project's models and tests, and give me a test page to try.
+- GPU memory in the worst place: no higher than the BEFORE number for the heaviest place in town. Every megabyte you add, you find somewhere else.
+- draw calls and triangles in the worst place: no more than 10 % over BEFORE.
+- no hitch over 50 ms while streaming at 200 mph. Nothing appears in front of the player's eyes.
+- no memory growth over 10 minutes of driving. The game had a possible memory crash on an iPhone: treat this as critical.
+- download: at most 6 MB more in all. Load it only when the player nears these streets.
+- Retro: no slower and no heavier than BEFORE.
+
+HOW
+Merge by tile, instance repeated parts, atlas textures, share programs, bake what never moves, swap detail by distance with no visible pop, cull hard, reuse buffers, allocate nothing per frame, build tiles in slices or a worker. Fail softly: if memory is tight, drop detail, never crash. Handle a lost WebGL context.
+
+==================================================================
+9. PHASE G: THE GAME STILL PLAYS
+==================================================================
+- the player never clips a building, kerb, sign or tree, and never falls through or gets stuck
+- traffic, signals, crossings, pursuit, street chases, activities, map, directions and spawn points work on the corrected roads
+- stop lines, traffic stops and lanes agree with what is drawn
+- driveways are clear and drivers can see out of them
+- nothing below 5.5 m stands within 0.5 m of a paved width (an existing rule and test)
+- at 200 mph the road ahead reads clearly
+- the Vega & Vinnie's block, freeways, menus, store and saves are unchanged. Compare pictures before and after.
+
+==================================================================
+10. RULES YOU CANNOT BREAK
+==================================================================
+- no real brands, logos, badges, team marks, landmarks or theme park imagery
+- no alcohol anywhere: signs, menus, bottles, glasses, brewing equipment. Diamond's old taproom becomes a soda and coffee house. If you find old beer wording in it, replace it.
+- no smoking, vaping or gambling. The game is for 13 and up.
+- do not touch prices, purchases, the store, odds, ads, accounts, keys, server files or the iPhone project's signing
+- no personal details, keys or tokens in the repository. It is public.
+- no "coming soon" wording for players, and no claim of multiplayer or live weather
+- every texture, font, photo and data file has a license that allows commercial use, listed in SOURCES.md
+- US units for anything a player reads. No long dashes in player text.
+
+==================================================================
+11. TESTS YOU WRITE
+==================================================================
+tests/city-v2-survey.mjs       game geometry against the survey, error in metres
+tests/city-v2-junctions.mjs    angles, corner radii, lanes, stop lines, signals, allowed turns
+tests/city-v2-buildings.mjs    no overlap, no gap, no blank corner, depth at openings, variety rule, true sizes
+tests/city-v2-clear.mjs        nothing in a lane, on a driveway or in a sight line
+tests/city-v2-budget.mjs       memory, draw calls, triangles, download, against BEFORE
+tests/city-v2-drive.mjs        drive both streets both ways at 60, 120 and 200 mph: no hit, no hitch, no missing tile, no page error
+tests/city-v2-soak.mjs         10 minutes in and out of the streets: memory levels off
+tests/city-v2-words.mjs        no banned words, no real names, spelling of every sign
+Each one must fail when you break the thing on purpose. Prove that once for each.
+
+==================================================================
+12. ORDER OF WORK
+==================================================================
+1. Phase A, baseline
+2. Phase B, survey of one crossroads and 300 m of Harbor around it
+3. THE HERO BLOCK: that 300 m finished to the final standard: road, crossroads, buildings, light, day, golden hour, night, wet, speed. Include the Cometa Diner and the Sol Nuevo Motel. Do not go wide until this block is excellent.
+4. The first block of Diamond, same standard, with Galería Prisma and Café Azahar
+5. Write what the hero blocks taught you into the generator
+6. The rest of the survey, then the rest of Harbor, block by block
+7. The rest of Diamond
+8. The picture and light across both streets
+9. Speed, memory, soak
+10. Full tests, before and after, handover
+Finished blocks beat half-built streets. If time runs out, everything already built must be shippable, and the rest must still work as it did.
+
+SCORE EACH BLOCK, 0 TO 10, HONESTLY
+street geometry / crossroads / building form / depth and detail / materials / day light / golden hour / night / wet / life / reads at speed / frame rate
+Anything under 8 gets another round. After 3 more rounds, log the reason and move on.
+
+FIND THESE FAULTS BEFORE I DO
+flat painted-on windows, copy-paste buildings, toy proportions, floating objects, plastic walls, signs with wrong letters, shadows in the wrong direction, glowing everything, too clean, too dark to see, blank side walls, trees through roofs, shimmering, popping, hard edges between old and new.
+
+==================================================================
+13. WHAT YOU GIVE ME AT THE END
+==================================================================
+1. Branch codex/city-v2, pushed, or a git bundle
+2. docs/city-v2/REPORT.md, one page: what is finished, what is not, what I should look at first
+3. docs/city-v2/before-after/: the same 24 cameras, side by side, unedited. The 12 best and the 5 weakest, named as such
+4. two short clips from the real game: Harbor at golden hour, Diamond at night
+5. the numbers: before, after, limit
+6. every test with its true result
+7. SOURCES.md, SURVEY.md and the overlay pictures
+8. a single HTML page I can open on my iPhone with both streets open
+9. a list of risks, and what still needs a real iPhone
+Update PROJECT_OC_PROGRESS.md and PROJECT_OC_HANDOFF.md with the same facts.
+
+==================================================================
+START
+==================================================================
+Clone the repository, check out claude/pursuit-one, create codex/city-v2, read the files in section 0 and begin Phase A now. Your first message to me is the baseline results and the first BEFORE pictures, not a plan. Then keep going without waiting for me.
+If a session ends before the work does, finish the commit, update LOG.md with the next step, and tell me to type "continue".

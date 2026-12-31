@@ -2984,3 +2984,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "make the unstoppable heat sound effect just a tad bit faster. Also should we remove road spikes, once ur in the heat level cause the point is that you can't break or slow down anymore.": the voice a little faster; no road spikes in Unstoppable Heat.
 - (voice) "we need something more to match the upbeat gameplay of our game too, maybe less deep or more of a natural sounding deep voice": choices sent; not picked yet.
 - (voice) "Something like voice 3, but let me ask ChatGPT to take over and see if it finds a better one so give me a prompt": voice 3 goes in the build; prompt given for ChatGPT; swap if the owner sends a better one.
+
+## 2026-12-30 PT · Harbor and Diamond, then Full Overdrive
+- "The four pictures are the approved look." See images/chatgpt-city-pack-2026-12-29/ for Cometa, Sol Nuevo, Café Azahar and Galería Prisma. Build in 3D. Low, wide Southern California on Harbor and Diamond. The launch closures stay.
+- "Do Part 1 first, through its finished hero block. Then keep going through Part 1 and Part 2 in the order they say." See briefs/OC-Ultra-MAX-REALISM-MEGA-PROMPT.txt and briefs/OC-Ultra-FULL-OVERDRIVE-PART-2.txt. Codex branches only, review by the other developer.

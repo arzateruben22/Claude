@@ -1,5 +1,10 @@
 # Project OC: session handoff
 
+## City v2 · separate Codex branch, 2026-12-30 PT
+
+Work in progress on `codex/city-v2`. The game still ships with its launch closures. Two owner briefs in `owner-refs/briefs/OC-Ultra-*.txt`, approved looks in `owner-refs/images/chatgpt-city-pack-2026-12-29/`. See `docs/city-v2/LOG.md` for the precise checkpoint. Overdrive follows the first completed block. No release or merge.
+
+
 > **What is live now:** the first line of "Where things stand" below, and the top of PROJECT_OC_PROGRESS.md.
 
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
