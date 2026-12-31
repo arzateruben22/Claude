@@ -1058,6 +1058,7 @@ export class Crowd {
     const hints = n.p.group.userData;
     hints.footHeight = this.ctx?.height;
     hints.carrying = n.held ? n.hold : null;
+    hints.party = !!n.away;
     hints.passing = 0;
     if (n.moving && n.dist < 3) {
       const dx = this.you.x-n.x, dz = this.you.z-n.z;

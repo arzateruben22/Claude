@@ -84,6 +84,7 @@ export class TagChase {
       w.scene.add(p.group); return p;
     };
     this.blue = person(0x1f6fe0); this.gold = person(PAINT.robber);
+    this.blue.group.userData.trained = true;
     this.boneB = poseBones(this.blue); this.boneG = poseBones(this.gold);
     this.mitt = new Splasher(w.sleeve);
     w.camera.add(this.mitt.group);

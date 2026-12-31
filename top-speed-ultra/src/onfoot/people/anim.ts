@@ -166,6 +166,11 @@ export class Animator {
   private footHeight?: (x: number, z: number) => number;
   private followSwing = 0;
   private bank = 0;
+  private raceTime = 0;
+  private effort = 0;
+  private winded = 0;
+  private trained = false;
+  private party = false;
   private bearing = walks.relaxed;
   private load = 0;
   private screen = 0;
@@ -269,6 +274,7 @@ export class Animator {
     this.vx = tx; this.vy = ty; this.vz = tz; this.vyaw = tyaw;
     this.trans = 0; this.sitW = this.anim === 'sit' ? 1 : 0; this.wasSit = this.anim === 'sit';
     this.velX = this.velZ = this.spd = this.accel = this.yawRate = 0; this.moving = false; this.wg = 0; this.runW = 0; this.swing = this.followSwing = this.bank = 0; this.swayX = 0;
+    this.raceTime = this.effort = this.winded = 0;
     this.pyInit = false; this.forward = 1; this.lateral = 0;
     this.floorKnown = !this.wasSit;
     if (!this.wasSit) this.floorY = ty;
@@ -532,6 +538,8 @@ export class Animator {
     mid?: { x: number; y: number; z: number; heading: number }) {
     this.t += dt; this.dt = dt;
     this.footHeight = group.userData.footHeight;
+    this.trained = !!group.userData.trained;
+    this.party = !!group.userData.party;
     const hints = group.userData;
     if (!this.inited) {
       this.bearing = strideStyle(hints.blocky || hints.guest, this.styleSeed);
@@ -566,6 +574,7 @@ export class Animator {
       for (let i = 0; i < BONES.length; i++) this.cur.q[i].copy(this.a.q[i]);
       this.cur.root.copy(this.a.root);
     }
+    this.recover();
     this.gaitPose();
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
     const dyaw = wrap(this.vyaw - (mid ? mid.heading : group.rotation.y));
@@ -627,6 +636,34 @@ export class Animator {
     _q.setFromAxisAngle(ax, ang); this.cur.q[i].multiply(_q);
   }
 
+  // Effort builds with actual travel, not with a held button. Keep the
+  // player responsive during the exhale. A new step or gesture releases it.
+  private recover() {
+    const running = this.runW > .15;
+    this.raceTime = running ? this.raceTime+this.dt : 0;
+    this.effort += (this.runW-this.effort)*this.ease(running ? 4.3 : 5.2);
+    if (this.effort < .025 && this.winded < .002) return;
+    const free = this.anim==='idle' && !this.trans && !this.sitW && !this.load;
+    const rest = free ? sm((this.effort-.26)/.59)*sm(1-this.wg) : 0;
+    this.winded += (rest-this.winded)*this.ease(free ? .42 : .115);
+    const w = this.winded;
+    if (w < .001) return;
+    const breath = Math.sin(this.t*4.35+this.ph[6]);
+    this.rotPost(B.spine,X,DEG*w*4.3);
+    this.rotPost(B.chest,X,DEG*w*(2.5-2.3*breath));
+    this.rotPost(B.head,X,DEG*w*(-3+.62*breath));
+    this.rotPost(B.clavL,Z,DEG*w*(2.4+1.5*breath));
+    this.rotPost(B.clavR,Z,-DEG*w*(2.7+1.3*breath));
+    this.rotPost(B.armL,X, DEG*w*21);
+    this.rotPost(B.armR,X, DEG*w*23);
+    this.rotPost(B.armL,Z, DEG*w*18);
+    this.rotPost(B.armR,Z,-DEG*w*17);
+    this.rotPost(B.foreL,Y, DEG*w*34);
+    this.rotPost(B.foreR,Y,-DEG*w*36);
+    this.rotPost(B.foreL,this.armFlexL,-DEG*w*57);
+    this.rotPost(B.foreR,this.armFlexR,-DEG*w*59);
+  }
+
   /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
   private gaitPose() {
     const g = this.wg * (1 - this.sitW); if (g < 1e-3 && Math.abs(this.swing) < 1e-3) return;
@@ -658,6 +695,18 @@ export class Animator {
     this.rotPost(B.armR,Z, 1.6*DEG*Math.max(0,-near));
     this.rotPost(B.armL,Z,-1.6*DEG*Math.max(0,near));
     const spdK = Math.min(1, this.spd / 1.3);
+    // Short easy jog, compact running drive, then a longer sprint reach.
+    // Pace follows actual speed. No change to the movement controller.
+    const drive = sm((this.spd-2.25)/.83);
+    const sprint = sm((this.spd-3.12)/1.18);
+    const start = run*sm(this.raceTime/.14)*(1-sm((this.raceTime-.38)/.65));
+    const brake = g*sm((-this.accel-1.45)/5)*sm((this.spd-1.0)/.85);
+    const loose = this.party ? 1 : this.trained ? 0 : .4;
+    const punch = start*5.2 + run*(drive*3.6+sprint*4.8-3.2) - 6.8*brake;
+    this.rotPost(B.chest,X,-2*DEG*run);
+    this.rotPost(B.neck,X,-1.5*DEG*run);
+    this.rotPost(B.chest,Y,-DEG*(1.6+1.5*loose)*run*sw);
+    this.rotPost(B.chest,Z,DEG*run*loose*2.1*sw);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
     // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
     if (this.blocky && !this.modest) {
@@ -676,13 +725,15 @@ export class Animator {
       this.rotPost(B.hips, Z, 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
     }
     // the lean: into the speed, and into a start or out of a stop
-    const tilt = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
+    const tilt = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + punch + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
     const lean = this.forward * tilt;
     if (this.lateral) this.rotPost(B.spine, Z, -this.lateral * tilt * 0.55);
     this.rotPost(B.spine, X, lean * 0.6); this.rotPost(B.chest, X, lean * 0.4); this.rotPost(B.neck, X, -lean * 0.35); this.rotPost(B.head, X, -lean * 0.3);
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
-    const amp = mix(24 * style.swing * Math.pow(spdK, 0.7), 44, run) * DEG, post = 1 - 0.4 * this.body.posture;
+    const reach = 34 + 7*drive + 7*sprint + 2.4*start;
+    const elbow = 69 + 6*drive + 3*sprint;
+    const amp = mix(24 * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
     const lag = this.followSwing, bend = style.elbow*DEG*walk;
     const asym = (this.ph[7]/Math.PI-1)*.07;
@@ -692,7 +743,20 @@ export class Animator {
     this.rotPost(B.handL,X,DEG*(lag*4 - (sw-lag)*11));
     this.rotPost(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
     this.rotPost(B.armL, X, -amp * fl * post - run * 8 * DEG); this.rotPost(B.armR, X, -amp * fr * post - run * 8 * DEG);
-    this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), 58 + 14 * fl, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), 58 + 14 * fr, run)) * DEG * g);
+    this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), elbow + 7*fl + 4*lag, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), elbow + 7*fr - 4*lag, run)) * DEG * g);
+    // Keep the hands near their own sides of the torso. The elbows
+    // reverse just before the wrists, with a little arm-specific variation.
+    const set = DEG*run;
+    // The sculpted hand's own rig already follows the curl of the
+    // shared finger joint. Leave a sliver of daylight under the thumb.
+    this.rotPost(B.fingL,this.armFlexL,set*(8.5-3.2*lag));
+    this.rotPost(B.fingR,this.armFlexR,set*(9.1+3.5*lag));
+    this.rotPost(B.handL,Y,set*(7+3*lag));
+    this.rotPost(B.handR,Y,-set*(8-3*lag));
+    this.rotPost(B.handL,X,-set*(sw-lag)*8);
+    this.rotPost(B.handR,X,set*(sw-lag)*9);
+    this.rotPost(B.armL,Z,set*(2.1*loose-2.5*fl));
+    this.rotPost(B.armR,Z,-set*(2.0*loose-2.5*fr));
     this.rotPost(B.foreL,this.armFlexL,-bend);
     this.rotPost(B.foreR,this.armFlexR,-bend - 9*DEG*carry);
     this.rotPost(B.clavL, Y, -3 * DEG * fl * g); this.rotPost(B.clavR, Y, -3 * DEG * fr * g);
