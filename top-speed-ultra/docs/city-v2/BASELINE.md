@@ -6,7 +6,7 @@ Source `55addddc679ca500d1060b7f3c93c81a285117d2`, 30 December 2026 Pacific. Typ
 
 `streets-closed` passed. Across 51 runs, no car passed any of the 17 roadblocks. No traffic entered closed streets. The release setting keeps just two freeway exits open.
 
-All five failures named in the brief reproduced. They also passed in fresh Node processes with only `globalThis.__allStreets = true` set before imports. This changes the available starts, routes, traffic, ramps and roadblock meshes. The open runs use the same assertions. The table records both results because an open run can exercise different roads.
+All 40 CPU commands completed. 24 passed on the first run, 15 failed on the closed map and passed when opened, and one passed after the subprocess restriction was removed. All five failures named in the brief reproduced. They also passed in fresh Node processes with only `globalThis.__allStreets = true` set before imports. This changes the available starts, routes, traffic, ramps and roadblock meshes. The open runs use the same assertions. The table records both results because an open run can exercise different roads.
 
 | Test under `tests/anaheim-*.mjs` | Default failure | Full town |
 |---|---|---|
@@ -27,7 +27,7 @@ All five failures named in the brief reproduced. They also passed in fresh Node 
 
 For a diagnostic, a fresh closed `District` emitted each relevant tile through `tile` and `shineOf`. A second emission omitted only the graph's roadblock list in memory. All 17 roadblocks lie in seven tiles affecting 66 candidate windows. Four windows exceeded the cap. In the worst window, key −56043 near East Gene Autry Way, the count rose from 13,024 to 17,544 with the roadblocks. Removing their geometry for this comparison left a maximum of 13,364 across those windows. The overflow is real on the original closed map. A visible artifact on a phone is NOT PROVEN. No launch setting, mesh, test or limit was changed in the original files.
 
-The default browser `card` check throws while looking up `activityReward` on a missing route. It calls `show(routes[0],0)` even when `ACTIVITY_ROUTES` is empty.
+The default browser `entries` script passed all 35 exits and reported no errors. The default browser `card` check throws while looking up `activityReward` on a missing route. It calls `show(routes[0],0)` even when `ACTIVITY_ROUTES` is empty.
 
 ## Phone measurement
 
@@ -63,11 +63,9 @@ Each Node or browser name represents `node tests/anaheim-<name>.mjs`, except for
 
 | Suite | Default / diagnostic | Count | Commands |
 |---|---|---:|---|
-| node | PASS | 23 | streets-closed, activities, art, canopy, depth, entrances-data, evening, footprints, forecourts, furniture, gantries, grid-junctions, grid-lanes, grid-lengths, grid-limits, grid-pockets, lamplight, lot-arrival, neon3, neon4, probe, resort, rows |
-| node | FAIL / PASS open | 12 | alignment, buses, coast, driveways, frontage, graph, grid-signs, navigation, network, routes, shoulders, turnarounds |
+| node | PASS | 24 | streets-closed, activities, art, canopy, depth, entrances-data, evening, footprints, forecourts, furniture, gantries, grid-junctions, grid-lanes, grid-lengths, grid-limits, grid-pockets, lamplight, lot-arrival, neon3, neon4, probe, resort, rows, world |
+| node | FAIL / PASS open | 15 | alignment, buses, coast, driveways, frontage, graph, grid-signs, navigation, network, routes, shoulders, side-streets, stubs, tapers, turnarounds |
 | node | FAIL / FAIL open / PASS retry | 1 | neon2 |
-| node | FAIL / INCOMPLETE open | 1 | side-streets |
-| node | NOT RUN | 3 | stubs, tapers, world |
 | web | PASS | 2 | phone-budget, entries |
 | web | NOT RUN | 14 | approach, budget, drivethrough, moving, neon, overlap-budget, park, people, pursuit, rear-views, return, spectacle, street, visibility |
 | web | FAIL | 1 | card |
