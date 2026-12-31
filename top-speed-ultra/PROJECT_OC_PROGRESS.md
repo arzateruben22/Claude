@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## 2026-12-31, 11:06 AM PT: live176, Unstoppable Heat never stops the drive
+
+- **The comic page is out** (its picture, faces, slam and the 3.25 s freeze; about 0.6 MB of pictures and code). The brakes are cut, the voice plays, the
+  jets set off 1.6 s in and are heard at 2.9 s, all while you drive (`CHASE.six`: `sky`, `roar`, `thought`).
+- **The driver's thought**: a small cloud, "They've cut my brakes!!", up in the sky beside the road for 2.8 s, softly in and out (`HUD.tsx` `hud-thought`).
+- **Voice and song: still the old ones.** Samples 1 to 7 are in `owner-refs/audio/heat6-2026-12-31-club/` (`tools/heat6-club.py`); the owner is choosing (7 is the latest: our song, a deeper voice).
+- Tests: unstoppable-heat 11/11, unstoppable-heat-shoot 12/12 three times (Retro day, Ultra night, on its side from the driver's seat), app shell 20/20, tsc clean, tour done. NOT RUN: an iPhone, the full suite.
+
 ## 2026-12-30, 11:46 PM PT: live175, the picked color on the driven car only
 
 - **Garage:** a wrap you put on shows on the car you drive; every other car stands in its own color (small card, big card, Paint page). Drive another
