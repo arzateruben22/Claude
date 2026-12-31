@@ -23,7 +23,7 @@ import { load, save, emit } from './bus';
 import { has, ULTRA_ENTITLEMENT } from './entitlements';
 import { iapConnected } from './iap';
 import { ULTRA_SALE } from './catalog';
-import { graphicsOf, graphicsPatch, loadBench, ownerAllowed, type Settings } from '../game/settings';
+import { graphicsOf, graphicsPatch, loadBench, ownerAllowed, ownerTestBuild, type Settings } from '../game/settings';
 import { deviceClass } from '../game/render/budget';
 
 // ------------------------------------------------------------------------------------------- the gate
@@ -34,7 +34,7 @@ export const testLock = (): boolean => ownerAllowed() && (asked() === 'locked' |
 export function setTestLock(on: boolean) { if (!ownerAllowed()) return; save(LOCK_KEY, on); if (!on) stopTry(); emit(); }
 
 /** does this build ask for the add-on at all? */
-export const ultraGated = (): boolean => CONFIG.live || (IOS_APP && iapConnected()) || testLock();
+export const ultraGated = (): boolean => CONFIG.live || (IOS_APP && iapConnected() && !ownerTestBuild()) || testLock();      // (the owner's own copy keeps it)
 export const ultraOwned = (): boolean => has(ULTRA_ENTITLEMENT);
 /** may the Ultra picture be chosen (the free try apart)? */
 export const ultraAllowed = (): boolean => !ultraGated() || ultraOwned();

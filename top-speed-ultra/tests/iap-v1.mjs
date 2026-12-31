@@ -194,7 +194,7 @@ if (want('buy')) {
     await page.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = page.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await page.locator('.s-pick select').selectOption('graphics');
     await page.waitForSelector('#set-graphics'); assert.equal(await page.locator('.seg[data-ultra], .seg[aria-label="Graphics"]').count(), 0); const t = await page.locator('#set-graphics').evaluate((e) => e.textContent); assert.doesNotMatch(t, /add-on|free try|Retro Low|draw distance|\$|€/i); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'low');
     if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'settings-graphics.png') }); }
-    await page.locator('.nx-t [data-tab="race"]').click(); await P.store();
+    await page.getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForSelector('#set-graphics', { state: 'detached' }); await P.store();
   });
   if (ON) await check('Ultra graphics: bought from its sheet at Apple\'s price, and owned', async () => {
     await P.sheet('ultra-graphics'); receiptOk(await P.pay(), ULTRA); await P.until([...CHADS, 'graphics-ultra', ...FULL]); await P.close(); await page.waitForSelector('.u-sheet', { state: 'detached' });
