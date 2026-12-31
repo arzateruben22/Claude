@@ -28,3 +28,9 @@ Next check both logs, run the resumable capture for missing views, verify --befo
 Proof ran on the 24 original camera positions, 24/384 captures completed at that point. The full sheets under tests/out/city-v2/first-24 show the same 12 views on each street in Ultra, wide, golden. I inspected both sheets. Harbor fronts are swamped by bright high towers, large window panels, saturated reflections and generic shop boxes. The first four Diamond views have some sharply lit commercial detail but the scale, long blank stretches on the other side, oversized signs and over-dark car silhouettes break the coastal brief. The Lot 57 approach can trigger the existing valet prompt on the reference HUD. The sample does not prove full coverage. The corrected lane on Diamond 05 through 07 worked. Night capture has started.
 
 40 original Node checks finished. See BASELINE.md for the 24 immediate passes, the 15 that failed on the closed map and passed when reopened, and the nested Node retry. grid-drive and web queue are separate. No change to the shipped game, no pass declared for the whole suite. Continue on the immutable build. In-flight process excludes the already complete first 16. Resume the whole --set=before job if it stops.
+
+## 23:18 PT · Continued control captures
+
+The frozen page has 69 of the intended 384 original PNG captures at this checkpoint. The latest recorded one is Diamond 09, wet, Ultra wide. The first 24 wide golden references are in the review sheets. The others still need review. GPU time is shared with the character and motion work. No new street renderer is enabled. Diner and motel studies are still off the live path.
+
+NEXT. Complete and inspect the matched baseline sets. Resume the hero block before any expansion to the remaining streets or Part 2. Keep these control cameras separate from new renders.
