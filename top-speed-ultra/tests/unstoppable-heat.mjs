@@ -47,8 +47,8 @@ await check('it never cools, and it is gone with the run', () => {
 await check('its words: the voice line is the owner\'s; no player reads "Heat 6"; no long dashes', () => {
   expect(M.LINES.heat6.text === "Unstoppable heat. There's no going back.", M.LINES.heat6.text); expect(!/six|6/i.test(M.LINES.heat6.from + M.LINES.heat6.text), 'its line names a number');
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''), files = ['src/ui/HUD.tsx', 'src/ui/App.tsx', 'src/game/Game.ts', 'src/ui/Settings.tsx', 'src/game/pursuit/radio.ts'];
-  for (const f of files) expect(!/heat[\s-]+(6|six)\b/i.test(strip(src(f))), `${f} says it`); const hud = /<div className="hud-thought"[^\n]*/.exec(src('src/ui/HUD.tsx'))?.[0] ?? ''; expect(!/\u2014|\u2013/.test(hud), 'a long dash');
-  expect(/<p>They've cut my brakes!!<\/p>/.test(hud), 'the driver\'s bubble'); expect(!/comic/i.test(src('src/ui/App.tsx') + strip(src('src/game/Game.ts'))), 'the comic page is still there');
+  for (const f of files) expect(!/heat[\s-]+(6|six)\b/i.test(strip(src(f))), `${f} says it`); const hud = /<div className="hud-thought"[^\n]*\n[^\n]*/.exec(src('src/ui/HUD.tsx'))?.[0] ?? ''; expect(!/\u2014|\u2013/.test(hud), 'a long dash');
+  expect(/<p>They've cut<br \/>my brakes!!<\/p>/.test(hud), 'the driver\'s bubble'); expect(!/comic/i.test(src('src/ui/App.tsx') + strip(src('src/game/Game.ts'))), 'the comic page is still there');
   expect(/data-six', pu\.six/.test(src('src/ui/HUD.tsx')) && /\.hud-heat\[data-six\] > :is\(b, \.heat-pips\) \{ display: none !important/.test(src('src/ui/styles.css')), 'the icon stays');
 });
 

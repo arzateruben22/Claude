@@ -24,15 +24,17 @@ await until(() => window.__game.hudT !== undefined && document.querySelector('.h
 expect(await page.evaluate(() => document.querySelector('.heat-pips').getClientRects().length > 0), 'before it, the five-level icon is there');
 await page.evaluate(() => { const g = window.__game; g.over = false; g.pur.bust = 0; g.chase.goSix(); });
 const s0 = await page.evaluate(() => { const g = window.__game, s = g.phys.s; g.pur.bust = 0; g.fastForward(0.8, {}, 101); return s; });
-await until(() => document.querySelector('.hud-thought:not([hidden])')); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${name}-thought.png` }); let all = await words();
-expect((await page.evaluate(() => window.__game.phys.s)) > s0 + 40, 'the drive goes on under it'); expect(/they've cut my brakes!!/i.test(all), 'the bubble says it'); expect(!(await page.$('.comic')), 'no comic page');
-{ const b = await page.evaluate(() => { const r = document.querySelector('.hud-thought p').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }); expect(b[0] > 8 && b[1] < w - 8 && b[2] > 8 && b[3] < h, `it is all on the screen: ${b.map(Math.round)}`); }
+await until(() => document.querySelector('.hud-thought[data-on]')); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${name}-thought.png` }); let all = await words();
+expect((await page.evaluate(() => window.__game.phys.s)) > s0 + 40, 'the drive goes on under it'); expect(/they've cut\s+my brakes!!/i.test(await page.evaluate(() => document.querySelector('.hud-thought').innerText)), 'the bubble says it'); expect(!(await page.$('.comic')), 'no comic page');
+{ const b = await page.evaluate(() => { const r = document.querySelector('.hud-thought').getBoundingClientRect(), g = window.__game, at = g.car.root.position.clone(); at.x += Math.sin(g.phys.psi) * 160; at.z += Math.cos(g.phys.psi) * 160; at.project(g.camera); return [r.left, r.right, r.top, r.bottom, (0.5 - at.y / 2) * innerHeight]; });
+  expect(b[0] > 4 && b[1] < w - 4 && b[2] > 4, `it is all on the screen: ${b.slice(0, 4).map(Math.round)}`); expect(b[3] < b[4] + 6, `it is over the road ahead: it ends at ${Math.round(b[3])}, the road 160 m on is at ${Math.round(b[4])}`);
+  const hit = await page.evaluate(() => { const r = document.querySelector('.hud-thought').getBoundingClientRect(), out = []; for (const e of document.querySelectorAll('.hud-heat, .hud-rear, .hud-speed, .hud-top, .pedal, [class*="hud-pause"], .hud-cam, button')) { const q = e.getBoundingClientRect(); if (q.width && q.height && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) out.push(e.className); } return out; }); expect(!hit.length, `it covers nothing on the display ${hit}`); }
 // (stepped by hand after that: a software renderer draws too few frames a second to fly in)
 for (const [k, secs] of [['coming', 1.5], ['over', 7]]) {
   await page.evaluate(async (secs) => { const g = window.__game; g.paused = false; for (let i = 0; i < secs * 30; i++) { g.pur.bust = 0; g.over = false; g.pur.free = 5; g.traffic.cars.splice(0, 1e9, ...g.traffic.cars.filter((c) => c.cop)); g.fastForward(1 / 30 - 1e-6, {}, 101); g.updateCamera(1 / 30); g.car.root.position.y += 0; g.airFrame(1 / 30); } }, secs);
   const f = await page.evaluate(() => window.__game.frames); await until((f) => window.__game.frames > f + 2, f); await page.screenshot({ path: `${out}/${name}-${k}.png` });
 }
-all += await words(); expect(!(await page.$('.hud-thought:not([hidden])')), 'and it goes');
+all += await words(); expect(!(await page.$('.hud-thought[data-on]')), 'and it goes');
 const s = await page.evaluate(() => { const g = window.__game, q = document.querySelector('.hud-heat'), S = g.airShow.six; return { six: g.chase.six, icon: q.querySelector('.heat-pips').getClientRects().length + q.querySelector('b').getClientRects().length, min: g.floorMph, fov: g.camera.fov, planes: S?.planes?.filter((p) => p.here).length, mph: Math.round(g.phys.vx * 2.236936) }; });
 expect(s.six && s.icon === 0, `the five-level icon is gone`); expect(s.min === 225 && /225/.test(all), `the minimum on the screen is ${s.min}`); expect(!/heat (6|six)/i.test(all), 'no "Heat 6" on the screen'); expect(s.planes === 5, `${s.planes} aircraft hold over you`);
 console.log(name, JSON.stringify(s)); await browser.close(); process.exit(bad ? 1 : 0);

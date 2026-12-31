@@ -3002,3 +3002,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "And just make there be a 💭 icon that's says "they've cut my brakes" from the driver when heat level 6 kicks in": a white thought bubble over the car, about 4 s, the drive never stops. The comic page, its pictures and its slam are out of the game.
 - On sample 5: "Slightly deeper and a tad bit faster": sample 6 (pitch 0.84 from 0.9, 8% faster). The game keeps its earlier voice until the owner says yes to a sample.
 - On sample 6: "Okay a little deeper still": sample 7 (pitch 0.77, the same speed).
+- "Is that still a copyright strike if we just say "America's most wanted, there's no going back"": answered: not copyright, a trademark risk (the TV show; a rival police chase game's title), so the line stays "Unstoppable heat. There's no going back."
+- On the bubble over the car (built, never on the links): "Make it look more like a cloud"; "And make sure it doesn't distract the driver as heat level 6 is intense": a small round-puffed cloud up in the sky beside the road, never over the road ahead, fading softly, 2.8 s.
