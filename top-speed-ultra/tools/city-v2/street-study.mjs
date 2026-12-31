@@ -12,6 +12,9 @@ mkdirSync(dir,{recursive:true});
 const script=await build({stdin:{resolveDir:resolve(flag('src','.')),contents:`
 import * as T from 'three';
 import {StreetGraph,TILE} from './src/game/anaheim/StreetGraph';
+import {Kit} from './src/game/anaheim/Kit';
+import {Trees} from './src/game/anaheim/Trees';
+import {Planting} from './src/game/anaheim/Planting';
 import {tile,streetMaterial,cityLook} from './src/game/anaheim/StreetMesh';
 const graph=new StreetGraph(),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 r.setSize(1080,540);r.toneMapping=T.ACESFilmicToneMapping;
@@ -22,9 +25,14 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(51,2,.14,290),
 look.retro.value=ultra.value?0:1;
 const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight();
 scene.add(hemi,sun);
+const detail=${flag('kit','on')==='on'},tiles=new Map();
+const plants=detail?new Planting({...look,sunColor:{value:sun.color}}):null;
+const trees=detail?new Trees({night:n,look}):null;
+const kit=detail?new Kit({night:n,detail:ultra,look,signs:{value:null}}):null;
+if(kit)scene.add(kit.group,plants.group,trees.group);
 for(let j=-54;j<=-53;j++)for(let i=-50;i<=-49;i++) {
  const mesh=tile(graph,i*TILE,j*TILE,mat,[],false,[],ultra.value);
- scene.add(mesh);
+ scene.add(mesh);tiles.set(i+1000*j,mesh);
  console.log('tile',i,j,mesh.geometry.index.count/3,mesh.userData.harborDetail);
 }
 window.view=(v,t)=>{
@@ -40,6 +48,15 @@ window.view=(v,t)=>{
   look.sun.value.copy(sun.position).normalize();
   look.sky.value.copy(scene.background);look.haze.value.copy(scene.background);
   cam.position.fromArray(v);cam.lookAt(v[3],v[4],v[5]);look.cam.value.copy(cam.position);
+  if(kit) {
+    const [x,,z]=v,near=()=>true;
+    const chunks=[...tiles].map(([id,m])=>[id,m.userData.kit]);
+    kit.crowdShadows=!night;
+    kit.compact(chunks,near,ultra.value,x,z);kit.people(chunks,near,ultra.value,x,z);
+    plants.update(tiles,Math.floor(x/TILE),Math.floor(z/TILE));
+    trees.shadows=!night;
+    trees.place([...tiles.values()].map(m=>m.userData.trees),x,z,ultra.value);
+  }
   r.render(scene,cam);
   return [r.info.render.triangles,r.info.render.calls,r.domElement.toDataURL('image/png')];
 };`},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}'},plugins:[{name:'raw',setup(b){

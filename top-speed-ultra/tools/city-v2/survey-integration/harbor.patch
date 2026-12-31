@@ -24,14 +24,14 @@
  import { isVenueRoad, shownRoad } from '../venue-names';
 
 +import { STREETS_CLOSED } from '../streets-open';
-+import { junctions } from '../../data/anaheim/harbor-v2.json';
++import harborSurvey from '../../data/anaheim/harbor-v2.json';
 +
  export const STOP = 18;
 +// All offsets go upstream from a directed path's end. Use one calibration
 +// for paint, pedestrians, AI and challenges. Keep STOP as the conservative
 +// minimum setback for approach arrows, divider paint and junction detection.
 +const offsets=new Map<number,{stop:number;walk:number}>();
-+if (!STREETS_CLOSED) for (const {arms} of junctions) for (const a of arms) offsets.set(a.pathId,a);
++if (!STREETS_CLOSED) for (const {arms} of harborSurvey.junctions) for (const a of arms) offsets.set(a.pathId,a);
 +export const stopBack = (p:Path)=>offsets.get(p.id)?.stop ?? STOP;
 +export const walkBack = (p:Path)=>offsets.get(p.id)?.walk ?? 14.5;
 +
@@ -408,7 +408,7 @@
 +// The only surveyed kerb points here are the four ramp lips. Round each
 +// return to the neighbouring sidewalk estimate, shortening the tight axis
 +// where the road envelope comes closer. See docs/city-v2/SURVEY.md.
-+import { junctions } from '../../data/anaheim/harbor-v2.json';
++import harborSurvey from '../../data/anaheim/harbor-v2.json';
 +import { STREETS_CLOSED } from '../streets-open';
 +import { key, type StreetGraph } from './StreetGraph';
 +import type { Batch } from './StreetMesh';
@@ -418,7 +418,7 @@
 +
 +export function harborReturns(b:Batch,id:number,g:StreetGraph) {
 +  if (STREETS_CLOSED) return;
-+  const {nodes,ramps}=junctions[0], half=Math.SQRT1_2;
++  const {nodes,ramps}=harborSurvey.junctions[0], half=Math.SQRT1_2;
 +  const cx=(nodes[0].x+nodes[1].x)/20, cz=(nodes[0].z+nodes[1].z)/20;
 +  for(const {point,radius} of ramps) {
 +    const x=point[0]/10,z=point[1]/10;
