@@ -8,6 +8,8 @@ import {createHash} from 'node:crypto';
 import {stations,lights,sizes} from './points.mjs';
 const option=(key,def)=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)??def;
 const set=option('set','trial'), match=new RegExp(option('match','.*')), frames=Number(option('frames','2'));
+const selected=option('list','');
+const requested=selected?new Set(JSON.parse(readFileSync(selected,'utf8'))):null;
 const out=resolve('tests/out/city-v2',set), game=resolve(option('game','dist/top-speed-ultra.html'));
 const file=readFileSync(game), gameBytes=file.length, gzipBytes=gzipSync(file).length, hash=createHash('sha256').update(file).digest('hex');
 mkdirSync(out,{recursive:true});
@@ -20,7 +22,15 @@ function pose({v,time,weather,quality,frames}){
   const lane=v.lane??(path.lanes-1);
   if(lane>=path.lanes||lane<(link.twoWay?path.lanes/2:0))throw Error('Wrong lane '+v.point);
   g.hold(true);g.traffic.reseed(7);g.placeCar(path,v.s,lane,0);
-  g.input.clear();g.input.takeActions();g.time=0;g.steps=0;g.acc=0;
+  // clear() releases the keys. The menu autopilot can leave the eased
+  // pedal pressed for the first three samples of a new browser context.
+  // Let the real input integrator settle before simulating the parked car.
+  g.input.clear();g.input.takeActions();
+  g.input.town=true;
+  for(let k=0;k<24;k++)g.input.update(1/60,0);
+  if (g.input.c.throttle || g.input.c.brake || g.input.c.steer) throw Error('Input still active at '+v.point);
+  const reference=path.at(v.s,path.laneCenter(lane)), bx=reference.x,bz=reference.z,bh=reference.h;
+  g.time=0;g.steps=0;g.acc=0;
   if(g.settings.time!==time||g.settings.weather!==weather){
     g.settings.time=time;g.settings.weather=weather;g.env.set(time,weather,true);
     g.weatherTick(0);if(weather==='rain')for(let i=0;i<40;i++)g.weatherTick(.5);
@@ -49,7 +59,9 @@ function pose({v,time,weather,quality,frames}){
   if(!g.inAnaheim||g.cam!==v.cam||g.path!==path||g.settings.quality!==(quality==='ultra'?'ultra':'low')||
     g.mode!=='free'||g.isPaused||g.isCovered||g.warming||g.attract||!g.dev.phone||g.settings.adaptive||
     !g.perfCalls||gl.isContextLost()||gpu.lost||devicePixelRatio!==3)throw Error('Invalid frame '+v.point+JSON.stringify([g.inAnaheim,g.cam,g.path?.id,path.id,g.settings.quality,g.mode,g.isPaused,g.isCovered,g.warming,g.attract,g.dev.phone,g.perfCalls,g.settings.adaptive,gpu.lost]));
-  return {x:p.x,z:p.z,heading:p.psi,path:path.label,lane,cam:g.cam,lookYaw:g.input.c.lookYaw,
+  if (Math.abs(p.x-bx)>.01 || Math.abs(p.z-bz)>.01 || Math.abs(p.psi-bh)>.001)
+    throw Error('Moved off station '+v.point+' '+JSON.stringify([p.x-bx,p.z-bz,p.psi-bh,p.vx]));
+  return {speed:p.vx,x:p.x,z:p.z,heading:p.psi,path:path.label,lane,cam:g.cam,lookYaw:g.input.c.lookYaw,
     quality,actualQuality:g.settings.quality,style:g.settings.style,time,weather,wet:g.env.wet,daylight:g.env.daylight,
     calls:g.perfCalls,tris:g.perfTris,textures:info.memory.textures,programs:info.programs.length,
     geometries:info.memory.geometries,tiles:g.city.tiles.size,heapBytes:performance.memory.usedJSHeapSize,gpu,
@@ -60,7 +72,7 @@ try {
     const todo=[];
     for(const [lighting,[time,weather]] of Object.entries(lights))for(const v of stations){
       const name=[v.point,lighting,quality,shape].join('-');
-      if(!match.test(name))continue;
+      if(!match.test(name)||(requested&&!requested.has(name)))continue;
       if(!process.argv.includes('--redo')&&existsSync(out+'/'+name+'.json')&&existsSync(out+'/'+name+'.png')){
         const prior=JSON.parse(readFileSync(out+'/'+name+'.json','utf8'));
         if(hash!==prior.hash)throw Error('Different game at '+name+'; select new set');
