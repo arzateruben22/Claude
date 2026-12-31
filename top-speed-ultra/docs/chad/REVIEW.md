@@ -138,3 +138,18 @@ node tools/chad/sequence.mjs seq-03 --contacts
 | Left fingertip to button centre | 9.7 mm | 8.5 mm |
 
 The contact test uses the moving jacket front. It checked 1,220 exposed hand and 866 sleeve points for each of 100 poses. No point passed behind the front panel. It rejected the previous wide pose, then caught a deliberate point behind the jacket, two displaced contacts and four elbow faults. The check only covers this gesture in the original Ultra suit. It cannot prove the absence of contact between fingers.
+
+[Compare the same frame before and after](review/Jacket-comparison.jpg) and [look at the eight frames around the new pinch](review/Jacket-sequence.jpg). The right side of the comparison is the newer gesture. The wrists are still sharply bent. The fingers make the adjustment at the actual buttons. There is no separate simulation of a button going through a hole.
+
+## Standing in the game
+
+The [Ultra model at noon](review/storefront/ultra/noon.png), [sunset](review/storefront/ultra/sunset.png) and [night](review/storefront/ultra/night.png) and the comparable [Retro noon](review/storefront/retro/noon.png), [sunset](review/storefront/retro/sunset.png) and [night](review/storefront/retro/night.png) are genuine captures from the standalone sports bar. In these images the world is Low and the model alternates between Ultra and Retro. Clothing, geometry and time are game data. The camera stands on the sidewalk with the HUD hidden. The player has visible feet and no contact patch yet.
+
+The rendered sun altitude moved from 33.393° to 0.937° to −62.447°. Both ankles stayed at 91 mm in each of the six snapshots. The four Ultra surfaces have 44,924 triangles and the two Retro surfaces have 14,806. The two actors match in posture. The Low setting loses the shirt folds in direct sun and much of the suit's shape after dark. A broad band in the sky belongs to the venue.
+
+The next pass reuses the existing people shadow material. Three Low-only patches use spare instance slots, up to six extra scene triangles, outside the actor mesh. A formerly empty crowd batch may become a visible scene draw. This adds no material or contact texture. A 3D footprint test exercises both tiers, raised feet, repeated renders, first-person culling, full and empty batches and the removal of these patches when sun shadows take over. The test also verifies restoration of the original colours on leaving Low.
+
+```sh
+node tests/chad-ground.mjs --self-test
+node tools/chad/sequence.mjs seq-04 --jacket
+```

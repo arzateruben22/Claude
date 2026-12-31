@@ -269,3 +269,11 @@ Low now shares the existing crowd contact batch, using up to three patches and s
 The two-tier batch test passed for a turned actor, repeated rendering, a raised foot, first person, hidden actor, an empty or saturated crowd list and a driver switch. It rejected deliberately duplicated, detached or overwritten contacts. On Ultra it checked 1,280 unchanged hand colours and 388 adjusted shirt and 1,271 adjusted jacket vertices. On Retro these were 654, 212 and 432. This checks contact geometry and palette isolation. It still needs camera evidence.
 
 NEXT. Check the Retro before image, new jacket close-up and revised storefront. The host was short of memory. Retired the unfinished game type check and production bundle that had started before the contact changes. Neither counts as a current pass. The current standalone venue build and the actor checks have independent results. No physical phone measurements or claims about the full production path.
+
+## Dec 31, 07:24 PT · Retro game and close-up
+
+The Retro actor stood at the same place on the plaza sidewalk, in the same light and with the same 91 mm ankle positions as Ultra in every shot. No script errors, two meshes with fill and 14,806 triangles. Reviewed the three images individually. The dark trousers and bright shirt still have the issues seen on Ultra. The subsequent contact and exposure work is separate.
+
+The [new close-up](review/Jacket-relaxed.jpg) and [old and new at the same frame](review/Jacket-comparison.jpg) show both elbows closer to the body. Inspected the [eight successive samples](review/Jacket-sequence.jpg) and the full-size contact frame. He has the same adult look, part line, stubble, dark frames and tapered shoulder slope. The face still reads independently. The arms now suit the width of the torso. The watch clears the other wrist, the left hand moves first on the return and the jacket stays fitted. The five weaknesses are the sharp wrist angle at the pinch, limited lapel movement, the static button, a slightly high collar and the stylised shading on the chin.
+
+NEXT. Verify the Low contact and jacket tone in the real venue. Check the rebuilt viewer, GLB and resumed scripts. Inventory and reproduction commands remain in REVIEW.md and BASELINE.md.
