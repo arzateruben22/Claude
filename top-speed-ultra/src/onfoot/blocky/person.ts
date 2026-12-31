@@ -134,8 +134,13 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const face = () => {
     const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
     const open = shape > 0 && shape !== 6;
-    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : speech.blink ? ROW.blink : open ? ROW.talk : ROW.drawn;
+    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : !L.sculpt && speech.blink ? ROW.blink : open ? ROW.talk : ROW.drawn;
     if (k !== row) setRow(k);
+    if (!L.sculpt) {
+      const h = rect[3]-rect[1];
+      const ey = rect[1]+(eye[1]-y.headBase)/y.Hh*h-k*ROW_V;
+      lips.look(hearts ? 0 : speech.glance,speech.lift,ey,h);
+    }
     lips.pose(shape,L.sculpt ? (open ? MOUTH_V : 0) : k*ROW_V);
   };
 

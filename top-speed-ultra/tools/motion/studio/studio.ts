@@ -270,7 +270,7 @@ const hooks = {
 };
 
 function sm(x:number){const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
-const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','speak','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
+const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','speak','listen','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
 const acts=new Set(['walk','jog','recover','stop','back','side']);
 let sceneLength=4, start=false, end=false;
 const stool={id:1,x:0,y:.78,z:-.55,face:0,kind:'stool',at:'studio',ax:0,az:0};
@@ -296,6 +296,7 @@ function advance(dt:number,render=true){
     const run=move==='jog'||move==='recover';
     if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,run?1:move==='back'?-.78:.78],run});
     if(move==='talk'||move==='speak'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
+    if(move==='listen'){person!.lookAt(new THREE.Vector3(.72,1.54,1.96));person!.hear?.(2.5)}
     if(move==='corner')hooks.cmd({path:[[0,1.7],[2,1.7],[3.2,2.4]]});
     if(move==='sit'||move==='stool')hooks.cmd({sit:move==='sit'?seat:stool});
     if(move==='rise')hooks.cmd({stand:true});

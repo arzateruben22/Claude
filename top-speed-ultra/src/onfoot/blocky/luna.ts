@@ -89,7 +89,7 @@ export function buildLuna(o: PersonOptions): Person {
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed); anim.hinge = anim.modest = true;
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
-  const lips = new SpeechWindow(545/1024,.205,.184,.17);
+  const lips = new SpeechWindow(545/1024,.765,.184,.183);
   const buildLod = (n: 0 | 1 | 2) => {
     const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, hands, wears, preview), mat = lunaMaterial(); lips.bind(mat); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;

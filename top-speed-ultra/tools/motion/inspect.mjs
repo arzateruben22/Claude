@@ -20,6 +20,9 @@ const errors = [];
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(180000);
+  page.on('console',msg=>{
+    if(msg.type()==='error' && /shader error|invalid_operation/i.test(msg.text()))errors.push(msg.text());
+  });
   page.on('pageerror', e=>{console.error(e.message); errors.push(String(e))});
   await page.goto(pathToFileURL(site).href+'?capture=1&w=180&h=240');
   await page.waitForFunction(()=>window.__studio?.ready);

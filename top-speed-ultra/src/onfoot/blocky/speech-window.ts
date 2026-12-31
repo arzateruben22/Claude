@@ -6,11 +6,12 @@ import * as THREE from 'three';
 const sx = [1,.99,1.11,.75,1.02,.9,.96];
 const sy = [1,1.08,.59,.95,.43,.65,.71];
 export function speakScale(shape: number, out: THREE.Vector2) {
-  out.set(1/sx[shape]-1,1/sy[shape]-1);
+  out.set(sx[shape]-1,sy[shape]-1);
 }
 export class SpeechWindow {
   private box = {value:new THREE.Vector4()};
   private scale = {value:new THREE.Vector2()};
+  private eyes = {value:new THREE.Vector4()};
   private y: number;
   constructor(x: number,y: number,w: number,h: number) {
     this.y=y;
@@ -20,22 +21,37 @@ export class SpeechWindow {
     this.box.value.y=this.y-drop;
     speakScale(shape,this.scale.value);
   }
+  look(glance: number, lift: number, y: number, h: number) {
+    this.eyes.value.set(glance,lift,y,h);
+  }
   bind(mat: THREE.Material) {
     const before=mat.onBeforeCompile,key=mat.customProgramCacheKey();
     mat.onBeforeCompile=(shader,renderer)=>{
       before.call(mat,shader,renderer);
       shader.uniforms.voiceBox=this.box;
       shader.uniforms.voiceScale=this.scale;
+      shader.uniforms.voiceEyes=this.eyes;
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>', /* glsl */`
 #include <common>
 uniform vec4 voiceBox;
 uniform vec2 voiceScale;
+uniform vec4 voiceEyes;
 vec2 voiceUv(vec2 uv) {
   vec2 delta = uv - voiceBox.xy;
   vec2 f = abs(delta)*voiceBox.zw;
-  float atten = 1.0 - smoothstep(.33,1.0,max(f.x,f.y));
-  return uv + (delta * atten)*voiceScale;
+  // A rational taper preserves the order of the texels even on the
+  // narrowest mouth. Keep the temple, nose and chin fixed.
+  float atten = 1.0 - min(1.,max(f.x,f.y));
+  vec2 result = voiceBox.xy + delta / (1.0+atten*voiceScale);
+  if (voiceEyes.w > 0.0) {
+    float row = (uv.y-voiceEyes.z)/voiceEyes.w;
+    float pupil = 1.0-smoothstep(.035,.11,abs(row));
+    float brow = 1.0-smoothstep(.035,.118,abs(row-.158));
+    result.x -= .035*voiceEyes.x*pupil/voiceBox.z;
+    result.y -= .019*voiceEyes.y*brow*voiceEyes.w;
+  }
+  return result;
 }`)
         .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('vMapUv','voiceUv(vMapUv)'))
         .replace('vec2 lu = vMapUv,','vec2 lu = voiceUv(vMapUv),');

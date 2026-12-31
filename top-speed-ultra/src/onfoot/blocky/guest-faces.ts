@@ -293,7 +293,7 @@ export function guestSheet(): THREE.Texture | null {
 // ------------------------------------------------------------------------------------------------ on a head
 /** a person's face as the shader takes it: the parts' numbers now (the mood changes two of them) and their colours. One
  *  object a person, shared by every material they're drawn with */
-export interface FaceU { speech: { value: THREE.Vector2 }; a: { value: THREE.Vector4 }; o: { value: number }; brow: { value: THREE.Color }; under: { value: THREE.Color } }
+export interface FaceU { glance: {value: THREE.Vector2}; speech: { value: THREE.Vector2 }; a: { value: THREE.Vector4 }; o: { value: number }; brow: { value: THREE.Color }; under: { value: THREE.Color } }
 const lin = (c: number) => new THREE.Color(c);
 const dark = (c: number, k: number) => { const f = (v: number) => Math.round(v * k); return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255); };
 /** the colour of what's under the mouth: the beard's, a freckle's, a blush's */
@@ -303,7 +303,7 @@ export function underColor(g: GuestLook) {
 }
 export function faceUniforms(g: GuestLook): FaceU {
   const f = g.face;
-  return { speech: {value: new THREE.Vector2()}, a: { value: new THREE.Vector4(f.brow, f.eyes, f.mouth, f.under) }, o: { value: f.over }, brow: { value: lin(g.browColor) }, under: { value: lin(underColor(g)) } };
+  return { glance: {value:new THREE.Vector2()}, speech: {value: new THREE.Vector2()}, a: { value: new THREE.Vector4(f.brow, f.eyes, f.mouth, f.under) }, o: { value: f.over }, brow: { value: lin(g.browColor) }, under: { value: lin(underColor(g)) } };
 }
 /** the mood on a face: shut eyes, an open mouth, heart eyes (which win over a blink) */
 export function setMood(u: FaceU, g: GuestLook, blinkNow: boolean, open: boolean, hearts: boolean, shape = 0) {
@@ -319,6 +319,7 @@ const bandGlsl = (b: Band) => `vec4( ${f1(b.v0)}, ${f1(b.v1)}, ${f1(b.top + PAD_
 export const FACE_GLSL = /* glsl */ `
 uniform sampler2D uFaces;
 uniform vec2 uSpeech;
+uniform vec2 uGlance;
 vec4 facePart( const in vec2 p, const in vec2 gx, const in vec2 gy, const in float n, const in vec4 b ) {
   if ( n < -0.5 || p.y < b.x || p.y > b.y ) return vec4( 0.0 );
   float row = floor( ( n + 0.5 ) / ${f1(COLS)} ), col = n - row * ${f1(COLS)};
@@ -331,11 +332,11 @@ vec3 guestFace( vec3 c, const in vec2 p, vec2 gx, vec2 gy, const in vec4 a, cons
   float m = max( length( gx * vec2( ${f1(SHEET_W)}, ${f1(SHEET_H)} ) ), length( gy * vec2( ${f1(SHEET_W)}, ${f1(SHEET_H)} ) ) );
   if ( m > 6.0 ) { gx *= 6.0 / m; gy *= 6.0 / m; }
   vec4 t = facePart( p, gx, gy, a.w, ${bandGlsl(UNDER)} ); c = mix( c, underC, t.a );
-  t = facePart( p, gx, gy, a.y, ${bandGlsl(EYES)} ); c = c * ( 1.0 - t.a ) + t.rgb;
-  t = facePart( p, gx, gy, a.x, ${bandGlsl(BROW)} ); c = mix( c, browC, t.a );
+  t = facePart( p-vec2(.011*uGlance.x,0.), gx, gy, a.y, ${bandGlsl(EYES)} ); c = c * ( 1.0 - t.a ) + t.rgb;
+  t = facePart( p-vec2(0.,.024*uGlance.y), gx, gy, a.x, ${bandGlsl(BROW)} ); c = mix( c, browC, t.a );
   vec2 delta = p - vec2(.5,.20);
-  float falloff = 1. - smoothstep(.052,.115,abs(delta.y));
-  vec2 lips = p + delta*uSpeech*falloff;
+  float falloff = 1. - min(1.,max(abs(delta.y)/.112,abs(delta.x)/.19));
+  vec2 lips = vec2(.5,.20) + delta/(1.+uSpeech*falloff);
   t = facePart( lips, gx, gy, a.z, ${bandGlsl(MOUTH)} ); c = c * ( 1.0 - t.a ) + t.rgb;
   t = facePart( p, gx, gy, o, ${bandGlsl(OVER)} ); c = c * ( 1.0 - t.a ) + t.rgb;
   return c;
@@ -347,6 +348,7 @@ export function withFace(mat: THREE.Material, u: FaceU) {
   const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
+    sh.uniforms.uGlance = u.glance;
     sh.uniforms.uSpeech = u.speech;
     sh.uniforms.uFaces = { value: guestSheet() }; sh.uniforms.uFaceA = u.a; sh.uniforms.uFaceO = u.o; sh.uniforms.uBrowC = u.brow; sh.uniforms.uUnderC = u.under;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = uv;');

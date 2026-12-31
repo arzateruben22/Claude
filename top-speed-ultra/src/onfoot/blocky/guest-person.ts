@@ -71,6 +71,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
   const face = () => {
     const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
     const open = shape > 0 && shape !== 6;
+    U.glance.value.set(hearts ? 0 : speech.glance,speech.lift);
     const k = (hearts ? 16 : 0) | (speech.blink ? 8 : 0) | shape;
     if(k!==shown) { setMood(U,g,speech.blink,open,hearts,shape); shown=k; }
   };
