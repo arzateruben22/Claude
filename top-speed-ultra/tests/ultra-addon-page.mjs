@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+{ const { readFileSync: r } = await import('node:fs'); if (!/ULTRA_SALE: boolean = true/.test(r(new URL('../src/store/catalog.ts', import.meta.url), 'utf8')) && !process.argv.includes('--anyway')) { console.log('NOT RUN: Ultra graphics is off sale (catalog.ts ULTRA_SALE, 2026-12-31). These are its checks for when it is back; --anyway runs them.'); process.exit(0); } }
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist/top-speed-ultra.html'));

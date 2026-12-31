@@ -25,7 +25,7 @@ export const IAP_PRODUCTS: Record<string, string> = {
   'remove-ads': `${BUNDLE_ID}.remove_ads`,          // the app's own item (catalog-app.ts; PROJECT_OC_ADS.md)
 };
 /** what version 1 of the app sells, and all the plugin answers for (owner, 2026-12-29). The rest waits for the owner's server */
-export const APP_SALE: readonly string[] = [CHAD_SKU, ULTRA_SKU, FOUNDERS_SKU];
+export const APP_SALE: readonly string[] = [CHAD_SKU, FOUNDERS_SKU];
 const HAVE_CHAD = 'You already have the Chad Pack, so there is nothing to buy.';
 const HAVE_FOUNDERS = 'You already have the Founders Package, so there is nothing to buy.';
 // (a function, not a table built at load: a web build must not keep any of this file)

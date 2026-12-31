@@ -23,13 +23,14 @@ import { Cans, type Can } from './Cans';
 import { Squad, type Row } from './Squad';
 import { Jets, Searchlight } from './Air';
 import { SwatWall, type Wall } from './Wall';
+import { Parked } from './Parked';
 import { StreetSquad } from './Street';
 import type { StreetChase } from '../anaheim/StreetChase';
 import { RadioLine, type LineId } from './radio';
 
 export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast' | 'gold' | 'swat' | 'past' | 'six';
 /** what the HUD draws of the next danger ahead: its lanes left to right, '1' closed, '0' a way through */
-export interface Hazard { kind: 'strip' | 'block' | 'truck' | 'wedge' | 'swat'; lanes: string; left: boolean; dist: number; secs: number }
+export interface Hazard { kind: 'strip' | 'block' | 'truck' | 'wedge' | 'swat' | 'parked'; lanes: string; left: boolean; dist: number; secs: number }
 export interface ChaseStart { seed: number; heat: number; top: number; mass: number }
 
 export class Chase {
@@ -44,6 +45,7 @@ export class Chase {
   readonly light = new Searchlight();
   readonly jets = new Jets();
   readonly wall = new SwatWall();
+  readonly parked = new Parked();          // Unstoppable Heat's rows of parked police
   readonly radio = new RadioLine();
   /** what happened, the moment it does (Game: sound, shake, notices; tests: the timeline) */
   on: (e: ChaseEvent, info: string) => void = () => {};
@@ -72,7 +74,7 @@ export class Chase {
   reset(o: ChaseStart) {
     this.t = 0; this.six = false; this.sixT = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
-    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = this.net = this.named = false;
+    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.parked.reset(o.seed + 23); this.wall.room = (p, s) => this.parked.free(p, s, CHASE.six.park.wall); this.due = this.beat = this.bare = this.net = this.named = false;
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
     if (o.heat >= 5) { this.jets.arm(0, true); this.wall.arm(true); }
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
@@ -132,7 +134,7 @@ export class Chase {
     this.jets.next = this.t + CHASE.six.roar + 6; this.jets.called = false;
     // (no spikes from here on (owner, 2026-12-29): you can't brake for them. Those on the road, and those on their way, are off)
     for (const k of this.strips.list) k.live = false; for (const k of this.squad.rows) if (k.live && k.kind === 'strip') k.met = true;
-    this.radio.say('heat6', this.t, true); this.on('six', '');
+    this.wall.rush = true; this.radio.say('heat6', this.t, true); this.on('six', '');
   }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
   pace(p4: number, p5: number) {
@@ -168,6 +170,8 @@ export class Chase {
 
     // the SWAT wall in the far left (Heat 5): it is where it is, so everything after this keeps clear of it
     const w = this.swat(dt, t, v, T, net, R.swat && bar.heat >= CHASE.swat.from && !held, kept || this.bare), wallS = w ? (w.s - v.s) / Math.max(20, v.v) : 99, by = CHASE.swat.calm;
+
+    if (this.six) this.parked.tick(this.sixT, v, T, roads, this.sixT >= CHASE.six.park.from && !kept && !held && !this.pilot, this.wall.list);
 
     // the jets first: what they do to the road decides what else may happen
     const jets = R.jets && bar.heat >= 5 && !held, soon = jets ? this.jets.in(t) : 1e9;
@@ -226,7 +230,7 @@ export class Chase {
     if (hit && this.tyres.hit(more < 0 ? undefined : Math.min(A.longest, A.flat + A.longer * (more + 1)), more < 0 ? 0 : v.v * Math.max(A.lowest, A.againTop - A.lower * more))) { if (hit.why === 'hide') { this.hid++; this.hidT = 0; } this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
 
     // nitro
-    const can = this.cans.tick(t, v, T, net, roads, this.strips, this.squad.closed, held || calm || !R.nitro);
+    const can = this.cans.tick(t, v, T, net, roads, this.strips, this.six ? this.shut6(v) : this.squad.closed, held || calm || !R.nitro);
     if (can) this.take(can);
 
     // a fast car in the far left lane now and then
@@ -259,8 +263,10 @@ export class Chase {
   }
   // the wall this step: the next one ahead, and what is said when it is called or shaved past
   private due = false; private beat = false;
+  private view6: PlayerView | null = null; private readonly both6 = (a: number, b: number, follow = false) => this.squad.closed(a, b, follow) | this.parked.closed(this.view6!, a - 0.5, b + 0.5);
+  private shut6(v: PlayerView) { this.view6 = v; return this.both6; }
   private swat(dt: number, t: number, v: PlayerView, T: Traffic, net: Network, on: boolean, calm: boolean): Wall | null {
-    const X = this.wall; T.walls = X.list; T.strips = this.strips.list;
+    const X = this.wall; T.walls = X.list; T.strips = this.six ? this.parked.rows : this.strips.list;
     const w = X.tick(dt, t, v, T, net, on, calm, this.squad);
     if (w && !w.passed) { this.due = true; this.on('swat', w.secs.toFixed(1)); }
     else if (w && !w.hit) { if (w.gap < CHASE.swat.shave) this.bar.feat('near'); this.on('past', w.gap.toFixed(2)); }
@@ -344,6 +350,10 @@ export class Chase {
 
   /** the next danger ahead, for the HUD's lane arrow (null: none in sight) */
   hazard(v: PlayerView, T: Traffic): Hazard | null {
+    const p6 = this.six ? this.parked.next(v) : null, w6 = p6 && this.wall.next(v), m6 = p6 ? p6.s - v.s : 0;
+    if (p6 && m6 < CHASE.six.park.see * v.v && !(w6?.called && w6.s < p6.s)) {
+      let l = ''; for (let i = 0; i < p6.lanes; i++) l += p6.mask & (1 << i) ? '1' : '0'; return { kind: 'parked', lanes: l, left: false, dist: Math.max(0, m6), secs: Math.max(0, m6) / Math.max(8, v.v) };
+    }
     const p = v.path; let k: Strip | null = this.strips.next(v), row: Row | null = this.squad.next;
     if (row && row.kind === 'strip') row = null;
     const front = this.city ? this.streets.truck : null;

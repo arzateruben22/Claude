@@ -24,7 +24,6 @@ final class OCStorePlugin: CAPPlugin, CAPBridgedPlugin {
     // Version 1's products, and no others (ios-app/store/products.md).
     private let ids: Set<String> = [
         "com.topspeedoc.ultra.chad_pack",
-        "com.topspeedoc.ultra.ultra_graphics",
         "com.topspeedoc.ultra.founders_package"
     ]
     private let sheet = OCStoreSheet()

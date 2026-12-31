@@ -28,6 +28,8 @@ export interface Wall {
 
 export class SwatWall {
   readonly list: Wall[] = Array.from({ length: 2 }, () => ({ live: false, path: null, s: 0, d: 0, wid: 0, x: 0, y: 0, z: 0, h: 0, v: 0 as const, seen: false, called: false, passed: false, hit: false, gap: 99, id: 0, born: 0, lit: 0, secs: 0 }));
+  rush = false;                            // Unstoppable Heat: they come sooner (CHASE.six.park.walls)
+  room: ((p: Path, s: number) => boolean) | null = null;      // (Chase) no parked row stands near it
   slow = false;                            // few frames a second (Game): it is called earlier
   count = 0;                               // how many have stood on this run's road
   log: { t: number; road: string; s: number; after: number }[] = [];             // (tests) each one, and how far after the one before
@@ -38,7 +40,7 @@ export class SwatWall {
   private on: Path | null = null; private was = 0;
   private r = rng(1);
 
-  reset(seed: number) { this.r = rng(seed); this.count = this.gone = 0; this.log = []; this.on = null; this.slow = false; for (const w of this.list) w.live = false; this.arm(false); }
+  reset(seed: number) { this.r = rng(seed); this.count = this.gone = 0; this.log = []; this.on = null; this.slow = this.rush = false; for (const w of this.list) w.live = false; this.arm(false); }
   /** Heat 5 came: the first one, well after it; it went: the ones you have not seen leave */
   arm(on: boolean) {
     for (const w of this.list) if (!w.seen) w.live = false;
@@ -81,7 +83,7 @@ export class SwatWall {
       if (x + STEP <= this.span || !this.n) return;
     }
     if (this.at - v.s < S.ahead) { this.to = S.ahead; this.k = this.n = 0; return; }
-    if (!squad.freeAt(v, this.at) || !this.empty(T, v.path, this.at)) return;
+    if (!squad.freeAt(v, this.at) || this.room && !this.room(v.path, this.at) || !this.empty(T, v.path, this.at)) return;
     const w = this.list.find((k) => !k.live); if (w) this.put(w, v.path, this.at, t, this.at - v.s);
   }
   /** one on `p` at `s`, `m` m ahead (its own placing, and the tests') */
@@ -89,7 +91,7 @@ export class SwatWall {
     const a = p.wallL, b = p.edgeL + S.wide, at = p.at(s + S.long / 2, (a + b) / 2, AT);
     w.live = true; w.path = p; w.s = s; w.d = (a + b) / 2; w.wid = b - a; w.x = at.x; w.y = at.y; w.z = at.z; w.h = at.h; w.seen = w.called = w.passed = w.hit = false; w.gap = 99; w.id = ++this.count; w.born = t; w.lit = w.secs = 0;
     this.log.push({ t, road: p.label, s, after: this.gone + m - this.last }); if (this.log.length > 60) this.log.shift();
-    this.last = this.gone + m; this.due(S.every, m);
+    this.last = this.gone + m; this.due(this.rush ? CHASE.six.park.walls : S.every, m);
     return w;
   }
   // nobody of the traffic on the spot, or so close before it in its lane that he could not leave it in time

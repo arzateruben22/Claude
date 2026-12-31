@@ -1972,6 +1972,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-thought svg { display: block; width: 100%; } .hud-thought .white { fill: #fff; } .hud-thought .shade { fill: #a9bdd6; transform: translate(2px, 4px); }
 .hud-thought p { position: absolute; inset: 0 0 auto; margin: 0; height: 80%; display: grid; place-content: center; color: #14161c; font-size: 14px; line-height: 1.15; font-weight: 800; text-align: center; }
 @media (orientation: landscape) { .hud-thought { left: 62%; bottom: 62%; width: 124px; } .hud-thought p { font-size: 13px; } }
+.hud-word { position: absolute; z-index: 2; inset: 25% 0 auto; display: grid; place-items: center; pointer-events: none; }      /* (Unstoppable Heat's words, with the voice) */
+.hud-word b { font: 900 italic min(150px, calc(200vw / var(--n))) / 0.9 var(--f-display, var(--f-ui)); letter-spacing: -0.03em; color: #ff1a22; -webkit-text-stroke: 1.5px #3a0004; text-shadow: 0 0 26px rgb(255 20 30 / 0.75), 0 4px 0 #5c0008; animation: hud-word 0.11s cubic-bezier(0.1, 0.9, 0.3, 1); }
+@keyframes hud-word { from { transform: scale(2.1); opacity: 0.2; } }
+@media (orientation: landscape) { .hud-word { inset: 20% 0 auto; } .hud-word b { font-size: min(104px, calc(90vw / var(--n))); } }
+@media (prefers-reduced-motion: reduce) { .hud-word b { animation: none; } }
 .hud-heat[data-six] > :is(b, .heat-pips) { display: none !important; }      /* (Unstoppable Heat: the five-level icon is gone) */
 .app:has(.hud-heat[data-six]:not([hidden])) .pedal.brake { opacity: 0.4; filter: grayscale(1); }      /* (and the brakes are cut) */
 .hud-heat[data-six] em { grid-column: 1 / -1; text-align: center; white-space: normal !important; text-transform: uppercase; font-weight: 800; }

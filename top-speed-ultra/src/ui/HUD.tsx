@@ -82,9 +82,11 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" heigh
 
 const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Pursuit' };
 
-const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall' };
+const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall', parked: 'Roadblock' };
 type El = React.RefObject<HTMLElement>;
 
+/** Unstoppable Heat's words, one after the other over the road: each slams in as the voice says it */
+const sayWord = (e: HTMLElement | null, w: string) => { if (!e || (e.dataset.w ?? '') === w) return; e.dataset.w = w; e.replaceChildren(); if (w) { const b = document.createElement('b'); b.textContent = w; b.style.setProperty('--n', String(w.length)); e.append(b); } };
 /** the thought bubble's cloud: eight round puffs, and two small ones down towards the car */
 const Cloud = () => <>{[[42, 58, 25], [68, 36, 25], [102, 28, 27], [136, 36, 25], [160, 57, 25], [134, 72, 24], [100, 76, 25], [66, 73, 24], [100, 54, 34], [52, 107, 8], [36, 121, 4.5]].map(([x, y, r]) => <circle key={x + y * 200} cx={x} cy={y} r={r} />)}</>;
 
@@ -145,6 +147,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const seatMin = useRef<HTMLParagraphElement>(null), seatNo = useRef<HTMLElement>(null);
   // the Autopilot's row in the heat panel
   const thought = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLDivElement>(null);
   const pilotEl = useRef<HTMLSpanElement>(null), pilotRing = useRef<HTMLElement>(null), pilotT = useRef<HTMLElement>(null), pilotGot = useRef<HTMLSpanElement>(null);
   // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
   const flash = useRef<HTMLDivElement>(null), lock = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
@@ -250,7 +253,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${feet(pu.near)} ft` : pu.six ? 'Unstoppable Heat' : pu.goal;
           put(heatT.current, 'heatT', info);
           // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
-          attr(thought.current, 'data-on', pu.thought);
+          attr(thought.current, 'data-on', pu.thought); sayWord(word.current, pu.word);
           const pl = pu.pilot, pe = pilotEl.current;
           if (pe) {
             if (pe.hidden === !!pl) pe.hidden = !pl;
@@ -562,6 +565,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           </div>
           {showFps && <span className="hud-fps" ref={fps}>-- fps</span>}
         </div>
+        <div className="hud-word" ref={word} aria-hidden="true" />
         <div className="hud-thought" ref={thought} aria-hidden="true">
           <svg viewBox="0 0 200 128"><g className="shade"><Cloud /></g><g className="white"><Cloud /></g></svg><p>They've cut<br />my brakes!!</p></div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">

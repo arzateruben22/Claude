@@ -48,6 +48,7 @@ export interface TrafficCar {
   // held against your bumper by your own pedal, seconds (Traffic.shove); and out of its lane since it was shoved or gave
   // way: it drifts back as it drives on
   pin?: number; pinTo?: number; pinT?: number; pinV?: number; off?: boolean;   // (pinTo: the side of its road it goes to, 0 until it gives; pinV: how fast it goes there, m/s; pinT: seconds since you last touched)
+  parked?: boolean;                                    // (Unstoppable Heat) police standing across a lane (pursuit/Parked.ts): it never moves
   tossed?: Toss; sweepN?: number;                      // (its record, used again; not asked again before then)
   toss?: Toss | null;                                  // thrown aside by Clear Path (toss.ts): its way is written, nobody drives it
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
@@ -110,6 +111,8 @@ const SWAT = CHASE.swat, NONE: [] = [];
 const BACK = 1.6;                                     // m/s: how fast a unit rolls back out of another
 const SHOVE = 1.5;                                    // m/s: how fast a held pedal moves a stopped car out of the way
 /** out of its own lane (shoved), and in the way in this one */
+/** the traffic leaves a parked row's lanes from `out` m and `s` s before it (pursuit/Parked.ts) */
+const BLOCK = { out: 60, s: 5 };
 const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane) - o.d) < 2.7 || (!!o.toss && !o.toss.rest && crosses(o, o.path.laneCenter(lane)));
 // (one that Clear Path threw: every lane it still has to cross)
 const crosses = (o: TrafficCar, d: number) => d > Math.min(o.d, o.toss!.d1) - 2.7 && d < Math.max(o.d, o.toss!.d1) + 2.7;
@@ -175,7 +178,12 @@ export class Traffic {
   // the police neither. `shut`: m from `s` to the wall that shuts it there for one doing `v` (0 beside it), -1 where the lane is
   // open; `more`: looked for from so much further off (nobody moves into a lane he would have to leave again)
   walls: readonly { live: boolean; path: Path | null; s: number }[] = NONE;
-  private shut(p: Path, s: number, v: number, more = 0) {
+  blocks: readonly { live: boolean; path: Path | null; s: number; mask: number }[] = NONE;
+  private shut(p: Path, s: number, v: number, more = 0, lane = 0) {
+    let near = -1;
+    // (Unstoppable Heat) and the rows of parked police, whichever lanes they stand in
+    for (const k of this.blocks) if (k.live && k.path === p && k.mask & (1 << lane)) { const m = k.s - s; if (m < BLOCK.out + BLOCK.s * v + more && m > -14 && (near < 0 || m < near)) near = Math.max(0, m); }
+    if (near >= 0 || lane) return near;
     for (const w of this.walls) if (w.live && w.path === p) { const m = w.s - s; if (m < Math.max(SWAT.out, SWAT.outS * v) + more && m > -SWAT.long - 12) return Math.max(0, m); }
     return -1;
   }
@@ -443,7 +451,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.steady = 0; this.sweepT = 0; this.walls = NONE; this.strips = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.steady = 0; this.sweepT = 0; this.walls = NONE; this.strips = NONE; this.blocks = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -568,7 +576,7 @@ export class Traffic {
 
   private spawn(p: Path, s: number, player: PlayerView, initial: boolean) {
     const lane = Math.floor(this.r() * p.lanes);
-    if (lane === 0 && this.shut(p, s, 40, 100) >= 0) return false;
+    if ((lane === 0 || this.blocks.length) && this.shut(p, s, 40, 100, lane) >= 0) return false;
     const at = p.at(s, p.laneCenter(lane));
     const dist = Math.hypot(at.x - player.x, at.z - player.z);
     // never pop in where you'd see it: beyond the haze, or (at the start) anywhere but right in front of you
@@ -613,7 +621,7 @@ export class Traffic {
     // a cop on another road than yours (you took a ramp or a fork) moves onto yours where it already stands on it
     for (const c of this.cars) {
       // (not one that has just driven off its end onto the next: it was put back, and off again, 12 cm several times a second)
-      if (!c.cop || c.path === player.path || c.path === player.path.next || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
+      if (!c.cop || c.parked || c.path === player.path || c.path === player.path.next || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
       const dist = Math.hypot(c.x - player.x, c.z - player.z);
       if (dist > 700) continue;
       const pp = player.path, pr = pp.project(c.x, c.z, clamp(player.s - dist, 0, pp.len), PR);
@@ -653,6 +661,7 @@ export class Traffic {
         const c = list[i], cl = this.classes[c.cls];
         c.ps = c.s; c.pd = c.d;
         if (c.toss) { this.tossed(c, c.toss, list, dt); if (playerHere) this.passed(c, cl, player, time, passes); else c.side = 0; continue; }
+        if (c.parked) { c.v = 0; if (playerHere) this.passed(c, cl, player, time, passes); else c.side = 0; continue; }
         const dodges = !!c.cop && !c.order && !c.blockFor && !c.off && !(path instanceof FreewayReturn);
         c.aim = dodges && this.strips.length && !(playerHere && c.s > player.s + 2) ? this.gapFor(c, path, cl.wid, cl.len) : undefined;
         // (its place in the lane, without the step aside: that comes on top again below)
@@ -660,7 +669,7 @@ export class Traffic {
         if (aside) c.d -= c.dodge ?? 0; else if (c.dodge) c.dodge = c.dodgeV = 0;
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
-          const o = list[j];
+          const o = list[j]; if (o.parked && c.aim !== undefined) continue;      // (it goes round it)
           if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)) || (o.aim !== undefined || o.dodge) && (this.stepped(o, path.laneCenter(c.lane), cl.wid) || c.to !== c.lane && this.stepped(o, path.laneCenter(c.to), cl.wid)))) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
@@ -679,7 +688,7 @@ export class Traffic {
             const to = lead.lane + k;
             if (to < 0 || to >= path.lanes || (this.heavy(lc) && !path.truckLane(to))) continue;
             if (keep.path === path && to === keep.lane && lead.s > keep.a && lead.s < keep.b) continue;   // (the lane kept clear past a roadblock)
-            if (to === 0 && this.shut(path, lead.s, lead.v, 150) >= 0) continue;
+            if ((to === 0 || this.blocks.length) && this.shut(path, lead.s, lead.v, 150, to) >= 0) continue;
             if (this.safe(lead, to, list, player, playerHere)) { lead.from = lead.lane; lead.to = to; lead.t = 0; lead.sig = to > lead.lane ? 1 : -1; lead.sigT = 0.3; break; }
           }
         }
@@ -718,7 +727,7 @@ export class Traffic {
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
         // in the far left lane with a SWAT wall ahead: out of it. Until there is a gap he eases off, so whoever is level with him gets by,
         // and he can always still stop before it, until he is over (0.6 of the move)
-        const shut = this.walls.length && c.lane === 0 && c.t < 0.6 ? this.shut(path, c.s, c.v) : -1;
+        const shut = (this.walls.length && c.lane === 0 || this.blocks.length && !c.cop) && c.t < 0.6 ? this.shut(path, c.s, c.v, 0, c.lane) : -1;
         if (shut >= 0) v0 = Math.min(v0, c.t < 0 ? Math.max(18, c.v * 0.85) : v0, Math.sqrt(2 * SWAT.brake * Math.max(0, shut - cl.len / 2 - 25)));
         const aMax = A * (c.cop ? copA : kept ? 3 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
@@ -834,7 +843,7 @@ export class Traffic {
             const options = this.options; options.length = 0;
             if ((c.fast && !slow) || c.pinTo || (this.sweepT > 0 && playerHere) || (this.still && playerHere && this.frozen(c, player))) stay = true;      // (pinTo: it is giving way to you, to a side already)
             if (behind && !c.bold && shut < 0 && this.r() < 0.7) options.push(c.lane + 1);
-            if (shut >= 0) { options.push(1); c.decide = 0.15; stay = !!c.pinTo || !!this.still && playerHere && this.frozen(c, player); }
+            if (shut >= 0) { if (c.lane > 0) options.push(c.lane - 1); options.push(c.lane + 1); c.decide = 0.15; stay = !!c.pinTo || !!this.still && playerHere && this.frozen(c, player); }
             else if (slow) options.push(c.lane - 1, c.lane + 1);
             else if (this.r() < (c.bold ? 0.35 : 0.12)) options.push(c.lane + (this.r() < 0.5 ? -1 : 1));
             for (const to of options) {
@@ -842,7 +851,7 @@ export class Traffic {
               if (this.heavy(cl) && !path.truckLane(to)) continue;
               // (Pursuit, crazier) not into the lane kept clear past a roadblock
               if (keep.path === path && to === keep.lane && c.s > keep.a && c.s < keep.b) continue;
-              if (to === 0 && this.shut(path, c.s, c.v, 150) >= 0) continue;
+              if ((to === 0 || this.blocks.length) && this.shut(path, c.s, c.v, 150, to) >= 0) continue;
               if (this.safe(c, to, list, player, playerHere)) { c.from = c.lane; c.to = to; c.t = 0; c.sig = to > c.lane ? 1 : -1; c.sigT = c.bold ? 0.5 : 1.3; break; }
             }
           }

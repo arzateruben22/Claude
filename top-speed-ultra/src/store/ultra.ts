@@ -22,6 +22,7 @@ import { IOS_APP } from '../platform';
 import { load, save, emit } from './bus';
 import { has, ULTRA_ENTITLEMENT } from './entitlements';
 import { iapConnected } from './iap';
+import { ULTRA_SALE } from './catalog';
 import { graphicsOf, graphicsPatch, loadBench, ownerAllowed, type Settings } from '../game/settings';
 import { deviceClass } from '../game/render/budget';
 
@@ -73,7 +74,7 @@ export const tryUsed = (): boolean => read().spent > 0 || !!read().result;
 export const tryResult = (): TryResult | null => read().result ?? null;
 
 /** may the free try start (or carry on)? Only for somebody who can't use Ultra already, with seconds left */
-export const canTry = (): boolean => !ultraAllowed() && !trying && tryLeft() > 0;
+export const canTry = (): boolean => ULTRA_SALE && !ultraAllowed() && !trying && tryLeft() > 0;
 /** start it, or carry on. False when there is none left, or this browser keeps nothing (it could never be counted) */
 export function startTry(): boolean {
   if (!canTry()) return false;

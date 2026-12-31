@@ -172,7 +172,13 @@ export const CHASE = {
     grace: 6,                        // s under the minimum before the meter fills
     pace: 2.35, thin: 0.35, ease: 5, // the traffic's own pace and share, and s it takes to get there
     jets: [16, 24] as [number, number], worth: 1.5,   // s between the low passes; what a second is worth against Heat 5's
-    sky: 2.5, roar: 3.8, thought: [0.5, 3.3] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
+    // the parked police (Parked.ts): s from one row to the next as it begins and `ramp` s later; m ahead one takes its place, m behind it leaves,
+    // m from a road's end and from a SWAT wall; `wide`: how often a row leaves one lane more, at first; `swat`: how often a truck stands in it;
+    // m one stands behind the next; rad it is turned; `see`: s ahead the HUD shows its lanes; the walls' own miles from one to the next here
+    park: { every: [4.4, 3] as [number, number], ramp: 40, from: 3.8, ahead: 950, gone: 90, end: 500, wall: 230, wide: 0.6, swat: 0.6, step: 5, turn: 0.5, see: 3.4, walls: [0.5, 0.7] as [number, number] },
+    // its words, one after the other as the voice says them: s into it each slams in, and s they are gone
+    words: [[0.5, 'UNSTOPPABLE'], [1.45, 'HEAT'], [2.5, "THERE'S NO"], [2.9, 'GOING'], [3.2, 'BACK']] as [number, string][], wordsOut: 4,
+    sky: 2.5, roar: 3.8, thought: [4.1, 6.4] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
   },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {

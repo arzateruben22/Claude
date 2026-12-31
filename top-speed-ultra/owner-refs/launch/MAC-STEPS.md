@@ -8,14 +8,14 @@
    cd ~/OCUltra && git pull && cd top-speed-ultra && npm install && cd ios-app && npm install && npm run sync && npm run check
    ```
    The last line must say `20/20 passed`. Then `npx cap open ios`.
-3. **Run it on your phone** (the triangle). Buy the three items (free, it is Xcode's pretend store) and screenshot each one's page: Part 6.
-4. **Make the app**: Part 7, name `OC Ultra: Top Speed`. **Make the three products**: Part 8.
+3. **Run it on your phone** (the triangle). Buy the two items (free, it is Xcode's pretend store) and screenshot each one's page: Part 6.
+4. **Make the app**: Part 7, name `OC Ultra: Top Speed`. **Make the two products**: Part 8.
 5. **Upload it**: Part 11. Apple takes 10 to 60 minutes to process it.
 6. **While it processes**: everything to paste is in `owner-refs/launch/apple-upload-2026-12-31/`: the words in
    `3-paste-this.txt`, the six App Store pictures in `1-app-pictures`, one picture for each item in `2-item-pictures`.
    Then the privacy label and age rating (Part 9).
 7. **Real test**: Part 10 or TestFlight (Part 12). Buy each item, delete the app, install again, tap **Restore Purchases**.
-8. **Send to Apple**: the privacy and support pages are online. Select all three products, then **Add for Review**.
+8. **Send to Apple**: the privacy and support pages are online. Select both products, then **Add for Review**.
 9. **Friend's Mac**: Xcode > Settings > Accounts, remove your account; Keychain Access, delete your "Apple Development" and "Apple Distribution" certificates; sign out of App Store Connect in Safari.
 
 ---
@@ -179,26 +179,21 @@ CocoaPods is **not** needed. This project uses Swift Package Manager, which is i
 
 Only start this part if step 9 printed two file paths.
 
-The project includes a test file with the three products: `OCUltra.storekit`. Xcode plays the part of the App Store.
+The project includes a test file with the two products: `OCUltra.storekit`. Xcode plays the part of the App Store.
 
 32. In Xcode: menu **Product > Scheme > Edit Scheme**. Click **Run** on the left, then the **Options** tab.
     **StoreKit Configuration** should say `OCUltra.storekit`. If it says None, choose `OCUltra.storekit`. Click **Close**.
 33. Press **Run**. The app must be started from Xcode for this test.
 34. In the game: **More > Store**. You should see the Chad Pack at $12.99 and the Founders Package at $4.99.
-    The Ultra graphics card may show no price yet. That is normal on a phone the game has not measured (step 36).
+    Ultra graphics is not in version 1 (owner, 2026-12-31): it is sold in a later update.
 35. The first time you buy, the game asks **What month and year were you born?** Answer it. Then tick the box
     **I'm 18 or over, or a parent or guardian has said yes.** This is the game's own check. It is part of the test. (The Chad Pack's box says only **I'm 18 or over.**)
 36. Buy the **Chad Pack** and the **Founders Package**. Apple's sheet appears. Confirm. Nothing is charged.
-    Then **Ultra graphics**: tap **See the difference**. If there is no Buy button, the sheet says to try it first.
-    Tap **Try it free for 3 minutes** and drive in Free Drive for three minutes. Open the sheet again. If Ultra ran
-    well, **Buy** is there. If Ultra ran slow on your phone, the game does not sell it on that phone. That is by
-    design. Tell the chat which one you saw.
-37. Check that each one landed: Chad is in the character list and the Rovente in the garage, Ultra is open in **Settings > Graphics**, the
+37. Check that each one landed: Chad is in the character list and the Rovente in the garage, the
     Founders finishes are in the Garage's paint list.
-38. **Take three screenshots now. You need them in Part 8.** On the iPhone, press the side button and volume up
-    together. Take one of the Chad Pack card in the Store, one of the Founders Package card in the Store, and one
-    of the Ultra graphics sheet. Send them to the Mac with AirDrop.
-39. Press **Stop** in Xcode, then **Run** again. All three must still be owned.
+38. **Take two screenshots now. You need them in Part 8.** On the iPhone, press the side button and volume up
+    together. Take one of the Chad Pack card in the Store, one of the Founders Package card in the Store. Send them to the Mac with AirDrop.
+39. Press **Stop** in Xcode, then **Run** again. Both must still be owned.
 40. In Xcode: menu **Debug > StoreKit > Manage Transactions**. Select one purchase and click **Refund**. The item
     should leave the game while it is open.
 41. Delete the app from the phone, press **Run** again, open the Store and tap **Restore Purchases**. The items that
@@ -226,24 +221,24 @@ Go to `https://appstoreconnect.apple.com` in Safari and sign in.
 45. Click **Create**. If the bundle id is not in the list, Xcode has not registered it yet. Finish Part 4 and Part 5
     first, then reload the page.
 
-## Part 8. App Store Connect: the three products
+## Part 8. App Store Connect: the two products
 
-Create these three and nothing else. A Product ID can never be changed or reused, so copy and paste it.
+Create these two and nothing else. A Product ID can never be changed or reused, so copy and paste it.
 
 46. In your app, left column, under **Monetization**, click **In-App Purchases**. Click **+**.
 47. Make each product with these values. Apple asks for Type, Reference Name and Product ID first. Click **Create**.
     Then fill in the rest on the product's own page.
 
-    | | 1 | 2 | 3 |
-    | --- | --- | --- | --- |
-    | Type | Non-Consumable | Non-Consumable | Non-Consumable |
-    | Reference Name | `Chad Pack` | `Ultra graphics` | `Founders Package` |
-    | Product ID | `com.topspeedoc.ultra.chad_pack` | `com.topspeedoc.ultra.ultra_graphics` | `com.topspeedoc.ultra.founders_package` |
-    | Price (United States as base) | $12.99 | $9.99 | $4.99 |
-    | Availability | All countries or regions | All countries or regions | All countries or regions |
-    | Family Sharing | Off | Off | Off |
-    | Display Name (English U.S.) | `Chad Pack` | `Ultra graphics` | `Founders Package` |
-    | Description (English U.S.) | `Chad to play as and the Rovente to drive.` | `The full-detail picture mode. Looks only.` | `Five finishes for every car, badge, frame` |
+    | | 1 | 2 |
+    | --- | --- | --- |
+    | Type | Non-Consumable | Non-Consumable |
+    | Reference Name | `Chad Pack` | `Founders Package` |
+    | Product ID | `com.topspeedoc.ultra.chad_pack` | `com.topspeedoc.ultra.founders_package` |
+    | Price (United States as base) | $12.99 | $4.99 |
+    | Availability | All countries or regions | All countries or regions |
+    | Family Sharing | Off | Off |
+    | Display Name (English U.S.) | `Chad Pack` | `Founders Package` |
+    | Description (English U.S.) | `Chad to play as and the Rovente to drive.` | `Five finishes for every car, badge, frame` |
 
 48. For each one, under **Review Information**, upload its screenshot from step 38. Paste its review notes from
     `ios-app/store/products.md` (the grey quoted paragraph under each product). Click **Save**.
@@ -302,10 +297,10 @@ None of this blocks TestFlight for yourself. All of it is needed before outside 
     the first purchase. Use the tester there.
 56. Delete the app from the phone. Press **Run** in Xcode.
 57. Open **More > Store**. The prices should appear. **WAIT:** new products can take up to about an hour to
-    show. If they never show, check: Part 7 step 42 (Paid Apps must be Active), the three Product IDs, each product's
+    show. If they never show, check: Part 7 step 42 (Paid Apps must be Active), the two Product IDs, each product's
     status (Part 8 step 49), and the In-App Purchase capability (step 23).
 58. Buy each one, as in steps 35 and 36. The sheet may say **[Environment: Sandbox]**. Nothing is charged.
-59. Delete the app, run again, tap **Restore Purchases**. All three should come back.
+59. Delete the app, run again, tap **Restore Purchases**. Both should come back.
 60. When you are done, set **StoreKit Configuration** back to `OCUltra.storekit` if you want local testing again. It
     does not affect the upload either way.
 
@@ -332,7 +327,7 @@ Do Part 7 first. The upload needs the app to exist in App Store Connect.
     **Users and Access**. Up to 100. No review.
 71. In the group, click **+** next to **Builds** and add build 1 if it is not there already.
 72. Open the invite email on the iPhone, or open TestFlight. Tap **Install**.
-73. Play. Buy the three items in the TestFlight build. Purchases in TestFlight are free. They need the three
+73. Play. Buy the two items in the TestFlight build. Purchases in TestFlight are free. They need the two
     products from Part 8 and the Paid Apps agreement to be Active.
 74. **Outside testers (friends not on your team):** left column **External Testing**, **+**, add the build and their
     emails, fill in what to test. **WAIT:** Apple reviews the first build for outside testers, about a day.
@@ -364,7 +359,7 @@ Then open Xcode again (step 14). If you already uploaded a build, raise **Build*
 
 On the version's page in App Store Connect: add the screenshots, the words from
 `owner-refs/launch/store-listing-final.txt`, the privacy policy URL, and under **In-App Purchases and Subscriptions**
-select **all three products**. The first purchases of an app are reviewed together with a version. The notes for
+select **both products**. The first purchases of an app are reviewed together with a version. The notes for
 App Review are in `ios-app/store/listing.md`. Their "Purchases" line is still a TODO. Then **Add for Review**.
 **WAIT:** App Review takes one to three days, sometimes more.
 
@@ -388,4 +383,4 @@ The most likely place for a first error is `OCStore.swift`, the purchase code, b
   App Review.
 - **Paid Apps agreement.** It was "Processing" on 2026-12-15. Check it is Active (step 42).
 - **Screenshots.** The 24 in `ios-app/store/screenshots/` are old. Retake them before the real release. Any picture
-  taken in Ultra must say "Ultra graphics sold separately".
+  taken in Ultra is not used: Ultra is not in version 1.

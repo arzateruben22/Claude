@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+{ const { readFileSync: r } = await import('node:fs'); if (!/ULTRA_SALE: boolean = true/.test(r(new URL('../src/store/catalog.ts', import.meta.url), 'utf8')) && !process.argv.includes('--anyway')) { console.log('NOT RUN: Ultra graphics is off sale (catalog.ts ULTRA_SALE, 2026-12-31). These are its checks for when it is back; --anyway runs them.'); process.exit(0); } }
 const root = fileURLToPath(new URL('..', import.meta.url));
 let passed = 0, failed = 0;
 const check = async (name, fn) => {

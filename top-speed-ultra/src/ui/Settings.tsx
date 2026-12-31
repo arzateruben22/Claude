@@ -16,6 +16,7 @@ import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
 import { ultraAllowed, ultraFit, tryRunning, tryLeft, tryUsed, testLock, setTestLock } from '../store/ultra';
 import { ultraPrice, Lock, clock } from './UltraSheet';
+import { ULTRA_SALE } from '../store/catalog';
 import { DeviceTestAccess } from './DeviceTest';
 import { DRIVE_TOOL, IOS_APP } from '../platform';
 import { ScreenSetting } from './ScreenSetting';
@@ -65,6 +66,7 @@ function BenchHint({ graphics }: { graphics: Graphics }) {
   if (!b || b.skipped || b.inconclusive) return null;
   const nearer = graphicsOf({ quality: b.quality });
   const what = `${GRAPHICS[nearer].label}${b.scale < 1 ? ` at ${Math.round(b.scale * 100)}% resolution` : ''}${b.target === 30 ? ' at a steady 30 fps' : ''}`;
+  if (!open && !ULTRA_SALE) return null;
   if (nearer === graphics) return <p className="help bench-hint">The graphics check says this device can run {what}.</p>;
   return <p className="help bench-hint">The graphics check says this device can run {what}. {open ? 'Pick it above if you want it.' : 'Ultra is an add-on: tap it above to see it.'}</p>;
 }
@@ -128,12 +130,12 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
-            <div className="field">{inMenu && DRIVE_TOOL && ownerAllowed() ? <DeviceTestAccess /> : <label>Graphics</label>}
-              {ultraAllowed()
+            <div className="field">{inMenu && DRIVE_TOOL && ownerAllowed() ? <DeviceTestAccess /> : (ultraAllowed() || ULTRA_SALE) && <label>Graphics</label>}
+              {!ultraAllowed() && !ULTRA_SALE ? null : ultraAllowed()
                 ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
                 : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
               {/* (owner, 2026-12-28) one short line; how Ultra keeps a drive smooth, and where it stands now, are in Performance details */}
-              <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}</p>
+              {(ultraAllowed() || ULTRA_SALE) && <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}</p>}
             </div>
             {/* the paid Founder Edition's own (Game.hypercarEdition; owner mode counts): nobody else has flames to switch */}
             {game?.hypercarEdition === 'founder' && <Toggle label="Founder flames" help="The OC Hypercar Founder Edition's fire past 150 mph, hotter the faster you go. Looks only: it changes nothing about how the car drives." value={settings.founderFlames} onChange={(v) => update({ founderFlames: v })} />}
@@ -155,8 +157,8 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               {g === 'ultra' && <p className="help" id="adaptive-how">If the drive stops running smoothly, the game turns effects down for a while, then back up.{game?.dev.phone && ' On a phone it runs a little lighter.'}{' '}<GovNow game={game} /></p>}
               <Toggle label="Show performance" help="How smoothly the game is running, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
               <BenchHint graphics={g} />
-              {inMenu && <div className="row"><button type="button" className="btn" disabled={benching} onClick={runBench}>Run graphics check</button></div>}
-              <p className="help">Ultra's draw distance: {distanceUS(QUALITY.ultra.drawDistance)}; Retro Low's: {distanceUS(QUALITY.low.drawDistance)}.</p>
+              {inMenu && (ultraAllowed() || ULTRA_SALE) && <div className="row"><button type="button" className="btn" disabled={benching} onClick={runBench}>Run graphics check</button></div>}
+              {(ultraAllowed() || ULTRA_SALE) && <p className="help">Ultra's draw distance: {distanceUS(QUALITY.ultra.drawDistance)}; Retro Low's: {distanceUS(QUALITY.low.drawDistance)}.</p>}
             </Disclosure>
           </section>}
 

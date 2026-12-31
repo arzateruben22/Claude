@@ -113,7 +113,7 @@ export class Squad {
    * start (the jets are coming).
    */
   tick(dt: number, t: number, v: PlayerView, T: Traffic, strips: Strips, roads: Pickups, quiet: boolean, hard: number, losing: number, held: boolean) {
-    const h = this.heat, cops = T.cops;
+    const h = this.heat, cops = T.cops; let out = cops.length; for (const c of cops) if (c.parked) out--;      // (those parked across the road chase nobody)
     // who is behind you, and how close
     let near = 1e9, tail = 0, back = 0; let last: TrafficCar | null = null;
     for (const c of cops) {
@@ -148,7 +148,7 @@ export class Squad {
     // a new heat's own unit comes whatever is out already, in the first free place behind you (the last of the old ones
     // peels off behind, as ever); the others while the tail is short of its number
     // (at Heat 5 nobody new turns up behind you while they are losing you, until you have been slow enough for 2 s)
-    if (!quiet && this.spawnT <= 0 && (fresh ? cops.length < CHASE.units[h] + 2 : tail < CHASE.tail[h] && cops.length < CHASE.units[h] && (losing < 1 || this.easy > 2))) {
+    if (!quiet && this.spawnT <= 0 && (fresh ? out < CHASE.units[h] + 2 : tail < CHASE.tail[h] && out < CHASE.units[h] && (losing < 1 || this.easy > 2))) {
       const [a, b] = fresh || !cops.length ? CHASE.first : CHASE.behind, kind: UnitKind = this.r() < CHASE.suv[h] || (fresh && h === 3) ? 'suv' : 'patrol';
       if (this.join(kind, v, T, lerp(a, b, this.r()) + (losing >= 1 && !fresh ? 25 : 0), fresh)) { this.spawnT = CHASE.every[h]; if (fresh) { this.freshAt = t; this.freshT = -1; } }
       else this.spawnT = fresh ? 0.1 : 0.4;

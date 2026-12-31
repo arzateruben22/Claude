@@ -1,7 +1,7 @@
 # In-App Purchase products for App Store Connect
 
-**Version 1 sells three things. Create these three and nothing else** (owner, 2026-12-29: the Chad
-Pack in, the OC Hypercar out until the 333 Founder Editions open). They need no server and no account: they belong to the buyer's
+**Version 1 sells two things. Create these two and nothing else** (owner, 2026-12-29: the Chad
+Pack in, the OC Hypercar out until the 333 Founder Editions open; 2026-12-31: Ultra graphics out, sold in a later update). They need no server and no account: they belong to the buyer's
 Apple ID.
 
 Before you start: the Paid Apps agreement, the tax form and the bank account are done in App Store Connect (Business). Without
@@ -9,11 +9,11 @@ them Apple gives the app no products, and Buy says "The App Store can't be reach
 
 For each one: your app → **In-App Purchases** (under Monetization) → **+**. A Product ID can never be changed, and never used
 again after it is deleted, so copy it from here. Each one is done when its status reads **Ready to Submit**.
-**On the version's own page, under In-App Purchases and Subscriptions, select all three before you press Add for Review**: the
+**On the version's own page, under In-App Purchases and Subscriptions, select both before you press Add for Review**: the
 first purchases of an app are reviewed together with a version of it.
 
 The app shows the price Apple gives it, in the player's own currency. Prices below are the US ones (`src/store/catalog.json`); Apple
-fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/ios/App/App/OCStore.swift`; the same three are in
+fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/ios/App/App/OCStore.swift`; the same two are in
 `ios-app/ios/App/App/OCUltra.storekit` for trying them in Xcode. `node tests/iap-v1.mjs --only=static` checks that all of these agree.
 
 ## 1. Chad Pack
@@ -34,25 +34,7 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 
 > Unlocks one playable character, Chad (a look only), and one car, the Rovente, in the player's garage. The Rovente is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune level with the best car a player can earn. The pack is for players 18 and over: the store asks for a month and year of birth, does not offer it to anyone under 18, and asks the buyer to tick "I'm 18 or over". No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
 
-## 2. Ultra graphics
-
-| Field | Type exactly this |
-| --- | --- |
-| Type | **Non-Consumable** |
-| Reference Name | `Ultra graphics` |
-| Product ID | `com.topspeedoc.ultra.ultra_graphics` |
-| Availability | All countries or regions |
-| Price | `$9.99`, with United States as the base country |
-| Family Sharing | Off (leave it alone) |
-| Language | English (U.S.) |
-| Display Name | `Ultra graphics` (14 characters) |
-| Description | `The full-detail picture mode. Looks only.` (41 characters) |
-| Review Screenshot | The Ultra graphics sheet (Settings > Graphics > Ultra) with the comparison and the price |
-| Review Notes | the text below |
-
-> One payment, no subscription. It turns on Ultra, the game's full-detail picture mode. It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. Where: Settings > Graphics > Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when it has run well, so nobody pays for a picture their phone can't draw. No account needed. Restore Purchases is on the same sheet and on the Store screen.
-
-## 3. Founders Package
+## 2. Founders Package
 
 | Field | Type exactly this |
 | --- | --- |
@@ -72,13 +54,16 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 
 ## What happens after a purchase
 
-- It is on the player's profile at once: the car in the garage, Ultra open in Settings, the finishes in the Garage's paint list.
+- It is on the player's profile at once: the car in the garage, the finishes in the Garage's paint list.
 - It works offline and after a restart. On another iPhone with the same Apple ID it comes by itself or with Restore Purchases.
 - Ask to Buy: nothing is given until the parent says yes; then it arrives by itself.
 - A refund from Apple takes the item back the next time the phone hears from Apple. Nothing else is touched.
 - The Founders Package's badge and frame go by the day of the first purchase, so a restore after March 31, 2027 keeps them.
 
 ## Do not create
+
+**Not `com.topspeedoc.ultra.ultra_graphics`:** Ultra graphics is not in version 1. If it is there already, leave it alone (don't delete it: an id
+can't be used twice) and don't select it on the version page. Its text for later: git history of this file, 2026-12-31.
 
 **Not `com.topspeedoc.ultra.hypercar_regular`:** the OC Hypercar is not sold in version 1. It is a locked "???" in the garage.
 

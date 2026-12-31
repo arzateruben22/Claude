@@ -26,7 +26,7 @@ const bad = (s) => LOWER.test(s) || /\bTEST\b/.test(s);
 /** the owner's measured drive (src/ui/DeviceTest.tsx): in his own copy only, behind five taps on "Graphics" in Settings */
 const TOOL = /device test|soak\.once|minute automatic drive/i;
 /** what the app doesn't sell in version 1: not named as something to buy, not even as coming soon */
-const NOT_SOLD = /coming soon|gem packs?\b|starter pack|OC Ultra Club|Ultra Pass|Get Premium|Needs Premium|numbered Founder|Founder Edition|Remove ads|paid cases|top-?up|\bStripe\b/i;
+const NOT_SOLD = /coming soon|gem packs?\b|starter pack|OC Ultra Club|Ultra Pass|Get Premium|Needs Premium|numbered Founder|Founder Edition|Remove ads|paid cases|top-?up|\bStripe\b|Ultra graphics|sold separately/i;
 
 let failed = 0, passed = 0;
 const say = (ok, name, note = '') => { ok ? passed++ : failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${note ? `  ${note}` : ''}`); };
@@ -103,7 +103,7 @@ for (const [kind, file] of pages) {
     const all = (await seen('the Store', { shot: 'store' })).join('\n');
     if (kind === 'app') {
       const r = await page.evaluate(() => ({ buy: [...document.querySelectorAll('.store-panel button')].filter((b) => /^Buy/.test(b.textContent.trim())).map((b) => b.closest('[data-sku]')?.dataset.sku), restore: !!document.getElementById('store-restore'), skus: [...document.querySelectorAll('.store-panel [data-sku]')].map((e) => e.dataset.sku) }));
-      say(r.restore && ['founders-package', 'hypercar-regular', 'ultra-graphics'].every((s) => r.skus.includes(s)) && r.skus.every((s) => ['founders-package', 'hypercar-regular', 'ultra-graphics'].includes(s)), 'app: the Store shows the three items of version 1 and Restore Purchases', JSON.stringify(r));
+      say(r.restore && ['founders-package', 'cast-pack-duo'].every((s) => r.skus.includes(s)) && r.skus.every((s) => ['founders-package', 'cast-pack-duo'].includes(s)), 'app: the Store shows the three items of version 1 and Restore Purchases', JSON.stringify(r));
       const cards = page.locator('.store-panel [data-sku]');
       for (let i = 0; i < await cards.count(); i++) { await cards.nth(i).scrollIntoViewIfNeeded(); await seen(`the Store at ${r.skus[i]}`, { shot: 'store-' + r.skus[i] }); }
       for (const sku of r.buy) {

@@ -52,6 +52,22 @@ await check('its words: the voice line is the owner\'s; no player reads "Heat 6"
   expect(/data-six', pu\.six/.test(src('src/ui/HUD.tsx')) && /\.hud-heat\[data-six\] > :is\(b, \.heat-pips\) \{ display: none !important/.test(src('src/ui/styles.css')), 'the icon stays');
 });
 
+await check('the parked police: rows across some of the lanes, two or more always open, one of them in reach of the last; they never move', () => {
+  const kinds = [0, 0, 0]; let rows = 0, least = 9, at0 = 1e9, moved = 0; const gaps = [];
+  for (const seed of [3, 8, 21, 40]) {
+    S.startRun(M, g, { heat: 5, seed, v: 100 }); const X = g.chase, spot = new Map(); X.goSix(); const seen = new Set(); let L = 2;
+    for (let i = 0; i < 60 / DT; i++) { g.over = false; g.pur.bust = 0; const k = X.parked.next(g.view()); if (k && k.s - g.phys.s < 200) L = k.open; L = Math.max(1, Math.min(L, g.path.lanes - 1)); g.traffic.cars.splice(0, 1e9, ...g.traffic.cars.filter((c) => c.cop)); g.input.c.steer = 0; g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(L), 101); S.step(g);
+      for (const q of X.parked.rows) if (q.live) for (const c of q.units) { const o = spot.get(c); if (!o) { spot.set(c, [c.x, c.z]); if (X.sixT < at0) at0 = X.sixT; expect(q.s - g.phys.s > 850, `one came ${f1(q.s - g.phys.s)} m ahead, in sight`); kinds[c.cls === 5 ? 2 : c.cls]++; } else moved = Math.max(moved, Math.hypot(c.x - o[0], c.z - o[1])); }
+      for (const l of X.parked.log) if (!seen.has(l)) { seen.add(l); rows++; if (l.gap) gaps.push(l.gap); let n = 0; for (let j = 0; j < l.lanes; j++) if (!(l.mask & (1 << j))) n++; least = Math.min(least, n); expect(n >= 2 && !(l.mask & (1 << l.open)), `${l.mask.toString(2)} of ${l.lanes}`); }
+    }
+    S.startRun(M, g, { heat: 5, seed, v: 80 }); for (let i = 0; i < 5 / DT; i++) { g.over = false; g.pur.bust = 0; S.step(g); } expect(!g.chase.parked.count && !g.traffic.cops.some((c) => c.parked), 'some at Heat 5');
+  }
+  gaps.sort((a, b) => a - b); expect(rows > 40, `${rows} rows`); expect(gaps[0] > 2.8, `two rows ${f1(gaps[0])} s apart`); expect(moved < 0.05, `one moved ${moved.toFixed(2)} m`); expect(kinds.every((n) => n > 5), `patrol, SUV, SWAT ${kinds}`); expect(at0 >= six.park.from, `the first at ${f1(at0)} s`);
+  return `${rows} rows in 4 minutes, ${f1(gaps[0])} to ${f1(gaps.at(-1))} s apart, never under ${least} lanes open; ${kinds[0]} patrol cars, ${kinds[1]} SUVs, ${kinds[2]} SWAT trucks`;
+});
+await check('its words come with the voice, one at a time, and are out before the driver\'s thought', () => {
+  expect(six.words.map((w) => w[1]).join(' ') + '' === "UNSTOPPABLE HEAT THERE'S NO GOING BACK", 'not the line'); expect(six.words.every((w, i) => !i || w[0] > six.words[i - 1][0]) && six.wordsOut <= six.thought[0], 'the times'); expect(M.LINES.heat6.text.toUpperCase().replace(/[.]/g, '') === six.words.map((w) => w[1]).join(' '), 'they are not the voice\'s'); });
+
 // ---- the aircraft
 const air = await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { HeatSix, FLEET, COME, LEAVE } from './src/game/pursuit/show/heatSix';` }, bundle: true, write: false, format: 'esm', logLevel: 'error' });
 const A = await import(`data:text/javascript;base64,${Buffer.from(air.outputFiles[0].text).toString('base64')}`);

@@ -26,6 +26,7 @@ const NONE = { perKmLane: 0, bold: 0, speed: 1 }, MAINS = g.net.mains.filter((p)
 function chase({ seed = 5, start = 'I-5 North', at = 0.05, v = 78, lane = 2, density = NONE, rules = { swat: true }, heat = 5 } = {}) {
   startRun(M, g, { seed, start, at, heat, v, lane, density }); g.floorRule = false;
   const X = g.chase; for (const k of Object.keys(X.rules)) X.rules[k] = rules === true || !!rules[k];
+  X.goSix = () => {};      // (Heat 5 is what is measured here; Unstoppable Heat has parked police and sooner walls, unstoppable-heat.mjs)
   return X;
 }
 function hold(v, lane) { const X = g.chase; g.pur.bust = 0; X.bar.lost = 0; X.tyres.reset(); const at = g.path.laneCenter(Math.min(lane, g.path.lanes - 1)), d = Math.max(g.phys.d - 6 * DT, Math.min(g.phys.d + 6 * DT, at)); g.phys.placeAt(g.path, g.phys.s, Math.abs(at - d) < 0.1 ? at : d, v); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 }); }
