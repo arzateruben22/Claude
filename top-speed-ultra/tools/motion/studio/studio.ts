@@ -107,11 +107,11 @@ function draw(){
   }
   renderer.setScissorTest(true);
   for (let i=0;i<list.length;i++) {
-    const view=list[i], c=cams[view], a=camYaw0+[0,-Math.PI/2,Math.PI,0][view],d=9.7;
+    const view=list[i], c=cams[view], a=camYaw0+[0,-Math.PI/2,Math.PI,0][view],d=move==='speak'?3.8:9.7;
     c.up.set(0,view===3?0:1,view===3?-1:0);
     if(view===3) c.position.set(camAt.x,d,camAt.z);
     else c.position.set(camAt.x+Math.sin(a)*d,1.33,camAt.z+Math.cos(a)*d);
-    c.lookAt(camAt.x,.99,camAt.z); c.aspect=W/H;c.updateProjectionMatrix();
+    c.lookAt(camAt.x,move==='speak'?1.48:.99,camAt.z); c.aspect=W/H;c.updateProjectionMatrix();
     const x=(i%cols)*W,y=(rows-1-Math.floor(i/cols))*H;
     renderer.setViewport(x,y,W,H);renderer.setScissor(x,y,W,H);
     renderer.render(scene,c);
@@ -270,7 +270,7 @@ const hooks = {
 };
 
 function sm(x:number){const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
-const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
+const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','speak','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
 const acts=new Set(['walk','jog','recover','stop','back','side']);
 let sceneLength=4, start=false, end=false;
 const stool={id:1,x:0,y:.78,z:-.55,face:0,kind:'stool',at:'studio',ax:0,az:0};
@@ -295,16 +295,16 @@ function advance(dt:number,render=true){
     start=true;
     const run=move==='jog'||move==='recover';
     if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,run?1:move==='back'?-.78:.78],run});
-    if(move==='talk'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
+    if(move==='talk'||move==='speak'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
     if(move==='corner')hooks.cmd({path:[[0,1.7],[2,1.7],[3.2,2.4]]});
     if(move==='sit'||move==='stool')hooks.cmd({sit:move==='sit'?seat:stool});
     if(move==='rise')hooks.cmd({stand:true});
     if(Object.hasOwn(CLIP_SECONDS,move)) clips.play(person!,move as ClipName,{jump:['cheer','party'].includes(move)?.07:0});
   }
-  if(!end && T>=(move==='recover'?8.35:move==='stop'?1.15:move==='talk'?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
+  if(!end && T>=(move==='recover'?8.35:move==='stop'?1.15:(move==='talk'||move==='speak')?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
     end=true;
     if(acts.has(move))hooks.cmd({stick:[0,0],run:false});
-    if(move==='talk')hooks.cmd({talk:false});
+    if(move==='talk'||move==='speak')hooks.cmd({talk:false});
     if(move==='sit'||move==='stool')hooks.cmd({stand:true});
   }
   return hooks.tick(dt,render);

@@ -8,6 +8,8 @@
 //   luna-outfit.ts  the wardrobe's sets, cut to her
 //   luna-motion.ts  the skirt, the hair's lengths, the walk in heels
 // One skinned mesh and one draw call a level of detail, as every other figure.
+import { Utterance } from '../people/utterance';
+import { SpeechWindow } from './speech-window';
 import * as THREE from 'three';
 import { B, BONES } from '../people/body';
 import { makeSkeleton } from '../people/skeleton';
@@ -87,8 +89,9 @@ export function buildLuna(o: PersonOptions): Person {
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed); anim.hinge = anim.modest = true;
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
+  const lips = new SpeechWindow(545/1024,.205,.184,.17);
   const buildLod = (n: 0 | 1 | 2) => {
-    const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, hands, wears, preview), mat = lunaMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
+    const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, hands, wears, preview), mat = lunaMaterial(); lips.bind(mat); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;
     const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m); group.add(G);
     m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array | Int16Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), i ? Int16Array.from(lids.nrm, (v) => Math.round(clamp(v, -1, 1) * 32767)) : new Float32Array(lids.pos)]) } };
@@ -96,7 +99,9 @@ export function buildLuna(o: PersonOptions): Person {
   };
 
   // ---- the face: her eyes blink, shut and open; the mouth parts while a line is spoken; hearts for a crush
-  const r = rnd(o.seed * 7 + 3); let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '', hearts = false; const shut = [false, false, false];
+  const speech = anim.voice = new Utterance(rnd(o.seed * 7 + 3));
+  let expr = '', hearts = false;
+  const shut = [false,false,false];
   const setRow = (k: number) => {
     const f = faces[lod]; if (!f) return; const uv = f.mesh.geometry.attributes.uv as THREE.BufferAttribute;
     const eye = k === ROW.blink ? SHIFT.eye : k === ROW.hearts || k === ROW.heartsTalk ? 2 * SHIFT.eye : 0, mouth = k === ROW.talk || k === ROW.heartsTalk ? SHIFT.mouth : 0;
@@ -107,16 +112,19 @@ export function buildLuna(o: PersonOptions): Person {
     const down = k === ROW.blink; if (down !== shut[lod]) { shut[lod] = down; for (const [n, up, dn] of f.lid.at) { const a = f.mesh.geometry.attributes[n] as THREE.BufferAttribute; (a.array as Float32Array | Int16Array).set(down ? dn : up, f.lid.from); a.addUpdateRange(f.lid.from, up.length); a.needsUpdate = true; } }
     row = k;
   };
-  const face = (dt: number) => {
-    blinkIn -= dt; if (blinkIn <= 0) { blinkLeft = 0.12; blinkIn = 2.2 + r() * 4; } if (blinkLeft > 0) blinkLeft -= dt;
-    if (speakLeft > 0) { speakLeft -= dt; flapIn -= dt; if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; } } else open = expr === 'laugh';
-    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn; if (k !== row) setRow(k);
+  const face = () => {
+    const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
+    const open = shape > 0 && shape !== 6;
+    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : speech.blink ? ROW.blink : open ? ROW.talk : ROW.drawn;
+    if (k !== row) setRow(k);
+    lips.pose(open ? shape : 0);
   };
   const EYE: V3 = [0, FIT.chinY + 68 * PX, 66 * PX], HJ = J[B.head];
   const p: Person = {
     group, options: o, rig,
     setExpression(name, w = 1) { if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; } expr = name; if (name === 'laugh') anim.play('laugh'); },
-    say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
+    say(line, seconds) { speech.say(line,seconds); },
+    hear(seconds) { speech.hear(seconds); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); mo.step(0, anim.seated, lapped); },
@@ -124,13 +132,14 @@ export function buildLuna(o: PersonOptions): Person {
     rising() { return anim.transit === 2; },
     seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
+      speech.step(dt,group.rotation.y,group.userData.voiceLevel);
+      anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
-      anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       mo.walk(dt, anim.gait, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)
       for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
-      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); const lie = lapped * lapped * (3 - 2 * lapped); mo.step(dt, anim.seated, lie, !!anim.transit); hands.pose('L', lie > 0.5 ? 'lap' : 'rest'); hands.pose('R', lie > 0.5 ? 'lap' : mo.onHip > 0.35 ? 'hip' : 'rest'); hands.update(dt); face(dt);
+      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); const lie = lapped * lapped * (3 - 2 * lapped); mo.step(dt, anim.seated, lie, !!anim.transit); hands.pose('L', lie > 0.5 ? 'lap' : 'rest'); hands.pose('R', lie > 0.5 ? 'lap' : mo.onHip > 0.35 ? 'hip' : 'rest'); hands.update(dt); face();
     },
     signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },

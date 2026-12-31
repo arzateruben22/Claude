@@ -4,6 +4,7 @@
 // of their own, but five parts of the guests' sheet laid over their skin by the material (guest-faces.ts), so a blink,
 // a spoken line and heart eyes are a change of two numbers shared by every level of the person (and by the patio body
 // Diamond Boulevard builds off the main thread), not a walk over the face's vertices.
+import { Utterance } from '../people/utterance';
 import * as THREE from 'three';
 import { B } from '../people/body';
 import { makeSkeleton } from '../people/skeleton';
@@ -65,36 +66,33 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
   sk.skeleton.calculateInverses();
 
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
-  const r = rnd(o.seed * 7 + 3);
-  let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '', hearts = false, shown = 0;
-  const face = (dt: number) => {
-    blinkIn -= dt;
-    if (blinkIn <= 0) { blinkLeft = 0.12; blinkIn = 2.2 + r() * 4; }
-    if (blinkLeft > 0) blinkLeft -= dt;
-    if (speakLeft > 0) {
-      speakLeft -= dt; flapIn -= dt;
-      if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; }
-    } else open = expr === 'laugh';
-    const k = (hearts ? 4 : 0) | (blinkLeft > 0 ? 2 : 0) | (open ? 1 : 0);
-    if (k !== shown) { setMood(U, g, blinkLeft > 0, open, hearts); shown = k; }
+  const speech = anim.voice = new Utterance(rnd(o.seed * 7 + 3));
+  let expr = '', hearts = false, shown = 0;
+  const face = () => {
+    const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
+    const open = shape > 0 && shape !== 6;
+    const k = (hearts ? 16 : 0) | (speech.blink ? 8 : 0) | shape;
+    if(k!==shown) { setMood(U,g,speech.blink,open,hearts,shape); shown=k; }
   };
 
   const p: Person = {
     group, options: o, rig,
     setExpression(name, w = 1) {
-      if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; face(0); return; }
+      if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; face(); return; }
       expr = name; if (name === 'laugh') anim.play('laugh');
     },
-    say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
+    say(line, seconds) { speech.say(line,seconds); },
+    hear(seconds) { speech.hear(seconds); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
     rising() { return anim.transit === 2; },
     seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
+      speech.step(dt,group.rotation.y,group.userData.voiceLevel);
+      anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
-      anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
-      face(dt);
+      face();
     },
     signature() { /* a guest wears no signature effect */ },
     setLod(n) {

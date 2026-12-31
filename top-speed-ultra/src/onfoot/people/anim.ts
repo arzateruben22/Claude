@@ -43,6 +43,7 @@
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { settle, fidget } from './resting';
+import type { Utterance } from './utterance';
 import { bring } from '../engine/hold-pose';
 import { strideStyle, walks } from './strideStyle';
 import { BodyShape } from './params';
@@ -118,6 +119,7 @@ export class Animator {
   t = 0;
   speed = 1.25;             // (kept for callers; the gait reads the body's real ground speed)
   seatHeight = 0.46;
+  voice?: Utterance;
   talkAmount = 0;           // 0..1, set by the face while a line is spoken (drives gesture energy)
   private seed: ReturnType<typeof rng>;
   private ph: number[];
@@ -575,6 +577,16 @@ export class Animator {
       for (let i = 0; i < BONES.length; i++) this.cur.q[i].copy(this.a.q[i]);
       this.cur.root.copy(this.a.root);
     }
+    const voice = this.voice;
+    if (voice) {
+      const tilt = voice.glance, interest = voice.lean;
+      this.rotPost(B.neck, Y, 8*DEG*tilt);
+      this.rotPost(B.head, Y, 5*DEG*tilt);
+      this.rotPost(B.head, Z, 3.4*DEG*tilt);
+      this.rotPost(B.neck, X, -2.8*DEG*voice.lift);
+      this.rotPost(B.head, X, (6.4*voice.nod-1.8*voice.lift)*DEG);
+      this.rotPost(B.chest, X, 2.5*DEG*interest);
+    }
     this.recover();
     this.gaitPose();
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
@@ -1029,7 +1041,7 @@ export class Animator {
         rotate(P,B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
         rotate(P,B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
         rotate(P,B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
-        fidget(P.q, ph, this.restClock, k*(1-sm(this.winded/.25)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
+        fidget(P.q, ph, this.restClock, k*(1-sm(this.winded/.25))*(1-(this.voice?.lean ?? 0)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
       }
     }
     if (n === 'talk' || n === 'laugh') {
@@ -1039,10 +1051,11 @@ export class Animator {
       // hand (the right, or the left for about a third of people) gestures more and higher, the other joins now and
       // then; on a stroke the forearm opens out, the palm turns up and the fingers open; at rest they hang relaxed
       const lead = ph[5] > Math.PI * 1.3 ? -1 : 1;
-      const sA = pulse(0.5 + 0.5 * Math.sin(t * 0.95 + ph[6]) + 0.18 * Math.sin(t * 2.3 + ph[1]), 0.3, 0.82);
-      const sB = 0.7 * pulse(0.5 + 0.5 * Math.sin(t * 0.63 + ph[7] + 1.9) + 0.15 * Math.sin(t * 1.7 + ph[2]), 0.55, 0.92);
+      const speech = n==='talk' ? this.voice : undefined;
+      const sA = speech ? (.35+.62*ph[3]/(2*Math.PI))*speech.stroke : pulse(0.5 + 0.5 * Math.sin(t * 0.95 + ph[6]) + 0.18 * Math.sin(t * 2.3 + ph[1]), 0.3, 0.82);
+      const sB = speech ? .55*speech.stroke*sm((ph[7]-2)*.5) : 0.7 * pulse(0.5 + 0.5 * Math.sin(t * 0.63 + ph[7] + 1.9) + 0.15 * Math.sin(t * 1.7 + ph[2]), 0.55, 0.92);
       const sR = lead > 0 ? sA : sB, sL = lead > 0 ? sB : sA;
-      const beat = Math.sin(t * 5.6 + ph[8]) * this.talkAmount;
+      const beat = speech ? speech.stroke : Math.sin(t * 5.6 + ph[8]) * this.talkAmount;
       const gl = n === 'laugh' ? 0.3 : e;
       talkArm(P,gl,B.armL, B.foreL, B.handL, B.fingL, this.armFlexL, 1, sL, beat);
       talkArm(P,gl,B.armR, B.foreR, B.handR, B.fingR, this.armFlexR, -1, sR, -beat);

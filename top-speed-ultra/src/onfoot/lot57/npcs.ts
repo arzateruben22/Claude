@@ -719,7 +719,7 @@ export class Crowd {
     if (g.talk) { g.talk.caption = { who, text }; g.talk.log.push({ who, text }); }
     this.onCaption(who, text, hold ? 1e9 : seconds + 0.6);
     for (const m of g.members) { if (m.away) continue; m.speaking = m === by; if (m === by) { this.setAnim(m, 'talk'); m.p.setExpression('talking', 0.75); m.p.say(text, seconds); this.lookYou(m); } else if (m.anim === 'talk') { this.setAnim(m, 'idle'); m.p.setExpression('smile', 0.5); } }
-    if (by) for (const m of g.members) if (m !== by && !m.away) this.lookTo(m, by);
+    if (by) for (const m of g.members) if (m !== by && !m.away) { this.lookTo(m, by); m.p.hear?.(seconds); }
   }
   private stepTalk(g: Group, dt: number) {
     const t = g.talk!; t.t -= dt;
@@ -781,7 +781,7 @@ export class Crowd {
         s.speaking = true; this.setAnim(s, 'talk'); s.p.setExpression('talking', 0.7);
         s.p.say(BABBLE[Math.floor(this.r() * BABBLE.length)], g.turnT);
         g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5;
-        for (const m of M) if (m !== s) { m.p.setExpression(this.r() < 0.5 ? 'listen' : 'smile', 0.5 + this.r() * 0.3); m.glanceT = 2 + this.r() * 4; }
+        for (const m of M) if (m !== s) { m.p.hear?.(g.turnT); m.p.setExpression(this.r() < 0.5 ? 'listen' : 'smile', 0.5 + this.r() * 0.3); m.glanceT = 2 + this.r() * 4; }
       }
     } else {
       const s = M[g.speaker];

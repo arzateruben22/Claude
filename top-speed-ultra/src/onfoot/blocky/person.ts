@@ -4,6 +4,8 @@
 // animator and the coarse-level material are the people builder's own; the meshes are blocks (figure.ts), one skinned
 // mesh a level of detail ('lod0', 'lod1', 'lod2'), each one draw call, its face a decal (faces.ts) that blinks and
 // moves its mouth as the person talks.
+import { Utterance } from '../people/utterance';
+import { SpeechWindow } from './speech-window';
 import * as THREE from 'three';
 import { B } from '../people/body';
 import { makeSkeleton } from '../people/skeleton';
@@ -17,8 +19,8 @@ import { signature } from '../../ultra/wardrobe/signature';
 import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
 import { capeOf } from '../../ultra/wardrobe/tide';
 import { layout, blockyRig, buildFigure, eyePoint, mouthPoint, inSuit, HAND_GROW, Uniform } from './figure';
-import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
-import { MOUTH_V } from './sculpt-skin';
+import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW, faceRect, mouthOn, ATLAS_SIZE } from './faces';
+import { MOUTH_V, SKIN_CELL } from './sculpt-skin';
 import { sittingSkirt, SUIT_GROW, SUIT_SNUG } from './shape';
 import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig, FULL_SKIN } from './figure-hands';
@@ -75,6 +77,10 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const mats: THREE.Material[] = [], skirts: (((sat: number) => void) | undefined)[] = [];
   let lod = -1, row = 0;
   let lipsOf: [number, number, number] | null = null;   // (measured when first asked: a sculpted face is there once it has been built)
+  const rect = faceRect(id), m = SKIN_CELL.mouth;
+  const lips = L.sculpt
+    ? new SpeechWindow((m.x+m.w*.5)/ATLAS_SIZE.w, 1-(m.y+m.h*.38)/ATLAS_SIZE.h, m.w*.5/ATLAS_SIZE.w, m.h*.36/ATLAS_SIZE.h)
+    : new SpeechWindow((rect[0]+rect[2])*.5,rect[1]+mouthOn(id,y.Hh/y.W)*(rect[3]-rect[1]),(rect[2]-rect[0])*.305,(rect[3]-rect[1])*.167);
   const eye = eyePoint(L, y), headJ = rig.joints[B.head];
 
   const buildLod = (n: 0 | 1 | 2) => {
@@ -90,6 +96,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     if (cloth && g.attributes.aCloth) clothMaterial(mat, cloth.u);
     if (hands) { if (hands.full) handed(mat, FULL_SKIN, 'full'); else handed(mat); }
     if (hands && inSuit(L) && !uni) skirts[n] = sittingSkirt(g, y.H);
+    lips.bind(mat);
     mats.push(mat);
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod' + n;
@@ -109,8 +116,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   sk.skeleton.calculateInverses();
 
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
-  const r = rnd(o.seed * 7 + 3);
-  let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '';
+  const speech = anim.voice = new Utterance(rnd(o.seed * 7 + 3));
+  let expr = '';
   /** (2026-12-21, Chad's "Fan Club") heart eyes: their own switch, so they combine with talking (the mouth still
    *  moves) and outlast any other expression set meanwhile; no blink while they're on */
   let hearts = false;
@@ -124,16 +131,12 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     uv.needsUpdate = true;
     row = k;
   };
-  const face = (dt: number) => {
-    blinkIn -= dt;
-    if (blinkIn <= 0) { blinkLeft = 0.12; blinkIn = 2.2 + r() * 4; }
-    if (blinkLeft > 0) blinkLeft -= dt;
-    if (speakLeft > 0) {
-      speakLeft -= dt; flapIn -= dt;
-      if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; }
-    } else open = expr === 'laugh';
-    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn;
+  const face = () => {
+    const shape = speech.active ? speech.shape : expr === 'laugh' ? 1 : 0;
+    const open = shape > 0 && shape !== 6;
+    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : speech.blink ? ROW.blink : open ? ROW.talk : ROW.drawn;
     if (k !== row) setRow(k);
+    lips.pose(shape,L.sculpt ? (open ? MOUTH_V : 0) : k*ROW_V);
   };
 
   const p: Person = {
@@ -142,15 +145,17 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; }
       expr = name; if (name === 'laugh') anim.play('laugh');
     },
-    say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
+    say(line, seconds) { speech.say(line,seconds); },
+    hear(seconds) { speech.hear(seconds); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
     rising() { return anim.transit === 2; },
     seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
+      speech.step(dt,group.rotation.y,group.userData.voiceLevel);
+      anim.talkAmount += ((speech.active ? 1 : 0)-anim.talkAmount)*(1-Math.exp(-dt*5));
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
-      anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       // (2026-12-27) a hand with a glass or a basket in it stays up with it; a hand set down again goes back to the thigh, about 0.3 s
       if (hands) for (let i = 0; i < 2; i++) {
         const h = sk.bones[i ? B.handR : B.handL].userData.holds as { as: string; left: number } | undefined, to = h && h.left > 0 && (h.as === 'cup' || h.as === 'bowl') ? 0 : 1;
@@ -161,7 +166,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       if (hands && resting && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.6, up: y.legD * 0.5 + 0.061, out: 0.05, dip: 0.74 }, free);
       const lies = resting && anim.seated > 0.6 ? 'lap' : 'rest'; hands?.pose('L', lies); hands?.pose('R', lies); hands?.update(dt);
       skirts[lod]?.(anim.seated);
-      face(dt);
+      face();
       cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
     },
     signature(visible,elapsedMs) {
