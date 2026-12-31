@@ -16,3 +16,11 @@ Clean build hash 127dd85c04bad05aae8e9f774bd1c73b6c23a53b0cd632f2225a71c6f9448fa
 ## 22:46 · Corrected before reel shared
 
 The second film under before/ uses the same original animation and all nine cases. It is the clean copy to review. H.264, 424 frames, 28.267 seconds at 15 fps. Spot views of all nine scenes show the speckle gone. The full film queue started at 22:44:49 PT and has 192 independently saved takes. The second queue measures all 192 without rendering video. There are early signs of substantial flat-contact drift turning the corner, especially Chad around 1.70–1.85 s. Do not conflate heel lift with both heel and toe staying down.
+
+## 23:04 PT · Original movement measurements and ranked review
+
+[METRICS-BEFORE.md](METRICS-BEFORE.md) covers 192 measured takes, 53,832 samples at 60 Hz, 26 shared joints and 480 actor pairs. All samples returned a skinned foot low. The simulation used the frozen before studio. Reproduce with `node tools/motion/score.mjs tests/out/motion/before-studio before`. The completed traces in `tests/out/motion/before/samples` also passed a separate `--from-samples` report run. That report separates flat contact from heel roll.
+
+[WORST-30.md](WORST-30.md) ranks 30 observations with actor, action and playback times. Chad’s left ball travelled 21.90 cm while both left markers stayed low in the corner. His jog had the largest acceleration change on right shin tick 31. Danny’s first side step displaced the right ball 14.83 cm. Danny and Tyrone’s pool stance correlated at 0.999959. These are candidates for visual review. The flat-contact proxy cannot identify the animator’s internal plant state.
+
+Correction to the 22:46 entry. The long film queue has 192 planned slots. At 23:04 PT, 52 completed MP4 and metadata pairs existed, covering the first eight actions on all six actors plus four pace takes. The audit film was still in progress. The nine-example clean reel and separate sampled frames are available for review. The 192 measurements do not establish 192 completed films or a full visual review. Continue the same resumable audit capture and review the listed moments at quarter speed and in their venues before reporting fixes. No game animation changed during this audit.
