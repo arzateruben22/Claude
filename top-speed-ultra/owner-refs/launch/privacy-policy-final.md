@@ -19,7 +19,6 @@ The game saves these things on your iPhone:
 - The items you bought, as Apple reports them.
 - Your answer to the store's age question (see "Children and teens").
 - How many times an ad billboard was on screen.
-- How much of the free Ultra graphics try you have used.
 
 None of this is sent to us. We run no server for version 1 of the game. The whole game is inside the app, so it plays with no connection. The only part that goes online is Apple's purchase system.
 
@@ -47,9 +46,9 @@ The Founders Package turns these ads off.
 
 ## Purchases
 
-The game offers three optional one-time purchases: the Chad Pack, Ultra graphics and the Founders Package. All three go through Apple's In-App Purchase. Apple takes the payment. The game never sees your card details.
+The game offers two optional one-time purchases: the Chad Pack and the Founders Package. Both go through Apple's In-App Purchase. Apple takes the payment. The game never sees your card details.
 
-Apple keeps the record of what your Apple ID has bought. The game asks Apple which of the three items you own, and keeps that list on your device. Apple sends us sales totals. They do not say who bought. Refunds are handled by Apple.
+Apple keeps the record of what your Apple ID has bought. The game asks Apple which of the two items you own, and keeps that list on your device. Apple sends us sales totals. They do not say who bought. Refunds are handled by Apple.
 
 Apple's own privacy policy applies to your Apple ID and your payments: https://www.apple.com/legal/privacy/
 

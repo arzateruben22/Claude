@@ -4,10 +4,10 @@
 // Same shape as catalog.json. Never sell power or credits here either (CLAUDE.md).
 import type { Sku } from './catalog';
 
-/** What the iPhone app sells in its first version (owner, 2026-12-29: the Chad Pack in, the OC Hypercar out until the 333 Founder Editions open, game/mystery.ts): three
+/** What the iPhone app sells in its first version (owner, 2026-12-29: the Chad Pack in, the OC Hypercar out until the 333 Founder Editions open, game/mystery.ts; Ultra graphics out, 2026-12-31, catalog.ts ULTRA_SALE): two
  *  non-consumables that need no server. Everything else in the catalog is out of the app's store unless the player owns it. The
  *  web store names these as sold in the app. */
-export const APP_SELLS = ['cast-pack-duo', 'founders-package', 'ultra-graphics'];
+export const APP_SELLS = ['cast-pack-duo', 'founders-package'];
 
 export const APP_ITEMS: Sku[] = [
   {

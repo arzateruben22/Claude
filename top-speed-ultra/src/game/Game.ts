@@ -301,7 +301,7 @@ export interface Hud {
   pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number;
     // (crazier, 2026-12-21) bar: 0..1 of the way to the next heat; held: s at Heat 5 this run; worth: what a second there is worth (x1 to x5); losing: s until it cools (-1: not losing
     // them); radio: the police radio's one line ('' none); said: its words where the cards don't say it already; haz: the next danger's lanes; wall: s to the SWAT wall once it is called (0 beside it, -1 none); flat: s left without tyres; nitro: s left of the burn, link: its place in a chain; lit: the searchlight has you; jets: s to the pass once called (-1)
-    six: boolean; thought: boolean; bar: number; held: number; worth: number; idle: boolean; losing: number; radio: string; said: string; haz: Hazard | null; wall: number; flat: number; nitro: number; link: number; lit: boolean; jets: number; pilot: PilotHud | null } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+    six: boolean; thought: boolean; word: string; bar: number; held: number; worth: number; idle: boolean; losing: number; radio: string; said: string; haz: Hazard | null; wall: number; flat: number; nitro: number; link: number; lit: boolean; jets: number; pilot: PilotHud | null } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -457,6 +457,8 @@ export interface CarLook { car: string; paint: number; look?: StageLook | null; 
  *  before the swap: the walking pages park that one */
 const CABIN_TILL = 1, COACH_TILL = 0.16;
 const ROVENTE_CAR = 'rossini-scarlatta';
+/** Unstoppable Heat's word on the screen `t` s into it, as the voice says it ('' none) */
+const sixWord = (t: number) => { const S = CHASE.six; let w = ''; if (t < S.wordsOut) for (const [at, x] of S.words) if (t >= at) w = x; return w; };
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -5648,7 +5650,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   floorGrace = FLOOR_GRACE_S.slice();
   private hudChase() {
     const X = this.chase, b = X.bar, l = X.radio.line, p = this.phys, w = X.wall.next(this.view());
-    return { six: X.six, thought: X.six && X.sixT > CHASE.six.thought[0] && X.sixT < CHASE.six.thought[1], bar: b.frac, held: b.held, worth: this.streetChase ? 0 : X.worth, idle: X.idle, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', said: written(X.radio.id), haz: X.hazard(this.view(), this.traffic), wall: w?.called ? Math.max(0, w.s - p.s - SPEC.halfL) / Math.max(8, p.vx) : -1, flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
+    return { six: X.six, word: X.six ? sixWord(X.sixT) : '', thought: X.six && X.sixT > CHASE.six.thought[0] && X.sixT < CHASE.six.thought[1], bar: b.frac, held: b.held, worth: this.streetChase ? 0 : X.worth, idle: X.idle, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', said: written(X.radio.id), haz: X.hazard(this.view(), this.traffic), wall: w?.called ? Math.max(0, w.s - p.s - SPEC.halfL) / Math.max(8, p.vx) : -1, flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
   }
   private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorUnder: f.under, floorGrace: f.grace }; }
   // near a road's end, on a return loop or off the freeway (FLOOR_END_M): the game slows the car there, so no floor
@@ -5691,7 +5693,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     // (a unit on your road and level: one on the other carriageway or a deck above or below is not on you)
     let near = 1e9;
-    for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
+    for (const c of cops) if (!c.parked && c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
       // A short breather before reinforcements. Existing units still drive normally. (Not for a new heat's own unit: it is
@@ -5702,7 +5704,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     // the nearest unit on your tail (behind you on your road, within 150 m): it opens the rear view (renderRearView)
     let tail = 1e9;
-    for (const c of cops) if (c.path === view.path && c.s < view.s && Math.abs(c.y - (view.y - view.altitude)) < 3) tail = Math.min(tail, view.s - c.s);
+    for (const c of cops) if (!c.parked && c.path === view.path && c.s < view.s && Math.abs(c.y - (view.y - view.altitude)) < 3) tail = Math.min(tail, view.s - c.s);
     P.tail = tail <= 150 ? tail : -1;
     // the pace: under it with a unit on you, the Busted meter fills (from just under the pace in BUST_S, at a standstill
     // in half that); over it, or clear of the unit, it drains

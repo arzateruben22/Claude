@@ -135,6 +135,10 @@ export const HYPERCAR_REGULAR_SKU = 'hypercar-regular';
 export const CHAD_SKU = 'cast-pack-duo';   // Chad and the Rovente
 // the Ultra graphics add-on (owner, 2026-12-21); also included in the Founder Edition. Its price is catalog.json's
 export const ULTRA_SKU = 'ultra-graphics';
+/** Ultra graphics is for sale (owner, 2026-12-31: "remove OC ultra from the purchase option ... solely focus on that and sell it later"). Off: no card, no
+ *  price, no lock and no free try anywhere, and the graphics are the free ones; whoever owns it keeps it. Turning it on again: this, catalog-app.ts APP_SELLS,
+ *  iap.ts APP_SALE, OCStore.swift and the StoreKit file */
+export const ULTRA_SALE: boolean = false;
 // the Founder Pack's successor (the owner, 2026-11-17: the Colour Studio merged into it), coming soon
 export const FOUNDERS_SKU = 'founders-package';
 
@@ -150,11 +154,11 @@ export const listed = (s: Pick<Sku, 'listed'>) => s.listed !== false;
 // regular one), then the rest, each group in catalog order. Nothing is added here: an item shows only by being in
 // catalog.json and listed (store-order.ts, a pure rule the suite checks on its own).
 export { storeOrder };
-export const STORE_LIST: Sku[] = storeOrder(CATALOG.filter(listed), [HYPERCAR_SKU, HYPERCAR_REGULAR_SKU], FOUNDERS_SKU);
+export const STORE_LIST: Sku[] = storeOrder(CATALOG.filter((s) => listed(s) && (ULTRA_SALE || s.sku !== ULTRA_SKU)), [HYPERCAR_SKU, HYPERCAR_REGULAR_SKU], FOUNDERS_SKU);
 
 // on sale right now? (listed, available, and inside its window if it has one)
 export function saleState(s: Sku, now = Date.now()): { ok: true } | { ok: false; why: string } {
-  if (!listed(s)) return { ok: false, why: 'Not in the store.' };
+  if (!listed(s) || (s.sku === ULTRA_SKU && !ULTRA_SALE)) return { ok: false, why: 'Not in the store.' };
   if (!s.available) return { ok: false, why: s.unavailable_reason ?? 'Not on sale yet: it goes on sale once it is in the game.' };
   // (the old Founder Pack is the one item with a window; the OC Hypercar has none)
   if (s.window && now > Date.parse(s.window.until)) return { ok: false, why: `${s.name} was sold until ${windowDate(s)}${s.sku === FOUNDER_SKU ? ' and is never sold again' : ''}.` };

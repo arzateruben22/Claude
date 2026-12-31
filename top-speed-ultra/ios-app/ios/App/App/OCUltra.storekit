@@ -28,21 +28,6 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "9.99",
-      "familyShareable" : false,
-      "internalID" : "6A1C0002",
-      "localizations" : [
-        {
-          "description" : "The full-detail picture mode. Looks only.",
-          "displayName" : "Ultra graphics",
-          "locale" : "en_US"
-        }
-      ],
-      "productID" : "com.topspeedoc.ultra.ultra_graphics",
-      "referenceName" : "Ultra graphics",
-      "type" : "NonConsumable"
-    },
-    {
       "displayPrice" : "4.99",
       "familyShareable" : false,
       "internalID" : "6A1C0003",

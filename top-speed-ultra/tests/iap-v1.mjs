@@ -23,17 +23,18 @@ const check = async (name, fn) => {
   catch (e) { failed++; dead = true; console.log(`FAIL ${name}: ${e.message}`); }
 };
 const ID = 'com.topspeedoc.ultra.', CHAD = ID + 'chad_pack', ULTRA = ID + 'ultra_graphics', PACK = ID + 'founders_package';
-const THREE = [CHAD, ULTRA, PACK], sorted = (a) => [...a].sort();
+// (Ultra graphics is off sale from 2026-12-31, catalog.ts ULTRA_SALE; its own checks here run again when it is back)
+const ON = /ULTRA_SALE: boolean = true/.test(read('src/store/catalog.ts')), THREE = ON ? [CHAD, ULTRA, PACK] : [CHAD, PACK], sorted = (a) => [...a].sort(), UL = ON ? ['graphics-ultra'] : [];
 const catalog = JSON.parse(read('src/store/catalog.json')), sku = (s) => catalog.find((x) => x.sku === s);
-const SKUS = { [CHAD]: 'cast-pack-duo', [ULTRA]: 'ultra-graphics', [PACK]: 'founders-package' };
+const SKUS = { [CHAD]: 'cast-pack-duo', ...(ON ? { [ULTRA]: 'ultra-graphics' } : {}), [PACK]: 'founders-package' };
 
 if (want('static')) {
   const iap = read('src/store/iap.ts'), swift = read('ios-app/ios/App/App/OCStore.swift'), pbx = read('ios-app/ios/App/App.xcodeproj/project.pbxproj');
   const APP = path.join(ROOT, 'ios-app/ios/App'), scheme = read('ios-app/ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme');
-  await check('iap.ts sells the three, and the Swift plugin answers for the same three and no other', () => {
+  await check('iap.ts sells what it should, and the Swift plugin answers for the same and no other', () => {
     const bundle = /BUNDLE_ID = '([^']+)'/.exec(iap)[1], map = Object.fromEntries([...iap.matchAll(/^ {2}'([a-z-]+)': `\$\{BUNDLE_ID\}\.([a-z_]+)`/gm)].map((m) => [m[1], `${bundle}.${m[2]}`]));
     for (const [id, s] of Object.entries(SKUS)) assert.equal(map[s], id);
-    assert.match(iap, /APP_SALE: readonly string\[\] = \[CHAD_SKU, ULTRA_SKU, FOUNDERS_SKU\]/);
+    assert.ok(iap.includes(ON ? 'APP_SALE: readonly string[] = [CHAD_SKU, ULTRA_SKU, FOUNDERS_SKU]' : 'APP_SALE: readonly string[] = [CHAD_SKU, FOUNDERS_SKU]'));
     assert.deepEqual(sorted([...swift.matchAll(/"(com\.[a-z_.]+)"/g)].map((m) => m[1])), sorted(THREE));
   });
   await check('the plugin has every method iap.ts calls, is in every build, takes verified transactions only and listens from launch', () => {
@@ -188,22 +189,29 @@ if (want('buy')) {
     assert.match(await page.locator('.driver-card header .driver-founder').innerText(), /founder .26/i); const shot = process.argv.find((x) => x.startsWith('--shots='))?.slice(8); if (shot) await page.locator('.driver-card').screenshot({ path: path.join(shot, 'profile-founder.png') });
     await page.locator('.nx-t [data-tab="more"]').click(); await page.waitForSelector('.panel.profile', { state: 'detached' }); await P.store();
   });
-  await check('Ultra graphics: bought from its sheet at Apple\'s price, and owned', async () => {
+  if (!ON) await check('Ultra graphics is nowhere: no card, no graphics choice, no price, no lock and no free try in Settings', async () => {
+    assert.equal(await page.locator('.store-panel [data-sku="ultra-graphics"]').count(), 0); assert.doesNotMatch(await page.locator('.store-panel').evaluate((e) => e.textContent), /Ultra graphics|sold separately/i); await P.leave();
+    await page.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = page.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await page.locator('.s-pick select').selectOption('graphics');
+    await page.waitForSelector('#set-graphics'); assert.equal(await page.locator('.seg[data-ultra], .seg[aria-label="Graphics"]').count(), 0); const t = await page.locator('#set-graphics').evaluate((e) => e.textContent); assert.doesNotMatch(t, /add-on|free try|Retro Low|draw distance|\$|€/i); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'low');
+    if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'settings-graphics.png') }); }
+    await page.locator('.nx-t [data-tab="race"]').click(); await P.store();
+  });
+  if (ON) await check('Ultra graphics: bought from its sheet at Apple\'s price, and owned', async () => {
     await P.sheet('ultra-graphics'); receiptOk(await P.pay(), ULTRA); await P.until([...CHADS, 'graphics-ultra', ...FULL]); await P.close(); await page.waitForSelector('.u-sheet', { state: 'detached' });
     assert.match(await page.locator('.store-item[data-sku="ultra-graphics"]').innerText(), /owned/i);
   });
   await check('nothing is given or sold twice: every Buy is gone, Restore changes nothing, no row is there twice', async () => {
-    const before = await P.owned(), n = A.sheets; assert.match(await P.restore(), /3 purchases restored/); await P.tell(); await page.waitForTimeout(500);
+    const before = await P.owned(), n = A.sheets; assert.match(await P.restore(), new RegExp(`${THREE.length} purchases restored`)); await P.tell(); await page.waitForTimeout(500);
     assert.deepEqual(await P.owned(), before); assert.equal(new Set(before).size, before.length); assert.equal(await page.locator('.store-panel [data-sku="cast-pack-duo"] .store-act button.primary, .store-panel [data-sku="founders-package"] .store-act button.primary, .store-panel [data-sku="ultra-graphics"] .store-act button').count(), 0); assert.equal(A.sheets, n);
   });
-  await check('closed and opened again with no connection and no App Store: all of it is there, and Ultra is drawn when it is chosen', async () => {
+  await check('closed and opened again with no connection and no App Store: all of it is there, and Ultra is drawn only where it is owned', async () => {
     A.reach = false; A.silent = true; await P.ctx.setOffline(true); await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('tsu.settings')); localStorage.setItem('tsu.settings', JSON.stringify({ ...s, quality: 'ultra', style: 'standard', qualityChosen: true })); }); await P.start();
-    { const has = await P.owned(), want = sorted([...CHADS, 'graphics-ultra', ...FULL]); if (has.join() !== want.join()) console.log(await page.evaluate(() => JSON.parse(localStorage.getItem('tsu.settings') ?? '{}').quality) !== 'ultra' ? '  (this browser lost the whole disk, the setting this test wrote a moment ago too)' : '  (only the ledger is wrong: the game)'); if (has.join() !== want.join()) console.log(`  the ledger's story:\n    ${P.book.slice(-14).join('\n    ')}\n    now: ${await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, v.slice(0, 90)]))))}`); assert.deepEqual(has, want); } assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), 'ultra');
-    await P.store(); assert.match(await P.restore(), /could not be reached/); assert.equal((await P.owned()).length, FULL.length + 3); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 5); await P.leave();
+    { const has = await P.owned(), want = sorted([...CHADS, ...UL, ...FULL]); if (has.join() !== want.join()) console.log(await page.evaluate(() => JSON.parse(localStorage.getItem('tsu.settings') ?? '{}').quality) !== 'ultra' ? '  (this browser lost the whole disk, the setting this test wrote a moment ago too)' : '  (only the ledger is wrong: the game)'); if (has.join() !== want.join()) console.log(`  the ledger's story:\n    ${P.book.slice(-14).join('\n    ')}\n    now: ${await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, v.slice(0, 90)]))))}`); assert.deepEqual(has, want); } assert.equal(await P.garage(), true); assert.equal(await page.evaluate(() => window.__game.settings.quality), ON ? 'ultra' : 'low');
+    await P.store(); assert.match(await P.restore(), /could not be reached/); assert.equal((await P.owned()).length, FULL.length + CHADS.length + UL.length); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 5); await P.leave();
   });
   await check('refunds by Apple, while the app is open: the item goes at once (Ultra back to Retro Low, the finish off the car), the others stay', async () => {
     A.reach = true; A.silent = false; await P.ctx.setOffline(false);
-    A.refund(ULTRA); await P.tell(); await P.until([...CHADS, ...FULL]); await page.waitForFunction(() => window.__game.settings.quality === 'low');
+    if (ON) A.refund(ULTRA); await P.tell(); await P.until([...CHADS, ...FULL]); await page.waitForFunction(() => window.__game.settings.quality === 'low');
     A.refund(PACK); await P.tell(); await P.until([...CHADS]); await P.store(); assert.equal(await page.locator('.store-locker .store-paint[data-paint]').count(), 0); assert.equal(await P.garage(), true); await P.leave();
     A.refund(CHAD); await P.tell(); await P.until([]); assert.equal(await P.garage(), false);
   });
@@ -212,10 +220,10 @@ if (want('buy')) {
 }
 
 if (want('again')) {
-  const A = appleId(); A.charge(CHAD); A.charge(ULTRA); A.charge(PACK); A.hidden = true; const P = await phone(A), { page } = P;
+  const A = appleId(); A.charge(CHAD); if (ON) A.charge(ULTRA); A.charge(PACK); A.hidden = true; const P = await phone(A), { page } = P;
   await check('a new iPhone: Restore Purchases closed without signing in changes nothing; done, all three are back with everything in them', async () => {
     assert.deepEqual(await P.owned(), []); await P.store(); A.cancelSync = true; assert.match(await P.restore(), /Restore cancelled/); assert.deepEqual(await P.owned(), []);
-    A.cancelSync = false; assert.match(await P.restore(), /3 purchases restored/); await P.until([...CHADS, 'graphics-ultra', ...FULL]); assert.equal(await P.garage(), true); await P.leave();
+    A.cancelSync = false; assert.match(await P.restore(), new RegExp(`${THREE.length} purchases restored`)); await P.until([...CHADS, ...UL, ...FULL]); assert.equal(await P.garage(), true); await P.leave();
   });
   await check('the car from the store drives: chosen in the menu, on the road in Free Drive', async () => {
     await page.locator('.nx-t [data-tab="race"]').click(); await page.locator('.mp-car[data-car="rossini-scarlatta"]').click(); await page.waitForFunction(() => window.__game.carId === 'rossini-scarlatta');
@@ -227,7 +235,7 @@ if (want('again')) {
   await check('a clean install finds the Founders Package by itself, with no tap. Bought by March 31, 2027 and restored in May it keeps the badge, the frame and the roll; bought in April it is the five finishes', async () => {
     await Q.until(FULL); L.tx = []; L.charge(PACK, { purchaseDate: '2027-04-02T12:00:00Z' }); await Q.tell(); await Q.until([...PAINTS, 'no-ads']);
   });
-  await check('Ultra saved as the choice but not owned is drawn as Retro Low; owned, it is drawn at once', async () => {
+  if (ON) await check('Ultra saved as the choice but not owned is drawn as Retro Low; owned, it is drawn at once', async () => {
     const q = () => Q.page.evaluate(() => window.__game.settings.quality); assert.equal(await q(), 'low'); L.charge(ULTRA); await Q.tell(); await Q.page.waitForFunction(() => window.__game.settings.quality === 'ultra');
   });
   await Q.ctx.close(); dead = false;
@@ -244,7 +252,7 @@ if (want('edge')) {
     await page.waitForFunction(() => /didn.t finish/.test(document.querySelector('.store-sheet .store-err')?.textContent ?? '')); assert.deepEqual(await P.owned(), []);
   });
   await check('the App Store goes quiet right after the payment: the new item is kept, and so is what was there', async () => {
-    A.charge(ULTRA); await P.tell(); await P.until(['graphics-ultra']); A.sheet = 'purchased'; A.silent = true; await page.locator('#store-iap-buy').click(); await page.waitForSelector('.store-receipt'); await P.until([...CHADS, 'graphics-ultra']); assert.equal(await P.garage(), true); await P.close();
+    const was = ON ? UL : FULL; A.charge(ON ? ULTRA : PACK); await P.tell(); await P.until(was); A.sheet = 'purchased'; A.silent = true; await page.locator('#store-iap-buy').click(); await page.waitForSelector('.store-receipt'); await P.until([...CHADS, ...was]); assert.equal(await P.garage(), true); await P.close();
   });
   await check('no page errors (edge)', () => assert.deepEqual(P.errors, [])); await P.ctx.close(); dead = false;
   const N = await phone(null);
@@ -258,7 +266,7 @@ if (only?.includes('review') && shots) {
   dead = false; mkdirSync(shots, { recursive: true }); const P = await phone(appleId(), { disk: good, scale: 1290 / 430 }), { page } = P; await page.setViewportSize({ width: 430, height: 932 });
   await check('a picture of each item with its price', async () => {
     await P.store(); await page.waitForTimeout(2500);
-    for (const s of ['cast-pack-duo', 'founders-package', 'ultra-graphics']) {
+    for (const s of ['cast-pack-duo', 'founders-package', ...(ON ? ['ultra-graphics'] : [])]) {
       const card = page.locator(`.store-panel [data-sku="${s}"]`).first(); await card.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500);
       if (s === 'ultra-graphics') { await card.locator('.store-act button.primary').click(); await page.waitForSelector('.u-sheet'); await page.waitForTimeout(2500); }
       await page.screenshot({ path: path.join(shots, `review-${s}.png`) });
@@ -268,7 +276,7 @@ if (only?.includes('review') && shots) {
 }
 // The Ultra sheet's own Restore (Apple asks for one wherever a non-consumable is sold, and the sheet sells Ultra): the same
 // PAYMENTS.restore() as the Store's "Restore Purchases", from Settings > Graphics, with nothing bought on this iPhone.
-if (want('sheet')) {
+if (ON && want('sheet')) {
   dead = false; const A = appleId(); A.charge(ULTRA); A.hidden = true;
   const P = await phone(A, { settings: { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true }, disk: good }), { page } = P;
   const sheet = page.locator('.u-sheet'), btn = sheet.locator('button.u-restore'), done = () => page.waitForFunction(() => !document.querySelector('.u-sheet button.u-restore') || document.querySelector('.u-sheet button.u-restore').textContent === 'Restore purchases');

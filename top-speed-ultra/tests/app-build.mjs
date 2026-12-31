@@ -126,7 +126,7 @@ if (want('store')) {
         email: !!p.querySelector('input[type="email"]'), soon: p.querySelectorAll('.store-soon, [data-soon="true"]').length, chad: !!p.querySelector('[data-sku="cast-pack-duo"]'),
         skus: [...p.querySelectorAll('[data-sku]')].map((e) => e.dataset.sku), stripe: /Stripe/.test(t), test: /\btest\b|sandbox/i.test(t) || /Founder Edition|Remove ads|gem pack/i.test(p.textContent), prices: [...p.querySelectorAll('.store-price')].map((e) => e.textContent) };
     });
-    expect(!r.test && /In-App Purchase/i.test(r.mode) && /Apple ID/.test(r.mode) && r.skus.join() === 'founders-package,hypercar-regular,ultra-graphics' && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
+    expect(!r.test && /In-App Purchase/i.test(r.mode) && /Apple ID/.test(r.mode) && r.skus.join() === 'cast-pack-duo,founders-package' && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
     return `${r.skus.join(', ')} (${r.prices.join(', ')})`;
   });
   await check('Restore Purchases asks the In-App Purchase seam and says honestly when the App Store can\'t be reached', async () => {
