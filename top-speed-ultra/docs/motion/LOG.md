@@ -66,3 +66,23 @@ The old turn code edited the world point under a loaded shoe. The pitch solver a
 | 15 cm kerb | 0.597 | 0.171 | 15.574 | 0.000 |
 
 The test follows the loaded heel or toe during each plant. It checks centerline shoe geometry at pose times. It cannot establish skinned-vertex clearance for all costumes, Luna or continuity between sparse crowd updates. The unmodified onfoot-walkers check passed 12/12. At 60 fps it still sees 2.08 cm of backward ankle motion between poses at 24 m and 22.24 cm at 42 m on High, where the crowd updates at only 5 Hz. The earlier figures were 2.08 and 22.09 cm. That remains visible-risk territory. Joint speed, transition and venue checks remain open.
+
+## Dec 31 · 06:36 PT · Walk camera and stress checks
+
+[First paired-camera film](review/walk-1.mp4) and [sample sheet](review/walk-1.jpg). Jordy forward from rest, Danny to his side, Chad around a corner at 25da41e64. The last two frozen legacy processes were terminated to free capacity for captures. Their partial logs are retained, neither is a pass.
+
+Five things to fix from the first camera and motion traces:
+
+1. Danny's feet meet and cross sideways. A sidestep needs a wider base as the second foot catches up.
+2. The elbow follows the leg too closely during a forward reach. The hand should still be moving after the shoulder.
+3. Jordy's rear heel lifts while the knee is already pulled sharply forward. Let a shoe roll first, then swing.
+4. Turning pulls a straight knee abruptly into flexion on contact. Chad needs a small, early compression on the standing side.
+5. An ankle can stay behind as the torso rounds a corner. One release check compared a phase reduced modulo one with exactly the phase that entered it. Rounding could leave the foot planted for the next frame and repeat the mistake.
+
+The new transition probe uses 49 ordered pairs and 500 seeded interruptions, sampling the first frame of the next pose. The first version saw a 101° jump. A partial fix reduced this to 73° but an interrupted seat entry still restarted as if fully seated. A second slow-down drill also exposed a frozen swing clock on a sudden stop. Its extreme 180° leg reversal in an intermediate build failed the joint check. That change must not be used on its own.
+
+Second walk pass. Corrected the phase comparison, guaranteed swing progress while slowing, widened the travel leg during a side step and softened the common reach limit while loading either leg. Interrupted blends resume from the pose and seat fraction already on display. No added mesh or bone.
+
+* `node tests/motion-blend.mjs` passed 549 base switches, maximum first-frame angle 7.44°, root translation 2.2 mm. No clip-layer gestures in this probe yet.
+* `node tests/motion-feet.mjs` passed 147 contact traces, worst loaded drift 0.171 cm. Penetration and support gap rounded to 0.000 cm.
+* `node tests/motion-joints.mjs` failed the jog. Its other six drills passed. During the forward walk peak local angular speed fell from 1,494 to 701°/s and maximum acceleration from 147,990 to 23,560°/s². The side step fell from 2,062 to 619°/s. The jog still measured 1,360°/s and 47,295°/s² against review limits of 1,100 and 40,000. Next, review the second camera and try the walking styles before the running pass.
