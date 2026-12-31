@@ -73,14 +73,14 @@ export const FILL_GAIN = { value: 1 };
 
 /** a person's LOD material with its fill (the room's light where they stand) and the rim, once each. The builder's
  *  material is wrapped, not changed: its own shader edits run first (S3a's fill, moved here from crowd.ts) */
-export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
+export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }, rimGain = RIM_GAIN) {
   const ud = mat.userData as { filled?: boolean };
   if (ud.filled) return;
   ud.filled = true;
   const before = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
-    sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN; sh.uniforms.uFillGain = FILL_GAIN;
+    sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = rimGain; sh.uniforms.uFillGain = FILL_GAIN;
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform float uRimGain;\nuniform float uFillGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uFillGain;\n'

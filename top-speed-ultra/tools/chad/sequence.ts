@@ -101,8 +101,10 @@ function step(){
   const pace=(1.31*f(4.18,4.85)*(1-f(10.56,11.48))+
     (1.36*f(17.42,18.1)+1.35*f(18.48,19.81)+1.46*f(21.51,22.54))*(1-f(25.68,27.31)));
   if(t<=1.38){
-    model.position.x=-1.095+.607*f(.85,1.38);
-    model.userData.floor=model.position.y=-.415+.35*f(1,1.4);
+    // Finish the weight transfer before the seated rig yields to the walk.
+    // The old path still had 488 mm to travel when it changed ownership.
+    model.position.x=-1.095+.607*f(.85,1.38)+.488*f(1.02,1.38);
+    model.userData.floor=model.position.y=-.415+.415*f(1,1.38);
     model.rotation.y=1.54*f(.74,1.36);
   }else{
     model.position.x=0;model.position.y=0;model.userData.floor=0;

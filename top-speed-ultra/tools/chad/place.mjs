@@ -54,22 +54,33 @@ try{
   assert.equal(await page.evaluate(()=>window.__onfootError||null),null);
   await page.addStyleTag({content:'body > *:not(canvas):not(:has(canvas)) {visibility:hidden!important}'});
   const records=[];
-  for(const [name,hour] of [['noon',12],['sunset',18.5],['night',22]]){
+  for(const [name,hour] of [['noon',12],['sunset',16.75],['night',22]]){
     const status=await page.evaluate(([bar,hour])=>{
       const o=window.__onfoot;
-      o.camera(null);o.setClock('Sat',hour);o.view('third');
-      if(bar)o.go(-6626.6,-9349.5);
-      o.sim(1.2);
+      o.camera(null);
+      // The first indoor camera crossed the queue at the high tables. Use
+      // the venue's open sidewalk pose and keep guests active and visible.
+      if(bar&&hour===12)o.pose('storefront');
+      o.setClock('Sat',hour);o.view('third');
+      // Advance the actor as well as the street after placing the driver.
+      if(bar)o.gaitSample({x:0,y:0},96,3);
+      else o.sim(1.5);
       const p=o.pos(),a=(p.heading??p.yaw??0)+202*Math.PI/180,y=p.y??0;
       o.camera([p.x-Math.sin(a)*3.25,y+1.35,p.z-Math.cos(a)*3.25,p.x,y+.97,p.z]);
       o.render();o.render();
-      return {hour,chosen:o.cast().avatar,actor:window.__actor()};
+      const light=o.light();
+      const joints=bar?o.avatarLegs():null;
+      const feet=joints?['footL','footR'].map(k=>joints.j[k][1]-joints.y):[];
+      return {hour,chosen:o.cast().avatar,actor:window.__actor(),feet,
+        light:{alt:light.alt,az:light.az,daylight:light.daylight,city:light.city}};
     },[bar,hour]);
     note(name,JSON.stringify(status));records.push(status);
     writeFileSync(out+'/frames.json',JSON.stringify({quality,tier,records,errors},null,2));
     await page.screenshot({path:out+'/'+name+'.png'});
     assert.equal(status.chosen,'chad');assert.equal(status.actor.loader,'ready');
     assert(status.actor.candidates.some(ms=>ms.length===(tier==='ultra'?4:2)),'The requested driver was absent');
+    if(bar)assert(status.feet.every(y=>Math.abs(y-.091)<.012),'Standing foot height');
+    if(name==='sunset')assert(Math.abs(status.light.alt)<6,'Sun should be near the horizon');
     assert.deepEqual(errors,[]);
   }
 }finally{await browser.close()}

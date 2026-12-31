@@ -23,6 +23,20 @@ export class ChadStride{
   get swing(){return this.drive}
   get effort(){return this.pump>.001?this.pump:0}
 
+  // Oxford outsole, from the lowest cross section in trousers.ts. The
+  // ankle lies 63 mm behind its centre. The forward pivot is the end
+  // of the sole, not the shorter ball of the generic foot.
+  pivot(pitch:number){return pitch>=0 ? .207 : -.081}
+  seatPitch(gap:number,ankle:number){
+    const toe=this.pivot(0),radius=Math.hypot(ankle,toe);
+    // Grounded toe requires ankle*cos(theta) + toe*sin(theta) = seat gap + ankle.
+    return Math.min(Math.PI/6,Math.asin(Math.min(1,(ankle+gap)/radius))-Math.atan2(ankle,toe));
+  }
+  transferHeight(t:number,side:number){
+    // A brief heel release as the seat takes the weight, one side leading.
+    const u=clamp((t-(side ? .26 : .03))/.71,0,1);
+    return .018*Math.sin(Math.PI*u)**2;
+  }
   cycle(speed:number,run:number){
     const walk=1.63+.41*(Math.min(1.95,speed)-1.28);
     return 2/(walk+run*(2.62+.22*(speed-2.6)-walk));

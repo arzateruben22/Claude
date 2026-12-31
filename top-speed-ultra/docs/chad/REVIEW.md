@@ -100,3 +100,26 @@ node tools/chad/place.mjs dist/sportsbar/sportsbar.html retro low
 ```
 
 The second argument after the page specifies actor tier. The last argument is world quality. The standalone venue page serves the four maps and portrait over a controlled local origin. A WebGL capture on a shared host cannot establish the 1 ms phone limit.
+
+## Contact corrections after the film
+
+The full movie shows the first directed exit. The later source removes a 488 mm discontinuity in that shot. Its gesture now closes much nearer the coat. The underlying buttons stay attached to the garment. These measures use actual skinned surfaces in the original Ultra suit.
+
+| Measurement | First pass | Revised pass |
+| --- | ---: | ---: |
+| Right fingertip to button centre, closest | 160.1 mm | 10.2 mm |
+| Left fingertip to button centre, closest | 156.3 mm | 9.7 mm |
+| Deepest shoe point below floor, all sampled actions | 9.90 mm | 0.63 mm |
+| Below floor during walking | 5.54 mm | 0.00 mm |
+| Below floor during jogging or sprint | 6.36 mm | 0.00 mm |
+| Below floor during sitting | 9.90 mm | 0.00 mm |
+| Low heel and toe midpoint travel while rising | 14.91 mm | 15.15 mm |
+
+The hand test rejects an additional 40 mm in front of the jacket. The separate bend check still detects a collapsed elbow, a shirt breach, a trapped hand vertex and an 11 mm floor breach. Flat shoe travel includes pivots and cannot by itself separate rotation from sliding.
+
+```sh
+node tools/chad/contact.mjs --self-test
+node tests/chad-bend.mjs --self-test
+node tools/chad/stride-check.mjs --self-test
+node tools/chad/sequence.mjs seq-03 --contacts
+```

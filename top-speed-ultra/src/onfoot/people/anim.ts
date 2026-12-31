@@ -239,7 +239,10 @@ export class Animator {
     }
     const fl = g.userData.floor as number | undefined;
     // (a first frame, or a step of a fifth of a second or more: a pose is being asked for, not a motion)
-    if (!this.inited || dt >= 0.2) { this.snap(tx, ty, tz, tyaw); this.inited = true; this.blend = 1; }
+    // An unrendered placement can be followed by a zero-duration pose.
+    // Replant this rig's feet before losing its previous world position.
+    const placed = this.driverStride && dt === 0 && !sitNow && !this.trans && Math.hypot(tx - this.lx, tz - this.lz) > 0.5;
+    if (!this.inited || dt >= 0.2 || placed) { this.snap(tx, ty, tz, tyaw); this.inited = true; this.blend = 1; }
     else if (dt > 0) {
       const jump = Math.hypot(tx - this.lx, tz - this.lz), jy = Math.abs(ty - this.ly);
       if (sitNow !== this.wasSit) {
@@ -584,7 +587,7 @@ export class Animator {
         pitch *= this.forward >= 0 ? this.forward : 0.45 * this.forward;
         f.pitch = pitch;
       }
-      const pz = this.driverStride ? (pitch >= 0 ? .198 : -.080) : pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const pz = this.driverStride ? this.driverStride.pivot(pitch) : pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
       // ankle = pivot + Rx(pitch) (0, ankleH, -pz), turned by the foot's yaw
       const ay = this.ankleH * cp + pz * sp, az = pz + this.ankleH * sp - pz * cp, cy = Math.cos(lyaw), sy = Math.sin(lyaw);
       o.x = lx + sy * az; o.y = floor + f.h + ay; o.z = lz + cy * az; o.yaw = lyaw; o.pitch = pitch; o.splay = 0;
@@ -621,7 +624,7 @@ export class Animator {
         let sx = kx, sy2 = ky - this.L2 * Math.cos(back), sz = kz - this.L2 * Math.sin(back), sp2 = 16 * DEG;
         const gap = this.floorKnown ? sy2 - this.ankleH - floor : 1;
         if (gap < 0) { sy2 = floor + this.ankleH; sz = kz + Math.min(0.12, -gap * 0.8); sp2 = 0; }
-        else if (gap < 0.16) sp2 = Math.asin(Math.min(0.5, gap / (this.ballFwd * 1.1)));
+        else if (gap < 0.16) sp2 = this.driverStride ? this.driverStride.seatPitch(gap, this.ankleH) : Math.asin(Math.min(0.5, gap / (this.ballFwd * 1.1)));
         if (this.highSeat) {
           sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - 0.42) / 0.12)) : 0.12 * (1 - sit));
           if (lead) sx -= this.mountSide * 0.17 * (1 - sm((mountT - 0.59) / 0.22)) * sm((mountT - 0.4) / 0.14);
@@ -636,6 +639,10 @@ export class Animator {
         }
         const e = this.highSeat ? (lead ? lift : sm(sit / 0.95)) : this.booth ? sm(sit / 0.74) : sit;
         o.x = mix(o.x, sx, e); o.y = mix(o.y, sy2, e); o.z = mix(o.z, sz, e); o.yaw = mix(o.yaw, spl * 0.8, e); o.pitch = mix(o.pitch, sp2, e); o.splay = spl * e;
+        if (this.driverStride && this.floorKnown && !this.highSeat && !this.booth) {
+          const sole = this.ankleH * Math.cos(o.pitch) + this.driverStride.pivot(o.pitch) * Math.sin(o.pitch);
+          o.y = Math.max(o.y, floor + sole) + this.driverStride.transferHeight(e, i);
+        }
       }
     }
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes

@@ -975,6 +975,9 @@ async function main(page: Embed, options: MountOptions) {
   try { localStorage.setItem('sportsbar.seen', '1'); } catch { /* a convenience */ }
   const _follow = new THREE.Vector3(), _dir = new THREE.Vector3();
   const avFill = { value: new THREE.Color(0, 0, 0) };
+  // In Low the room rim is normally off. Keep a quiet edge on the dark
+  // suit via the existing uniform, without changing another guest's fill.
+  const suitRim = { value: 0 };
   const shownAct: [string | null, string | null] = [null, null];
   hud.setActions(null, null);
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
@@ -1025,7 +1028,7 @@ async function main(page: Embed, options: MountOptions) {
       p.group.traverse(o => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
-        withFillRim(m.material as THREE.Material, avFill);
+        withFillRim(m.material as THREE.Material, avFill, suitRim);
         setHiddenCaster(m, !third && !low);
         m.castShadow = !low && m.name !== 'Lenses';
         m.receiveShadow = true;
@@ -1068,6 +1071,10 @@ async function main(page: Embed, options: MountOptions) {
     p.update(dt);
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)
     { const kq = quality === 'low' ? 1 : 0.55; if (indoorAt(player.x, player.z) && open) avFill.value.setRGB(0.34 * kq, 0.29 * kq, 0.24 * kq); else avFill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night); }
+    if (p.group.userData.realChad) {
+      suitRim.value = quality === 'low' ? .32 + .38 * night : RIM_GAIN.value;
+      if (quality === 'low' && !indoorAt(player.x, player.z)) avFill.value.setRGB(.08 + .22 * night, .08 + .19 * night, .1 + .16 * night);
+    }
     p.signature?.(!hide && !life.gameCamOn && view === 'third');
     const gameShow = !life.gameCamOn ? '' : life.gameHidesYou ? 'hide' : 'show';
     if (avDirty || avLast.view !== view || avLast.lod0 !== lod0Ready || avLast.quality !== quality || avLast.hide !== hide || avLast.game !== gameShow) {
@@ -1174,7 +1181,7 @@ async function main(page: Embed, options: MountOptions) {
     const p = person;
     if (p?.group.userData.realChad) p.group.traverse(o => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) withFillRim(m.material as THREE.Material, avFill);
+      if (m.isMesh) withFillRim(m.material as THREE.Material, avFill, suitRim);
     });
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
