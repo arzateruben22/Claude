@@ -17,12 +17,33 @@ export function save(name,result) {
   mkdirSync(folder,{recursive:true});
   writeFileSync(folder+'/'+name+'.json',JSON.stringify(result,null,2)+'\n');
 }
-export async function run(fn) {
+export async function run(fn,{rotate=false}={}) {
   const game=resolve(option('game','dist/top-speed-ultra.html')),quality=option('tier','ultra');
   assert(['retro','ultra'].includes(quality));
   const errors=[],browser=await openBrowser();
   try {
-    const {page}=await launch(browser,game,{width:852,height:393},quality,errors);
+    const wide={width:852,height:393};
+    const {page}=await launch(browser,game,rotate?{width:393,height:852}:wide,quality,errors);
+    if(rotate){
+      // Use the normal resize path before the clip. No manual rescaling
+      // or change to the selected tier, resolution or timing checks.
+      await page.setViewportSize(wide);
+      await page.waitForFunction(()=>{
+        const g=window.__game, a=g.applied, cv=g.renderer.domElement;
+        return a.w===852 && a.h===393 && g.camera.aspect===852/393 &&
+          cv.width===Math.floor(a.w*a.pr) && cv.height===Math.floor(a.h*a.pr);
+      });
+      const dimensions=await page.evaluate(async()=>{
+        const g=window.__game;
+        await g.warmIdle();g.hold(true);
+        const {w,h,pr}=g.applied;
+        return [w,h,pr,devicePixelRatio,g.settings.quality,g.settings.adaptive];
+      });
+      assert.equal(dimensions[3],3);
+      assert.equal(dimensions[4],quality==='ultra'?'ultra':'low');
+      assert.equal(dimensions[5],false);
+      console.log('Rotated into landscape',dimensions);
+    }
     page.on('crash',()=>errors.push('Browser crash'));
     await fn(page,errors,quality);
     assert.deepEqual(errors,[]);

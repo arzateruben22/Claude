@@ -1,4 +1,4 @@
-// node tools/city-v2/film.mjs [--only=harbor|diamond] [--game=dist/top-speed-ultra.html]
+// node tools/city-v2/film.mjs [--rotate] [--only=harbor|diamond] [--game=dist/top-speed-ultra.html]
 // One continuous pass per street at 30 Hz game time, 4 real physics ticks per
 // rendered frame. Capture time on software can be much longer than playback.
 import {createHash} from 'node:crypto';
@@ -14,6 +14,7 @@ const takes=[
   {street:'diamond',light:'night',time:'night',mph:24,frames:150,
    route:{name:'diamond-north',id:630,back:true,lane:3,start:29,cam:'chase',right:.23}}
 ];
+const rotate=process.argv.includes('--rotate');
 const pick=option('only','both'), out=resolve('tests/out/city-v2',option('out','film'));
 const gameHash=createHash('sha256').update(readFileSync(option('game','dist/top-speed-ultra.html'))).digest('hex');
 const selected=takes.filter(t=>pick==='both'||t.street===pick);
@@ -68,7 +69,7 @@ await run(async(page,errors,quality)=>{
     assert.equal(+stream.nb_read_frames,frames);assert.equal(stream.width,2556);assert.equal(stream.height,1180);
     assert.equal(+stream.duration,frames/30);assert.equal(stream.r_frame_rate,'30/1');
     renameSync(folder+'/temp.mp4',out+'/'+name+'.mp4');
-    writeFileSync(folder+'/manifest.json',JSON.stringify({take,gameHash,stream,unique:unique.size},null,2));
+    writeFileSync(folder+'/manifest.json',JSON.stringify({take,rotate,gameHash,stream,unique:unique.size},null,2));
     console.log('Saved',name,stream);
   }
-});
+},{rotate});

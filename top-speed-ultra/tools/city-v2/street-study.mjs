@@ -49,7 +49,7 @@ scene.add(lights.group);
 const labels=[...banners.values()].flat().filter(b=>b.harbor?.legends);
 if(!ultra.value && (!labels.length || !lights.sheetReady))throw Error("Missing Retro street sheet");
 console.log('Street sheet',labels.length,'Retro sign plates');
-window.view=(v,t)=>{
+window.view=(v,t,shrubs=true)=>{
   let d=t==='noon',night=t==='night'||t==='wet';
   look.dusk.value=d?0:night?1:.48;look.wet.value=t==='wet'?1:0;n.value=d?0:night?1:.26;
   scene.background=new T.Color(d?0x9fc7df:night?0x1a2243:0xde9c8b);
@@ -68,6 +68,7 @@ window.view=(v,t)=>{
     kit.crowdShadows=!night;
     kit.compact(chunks,near,ultra.value,x,z);kit.people(chunks,near,ultra.value,x,z);
     plants.update(tiles,Math.floor(x/TILE),Math.floor(z/TILE));
+    plants.group.getObjectByName('anaheim-shrubs').visible=shrubs;
     trees.shadows=!night;
     trees.place([...tiles.values()].map(m=>m.userData.trees),x,z,ultra.value);
   }
@@ -117,5 +118,10 @@ try {
    if(errors.length)throw Error(errors.join(' ').slice(-600));
    writeFileSync(dir+'/'+key+'-'+t+'.png',Buffer.from(url.split(',')[1],'base64'));
    console.log(key,t,tris,calls);
+   if(process.argv.includes('--isolate-shrubs')){
+     const [,,control]=await page.evaluate(([v,t])=>window.view(v,t,false),[views[key],t]);
+     if(errors.length)throw Error(errors.join(' ').slice(-600));
+     writeFileSync(dir+'/'+key+'-'+t+'-no-shrubs.png',Buffer.from(control.split(',')[1],'base64'));
+   }
  }
 }finally{await browser.close()}

@@ -45,13 +45,14 @@ export async function geometry(staging) {
   function draw(lot,ultra,inject) {
     const b=new lib.Batch(), input=graph.data.buildings[lot.id];
     assert.deepEqual(input.slice(0,2),[lot.x,lot.z],'Lot no longer matches the source '+lot.id);
-    const starts=[],glaze=b.glazing,solids=[],box=b.box;
+    const starts=[],glaze=b.glazing,solids=[],boxes=[],box=b.box;
     b.box=function(x,y,z,w,h,d,a,...args) {
       assert(Number.isFinite(a)&&Number.isInteger(args[0])&&Math.abs(args[0])<=0xffffff,
         lot.id+' missing angle or paint at '+[x,y,z].join(','));
       const c=Math.cos(a),s=Math.sin(a);
       solids.push(([u,v],level)=>Math.abs(level-y)<=h/2 && Math.abs((u-x)*c-(v-z)*s)<=w/2 &&
         Math.abs((u-x)*s+(v-z)*c)<=d/2);
+      boxes.push({x,y,z,w,h,d,a,color:args[0]});
       box.call(this,x,y,z,w,h,d,a,...args);
     };
     b.glazing=function(...args){
@@ -68,7 +69,7 @@ export async function geometry(staging) {
     assert(points.every(v=>v.length===3&&v.every(Number.isFinite)),lot.id+' bad vertex');
     const triangles=Array.from({length:idx.length/3},(_,i)=>idx.slice(i*3,i*3+3).map(k=>points[k]));
     const panes=starts.map(i=>points.slice(i,i+4));
-    return {lot,points,triangles,panes,solids,outline:ring(lot),lamps:b.lamps,finish:lib.finishOf?.(lot)};
+    return {lot,points,triangles,panes,solids,boxes,outline:ring(lot),lamps:b.lamps,finish:lib.finishOf?.(lot)};
   }
   return {graph,lots,draw,pavedGap:lib.pavedGap};
 }

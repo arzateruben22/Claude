@@ -67,10 +67,9 @@ Each Node or browser name represents `node tests/anaheim-<name>.mjs`, except for
 | node | FAIL / PASS open | 15 | alignment, buses, coast, driveways, frontage, graph, grid-signs, navigation, network, routes, shoulders, side-streets, stubs, tapers, turnarounds |
 | node | FAIL / FAIL open / PASS retry | 1 | neon2 |
 | web | PASS | 3 | phone-budget, approach, entries |
-| web | FAIL / INCOMPLETE open | 1 | budget |
-| web | FAIL | 1 | card |
-| web | NOT RUN | 12 | drivethrough, moving, neon, overlap-budget, park, people, pursuit, rear-views, return, spectacle, street, visibility |
-| web | INCOMPLETE | 1 | grid-drive |
+| web | FAIL / PASS open | 2 | budget, card |
+| web | INCOMPLETE | 2 | drivethrough, grid-drive |
+| web | NOT RUN | 11 | moving, neon, overlap-budget, park, people, pursuit, rear-views, return, spectacle, street, visibility |
 | regression | NOT RUN | 10 | venues-map, venues, venues-trips, cops-robbers, economy-venue, economy-lot57, economy-phone, cast-venues, cast-pack-venues, boot |
 
-The original approach check passed. The closed-map budget check failed at startup in Anaheim. Its open diagnostic is still collecting samples. The owner paused work on one separate mode. Its regression remains visible as NOT RUN and excluded from unattended execution during the pause.
+The default approach check passed. The default budget check failed to start in Anaheim. With the town explicitly open, budget passed preset switching and recovery, and card passed with the activity routes available. The owner paused work on a separate mode. Its regression remains visible as NOT RUN and excluded from unattended execution during the pause.

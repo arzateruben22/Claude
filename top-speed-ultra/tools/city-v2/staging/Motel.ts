@@ -148,7 +148,7 @@ function balcony(b:Batch,f:Face,w:number,ultra:boolean) {
       b.quad(chalk,...f.pt(u,deck+.89,1.5),...f.pt(u,deck+.89),
         ...f.pt(u,deck+.972),...f.pt(u,deck+.972,1.5));
     }
-    const n=Math.round(w/.62);
+    const n=Math.round(w/(w>20?.84:.55));
     for(let i=0;i<n;i++) {
       const u=l+(i+.5)*w/n;
       f.face(u-.026,u+.026,deck,deck+.91,chalk,1.47);
@@ -156,12 +156,45 @@ function balcony(b:Batch,f:Face,w:number,ultra:boolean) {
   });
 }
 
+// The wall anchors the bronze housing. Reuse the street material's soft
+// light ramp on the faces directly beside it, so an entry stays legible
+// with bloom turned off. No extra light, texture, pass or billboard.
+function sconce(b:Batch,f:Face,u:number,y:number,shine:boolean) {
+  const [x,,z]=f.pt(u,y,.152);
+  f.box(u,y,.070,.206,.403,.154,0x704c35);
+  f.face(u-.078,u+.078,y-.157,y+.157,0xffd49a,.152);
+  b.code(1,8192+940);
+  if(shine)b.glints.push({x,z,y,colour:0xffb65e,width:.26,reach:14});
+}
+
+function latch(f:Face,a:number,m:number,y:number) {
+  // Set the plate and lever just proud of the inset leaf. Their shadow
+  // edges are part of the reveal, clear of the jamb in oblique views.
+  const {face}=f;
+  face(m-.149,m-.076,y+.82,y+1.085,0xa17642,-.113);
+  face(m-.23,m-.091,y+.938,y+.971,0xffdaa0,-.094);
+  face(a+.02,m-.02,y+.027,y+.182,0x9f876b,-.11);
+  face(a+.057,a+.32,y+1.989,y+2.063,0x62686c,-.108);
+}
+
+// Each room has a pair of sliding panes behind a powder coated frame.
+function slider(f:Face,l:number,r:number,y:number,h:number) {
+  const {face}=f,mid=(l+r)/2;
+  face(mid-.021,mid+.021,y,h,0x775c49,-.081);
+  face(l,r,h-.066,h,0x6c4d39,-.068);
+  face(l-.041,r+.041,y-.077,y,0xf8ce9f,.055);
+}
+
 // A recessed pair of openings. The two jambs, head and sill span the 12 cm
 // return to the glazing. Keep the upper walk clear in front of every door.
 function room(b:Batch,f:Face,l:number,r:number,y:number,seed:number) {
   const {pt,face,slope}=f, d=-.12, h=y+2.16, a=l+.27, m=a+.94, v=m+.34, e=r-.27;
   const lit=seed%3===1;
-  face(l,a,y,h,apricot);face(m,v,y,h,apricot);face(e,r,y,h,apricot);face(v,e,y,y+.55,apricot);
+  face(l,a,y,h,apricot);
+  face(m,v,y,y+1.72,apricot);b.code(1,2050,2050,2740,2740);
+  face(m,v,y+1.72,h,apricot);b.code(1,2740,2740,2200,2200);
+  face(e,r,y,h,apricot);face(v,e,y,y+.55,apricot);
+  sconce(b,f,m+.17,y+1.76,y===floor);
   face(a,m,y,h,seed%7?teal:lagoon,d);
   f.wall.pane(v,e,y+.55,h,0,seed,lit);
   for(const edge of [a,m,v,e]) {
@@ -174,11 +207,8 @@ function room(b:Batch,f:Face,l:number,r:number,y:number,seed:number) {
   slope(a,m,h,h,d,0,shadow);slope(v,e,h,h,d,0,shadow);
   b.near(()=>{
     const t=(v+e)/2;
-    face(t-.025,t+.025,y+.55,h,chalk,d+.04);
-    face(m-.138,m-.079,y+.83,y+1.08,saffron,d+.05);
-    face(a+.02,m-.02,y+.027,y+.19,0xc69c63,d+.041);
-    face(a+.057,a+.32,y+2.01,y+2.092,0x62686c,d+.041);
-    face(m+.11,m+.23,y+1.75,y+2,-warm,.04);b.code(1,3200);
+    slider(f,v,e,y+.55,h);
+    latch(f,a,m,y);
     if(seed%4===1)awning(b,f,t,h+.36,e-v+.21,[lagoon,coral,saffron][seed%3]);
   });
 }
@@ -204,7 +234,16 @@ function courtFront(b:Batch,f:Face,w:number,eave:number,office:boolean,seed:numb
       f.wall.pane(v,r,y+.55,head,0,seed+i+(y===deck?2:0),(seed+i)%3===1);
       face(v,r,y,y+.55,apricot);
       slope(v,r,y+.55,y+.55,.055,-.12,chalk);
-      face(i?left-.34:left,l,y,head,apricot);
+      const pier=i?left-.34:left;
+      face(pier,l,y,head,apricot);b.code(1,2052,2052,2470,2470);
+      sconce(b,f,(pier+l)*.5,y+1.77,false);
+      b.near(()=>{
+        slider(f,v,r,y+.55,head);
+        if(!office){
+          face(v-.031,v+.036,y,head,0x62483b,-.074);
+          latch(f,l,v,y);
+        }
+      });
       jamb(l,y,head); jamb(r,y+.55,head);
     }
     face(half-.34,half,y,head,apricot);
@@ -332,34 +371,28 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
         f.wall.pane(l+(door?1.22:0),r,y+.56,y+2.14,.175,i*3+k,(i*3+k+(y===deck?1:0))%4===0);
       }
     }
-    if(west||court)balcony(b,f,w,ultra&&west);
-    if((west||court)&&!bridge&&w>=4.8){
-      const fixtures=Math.max(1,Math.round(w/5.4));
-      for(let k=0;k<fixtures;k++){
-        const u=(k/fixtures-.5)*w+.29;
-        for(const y of [2.29,5.57]){
-          const [x,,z]=f.pt(u,y,.112);
-          b.box(x,y,z,.23,.42,.16,f.wall.a,0x83573b);
-          f.face(u-.084,u+.084,y-.146,y+.146,0xffce89,.21);
-          b.code(1,8192+970);
-          if(ultra)b.glints.push({x,z,y,colour:0xffb65e,width:.26,reach:14});
-        }
-      }
-    }
+    if(west||court)balcony(b,f,w,ultra);
     if(!ultra)continue;
-    const rolled=i===22||i===23||i===25;
+    const rolled=office||west;
     f.face(-half,half,eave-.19,eave,chalk,rolled?.29:.062);
     f.face(-half,half,eave,eave+.08,spice,.062);
     if(!bridge&&!office)f.face(-half,half,-.1,.06,shadow,.019);
-    if(rolled)b.near(()=>{
+    if(rolled) {
       f.slope(-half,half,eave-.19,eave-.19,0,.29,shadow);
       f.slope(-half,half,eave,eave+.056,.29,-.03,spice);
+      for(const u of [-half,half]){
+        b.quad(chalk,...f.pt(u,eave-.19),...f.pt(u,eave-.19,.29),
+          ...f.pt(u,eave,.29),...f.pt(u,eave));
+      }
+    }
+    if(rolled)b.near(()=>{
       // Rolled barrel ends throw small shadows onto the eave at the check-in corner.
       const n=Math.round(w/.31);
       for(let j=0;j<n;j++) {
         const l=(j/n-.5)*w,r=l+w/n, mid=(l+r)/2;
         const crown=f.pt(mid,eave+.139,.29), end=f.pt(mid,eave+.184,-.3);
         b.triangle(j%4?tile:spice,...f.pt(l,eave,.29),...crown,...end);
+        b.triangle(j%3?0x6e291d:0x843425,...f.pt(l,eave,.29),...f.pt(r,eave,.29),...crown);
         b.triangle(0xde7749,...crown,...f.pt(r,eave,.29),...end);
       }
     });

@@ -1,3 +1,50 @@
+--- a/top-speed-ultra/src/game/anaheim/Planting.ts
++++ b/top-speed-ultra/src/game/anaheim/Planting.ts
+@@ -3,6 +3,8 @@
+ // instanced mesh a kind over the whole tile window. The tiles keep their old crowns (Retro, dusk and night draw those);
+ // the street shader folds them away while the cards are in. Two small textures made in code, freed after dark.
+ import * as THREE from 'three';
++import { STREETS_CLOSED } from '../streets-open';
++import { shoots } from './city-v2/HarborGarden';
+ import { ownMade, paintCanvas, pixelsOf } from '../render/own-pixels';
+
+ export const PALM = 1, SHRUB = 2;   // (0 was the shade tree: Trees.ts draws those, day and night)
+@@ -78,6 +80,8 @@
+     for (let p = 0; p < 6; p++) leaf(x, y, t + p * 1.047, q, q * 0.42, s);
+     c.fillStyle = 'rgb(110,110,110)'; c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill();
+   } });
++  // Keep the RNG sequence and the three original active cells unchanged.
++  if (!STREETS_CLOSED) cell(0, 1, () => shoots(c, leaf));
+   const px = pixelsOf(cv, 0).data, out = new Uint8Array(N * N * 2);
+   for (let i = 0; i < N * N; i++) { out[i * 2] = px[i * 4 + 3]; out[i * 2 + 1] = px[i * 4 + 3] ? px[i * 4] : 130; }
+   const leaves = new THREE.DataTexture(out, N, N, THREE.RGFormat);
+@@ -215,6 +219,17 @@
+     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true });
+     m.defines = { PLANT: kind };
+     m.customProgramCacheKey = () => 'anaheim-plant-' + kind;
++    const garden=STREETS_CLOSED || kind!==SHRUB ? '' : `
++            vec2 nearBed = abs(plant.xz + vec2(7879.2,8413.75));
++            if(max(nearBed.x,nearBed.y) <= 183.) {
++              if(card.w < .5) vCard.y += .5/.488;
++              else if(card.w > 2.5) {
++                // Keep clusters within the crown and expose the stems.
++                transformed.xz *= .77;
++                transformed.y = transformed.y * .71 + .12;
++                vCard.z *= .74;
++              }
++            }`;
+     m.onBeforeCompile = (s) => {
+       Object.assign(s.uniforms, { uLeaf: map, uDay: this.look.leaf, uDusk: this.look.dusk, uSunW: this.look.sun, uClock: this.look.clock, uMotion: this.look.motion });
+       s.vertexShader = `attribute vec4 plant, card; attribute float seed; uniform float uClock, uMotion; varying vec4 vCard; varying vec2 vPlant; varying vec3 vUp;\n` + s.vertexShader
+@@ -226,7 +241,7 @@
+             // (a bed's plants: seed's whole part says blossom or none; gone by 170 m)
+             float far = 1. - smoothstep(120., 170., length((modelViewMatrix * vec4(plant.xyz, 1.)).xyz));
+             if (card.w > 2.5 && fract(abs(seed) * 7.13) < 0.45) far = 0.;
+-            transformed *= plant.w * far; transformed.x += gust * 0.02 * position.y;
++            ${garden}transformed *= plant.w * far; transformed.x += gust * 0.02 * position.y;
+             transformed.xz = turn * transformed.xz; transformed += plant.xyz;
+           #else
+             transformed.xz = turn * transformed.xz; if (card.w < 3.5) transformed.xz += gust * 0.03 * (0.4 + card.x);
 --- a/top-speed-ultra/src/game/anaheim/Neon.ts
 +++ b/top-speed-ultra/src/game/anaheim/Neon.ts
 @@ -539,7 +539,10 @@
