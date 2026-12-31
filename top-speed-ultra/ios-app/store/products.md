@@ -32,7 +32,7 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 | Review Screenshot | The Store's Chad Pack card, taken in the app on an iPhone |
 | Review Notes | the text below |
 
-> Unlocks one playable character, Chad (a look only), and one car, the Rovente, in the player's garage. The Rovente is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune level with the best car a player can earn. The pack is for players 18 and over: the store asks for a month and year of birth, does not offer it to anyone under 18, and asks the buyer to tick "I'm 18 or over". No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
+> Unlocks one playable character, Chad (a look only), and one car, the Rovente, in the player's garage. The Rovente is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune level with the best car a player can earn. The pack is for players 18 and over: the store asks for a month and year of birth, does not offer it to anyone under 18, and asks the buyer to tick "I'm 18 or over". No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
 
 ## 2. Ultra graphics
 
@@ -68,7 +68,7 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 | Review Screenshot | The Store's Founders Package card, taken in the app on an iPhone |
 | Review Notes | the text below |
 
-> Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
+> Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > Store (bottom bar). Restore Purchases is on the same screen.
 
 ## What happens after a purchase
 
@@ -207,7 +207,7 @@ it and change the price; the product ID can't be changed and doesn't need to be.
   review notes: a numbered plaque (`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`)
 - Review note: "A limited run: 333 are made, ever, numbered 1 to 333. Our server gives the number, so
   this purchase needs Sign in with Apple: the number belongs to the player's account. The regular OC Hypercar and the
-  Founders Package do not need one, and playing never does. Where: main menu > More > Store > OC Hypercar Founder Edition.
+  Founders Package do not need one, and playing never does. Where: main menu > Store (bottom bar) > OC Hypercar Founder Edition.
   Review and sandbox purchases never use one of the 333, so your receipt and plaques read No. 0000 · TEST. A customer's
   read like 042 / 333 (second picture). The plaques are on the door sill and the center console: choose the car in the
   Garage, start Free Drive and look from the driver's seat. This item is offered in the United States only. Before the

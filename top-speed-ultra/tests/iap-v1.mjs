@@ -75,8 +75,8 @@ if (want('static')) {
 
 // ------------------------------------------------------------------------------------------- the app page
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = want('buy') || want('again') || want('edge') || want('sheet') ? await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' })) : null;
-const PRICES = { [CHAD]: '14,99 €', [ULTRA]: '10,99 €', [PACK]: '5,99 €' };       // (nothing like the US prices, so a US price on the screen is seen)
+const browser = want('buy') || want('again') || want('edge') || want('sheet') || want('review') ? await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' })) : null;
+const PRICES = only?.includes('review') ? { [CHAD]: '$12.99', [ULTRA]: '$9.99', [PACK]: '$4.99' } : { [CHAD]: '14,99 €', [ULTRA]: '10,99 €', [PACK]: '5,99 €' };       // (nothing like the US prices, so a US price on the screen is seen)
 const day = (d) => new Date(Date.now() - d * 864e5).toISOString();
 
 /** Apple's side: one Apple ID, on however many phones. Answers what OCStore.swift answers */
@@ -103,8 +103,8 @@ function appleId() {
 // opened again, on a page with no game in it too (76 of 151 on a busy machine; 0 of 137 over http), and the purchases check failed by it 2026-12-29)
 const HOME = 'http://localhost/index.html';
 /** a phone: its own storage. `apple` null: the page without the plugin */
-async function phone(apple, { settings = {}, disk = {} } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+async function phone(apple, { settings = {}, disk = {}, scale = 1 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: scale });
   if (apple) await ctx.exposeFunction('__apple', async (op, o) => { try { return { ok: await apple.answer(op, o) }; } catch (e) { return { error: e.message, code: e.code }; } });
   const book = []; await ctx.exposeFunction('__disk', (x) => { book.push(`${new Date().toISOString().slice(14, 23)} ${x}`); });
   await ctx.addInitScript(({ settings, disk, has }) => {
@@ -252,6 +252,19 @@ if (want('edge')) {
     await N.store(); await N.sheet('founders-package'); assert.match(await N.pay(), /^The App Store can.t be reached right now\. Nothing was charged\.$/); await N.close(); assert.match(await N.restore(), /can.t be reached right now, so nothing was restored/); assert.deepEqual(await N.owned(), []);
   });
   await N.ctx.close();
+}
+// The three pictures App Store Connect asks for, one an item (--only=review --shots=<folder>; not part of a plain run)
+if (only?.includes('review') && shots) {
+  dead = false; mkdirSync(shots, { recursive: true }); const P = await phone(appleId(), { disk: good, scale: 1290 / 430 }), { page } = P; await page.setViewportSize({ width: 430, height: 932 });
+  await check('a picture of each item with its price', async () => {
+    await P.store(); await page.waitForTimeout(2500);
+    for (const s of ['cast-pack-duo', 'founders-package', 'ultra-graphics']) {
+      const card = page.locator(`.store-panel [data-sku="${s}"]`).first(); await card.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500);
+      if (s === 'ultra-graphics') { await card.locator('.store-act button.primary').click(); await page.waitForSelector('.u-sheet'); await page.waitForTimeout(2500); }
+      await page.screenshot({ path: path.join(shots, `review-${s}.png`) });
+    }
+  });
+  await P.ctx.close();
 }
 // The Ultra sheet's own Restore (Apple asks for one wherever a non-consumable is sold, and the sheet sells Ultra): the same
 // PAYMENTS.restore() as the Store's "Restore Purchases", from Settings > Graphics, with nothing bought on this iPhone.
