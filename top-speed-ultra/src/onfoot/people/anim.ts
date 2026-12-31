@@ -62,7 +62,10 @@ const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3
 const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qh = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _inv = new THREE.Quaternion();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+// Nearly all turns are small per-tick differences, already wrapped.
+// Venue distances are metres, with no possibility of numeric overflow.
+const wrap = (a: number) => a >= -Math.PI && a <= Math.PI ? a : Math.atan2(Math.sin(a), Math.cos(a));
+const distance = (x: number, z: number) => Math.sqrt(x*x+z*z);
 const sm = (x: number) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -313,10 +316,10 @@ export class Animator {
     // (a first frame, or a step of a fifth of a second or more: a pose is being asked for, not a motion)
     if (!this.inited || dt >= 0.2) { this.snap(tx, ty, tz, tyaw); this.inited = true; this.blend = 1; }
     else if (dt > 0) {
-      const jump = Math.hypot(tx - this.lx, tz - this.lz), jy = Math.abs(ty - this.ly);
+      const jump = distance(tx - this.lx, tz - this.lz), jy = Math.abs(ty - this.ly);
       if (sitNow !== this.wasSit) {
         // onto a seat or off one: the caller has moved the body there in one frame; carry it instead
-        const d = Math.hypot(this.vx - tx, this.vz - tz);
+        const d = distance(this.vx - tx, this.vz - tz);
         if (d <= 3.2 && Math.abs(this.vy - ty) < 1.5) {
           this.ox = this.vx - tx; this.oy = this.vy - ty; this.oz = this.vz - tz; this.oyaw = wrap(this.vyaw - tyaw);
           this.seatStart = this.sitW;
@@ -405,10 +408,10 @@ export class Animator {
     else if (fl !== undefined) { this.floorY = fl; this.floorKnown = true; }
 
     // ---- the ground speed (eased), its change, and the turn rate
-    const dx = this.vx - pvx, dz = this.vz - pvz, dist = Math.hypot(dx, dz);
+    const dx = this.vx - pvx, dz = this.vz - pvz, dist = distance(dx, dz);
     const k = 1 - Math.exp(-dt / 0.09), cap = Math.min(1, (5 * dt) / Math.max(dist, 1e-9));
     this.velX += ((dx * cap) / dt - this.velX) * k; this.velZ += ((dz * cap) / dt - this.velZ) * k;
-    const spd0 = this.spd; this.spd = Math.hypot(this.velX, this.velZ);
+    const spd0 = this.spd; this.spd = distance(this.velX, this.velZ);
     this.accel += ((this.spd - spd0) / dt - this.accel) * (1 - Math.exp(-dt / 0.18));
     this.yawRate += (wrap(this.vyaw - pyaw) / dt - this.yawRate) * (1 - Math.exp(-dt / 0.1));
     const spd = this.spd, was = this.moving;
@@ -533,7 +536,7 @@ export class Animator {
         const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), lat = ((f.x - hm.x) * c - (f.z - hm.z) * s) * (i ? 1 : -1), over = lat - 0.05;
         if (over > 0) { const k = over * (i ? 1 : -1) * sm(f.s/.45); f.x -= c * k; f.z += s * k; }
       }
-      f.err = Math.hypot(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
+      f.err = distance(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
     }
     // standing: a foot out of place steps home, one at a time, the worse one first
     if (!this.moving && F[0].down && F[1].down && this.sitW < 0.5) {
@@ -655,7 +658,7 @@ export class Animator {
       group.getWorldQuaternion(_inv).invert();
       d.applyQuaternion(_inv);
       ty = clamp(wrap(Math.atan2(d.x, d.z) - dyaw), -75 * DEG, 75 * DEG);
-      tp = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -35 * DEG, 30 * DEG);
+      tp = clamp(Math.atan2(d.y, distance(d.x, d.z)), -35 * DEG, 30 * DEG);
     } else if (this.sitW < 0.5) ty = clamp(-dyaw * 0.9 + this.yawRate * 0.14, -42 * DEG, 42 * DEG);
     const k = 1 - Math.exp(-dt * (this.lookTarget ? 6 : 11));
     this.yaw += (ty - this.yaw) * k; this.pitch += (tp - this.pitch) * k;
@@ -666,7 +669,12 @@ export class Animator {
     this.dt = step;
     this.legs(rest);
     if (mid) { this.signalLag = dt; return this.gaze; }
-    for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
+    // A quaternion write also reconstructs the Euler angles. Leave
+    // untouched channels alone, including the inactive finger joints.
+    for (let i = 0; i < BONES.length; i++) {
+      const q = bones[i].quaternion;
+      if (!q.equals(this.cur.q[i])) q.copy(this.cur.q[i]);
+    }
     this.place(bones,rest,group,dyaw);
     if (this.winded > .01 && !this.sitW && !this.trans) this.hips(bones);
     if (this.signals.name) this.signals.step(bones,dt+this.signalLag,(this.moving&&!hints.witness)||!!this.trans);
@@ -689,7 +697,7 @@ export class Animator {
     this.locomote(dt,group);
     this.cur.root.copy(this.basis);
     this.legs(rest);
-    bones[0].quaternion.copy(this.cur.q[0]);
+    if (!bones[0].quaternion.equals(this.cur.q[0])) bones[0].quaternion.copy(this.cur.q[0]);
     for (let i=0;i<LEG_BONES.length;i++) {
       const b = LEG_BONES[i];
       bones[b].quaternion.copy(this.cur.q[b]);
@@ -920,21 +928,19 @@ export class Animator {
     let y = mix(standY, sitY, sit) + P.root.y + settle + this.benchRise;
     if (this.runW > 0.01 && this.moving) y -= 0.022 * this.runW * Math.cos(4 * Math.PI * (this.phase - this.duty / 2));
     const floor = this.floorY - this.vy;
-    _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
+    this.hipOrigins(rest);
     const hj = J[B.hips];
     // each leg's ankle target in the body's frame
     const tgt = this.tgt;
     for (let i = 0; i < 2; i++) {
-      const f = F[i], T = J[i ? B.thighR : B.thighL], sd = i ? -1 : 1, o = tgt[i];
+      const f = F[i], T = J[i ? B.thighR : B.thighL], sd = i ? -1 : 1, o = tgt[i], origin=this.origins[i];
       // planted or stepping: the foot's point on the floor, the ankle over it by the foot's roll
       const wx = f.x - this.vx, wz = f.z - this.vz, lx = c * wx - s * wz, lz = s * wx + c * wz, lyaw = wrap(f.yaw - this.vyaw);
-      // (the hip's place, before the pelvis's height is settled)
-      _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh); _h.x += rest[0].x + P.root.x + hj[0]; _h.z += rest[0].z + P.root.z + hj[2];
       let pitch = f.pitch;
       if (f.down && this.wg > 0.02) {
         // a planted foot rolls: toes up as it lands ahead of the hip, the heel rising as the body passes over it
-        const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
-        const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
+        const vl = this.spd || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
+        const d = (lx - origin.x) * dvx + (lz - origin.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
         const toeUp = this.blocky ? 6 : 16, heelUp = this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
@@ -1018,7 +1024,7 @@ export class Animator {
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
-    this.solveLegs(rest, this.py);
+    this.solveLegs(this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.
     if (this.blocky && !this.trans && !sit) {
@@ -1039,23 +1045,37 @@ export class Animator {
       // A small kick once the sole has cleared the floor, back over its mark to land.
       foot.z += 0.045 * sm((Math.abs(lift) - 0.035) / 0.04);
     }
-    this.solveLegs(rest, y - dip);
+    this.hipOrigins(rest);
+    this.solveLegs(y - dip);
     const r = bones[B.root].position;
     r.x += shift * Math.cos(yaw); r.z -= shift * Math.sin(yaw); r.y += P.root.y - y;
     for (const i of LEG_BONES) bones[i].quaternion.copy(P.q[i]);
   }
 
-  private solveLegs(rest: THREE.Vector3[], y: number) {
-    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * (this.stance ? 0.996 + 0.0036 * this.stance.knees * st * (1 - Math.min(1, this.wg * 3)) : 0.996);
+  private readonly origins = [new THREE.Vector3(),new THREE.Vector3()];
+  // Roll, reach and knee projection need the same two hip offsets.
+  // Keep them in the body frame until the support height is known.
+  private hipOrigins(rest: THREE.Vector3[]) {
+    const J = this.rig.joints, hj=J[B.hips], P=this.cur;
     _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
+    for (let i=0;i<2;i++) {
+      const T = J[i ? B.thighR : B.thighL], v=this.origins[i];
+      v.set(T[0]-hj[0],T[1]-hj[1],T[2]-hj[2]).applyQuaternion(_qh);
+      v.x+=rest[0].x+P.root.x+hj[0];
+      v.y+=rest[0].y+hj[1];
+      v.z+=rest[0].z+P.root.z+hj[2];
+    }
+  }
+
+  private solveLegs(y: number) {
+    const P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * (this.stance ? 0.996 + 0.0036 * this.stance.knees * st * (1 - Math.min(1, this.wg * 3)) : 0.996);
     if (st > 0.02) {
       let lim = Infinity;
       for (let i = 0; i < 2; i++) {
-        const T = J[i ? B.thighR : B.thighL], o = tgt[i];
-        _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh);
-        const hx = rest[0].x + P.root.x + hj[0] + _h.x, hz = rest[0].z + P.root.z + hj[2] + _h.z, hd = Math.hypot(o.x - hx, o.z - hz);
-        const reach = hd < Lmax ? Math.sqrt(Lmax * Lmax - hd * hd) : 0;
-        const cap = o.y + reach - (rest[0].y + hj[1] + _h.y);
+        const o = tgt[i], v=this.origins[i];
+        const dx=o.x-v.x, dz=o.z-v.z;
+        const reach=Math.sqrt(Math.max(0,Lmax*Lmax-dx*dx-dz*dz));
+        const cap = o.y + reach - v.y;
         const margin = this.blocky && !this.trans && st === 1 ? .038*Math.max(this.wg,Math.min(1,Math.abs(this.yawRate))) : 0;
         const overlap = Math.max(0,margin-Math.abs(lim-cap));
         lim = Math.min(lim,cap)-overlap*overlap/.152;
@@ -1069,9 +1089,8 @@ export class Animator {
     P.root.y = y;
     // ---- solve each leg
     for (let i = 0; i < 2; i++) {
-      const T = J[i ? B.thighR : B.thighL], o = tgt[i], bt = i ? B.thighR : B.thighL, bs = i ? B.shinR : B.shinL, bf = i ? B.footR : B.footL;
-      _h.set(T[0] - hj[0], T[1] - hj[1], T[2] - hj[2]).applyQuaternion(_qh);
-      _h.x += rest[0].x + P.root.x + hj[0]; _h.y += rest[0].y + P.root.y + hj[1]; _h.z += rest[0].z + P.root.z + hj[2];
+      const o = tgt[i], bt = i ? B.thighR : B.thighL, bs = i ? B.shinR : B.shinL, bf = i ? B.footR : B.footL;
+      _h.copy(this.origins[i]); _h.y+=y;
       _a.set(o.x - _h.x, o.y - _h.y, o.z - _h.z);
       let d = _a.length(); if (d < 1e-5) { _a.set(0, -1, 0); d = 1; }
       _a.multiplyScalar(1 / d);
@@ -1086,14 +1105,14 @@ export class Animator {
       // thigh direction, then the shin from the knee to the ankle
       _v.copy(_a).multiplyScalar(cosA).addScaledVector(_k, sinA);
       if (this.hinge) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
-      const kx = _h.x + _v.x * this.L1, kyy = _h.y + _v.y * this.L1, kz = _h.z + _v.z * this.L1;
-      _v.set(_h.x + _a.x * dd - kx, _h.y + _a.y * dd - kyy, _h.z + _a.z * dd - kz).normalize();
+      _v.multiplyScalar(-this.L1).addScaledVector(_a,dd).normalize();
       this.frame(_v, _p, _qs);
       _qt.multiply(this.qThigh0[i]); _qs.multiply(this.qShin0[i]);
-      _qf.setFromAxisAngle(Y, o.yaw).multiply(_q.setFromAxisAngle(X, o.pitch));
-      P.q[bt].copy(_inv.copy(_qh).invert()).multiply(_qt);
-      P.q[bs].copy(_inv.copy(_qt).invert()).multiply(_qs);
-      P.q[bf].copy(_inv.copy(_qs).invert()).multiply(_qf);
+      if (o.yaw) _qf.setFromAxisAngle(Y, o.yaw).multiply(_q.setFromAxisAngle(X, o.pitch));
+      else _qf.setFromAxisAngle(X,o.pitch);
+      P.q[bt].multiplyQuaternions(_inv.copy(_qh).invert(),_qt);
+      P.q[bs].multiplyQuaternions(_qt.invert(),_qs);
+      P.q[bf].multiplyQuaternions(_qs.invert(),_qf);
     }
   }
   private tgt = [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }];

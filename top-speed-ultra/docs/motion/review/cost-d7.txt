@@ -1,0 +1,4 @@
+Retained bytes per 48 rigs, baseline 3962348 current 2068584
+Rig preflight only. 48 actors. Median CPU ms/frame old 2.092 new 3.155 delta 1.062
+Retained rig delta -1893764 bytes. Gzip difference of measurement bundles 16482 bytes.
+AssertionError CPU budget

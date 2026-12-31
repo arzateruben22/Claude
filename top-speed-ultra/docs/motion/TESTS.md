@@ -36,3 +36,7 @@ All names below refer to `tests/motion-<name>.mjs`. The [runner](../../tools/mot
 | cost | First corrected run failed at +1.062 ms per frame | The first preflight omitted the additional leg work. The revised test measures the rigs, without renderer, phone or full crowd draws |
 
 No absolute frame-rate or physical touch claim follows from a CPU fixture. The original application limits remain unchanged.
+
+### Combined run at d7cc07319
+
+[All 18 results](review/suite-d7.txt). Seventeen passed. The [cost case](review/cost-d7.txt) failed the CPU limit. In an independent process, the fault injection [caught a simulated 8 MB overrun](review/cost-injected.txt), and the same CPU preflight returned +0.136 ms, which illustrates the noise of timings on a shared machine. The [other injected faults](review/negative-d7.txt) in rain, style and dancing were detected. There were no code changes between those two builds.

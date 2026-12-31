@@ -1,0 +1,4 @@
+cost CAUGHT 53.86s
+style CAUGHT 0.03s
+dance CAUGHT 0.90s
+react CAUGHT 0.40s
