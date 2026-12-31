@@ -1,0 +1,59 @@
+{
+ "siteHash": "75f2c90379413840e8f516e32bab1d7839379c2d209b080809bd90b805b3c011",
+ "history": [
+  {
+   "who": "mateo-reyes",
+   "move": "idle",
+   "frames": 36,
+   "fps": 15
+  },
+  {
+   "who": "luna",
+   "move": "walk",
+   "frames": 45,
+   "fps": 15
+  },
+  {
+   "who": "chad",
+   "move": "jog",
+   "frames": 45,
+   "fps": 15
+  },
+  {
+   "who": "danny-tran",
+   "move": "stop",
+   "frames": 41,
+   "fps": 15
+  },
+  {
+   "who": "kate-morgan",
+   "move": "corner",
+   "frames": 50,
+   "fps": 15
+  },
+  {
+   "who": "marcus-bell",
+   "move": "wave",
+   "frames": 45,
+   "fps": 15
+  },
+  {
+   "who": "luna",
+   "move": "talk",
+   "frames": 45,
+   "fps": 15
+  },
+  {
+   "who": "mateo-reyes",
+   "move": "sit",
+   "frames": 72,
+   "fps": 15
+  },
+  {
+   "who": "kate-morgan",
+   "move": "two-step",
+   "frames": 45,
+   "fps": 15
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OC Ultra · Motion studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1019;color:#f2f5fb;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 14px 30px}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:4px 0 15px;justify-content:space-between}strong{color:#7cead3;letter-spacing:2px;font-size:12px}small,#meter{color:#b5c5d5;font-size:13px}label{display:grid;gap:5px;flex:1;color:#bdc9db;font-size:12px;min-width:108px}
+select,button{font:inherit;font-size:15px;background:#151e2a;color:#eef4fb;border:1px solid #3b4b60;border-radius:8px;padding:9px;min-height:43px;min-width:0}button[aria-pressed=true],#play{background:#82eed3;color:#071622;border-color:transparent}
+canvas{display:block;width:auto;max-width:100%;max-height:58dvh;margin:auto;object-fit:contain}figure{background:#cdd4d8;margin:14px 0 10px;border-radius:8px;overflow:hidden}footer{margin:12px 0}output{font:13px monospace;color:#76eacf}
+@media(orientation:landscape) and (max-height:550px){main{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}figure{grid-column:2;grid-row:1/5;margin:0}canvas{max-height:90dvh}header,footer{padding:0;margin:0}}
+</style></head><body><main>
+<header><strong>OC ULTRA</strong> Motion studio <small>10 cm grid</small></header>
+<nav>
+<label>Person<select id="who"></select></label><label>Movement<select id="move"></select></label>
+<label>View<select id="angle"><option value="pair">Front + side</option><option value="front">Front</option><option value="side">Side</option><option value="back">Back</option><option value="top">Top</option><option value="all">All views</option></select></label>
+<label>Frame rate<select id="rate"><option>60</option><option>30</option><option>15</option><option>120</option></select></label>
+<label>Playback<select id="speed"><option value="1">1×</option><option value=".25">¼×</option><option value=".5">½×</option><option value="2">2×</option></select></label>
+<label>Travel speed<input type="range" id="pace" step=".05" min="0" max="5" value="1.25"><output id="paceVal"></output></label>
+</nav>
+<figure><canvas id="c"></canvas></figure><footer>
+<button id="play">Pause</button><button id="reset">Restart</button><button id="step">Step</button><button id="bones" aria-pressed="false">Skeleton</button><button id="marks" aria-pressed="false">Foot contacts</button>
+</footer><div id="meter">Loading cast…</div></main><script type="module" src="./studio.ts"></script></body></html>

@@ -1,0 +1,195 @@
+PROJECT OC ULTRA: HUMAN MOTION
+PART 3. ADD TO PART 1 AND PART 2.
+
+==================================================================
+0. THE JOB
+==================================================================
+Make every person in the game move like a real human being: walking, running, waving, talking, listening, sitting, laughing, dancing, reacting. If you hid the graphics and showed only the movement, someone should believe it was recorded from a person.
+
+This replaces the short "move like people" line in Part 2, Workstream H, and does it properly. All rules from Parts 1 and 2 apply: how you work, licenses, honesty, tests, logs, limits, locked designs.
+Branch: codex/od-motion, from claude/pursuit-one. Join it to codex/overdrive when it passes. Log: top-speed-ultra/docs/motion/LOG.md.
+It needs almost no graphics memory, so it can run beside the other workstreams.
+
+THE BODIES DO NOT CHANGE
+Only the movement becomes realistic. Everyone keeps the block style. Chad and Luna keep their real hands. No new faces, clothes, hair or proportions. Real human timing on these simple bodies is the look I want.
+
+==================================================================
+1. WHAT EXISTS. BUILD ON IT, DO NOT START OVER
+==================================================================
+- src/onfoot/people/body.ts: the skeleton. 26 bones shared by everyone. Keep their names and order: venues, workers and tests depend on them. You may add helper bones only if every level of detail, the worker crowd and the memory limit allow it.
+- src/onfoot/people/anim.ts: the animator, made in code. It already plants each foot in the world, solves the legs to the feet, rolls heel to toe, turns walk into run at about 2 m/s, and gives each person their own timing. Sliding feet were fixed here. Never bring them back.
+- src/onfoot/engine/stride.ts: how the crowd starts, corners and stops
+- src/onfoot/engine/sim/clips.ts: drink, eat, dances, cheer, groan, clap, party, shake, pool, darts, wipe
+- src/onfoot/engine/hold-pose.ts and src/onfoot/blocky/grip.ts: holding a glass, phone or cue
+- src/onfoot/blocky/figure-hands.ts: 15 finger bones a hand for the characters who have real hands
+- src/onfoot/blocky/luna-motion.ts: Luna's heels, skirt and hair
+- src/onfoot/blocky/faces.ts and guest-faces.ts: blinks, mouths, expressions
+- src/onfoot/lot57/player.ts: how the player walks and jogs, and the camera
+- the crowd worker: src/onfoot/lot57/crowd-worker.ts
+Read all of it, then film what it does today before you change a line.
+
+==================================================================
+2. PHASE 0: FILM AND MEASURE
+==================================================================
+Build a motion studio page: a plain floor with a 10 cm grid, any person, any movement, any speed, from the front, side, back and top, at 60, 30 and 15 frames a second, at normal speed and quarter speed, with the skeleton and foot contacts drawn when asked.
+There is an older studio in control/gfx/onfoot-animation-2026-12-07/. Start from it.
+Film every movement of 6 different people. Record for each: foot slide, knee and elbow angles, hip height, balance, how sudden each joint moves, how closely two people match each other.
+Write WORST-30.md: the 30 least human things you see. Work that list.
+
+==================================================================
+3. WHERE THE MOVEMENT COMES FROM
+==================================================================
+Two sources, joined together.
+A. Published science on how people walk and run: step length and cadence by speed and leg length, hip and shoulder timing, arm swing, joint angles. Note each source.
+B. Recorded human movement, only with a license that clearly allows use in a commercial game that is sold, and allows the data to ship inside it. The CMU Graphics Lab Motion Capture Database is a good place to start. Check its terms yourself and record them. Many academic sets are for research only: not allowed. No ripped game animations. No Mixamo files in the public repository unless you confirm its terms allow that.
+If you use recordings: retarget them to our skeleton, clean them, compress them. Never let a clip override planted feet.
+If recordings do not help, the code-made way is fine. The result is what counts.
+Do not copy a real, recognizable person's signature dance or gesture.
+
+==================================================================
+4. WALKING
+==================================================================
+- weight: the body falls forward and catches itself. The hip drops on the free side, the ribs turn against the hips, the shoulders follow, the head stays calm
+- heel, flat, ball, toe. A knee that gives a little on landing. A push from the ankle, not a lift from the thigh
+- arms swing from the shoulder, elbows trail, wrists loose. Never both the same
+- starts lean first. Stops take a settling step. Turns begin with the eyes, then head, shoulders, hips, feet
+- tight turns pivot on the ball of the foot. Wide turns lean in
+- kerbs, steps and slopes are met by the foot at the right height
+- people make room for each other: a shoulder turn, a short step, a glance
+- side steps, backing up, shuffling in a line
+- carrying something changes the walk: a full glass, a phone, a bag
+
+At least 10 ways of walking: relaxed, confident, tired, late, cool, shy, tall and loose, short and quick, in heels, looking at a phone. Give each regular their own and keep it.
+Chad: slow, confident, a little show. Luna: light and exact in heels. Vega and Vinnie: each clearly their own.
+
+==================================================================
+5. RUNNING
+==================================================================
+- jog, run and sprint are three different movements, not one played faster
+- both feet leave the ground, the knee drives, the heel comes up behind, the landing is under the body
+- elbows near 90 degrees, hands loose, chest open, lean from the ankles
+- the first three steps push hard. Stopping leans back and takes two or three steps
+- walk to run and back blends on the correct foot, never a pop
+- out of breath afterwards: chest and shoulders, hands on hips, slowly calming
+- police on foot run like trained people. Partygoers run badly, and differently
+
+==================================================================
+6. WAVING AND GESTURES
+==================================================================
+Every gesture has a start, a stroke, a hold and a return, and the whole body takes part.
+- waves, at least 8: small hand at the hip, open palm, big arm over the head, two fingers, lazy nod with a hand, excited both arms, come here, goodbye
+- also: point, shrug, thumbs up, fist bump, handshake, high five, hug, laugh with a lean, facepalm, folded arms, hands in pockets, fix a sleeve, check a watch, take a photo, take a selfie
+- a wave is AT someone: they look first, then the arm rises. People who are waved at wave back after 0.3 to 0.8 seconds, or just nod. Nobody mirrors on the same frame
+- when two people touch, the hands meet in the same place and stay together. No gaps, no hands through hands
+- the wrist leads or follows. The hand never moves like a paddle
+- real hands: fingers spread, curl and relax one after another. Block hands: the wrist and arm tell the story
+
+==================================================================
+7. TALKING AND LISTENING
+==================================================================
+- the mouth follows the line being said: open and close by syllables, with at least 6 mouth shapes within the present face system, a pause at commas, closed at the end
+- if a voice clip plays, the mouth follows its loudness. If there is only a speech bubble, time the mouth to the words
+- hands beat with the important words. Not on every word. Some people talk with their hands, some barely
+- eyebrows, blinks and small nods with the meaning: a question lifts, doubt tilts, a joke has a look before the smile
+- eyes: look at the person, away while thinking, back at the end of the sentence. Never stare. Blinks every 2 to 8 seconds, more when turning the head
+- the listener is alive: small nods, a shifting weight, a laugh at the right moment, a lean in when it is loud
+- groups stand in a loose circle, open up for someone new, and turn to whoever speaks
+- emotions change the whole body: happy, proud, annoyed, flirty, bored, shocked, scared of a police siren
+- moods are friendly. The game is for 13 and up
+
+==================================================================
+8. STANDING, SITTING, AND EVERYTHING BETWEEN
+==================================================================
+The most common movement is doing nothing. Make nothing look real.
+- breathing in chest, shoulders and belly. A weight shift every 5 to 20 seconds with the hip and the knee
+- small acts, spread out and never in step: a scratch, a look at the phone, a stretch, a yawn, a hair fix, a look around
+- sitting down: look, turn, reach, bend, land, settle. Standing up: feet back, lean, push, rise
+- on a lounge chair, a bar stool, a curb, leaning on a wall, a rail or a car
+- drinking: grip, lift, tilt, swallow, down. Eating, paying, opening a door, taking a glass from a tray
+- the doorman, the bartender, the server and the DJ each have real work movements
+- dancing on the beat of the song that plays, at least 8 styles, bodies led by the hips and chest, some people just nodding
+- getting in and out of a car: hand on the door, foot out, duck, stand, close. Never longer than now, and it can always be skipped
+- driving: hands and shoulders react to steering, braking and hits
+
+==================================================================
+9. THE WORLD REACTS
+==================================================================
+- a loud car passes: heads turn, someone films it, someone covers an ear
+- the player walks up: people notice at different times, make room, greet
+- a near miss: a jump back, hands up, then an angry gesture that stays family friendly
+- rain: hunched shoulders, quicker steps, a hand over the head
+- sirens and helicopters: everyone looks the right way
+- the cheetah on the roof keeps the behavior I approved. You may smooth his steps. He stays dark, slow and strange, on two legs with his arms tucked in
+
+==================================================================
+10. PLAYER CONTROL COMES FIRST
+==================================================================
+- the player's character answers the thumb within 50 ms. Animation follows control, never the other way round
+- no movement traps the player. Every one can be interrupted, with a clean blend out
+- the camera does not bob enough to make anyone sick. Reduce Motion lowers it further
+- add a simple wave and a few gestures for the player ONLY if they fit the present buttons without clutter. Otherwise leave the hook in the code and tell me
+
+==================================================================
+11. COST
+==================================================================
+- the whole crowd's animation: no more processor time than BEFORE plus 0.5 ms a frame, on the project's own measure
+- memory: at most 4 MB more. Download: at most 1.5 MB more
+- no added draw calls. Nothing allocated per frame
+- near people full quality, middle distance fewer joints and updates, far people simple. No visible change between them
+- works the same at 30, 60 and 120 frames a second, and after a pause
+
+==================================================================
+12. TESTS
+==================================================================
+tests/motion-feet.mjs      a planted foot moves under 1 cm. No foot under the floor by more than 1 cm. Kerbs and slopes included
+tests/motion-joints.mjs    no knee or elbow bends backward, no joint past a human range, no snap: top speed and sudden change limits for every joint
+tests/motion-blend.mjs     every movement into every other, 500 random switches, no pop
+tests/motion-variety.mjs   20 people for 60 seconds: no two in step, no act repeated by neighbors within 5 seconds
+tests/motion-contact.mjs   handshake, high five, hug, glass, chair, door: hands and seats meet within 2 cm
+tests/motion-talk.mjs      mouth starts and stops with the line, eyes behave, listeners react
+tests/motion-rate.mjs      30, 60 and 120 frames a second give the same result
+tests/motion-cost.mjs      time and memory against BEFORE
+Also run the present ones: onfoot-motion, onfoot-walkers, onfoot-talkwalk, onfoot-stride-strip, probe-motion, walk-light, sportsbar-crowd, luna-*, cast-perf. Record which already failed before you began. Never loosen one.
+Each new test must fail when you break the thing on purpose. Prove it once.
+
+==================================================================
+13. HOW YOU JUDGE IT
+==================================================================
+Numbers catch faults. They do not prove it looks human. So, for every movement:
+1. film it at quarter speed from the side and front
+2. compare it with how a person really does it, step by step
+3. write down 5 things that are wrong
+4. fix them, film again. At least 3 rounds
+5. watch it in the real place, at real speed, from the player's camera
+FAULTS TO HUNT: gliding, robots, marching in step, puppet arms, stiff hips, a frozen neck, a dead stare, hands through bodies, knees that snap, endless loops you can count, everything starting and stopping at once, too much movement, movement with no reason.
+Score 0 to 10: weight / feet / hips and spine / arms and hands / head and eyes / talking / timing / variety / control / cost. Nothing under 8.
+
+==================================================================
+14. ORDER
+==================================================================
+1. film and measure
+2. standing still
+3. walking, starts, stops, turns
+4. running
+5. talking and listening
+6. waving and gestures
+7. sitting, holding, doors, cars
+8. reactions and groups
+9. dancing and work movements
+10. each regular's own style
+11. cost, tests, handover
+Finish one before you open the next.
+
+==================================================================
+15. WHAT YOU GIVE ME
+==================================================================
+1. codex/od-motion pushed, building, tested
+2. one video, two minutes, before on the left and after on the right: walk, run, stop, turn, wave, talk, sit, dance
+3. one clip of Vega & Vinnie's patio at night, 60 seconds, camera still, just watching people
+4. the motion studio page, so I can open it on my iPhone and play every movement
+5. the score table, before and after, with the 5 weakest movements named
+6. every test with its true result
+7. every source with its license
+8. what is not finished
+
+START NOW with Phase 0. Show me the BEFORE film first, then keep going without waiting for me. If a session ends, commit, write the next step in LOG.md, and tell me to type "continue".
