@@ -12,7 +12,7 @@
 4. **Make the app**: Part 7, name `OC Ultra: Top Speed`. **Make the two products**: Part 8.
 5. **Upload it**: Part 11. Apple takes 10 to 60 minutes to process it.
 6. **While it processes**: everything to paste is in `owner-refs/launch/apple-upload-2026-12-31/`: the words in
-   `3-paste-this.txt`, the six App Store pictures in `1-app-pictures`, one picture for each item in `2-item-pictures`.
+   `3-paste-this.txt`, the six App Store pictures in `1b-app-pictures-medium` (the required medium iPhone box) and `1-app-pictures` (the large box), one picture for each item in `2-item-pictures`.
    Then the privacy label and age rating (Part 9).
 7. **Real test**: Part 10 or TestFlight (Part 12). Buy each item, delete the app, install again, tap **Restore Purchases**.
 8. **Send to Apple**: the privacy and support pages are online. Select both products, then **Add for Review**.
