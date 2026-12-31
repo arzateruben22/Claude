@@ -30,6 +30,7 @@ main https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (slug `13a6c5c6-a038-4e48
 version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. Check the live version with get_artifact, then list_files, then publish_files with the slug and base_version, then list_files again (game.js and parts.js must match; index.html gets a small wrapper from the server).
 
 **In flight, in this order**
+| **LIVE since 11:15 AM PT Dec 31** | live177: the owner's voice 9 for Unstoppable Heat. Next: App Store pictures 03, 04, 05 | main `1798744544-bf4c`, V&V `1798744548-cc37` |
 | **LIVE since 11:06 AM PT Dec 31** | live176: no comic page, the drive never stops for Unstoppable Heat, the driver's thought cloud. Next: the owner's pick of voice and song | main `1798744001-54aa`, V&V `1798744005-56ab` |
 | **LIVE since 11:46 PM PT Dec 30** | live175: the picked wrap on the driven car only, a resting garage card put back in the middle | main `1798703200-e953`, V&V `1798703203-581f` |
 | **LIVE since 8:48 PM PT Dec 29** | live174: voice 3 for Unstoppable Heat (ChatGPT may send a better one). Next: App Store pictures 03, 04, 05. | main `1798606082-d177`, V&V `1798606085-a981` |

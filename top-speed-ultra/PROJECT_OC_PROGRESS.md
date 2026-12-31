@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## 2026-12-31, 11:15 AM PT: live177, the owner's voice for Unstoppable Heat
+
+- Voice 9 of the owner's nine samples is in (`src/game/audio/radio/heat6.mp3`, stereo, 4.2 s with its echo; `tools/heat6-club.py voice <take> <out> 1.5`). The song is the one it had.
+- The jets set off at 2.5 s and are heard at 3.8 s, as the words end; the song comes in as the last echo goes, at 4.7 s. In the test the echo now has until 1.1 s after the jets (it had to be out by 0.35 s after): the words end before them.
+- Tests: unstoppable-heat 11/11, the drive in the real page (Retro day) passed, app shell 20/20, tsc clean, tour done. NOT RUN: an iPhone, the full suite; nobody has listened to it inside the game yet.
+
 ## 2026-12-31, 11:06 AM PT: live176, Unstoppable Heat never stops the drive
 
 - **The comic page is out** (its picture, faces, slam and the 3.25 s freeze; about 0.6 MB of pictures and code). The brakes are cut, the voice plays, the
