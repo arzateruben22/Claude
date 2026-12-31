@@ -103,7 +103,9 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
   const pass=lot.id===2545&&i>=10&&i<=12;
   const top=lot.h*.1,deck=top-.64,first=deck-3.16*(lot.n-1);
   const base=pass?3.62:-.12;
-  const rich=front||style.kind==='hotel'&&W>13;
+  // Guests see the hotel from the south and east. Keep the service
+  // elevations recessed, but omit the extra reveals on those two sides.
+  const rich=front||style.kind==='hotel'&&W>13&&(w.s>.7||w.c>.7);
   const {paint,trim}=style;
   const exposed=front||W>5.6;
   if(lot.id===3883&&i===31){
@@ -133,12 +135,15 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
     if(head<=sill+.12){w.face(0,W,low,high,0,paint);continue;}
     w.face(0,W,head,high,0,paint);
     w.b.tone(.81,.81,awning?.52:.91,awning?.52:.91);
+    // A single pier spans the previous right jamb and this left jamb.
+    let pier=0;
     for(let k=0;k<count;k++){
       const a=k*pitch,c=(k+1)*pitch,m=(a+c)/2,entry=k===door&&!floor;
       const half=entry?.90:pitch*(rich?.386:.297),l=m-half,r=m+half;
       const seed=lot.id+floor*13+i*7+k;
-      w.face(a,l,low,head,0,paint);
-      w.face(r,c,low,head,0,paint);
+      w.face(pier,l,low,head,0,paint);
+      pier=r;
+      if(k===count-1)w.face(r,W,low,head,0,paint);
       if(entry){
         w.doors(m,0,seed,ultra);
         w.face(l,r,2.2,head,0,trim);

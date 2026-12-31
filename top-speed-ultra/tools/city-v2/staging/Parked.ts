@@ -27,7 +27,7 @@ export function parked(b:Batch,x:number,z:number,color:number,seed:number) {
     b.patch(color,indices,vertices,shades);
   };
   for(let k=0;k<5;k++)band(k,k+1);
-  const roof=wagon?1.586:1.365, back=wagon?-1.819:-1.43, trail=wagon?-1.451:-.799;
+  const roof=wagon?1.505:1.329, back=wagon?-1.768:-1.43, trail=wagon?-1.37:-.799;
   const end=.176, half=wagon?.68:.623;
   const axles=[-1.366,1.347], sides=[-1,1];
   const foot=(s:number,d:number)=>point(s*.8,belt-.004,d);
@@ -39,7 +39,21 @@ export function parked(b:Batch,x:number,z:number,color:number,seed:number) {
     b.quad(rubber,...point(-.555,.26,d+s*.006),...point(.555,.26,d+s*.006),
       ...point(.489,.384,d+s*.006),...point(-.489,.384,d+s*.006));
     b.quad(glass,...foot(s,back),...foot(s,.874),...top(s,end),...top(s,trail));
-    b.tone(.48,.67,1.37,1.61);
+    b.tone(.35,.51,2.49,2.11);
+    // Upper daylight moulding follows the glass rake. The warm paint
+    // catches the light a little above the dark rocker panel.
+    const cut=(d:number,t:number)=>point(s*(.803+(half-.8)*t),belt+(roof-belt)*t,d);
+    b.quad(steel,...cut(back,0),...cut(.874,0),...cut(.85,.046),...cut(back+.033,.046));
+    b.quad(rubber,...point(.783*s,.201,-1.04),...point(.783*s,.201,1.03),
+      ...point(.832*s,.305,1.03),...point(.832*s,.305,-1.04));
+    // Side mirror stalk at the A pillar, and the two flush door pulls.
+    b.quad(rubber,...cut(.59,.054),...cut(.74,.054),...point(.995*s,belt+.1,.59),...point(.995*s,belt+.1,.48));
+    b.quad(color,...point(.89*s,belt+.065,.535),...point(1.052*s,belt+.065,.535),
+      ...point(1.018*s,belt+.153,.553),...point(.879*s,belt+.14,.548));
+    for(const h of wagon?[-1.095,-.334]:[-.595]){
+      const pull=(d:number,t:number)=>point((.818+.104*t)*s,belt-.198*t,d);
+      b.quad(steel,...pull(h,.41),...pull(h+.166,.41),...pull(h+.155,.568),...pull(h+.01,.568));
+    }
     for(const [lo,hi,width] of [[back,trail,.112],[-.461,-.458,.054],[.874,end,-.074]]) {
       b.quad(color,...point(.803*s,belt,lo),...point(.803*s,belt,lo+width),
         ...point((half+.006)*s,roof,hi+width),...point((half+.006)*s,roof,hi));
@@ -64,6 +78,17 @@ export function parked(b:Batch,x:number,z:number,color:number,seed:number) {
       b.patch(rubber,tyre,vertices);
       b.patch(rubber,fan,disc);
       b.patch(steel,fan,rim,[.8,.5,.6,1,1.16,1.3,1.17,.82,.74,.49]);
+      // Five graphite cutouts leave a single bright machined rim.
+      const holes:number[]=[],ind:number[]=[];
+      for(let j=0;j<5;j++){
+        const a=j*2*Math.PI/5;
+        for(const u of [-.43,0,.43]) {
+          const r=u===0?.047:.158;
+          holes.push(...point(s*.95,.326-r*Math.cos(a+u),axle+r*Math.sin(a+u)));
+        }
+        ind.push(3*j,3*j+1,3*j+2);
+      }
+      b.patch(0x383c40,ind,holes);
     }
   }
   for(const [base,tip] of [[back,trail],[.874,end]]){

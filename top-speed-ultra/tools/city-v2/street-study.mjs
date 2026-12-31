@@ -16,6 +16,9 @@ import {Kit} from './src/game/anaheim/Kit';
 import {Trees} from './src/game/anaheim/Trees';
 import {Planting} from './src/game/anaheim/Planting';
 import {tile,streetMaterial,cityLook} from './src/game/anaheim/StreetMesh';
+import { approachHarbor } from './src/game/anaheim/city-v2/HarborLoader';
+window.streetReady=(async()=>{
+await approachHarbor(-7879,-8414);
 const graph=new StreetGraph(),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 r.setSize(1080,540);r.toneMapping=T.ACESFilmicToneMapping;
 document.body.appendChild(r.domElement);
@@ -59,7 +62,8 @@ window.view=(v,t)=>{
   }
   r.render(scene,cam);
   return [r.info.render.triangles,r.info.render.calls,r.domElement.toDataURL('image/png')];
-};`},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}'},plugins:[{name:'raw',setup(b){
+};
+})();`},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}'},plugins:[{name:'raw',setup(b){
  b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'?{contents:readFileSync(path,'utf8'),loader:'text'}:undefined);
 }}]});
 const views={
@@ -85,6 +89,7 @@ try {
  writeFileSync(dir+'/index.html','<!doctype html><meta charset="utf-8"><body><script>window.__allStreets=true;</script><script src="study.js"></script>');
  writeFileSync(dir+'/study.js',script.outputFiles[0].contents);
  await page.goto(pathToFileURL(dir+'/index.html').href,{timeout:360000});
+ await page.evaluate(()=>window.streetReady);
  for(const t of flag('lights','golden,night,noon,wet').split(','))for(const key of Object.keys(views)){
    if(!new RegExp(flag('match','.*')).test(key+'-'+t))continue;
    const [tris,calls,url]=await page.evaluate(([v,t])=>window.view(v,t),[views[key],t]);

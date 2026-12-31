@@ -23,7 +23,12 @@ function bed(b:Batch,x:number,z:number,w:number,d:number,ultra:boolean) {
         px-.135*c,.381,pz+.135*s,px+.135*c,.381,pz-.135*s,px+r*s,y,pz+r*c);
       if(ultra&&k%4===0){
         const X=px+r*s,Z=pz+r*c;
-        b.triangle(i%3?0xec7358:0xb8396b,X-.093,y-.035,Z,X+.1,y,Z+.054,X,y+.145,Z);
+        // Fan the petals from the actual leaf tip. All three faces
+        // meet there even when seen along the first petal's edge.
+        const rose=i%3?0xec7358:0xb8396b;
+        b.triangle(rose,X,y,Z,X-.072,y+.083,Z+.023,X+.033,y+.111,Z-.052);
+        b.triangle(0xf78968,X,y,Z,X+.033,y+.111,Z-.052,X+.081,y+.056,Z+.05);
+        b.triangle(rose,X,y,Z,X+.081,y+.056,Z+.05,X-.072,y+.083,Z+.023);
       }
     }
   }

@@ -136,3 +136,14 @@ The motel office legend clears the pier. The booths now have connected guest pro
 Original plain anaheim-budget FAILED with “Did not start in Anaheim” on the frozen build. Open-street diagnostic started. No budget verdict follows from a failed start.
 
 NEXT. Tighten the flowers and parked car detailing. Reduce the GPU buffer growth by joining coplanar piers, retaining the richer south and east hotel frontage. Add an on-approach loader for the architecture. Retest the cuts and clearance. Continue monitoring the untouched matrix, parked retakes and original web suites.
+
+## 07:45 PT · Loading and geometry
+
+[Original night portrait cameras](control-review/Night-Tall.jpg). All 24 viewed. A large sign crossing the road, patches of black in painted lanes and the view through the passenger window are especially worth verifying at the same poses. No edited game image used. Ultra graphics sold separately.
+
+[Ninth study](workshop/ninth-light-study.jpg). Fifteen views at noon, golden hour and night. The flower petals now share points with the leaves. Parked cars have flush pulls, mirrors, five-spoke wheels and dark sills. The hotel gets its more expensive balconies on the two street elevations. Piers between adjacent windows use a single face. On the isolated assembled game sources the wall check now counts 40,341 Ultra triangles, 18,056 Retro and 44 glazed door leaves in each. Staged eighth study had 44,255 and 19,712. All 34,489 wall probes per tier passed. Clearance and lettering passed again, nearest service path clearance 1.843 m. This does not prove an improvement in whole-frame GPU cost.
+
+HarborLoader defers the building generator until the player enters a 1,050 m approach, allowing for the 663 m maximum streaming reach into a lot. It uses the project’s own lazy import mechanism. Direct starts use the pre-existing preparation step. Motion never waits on the import. Simulated closed, near, far and failed import checks passed. The single-file page still contains the compressed source of dynamic chunks. It evaluates them on demand. A physical phone, load latency at speed, final district tests and memory are NOT PROVEN.
+
+Problems. Noon still shows generic shelving in the diner and reception. The market side needs its identity and the hotel corner needs a grounded entrance. Original plain web and the open diagnostic are separate. The WebGL checks continue in the software renderer.
+NEXT. Reuse one continuous dining room at all times, integrate the shade fixture checks, review the market stand and entry details, repeat the full geometry tests. Retain and review every failed camera report. The command for assembling the complete original set is in the 07:31 entry.
