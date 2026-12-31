@@ -145,12 +145,12 @@
 --- a/top-speed-ultra/src/game/anaheim/District.ts
 +++ b/top-speed-ultra/src/game/anaheim/District.ts
 @@ -1,3 +1,5 @@
-+import { approachHarbor } from './city-v2/HarborLoader';
++import { approachHarbor, prepareHotel } from './city-v2/HarborLoader';
 +import { harborRange,pavingWet } from './city-v2/HarborZone';
  import { forgetStreets } from './KitRules';
  import type { Banner } from './Banners';
  import * as THREE from 'three';
-@@ -6,7 +8,7 @@
+@@ -6,11 +8,11 @@
  import { Path, ORIGIN } from '../world/Path';
  import { clamp } from '../util';
  import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
@@ -159,6 +159,11 @@
  import { LocalTraffic } from './LocalTraffic';
  import type { Court } from './VenueLots';
  import { Crosswalks } from './Crosswalks';
+-import { tile, streetMaterial, cityLook } from './StreetMesh';
++import { Batch, tile, streetMaterial, cityLook } from './StreetMesh';
+ import { NeonSigns, type NeonSign, type Glint } from './Neon';
+ import { Mirror, MIRROR_LAYER } from './Mirror';
+ import { BOWL } from './TowerPlan';
 @@ -68,7 +70,7 @@
    // Look up the actual directed approach, using the same clock and stop
    // stripe as the visible signal. A longer queue needs a stopped leader.
@@ -184,7 +189,7 @@
        this.wanted.clear();
        for (let radius=0; radius<=2; radius++) {
          for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
-@@ -388,7 +392,14 @@
+@@ -388,19 +392,32 @@
          this.signs.delete(id); this.glints.delete(id);
        }
      }
@@ -200,7 +205,18 @@
      this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
      const day = this.look.day.value > 0;
      const leaf = this.look.leaf.value > 0;
-@@ -400,7 +411,7 @@
+     if (this.wasDay && !day || this.wasLeaf && !leaf) releaseDay(!leaf);
+     this.wasDay = day; this.wasLeaf = leaf;
+-    if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
++    if (this.wanted.size === this.active.size) {
++      // Never compete with a new tile in the same tick. Begin the large
++      // hotel while its tile is still beyond this district's outer ring.
++      if (prepareHotel) prepareHotel(this.graph,Batch,this.detail.value &&
++        !this.wanted.has(-53050) && harborRange(x,z)<=1050);
++      this.plant(); this.lights?.animate(this.time); return;
++    }
+     for (const id of this.wanted) if (!this.active.has(id)) {
+       const j = Math.round(id/1000), i = id - j*1000;
        const signals:Approach[] = [], banners:Banner[] = [];
        if (this.bowlTile===undefined &&
            Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
@@ -209,7 +225,7 @@
        if(banners.length) this.banners.set(id,banners);
        if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
        if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
-@@ -414,7 +425,7 @@
+@@ -414,7 +431,7 @@
      this.lights?.update(this.junctions,this.banners);
      this.lights?.animate(this.time);
      // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
@@ -218,6 +234,14 @@
      this.neon?.update(this.signs,this.glints,this.towerSet);
    }
 
+@@ -439,6 +456,7 @@
+     }
+   }
+   dispose() {
++    prepareHotel?.(this.graph,Batch,false);
+     this.group.removeFromParent();
+     forgetStreets();
+     for (const mesh of this.active.values()) mesh.geometry.dispose();
 --- a/top-speed-ultra/src/game/anaheim/Crosswalks.ts
 +++ b/top-speed-ultra/src/game/anaheim/Crosswalks.ts
 @@ -1,6 +1,6 @@
@@ -277,16 +301,29 @@
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -56,6 +61,8 @@
+@@ -56,6 +61,21 @@
  export const INSIDE = 8192;
  const ROOM = { room: 0, nx: 0, nz: 0 };
  export class Batch {
++  // Append a complete static hotel shell in the ordinary lot order. Keep
++  // the near indices separate. Walk the arrays to avoid a large argument
++  // list and to preserve full precision before packing at tile completion.
++  hotelShell(other:Batch){
++    const start=this.light.length;
++    append(this.pos,other.pos);append(this.rgb,other.rgb);
++    append(this.light,other.light);append(this.skins,other.skins);append(this.paving,other.paving);
++    append(this.indices,other.indices,start);append(this.trim,other.trim,start);
++    for(const lamp of other.lamps)this.lamps.push(lamp);
++    function append(to:number[],from:number[],offset=0){
++      for(let i=0;i<from.length;i++)to.push(from[i]+offset);
++    }
++  }
 +  harborDetail=false;
 +  surveyed=false;
    fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
    private pos: number[] = [];
    private indices: number[] = [];
-@@ -394,6 +401,8 @@
+@@ -394,6 +414,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -295,7 +332,7 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
-@@ -585,6 +594,7 @@
+@@ -585,6 +607,7 @@
      geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
      const mesh = new THREE.Mesh(geo,mat);
      mesh.receiveShadow = true;
@@ -303,7 +340,7 @@
      mesh.userData.neon = spreadNames(this.neon);
      mesh.userData.glints = this.glints;
      mesh.userData.gates = this.gates;
-@@ -594,9 +604,15 @@
+@@ -594,9 +617,15 @@
      return mesh;
    }
  }
@@ -320,7 +357,7 @@
    for (const road of graph.cells.get(id) ?? []) {
      const arms=road.departure ? [] : approaches(graph,road);
      b.road(road,id,graph,arms);
-@@ -683,6 +699,7 @@
+@@ -683,6 +712,7 @@
  export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
    const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
    mat.onBeforeCompile = shader => {
@@ -328,7 +365,7 @@
      shader.uniforms.urbanNight = night;
      shader.uniforms.urbanDetail = ultra;
      shader.uniforms.urbanWet = look.wet;
-@@ -711,6 +728,7 @@
+@@ -711,6 +741,7 @@
          if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
        #endif`);
      shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
@@ -336,7 +373,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -734,6 +752,7 @@
+@@ -734,6 +765,7 @@
        float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
        if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
        vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
@@ -344,7 +381,7 @@
        float roomK = 0., wallShade = 1., leafK = 0.;
        if (street.x > 0. && street.x < 0.95) {
          float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
-@@ -899,7 +918,12 @@
+@@ -899,7 +931,12 @@
        }
        // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
        // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
@@ -358,7 +395,7 @@
          float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
          vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
-@@ -920,7 +944,102 @@
+@@ -920,7 +957,102 @@
          // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
@@ -462,7 +499,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1129,9 @@
+@@ -1010,7 +1142,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -472,7 +509,7 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1049,6 +1170,7 @@
+@@ -1049,6 +1183,7 @@
        #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
        #include <lights_fragment_begin>
        #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -480,7 +517,7 @@
        reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
        .replace('#include <opaque_fragment>', `
        // Cool skylight separates silhouettes from the unlit stretches.
-@@ -1111,6 +1233,54 @@
+@@ -1111,6 +1246,54 @@
          float upK = (0.04 + 0.96 * under * under) * (0.4 + 0.6 * exp(-max(street.z - 2., 0.) / 6.)) + 0.35 * rimL * under;
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
@@ -535,7 +572,7 @@
        }
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
-@@ -1224,6 +1394,23 @@
+@@ -1224,6 +1407,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -720,7 +757,7 @@
    if (id === CLAUDINA) b.venue(()=>cantina(b));
    if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
    for (const data of graph.lots.get(id) ?? []) {
-+    if(harborBuilding && inHarbor(data[0]/10,data[1]/10) && harborBuilding(b,data,b.harborDetail)) {
++    if(harborBuilding && inHarbor(data[0]/10,data[1]/10) && harborBuilding(b,data,b.harborDetail,graph)) {
 +      b.surveyed=true;
 +      continue;
 +    }

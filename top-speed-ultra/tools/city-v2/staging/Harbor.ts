@@ -2,6 +2,7 @@ import { dinerWalk,motelCourt } from './Forecourt';
 import { ShapeUtils, Vector2 } from 'three';
 import survey from '../../../data/anaheim/harbor-v2.json';
 import type { Batch } from '../StreetMesh';
+import type { StreetGraph } from '../StreetGraph';
 import { edge, type Lot, Wall } from './Wall';
 import { diner } from './Diner';
 import { motel } from './Motel';
@@ -185,9 +186,48 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
   }
 }
 
-export function harborBuilding(b:Batch,data:number[],ultra:boolean){
+// Build the longest frontage one survey edge at a time. A district
+// owns at most one scratch shell. It owns no GPU resources. The
+// complete shell is consumed once and never kept as a second copy.
+type Work={shell:Batch,wall:number};
+const hotels=new WeakMap<StreetGraph,Work>();
+const inn=survey.lots.find(lot=>lot.id===3867)!;
+const palette=finishOf(inn);
+function advance(work:Work){
+  const {shell,wall}=work;
+  if(wall===-1)roofDeck(shell,inn,inn.h*.1-.64);
+  else if(wall<inn.p.length/2)frontage(edge(shell,inn,wall),inn,wall,palette,true);
+  else if(wall===inn.p.length/2)miramar(shell,inn,true);
+  else return false;
+  work.wall++;
+  return true;
+}
+
+export function prepareHotel(graph:StreetGraph,ctor:typeof Batch,needed:boolean) {
+  if(!needed){hotels.delete(graph);return;}
+  let work=hotels.get(graph);
+  if(!work){
+    work={shell:new ctor(),wall:-1};
+    work.shell.harborDetail=true;
+    hotels.set(graph,work);
+  }
+  advance(work);
+}
+
+export function harborBuilding(b:Batch,data:number[],ultra:boolean,graph?:StreetGraph){
   const lot=lots.get(data[0]*1e6+data[1]);
   if(!lot)return false;
+  if(lot.id===3867 && graph){
+    const work=hotels.get(graph);
+    if(work){
+      hotels.delete(graph);
+      if(ultra){
+        while(advance(work)){ /* direct relocation can consume a partial shell */ }
+        b.hotelShell(work.shell);
+        return true;
+      }
+    }
+  }
   if(lot.id===3869){diner(b,lot,ultra);dinerWalk(b,ultra);}
   else if(lot.id===3868){motel(b,lot,ultra);motelCourt(b,ultra);}
   else {

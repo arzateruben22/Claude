@@ -2,6 +2,7 @@ import { harborRange } from './HarborZone';
 
 type Build = typeof import('./Harbor')['harborBuilding'];
 export let harborBuilding:Build|undefined;
+export let prepareHotel:typeof import('./Harbor')['prepareHotel']|undefined;
 let loading:Promise<void>|undefined;
 
 // A two-tile window at 160 m/tile, the current tile's far edge, and the
@@ -13,6 +14,7 @@ export function approachHarbor(x:number,z:number) {
   if (harborBuilding || harborRange(x,z)>1050) return;
   return loading ??= import('./Harbor').then(module=>{
     harborBuilding=module.harborBuilding;
+    prepareHotel=module.prepareHotel;
   },()=>{
     // A failed network fetch must not start a new request every frame.
     // Retain the original buildings for the rest of this page session.

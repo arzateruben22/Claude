@@ -1,6 +1,7 @@
 // Run in the game folder on Node 24:
 // node tests/city-v2-stream-cost.mjs --before=. --src=tests/out/city-v2/assembled10
 // After integration point --before at an unmodified game tree and --src at .
+// --idle also checks the actual District warm path over 40 idle ticks.
 // Host CPU diagnostic only. No GL, GPU residency estimate, frame test or soak.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -85,7 +86,7 @@ function buffers(g){
     sha256:digest.update(g.index.array).digest('hex')};
 }
 
-async function run(init,name,open,ultra,links=south){
+async function run(init,name,open,ultra,links=south,idle=false){
   globalThis.__allStreets=open;
   const module={};
   init(module,observeTile);
@@ -96,6 +97,14 @@ async function run(init,name,open,ultra,links=south){
   const ids=new Set(lots.map(l=>lib.key(l.x/10,l.z/10)));
   const rows=[],active=new Set();
   let at,slot,loadAt,live=0,peakBytes=0,packMs=0,primed=false;
+  let merges=0,peakIdleCpuMs=0;
+  if(idle){
+    const merge=lib.Batch.prototype.hotelShell;
+    lib.Batch.prototype.hotelShell=function(b){
+      merges++;
+      return merge.call(this,b);
+    };
+  }
   const pack=lib.Batch.prototype.mesh;
   lib.Batch.prototype.mesh=function(...args){
     const t=cpu(),result=pack.apply(this,args);
@@ -145,6 +154,15 @@ async function run(init,name,open,ultra,links=south){
     slot=0;
     // Drain each five-tile strip at its entry pose, one request per call.
     do {city.stream(at.x,at.z,1);assert(slot<=25)} while(!city.ready);
+    if(idle&&loadAt&&links===south&&rows.length===0&&at===loadAt){
+      const start=slot;
+      for(let i=0;i<40;i++){
+        const t=cpu();
+        city.stream(at.x,at.z,1);
+        peakIdleCpuMs=Math.max(peakIdleCpuMs,cpu()-t);
+      }
+      assert.equal(slot,start,'tile regenerated at rest');
+    }
     for(const id of ids){
       assert.equal(city.tiles.has(id),active.has(id));
       if(!active.has(id))for(const map of [city.junctions,city.banners,city.signs,city.glints])
@@ -158,7 +176,8 @@ async function run(init,name,open,ultra,links=south){
   assert.equal(!!loadAt,!!lib.approachHarbor&&open);
   city.dispose();
   const peak=rows.reduce((a,b)=>a.buildCpuMs>b.buildCpuMs?a:b);
-  const summary={name,loadZ:loadAt?round(loadAt.z):null,peakBytes,peakCpuTile:peak.id,
+  if(idle)assert.equal(merges,1,'prepared hotel was not used exactly once');
+  const summary={name,merges,peakIdleCpuMs:round(peakIdleCpuMs),loadZ:loadAt?round(loadAt.z):null,peakBytes,peakCpuTile:peak.id,
     peakBuildCpuMs:peak.buildCpuMs,peakBuildWallMs:Math.max(...rows.map(r=>r.buildWallMs)),
     released:rows.length};
   console.log(summary);
@@ -175,9 +194,12 @@ const runs=[
   await run(candidate,'after-retro',true,false),
   await run(candidate,'after-ultra-north',true,true,north),
 ];
-const folder='tests/out/city-v2/stream-cost';
+const idle=process.argv.includes('--idle');
+if(idle)runs.push(await run(candidate,'after-ultra-warm',true,true,south,true));
+const folder='tests/out/city-v2/stream-cost'+(idle?'-idle':'');
 mkdirSync(folder,{recursive:true});
 writeFileSync(folder+'/tiles.json',JSON.stringify({node:process.version,before,src,runs},null,2)+'\n');
 const hashes=run=>Object.fromEntries(run.rows.map(row=>[row.id,row.sha256]));
 assert.deepEqual(hashes(runs[0]),hashes(runs[1]),'changed closed tile buffers');
 assert.deepEqual(hashes(runs[3]),hashes(runs[5]),'direction-dependent tile buffers');
+if(idle)assert.deepEqual(hashes(runs[3]),hashes(runs[6]),'prepared vs direct tile buffers');
