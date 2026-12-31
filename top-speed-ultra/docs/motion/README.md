@@ -45,3 +45,5 @@ The patio recorder uses the real venue's camera and fixed simulation clock. Buil
 Open the single HTML export directly in a browser or serve it as static HTML. No game server, account or network requests are needed. Select the person, then their movement, then the camera. Pause before using Step. The frame-rate menu changes simulation time per step. The playback menu slows the view. The recorded [portrait](review/phone-portrait.png) and [landscape](review/phone-landscape.png) pages show the controls and skeleton. These are full-page screenshots, including the text below the initial viewport. Rotate or scroll to reach it.
 
 To check the export on a desktop, run `node tools/motion/phone.mjs tests/out/motion/site` after the studio build. The check uses a touch-enabled Chromium context. A physical iPhone still needs testing.
+
+After a complete minute run `node tools/motion/venue-proof.mjs patio` with the same label. It checks the camera drift, time of day, frame count, distinct images and encoded duration, then makes a review sheet at five-second intervals.

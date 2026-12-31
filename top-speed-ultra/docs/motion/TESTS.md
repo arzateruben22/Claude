@@ -48,3 +48,7 @@ The [31-file check](review/checked-types.txt) reported zero diagnostics. It chec
 ### Repeated timings
 
 `node tools/motion/cost-series.mjs` runs three fresh processes, with the original threshold in every one. Any failed child leaves the series red. This retains a complete independent log and every reported median. The fixture measures the rig update, including the extra leg updates. It does not measure renderer calls or establish iPhone performance.
+
+### Solver at 97964951f
+
+[Five retests](review/solver-979.txt). Cost, planted feet, joint angles and rates, dance and time-step checks passed. The 48-body preflight reported 1.582 ms per frame on the original and 1.041 ms on the revision. The measured retained difference was −2,096,916 bytes. The gzip change on the two test bundles was +16,631 bytes. Process order and shared load varied, so this does not prove the game became faster or smaller. The maximum planted drift at tested pose times was 0.171 cm. The 30 and 120 Hz probes matched 60 Hz to three decimal places in degrees and mm.

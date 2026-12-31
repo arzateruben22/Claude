@@ -1,0 +1,39 @@
+Retained bytes per 48 rigs, baseline 4146576 current 2049660
+Rig preflight only. 48 actors. Median CPU ms/frame old 1.582 new 1.041 delta -0.540
+Retained rig delta -2096916 bytes. Gzip difference of measurement bundles 16631 bytes.
+cost PASS 38.42s
+PASS idle drift 0.000 cm (jas-cruz at 60) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran at 120)
+PASS walk drift 0.171 cm (chad@5 poses/s at 60) below 0.000 cm (marcus-bell@30 poses/s at 60) gap 0.000 cm (marcus-bell at 120)
+PASS side drift 0.000 cm (mateo-reyes at 120) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (marcus-bell at 30)
+PASS back drift 0.035 cm (chad at 120) below 0.000 cm (chad at 120) gap 0.000 cm (marcus-bell at 60)
+PASS corner drift 0.171 cm (chad@5 poses/s at 60) below 0.000 cm (chad at 120) gap 0.000 cm (marcus-bell at 120)
+PASS slope drift 0.171 cm (chad at 30) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (chad at 120)
+PASS curb drift 0.171 cm (chad at 30) below 0.000 cm (chad at 60) gap 0.000 cm (marcus-bell at 120)
+feet PASS 9.80s
+PASS idle knee 3.4 24.9 elbow 9.8 118.1 speed 224 danny-tran/foreR/110 change 2650 jas-cruz/shinL/99
+PASS walk knee 3.4 81.5 elbow 9.9 35.2 speed 676 jas-cruz/shinL/52 change 30477 danny-tran/shinR/237
+PASS turn knee 3.4 67.0 elbow 9.8 118.1 speed 494 mateo-reyes/shinR/112 change 27248 mateo-reyes/shinR/113
+PASS side knee 3.4 59.6 elbow 9.9 39.9 speed 577 chad/shinL/237 change 34527 chad/shinL/238
+PASS back knee 3.4 71.0 elbow 9.9 34.6 speed 772 jas-cruz/shinL/42 change 27566 chad/shinR/223
+PASS corner knee 3.4 81.5 elbow 9.9 36.2 speed 676 jas-cruz/shinL/52 change 32279 jas-cruz/shinR/86
+PASS jog knee 3.4 98.8 elbow 9.9 93.3 speed 1000 jas-cruz/shinL/36 change 34652 danny-tran/shinL/36
+joints PASS 15.98s
+96 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+118 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+dance PASS 7.56s
+Standing comparisons: 273000 max displacement mm 0.0877 max angle deg 0.3119
+mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 34, 'thighL' ]
+mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 34, 'thighL' ]
+danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 4, 'handR' ]
+danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 4, 'handR' ]
+marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 7, 'chest' ]
+marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 7, 'chest' ]
+kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'handR' ]
+kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'handR' ]
+leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 26, 'thighL' ]
+leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 26, 'thighL' ]
+jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 7, 'armL' ]
+jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 7, 'armL' ]
+chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 3, 'foreL' ]
+chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 3, 'foreL' ]
+rate PASS 5.63s

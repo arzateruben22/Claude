@@ -39,7 +39,7 @@ try {
     // Give first person a moment to finish interpolating away from
     // the third-person pose. No input, transition or camera cut in take.
     o.stepFrames(walk?5:12,walk?1/30:1/12,null,13);
-    return {pose:spot.pose,camera:o.camera(),clock:o.clock(),view:walk?'third':'first'};
+    return {pose:spot.pose,camera:o.camera(),clock:o.clock(),view:o.settings().view};
   },walk);
   console.log('camera',meta.camera);
   for(let i=0;i<Math.round(fps*seconds);i++) {
@@ -63,6 +63,13 @@ try {
     meta.frames++;
     if(i%fps===0){save();console.log(i/fps,'seconds',jpeg.length,'bytes')}
   }
+  // Full stats run extra render passes. Read those only after all
+  // pictures have been saved, and report the last frame as one sample.
+  meta.last=await page.evaluate(()=>{
+    const o=window.__onfoot;
+    const {quality,view,calls,triangles,textures,geometries,programs,simMs}=o.stats();
+    return {quality,view,calls,triangles,textures,geometries,programs,simMs};
+  });
   save();
   if(!walk)assert(meta.maxDrift<.01,'Standing camera moved by '+meta.maxDrift+' m');
   execFileSync('ffmpeg',['-loglevel','error','-y','-threads','1','-filter_threads','1','-framerate',rate,'-i',dir+'/%04d.jpg',
