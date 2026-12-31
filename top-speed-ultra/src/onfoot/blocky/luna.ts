@@ -122,7 +122,7 @@ export function buildLuna(o: PersonOptions): Person {
   const EYE: V3 = [0, FIT.chinY + 68 * PX, 66 * PX], HJ = J[B.head];
   const p: Person = {
     group, options: o, rig,
-    setExpression(name, w = 1) { if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; } expr = name; if (name === 'laugh') anim.play('laugh'); },
+    setExpression(name, w = 1) { if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; } expr = name; anim.express(name); if (name === 'laugh') anim.play('laugh'); },
     say(line, seconds) { speech.say(line,seconds); },
     hear(seconds) { speech.hear(seconds); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },

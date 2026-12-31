@@ -245,7 +245,17 @@ export class HandRig {
       const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
       // (how far the shared animation closes the hand: 14 degrees as it hangs, less as it opens in talk)
       const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = (this.full && name === 'rest' ? HANG : CLOSED[this.id]?.[name]) ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
-      for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : (a.t[j] ?? 0) + (name === 'cup' && j === 1 ? this.snug : 0), w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
+      for (let i = 0; i < 21; i++) {
+        const f = Math.min(4, i >> 2), j = i - f * 4;
+        const v = f < 4 ? a.f[f][j] : (a.t[j] ?? 0) + (name === 'cup' && j === 1 ? this.snug : 0);
+        const w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0;
+        const life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t*.5+f*1.1+s.sd) : 0;
+        // The index starts the opening. Reverse the order as the
+        // hand relaxes. Object grips keep their exact timing.
+        const stagger = name==='rest' && f<4 && k<1;
+        const speed = stagger ? 1+.095*(e>0 ? 1.5-f : f-1.5) : 1;
+        s.now[i] += (lerp(v,w,e)+life-s.now[i])*Math.min(1,speed*k);
+      }
       this.lay(s, s.now);
     }
   }

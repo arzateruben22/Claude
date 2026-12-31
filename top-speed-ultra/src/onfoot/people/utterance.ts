@@ -33,10 +33,13 @@ export class Utterance {
   private listen = -1;
   private listenFor = 0;
   private side: number;
+  private energy = 0;
+  private drift = 0;
   shape = 0;
   blink = false;
   active = false;
   stroke = 0;
+  release = 0;
   glance = 0;
   lift = 0;
   nod = 0;
@@ -45,6 +48,8 @@ export class Utterance {
   constructor(private random: ()=>number) {
     this.blinkIn = 2 + random()*3;
     this.side = random() < .5 ? -1 : 1;
+    this.energy = .65+.35*random();
+    this.drift = .23*random()-.11;
   }
 
   private event(shape: Shape, weight: number, mark = false) {
@@ -108,7 +113,8 @@ export class Utterance {
   step(dt: number, yaw: number, level?: number) {
     this.blinkAge+=dt;
     this.blinkIn-=dt;
-    if(Math.abs(yaw-this.lastYaw)>.18 && this.blinkAge>2.3) this.blinkIn=Math.min(this.blinkIn,.04);
+    const turn = Math.abs(yaw-this.lastYaw);
+    if(turn>.18 && turn<Math.PI*2-.18 && this.blinkAge>2.3) this.blinkIn=Math.min(this.blinkIn,.04);
     this.lastYaw=yaw;
     if(this.blinkIn<=0) {
       this.blinkAge=0;
@@ -117,6 +123,7 @@ export class Utterance {
     this.blink=this.blinkAge<.115;
     let stroke=0,glance=0,lift=0,nod=0,lean=0;
     this.shape=Shape.Rest;
+    if(!this.active && this.listen<0 && this.stroke+this.release+Math.abs(this.glance)+this.lift+this.nod+this.lean<1e-5)return;
     this.elapsed+=dt;
     if(this.elapsed+1e-6>=this.dur)this.active=false;
     if(this.active) {
@@ -136,7 +143,7 @@ export class Utterance {
         const center=((this.ends[j]+(this.ends[j-1]||0))*.5)/this.total*this.dur;
         stroke=Math.max(stroke,bell(this.elapsed,center,.24,.39));
       }
-      glance=this.side*bell(u,.45,.15,.22);
+      glance=this.side*bell(u,.45+this.drift,.15,.22);
       lift=this.question?bell(u,.88,.23,.14):0;
     } else if(this.listen>=0){
       this.listen+=dt;
@@ -147,10 +154,11 @@ export class Utterance {
       if(t>this.listenFor+.45)this.listen=-1;
     }
     const k=1-Math.exp(-dt/.085);
-    this.stroke+=(stroke-this.stroke)*k;
+    this.release+=(this.stroke-this.release)*(1-Math.exp(-dt/.132));
+    this.stroke+=(stroke*this.energy-this.stroke)*k;
     this.glance+=(glance-this.glance)*k;
     this.lift+=(lift-this.lift)*k;
-    this.nod+=(nod-this.nod)*k;
+    this.nod+=(nod*this.energy-this.nod)*k;
     this.lean+=(lean-this.lean)*k;
   }
 }

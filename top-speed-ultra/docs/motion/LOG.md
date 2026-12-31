@@ -158,3 +158,9 @@ The third running pass was retested with joints, drive, run, rate, input and ble
 ## Dec 31 · 07:16 PT · First rendered dialogue pass
 
 [Front and side](review/speech-1.jpg). Jordy looks away and comes back. His mouth closes in the pause. Luna's lips look the same every time her mouth opens. The portraits also show five issues. Luna's special paint sheet has its vertical origin at the other end, the shortest vowels over-compress Jordy's bottom lip, the brow stays level until the chin rises, the eyes move with the whole head, and the wrists stop almost as soon as the hands arrive. The next pass fixes the mouth coordinate and taper and moves the eye and brow patches on the flat faces. A separate listening preview checks the head and upper body in the absence of mouth movement. The shader check now records failures printed only to the browser console.
+
+## Dec 31 · 07:23 PT · Second camera and third dialogue changes
+
+In the corrected close-ups, Luna's smaller openings now differ by a few pixels from her wide vowel. Jordy faces the listener on the last word. Both still settle the hand and elbow together. A loud syllable moves them as much as a quiet one, listeners mostly nod on the same delay, the same glance falls exactly halfway through every line and all the long fingers open at once. The next trial varies the glance and emphasis by person, trails the wrist behind the elbow and lets the sculpted fingers open in sequence. A brief expression now changes shoulder height, rib angle and head bearing on the shared rig. Public dialogue and staff lines are unchanged.
+
+The full source type check for the first speech composition was interrupted at 8:03 elapsed, exit 130, with no diagnostics produced yet. Its empty output and timing remain in the local tests directory. This is not a passing build. Check the currently changed files separately, then repeat full checks against the final revision. The later speech captures are still running in sequence.

@@ -148,7 +148,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     group, options: o, rig,
     setExpression(name, w = 1) {
       if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; }
-      expr = name; if (name === 'laugh') anim.play('laugh');
+      expr = name; anim.express(name); if (name === 'laugh') anim.play('laugh');
     },
     say(line, seconds) { speech.say(line,seconds); },
     hear(seconds) { speech.hear(seconds); },

@@ -119,6 +119,14 @@ export class Animator {
   t = 0;
   speed = 1.25;             // (kept for callers; the gait reads the body's real ground speed)
   seatHeight = 0.46;
+  private mood = '';
+  private moodAt = 0;
+  express(name: string) {
+    if (this.mood===name)return;
+    this.mood = name;
+    this.moodAt = this.t;
+  }
+
   voice?: Utterance;
   talkAmount = 0;           // 0..1, set by the face while a line is spoken (drives gesture energy)
   private seed: ReturnType<typeof rng>;
@@ -578,7 +586,7 @@ export class Animator {
       this.cur.root.copy(this.a.root);
     }
     const voice = this.voice;
-    if (voice) {
+    if (voice && (voice.active || voice.lean || voice.nod || voice.lift || voice.glance)) {
       const tilt = voice.glance, interest = voice.lean;
       this.rotPost(B.neck, Y, 8*DEG*tilt);
       this.rotPost(B.head, Y, 5*DEG*tilt);
@@ -586,6 +594,36 @@ export class Animator {
       this.rotPost(B.neck, X, -2.8*DEG*voice.lift);
       this.rotPost(B.head, X, (6.4*voice.nod-1.8*voice.lift)*DEG);
       this.rotPost(B.chest, X, 2.5*DEG*interest);
+      // The fingers settle after the wrist. The arm should never wait
+      // over the speaker's waist until the rest of the line is over.
+      const beat = voice.stroke-voice.release;
+      if (Math.abs(beat)>.002 && !this.load && this.wg<.01) {
+        this.rotPost(B.handL,X,-8*DEG*beat);
+        this.rotPost(B.handR,Z,-9*DEG*beat);
+        this.rotPost(B.fingL,this.armFlexL,-10*DEG*voice.release);
+        this.rotPost(B.fingR,this.armFlexR,-9*DEG*voice.release);
+      }
+    }
+    const age = this.t-this.moodAt;
+    if (this.mood && age<2.55 && this.wg<.95 && !this.trans) {
+      const u=DEG*sm(age/.31)*sm((2.55-age)/.8)*(1-this.wg);
+      let chin=0, cant=0, ribs=0, shoulders=0, turn=0;
+      switch(this.mood) {
+        case 'happy':case 'smile': chin=-2; ribs=-1; shoulders=1.7;break;
+        case 'proud': chin=-5; ribs=-3.8; shoulders=2.5;break;
+        case 'annoyed': chin=4; ribs=-2.8; turn=-9;break;
+        case 'doubt': cant=7; turn=5; ribs=-2;break;
+        case 'playful':case 'flirty': cant=-6; turn=-5; shoulders=2;break;
+        case 'bored': chin=5; ribs=3.8; shoulders=-3;turn=11;break;
+        case 'shocked':case 'surprised': chin=-5; ribs=-6; shoulders=5;break;
+        case 'scared': chin=4; ribs=6; shoulders=8; cant=-3;break;
+      }
+      this.rotPost(B.spine,X,ribs*u);
+      this.rotPost(B.head,Y,turn*u);
+      this.rotPost(B.neck,X,chin*u);
+      this.rotPost(B.head,Z,cant*u);
+      this.rotPost(B.clavL,Z,shoulders*u);
+      this.rotPost(B.clavR,Z,-shoulders*u);
     }
     this.recover();
     this.gaitPose();
