@@ -196,3 +196,9 @@ The [negative trial](review/wave-negative.txt) removed the greeting delay, then 
 The wider handshake initially missed by 2.077 cm. Raise the meeting point by 4.3 cm with increasing reach and let the solver make one additional correction. The larger two-distance check now measures 0.796 cm. The real release after a brief shove on the stick is being tested separately at three rates.
 
 [First full interruption trial](review/hand-2.txt) found a 1,208°/s upper-arm change after a nudge at 30 Hz. The arm did release. The 0.24 s envelope is too abrupt. Next trial extends it to 0.29 s, holding the same 1,100°/s ceiling. The controller, movement speed and first-step timing are unchanged. [The intentional one-frame palm displacement](review/hand-negative.txt) was caught on all seven body-relative poses.
+
+## Dec 31 · 07:38 PT · Third greeting camera
+
+[Sheet](review/wave-3.jpg), [quarter speed](review/wave-3.mp4). At frame 54 Chad's fingers show across his raised hand. In the first film the palm was almost invisible. Compare frames 13 and 17 for Tyrone's short sweep. Frame 94 in the side view shows the new gap between Danny and Leila, with both hands together inside it. The other view still hides most of Danny. I subsequently changed the studio's dual camera for two-person greetings so both positions are offset. Explicit front, side, back and top views remain axial. The available poses still need close inspection in each actual location. The interactions at this point are a sample, with no proof yet that every hand is clear in every outfit.
+
+The [third trial](review/hand-3.txt) passed. Facepalm recovery is fastest at 1,087°/s for one frame at 120 Hz, near the review ceiling. Release takes 0.267–0.300 s. These results are for a .088 s directional nudge during each of 23 overlays at three simulation rates. The next camera is the bench and high stool.

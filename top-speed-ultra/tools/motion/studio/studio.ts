@@ -110,7 +110,11 @@ function draw(){
   }
   renderer.setScissorTest(true);
   for (let i=0;i<list.length;i++) {
-    const view=list[i], c=cams[view], a=camYaw0+[0,-Math.PI/2,Math.PI,0][view],d=move==='speak'?3.8:9.7;
+    const view=list[i], c=cams[view];
+    // For a two-person handshake a straight front camera sees only one
+    // person's back. Keep explicit views exact and offset the dual view.
+    const yaw=pair&&layout==='pair'?(view===0?1.06:-1.51):[0,-Math.PI/2,Math.PI,0][view];
+    const a=camYaw0+yaw,d=move==='speak'?3.8:9.7;
     c.up.set(0,view===3?0:1,view===3?-1:0);
     if(view===3) c.position.set(camAt.x,d,camAt.z);
     else c.position.set(camAt.x+Math.sin(a)*d,1.33,camAt.z+Math.cos(a)*d);
@@ -296,7 +300,6 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
     for(let i=0;i<50;i++)other.update(1/60);
     scene.add(other.group);
     pair={person:other,bones,action:move};
-    camYaw0=Math.PI*.11;
   }
   if(['sit','stool','rise'].includes(move)){
     const s=move==='stool'?stool:seat;
