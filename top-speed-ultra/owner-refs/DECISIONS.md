@@ -3005,3 +3005,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "Is that still a copyright strike if we just say "America's most wanted, there's no going back"": answered: not copyright, a trademark risk (the TV show; a rival police chase game's title), so the line stays "Unstoppable heat. There's no going back."
 - On the bubble over the car (built, never on the links): "Make it look more like a cloud"; "And make sure it doesn't distract the driver as heat level 6 is intense": a small round-puffed cloud up in the sky beside the road, never over the road ahead, fading softly, 2.8 s.
 - On sample 7: "A little deeper and a little slower / extended": sample 8 (pitch 0.71, 11% slower, a longer echo on the last word).
+- On sample 8: "Slightly slower still and add in more voice effect but not deeper": sample 9 (the same pitch, 7% slower, the effect up by half).

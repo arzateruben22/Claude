@@ -6,7 +6,7 @@ chopped over a build, a riser, half a beat of nothing, then a rolling tech house
 import subprocess, sys
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
-PITCH, TEMPO = 0.71, 0.96      # ("A little deeper and a little slower / extended", 2026-12-31; sample 7: 0.77, 1.08; 6: 0.84, 1.08; 1 to 5: 0.9, 1)
+PITCH, TEMPO = 0.71, 0.89      # (the owner, 2026-12-31, sample by sample: 1 to 5: 0.9, 1; 6: 0.84, 1.08; 7: 0.77, 1.08; 8: 0.71, 0.96; 9: "slightly slower still and add in more voice effect but not deeper", fx 1.5)
 CLEAN = 'clean' in sys.argv; SR = 48000; rng = np.random.default_rng(66)
 def dec(f, af=None): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, *(['-af', af] if af else []), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
 def F(x, kind, f, o=2): return sosfilt(butter(o, f, kind, fs=SR, output='sos'), x, axis=0)
