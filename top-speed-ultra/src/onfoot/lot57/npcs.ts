@@ -968,7 +968,10 @@ export class Crowd {
       const taps = this.r() < 0.5;
       n.tx = taps ? post.workX : post.x; n.tz = z; n.th = taps ? post.workFace : post.face;
       n.route = [[n.x, n.z], [n.tx, n.tz]]; n.ri = 1; n.spd = 1.0;
-      n.then = () => { n.heading = n.th; n.wipeT = 5 + this.r() * 6; };
+      n.then = () => {
+        n.heading=n.th;n.wipeT=5+this.r()*6;
+        if(!this.reduced)this.clips.play(n.p,taps?'pour':'wipe',{upper:true,seconds:taps?2.8:n.wipeT-.3});
+      };
     } else if (n.role === 'busser') {
       if (n.wipeT > 0) return;
       this.busserLeg(n);
@@ -977,6 +980,7 @@ export class Crowd {
       n.heading += wrap(n.th - n.heading) * Math.min(1, dt * 3);
       if (n.role === 'host' && !n.greeted && Math.hypot(player.x - n.x, player.z - n.z) < 3.2 && !this.talkAny) {
         n.greeted = true; this.setAnim(n, 'talk'); n.p.setExpression('smile', 0.8); n.p.say('Welcome to Diamond Boulevard. Grab any open seat.', 2.4); n.speaking = true;
+        if(!this.reduced)this.clips.play(n.p,'admit',{upper:true});
         this.onCaption(n.name, 'Welcome to Diamond Boulevard. Grab any open seat.', 3); n.wipeT = 2.6;
       } else if (n.speaking && n.wipeT <= 0) { n.speaking = false; this.setAnim(n, 'idle'); }
     }
@@ -1283,7 +1287,7 @@ export class Crowd {
         n.waveT = 8.2 + (n.id % 4);
       }
     }
-    if ((n.role === 'busser' || n.role === 'barback') && !n.route && n.wipeT > 0) armPose(n.p, 'R', 0.8, 70 + 12 * Math.sin(this.simT * 5), 30 + 10 * Math.sin(this.simT * 5 + 1), this._q, this._ax, b);
+    if ((n.role === 'busser' || n.role === 'barback') && !n.route && n.wipeT > 0 && !this.clips.playing(n.p)) armPose(n.p, 'R', 0.8, 70 + 12 * Math.sin(this.simT * 5), 30 + 10 * Math.sin(this.simT * 5 + 1), this._q, this._ax, b);
     if (!n.held) return;
     // a sip every 40 to 90 s: the cup comes up to the mouth for about a second and a half
     n.sipT -= dt;

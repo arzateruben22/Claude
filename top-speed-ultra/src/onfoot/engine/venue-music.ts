@@ -13,6 +13,7 @@
 // sound like the same eight bars over and over. Played quietly (LEVEL), under the voices and the talk blips (about
 // -18 dB under them), through whatever the venue routes it into (its Music level, its walls and doors), fading in over
 // 2 s when it starts and out when it stops. Notes are scheduled a little ahead on a 100 ms timer, never per frame.
+import {startBeat,stopBeat} from './dance-clock';
 const LEVEL = 0.35;
 export type MusicStyle = 'lot' | 'bar';
 
@@ -69,18 +70,24 @@ export class VenueMusic {
     this.playing = true; live.add(this);
     this.next = t + 0.08;
     this.pump();
+    startBeat(this);
     this.timer = window.setInterval(this.pump, 100);
   }
   /** fade out over `fade` seconds and let the nodes go */
   stop(fade = 1) {
     if (!this.playing) return;
-    this.playing = false; live.delete(this);
+    this.playing = false; live.delete(this); stopBeat(this);
     clearInterval(this.timer); this.timer = 0;
     const o = this.out; this.out = null;
     if (!o) return;
     const t = this.ctx.currentTime;
     try { o.gain.cancelScheduledValues(t); o.gain.setValueAtTime(o.gain.value, t); o.gain.linearRampToValueAtTime(0, t + Math.max(0.05, fade)); } catch { /* closed */ }
     setTimeout(() => { try { o.disconnect(); } catch { /* gone */ } }, (fade + 0.5) * 1000);
+  }
+  get bpm(){return this.style.bpm}
+  get beat(){
+    if(!this.playing||this.ctx.state!=='running')return NaN;
+    return this.step*.25+(this.ctx.currentTime-this.next)*this.style.bpm/60;
   }
   report() {
     return { name: this.style.name, kind: this.kind, bpm: this.style.bpm, playing: this.playing, gain: this.out ? +this.out.gain.value.toFixed(4) : 0, level: LEVEL,

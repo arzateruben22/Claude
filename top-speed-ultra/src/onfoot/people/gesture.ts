@@ -77,7 +77,8 @@ export class Signals {
     const k=s(this.shelter);
     tilt(b[B.spine],X,5.6*k);tilt(b[B.neck],X,5.9*k);
     tilt(b[B.clavR],Z,-6*k);tilt(b[B.clavL],Z,9*k);
-    hand(b,-1,this.rig.armAngle,k,37,95,12,67,-17,-21,'open',29);
+    hand(b,-1,this.rig.armAngle,k,29,119,12,52,-19,-17,'open',35);
+    anchor(b,true,B.head,k,.13*this.rig.s,(this.rig.H-this.rig.neckSeam)*1.04,.184*this.rig.s);
   }
   step(b: THREE.Bone[],dt: number,move: boolean) {
     const name=this.name;
@@ -190,8 +191,8 @@ export class Signals {
         tilt(b[B.head],X,9*flinch);
         tilt(b[B.spine],X,-11*flinch+4*follow);tilt(b[B.chest],Y,8*flinch);
         tilt(b[B.clavL],Z,8*flinch);tilt(b[B.clavR],Z,-7*flinch);
-        hand(b,1,r,w,23,61-28*lower,8,54+14*lower,-25,5,'open',51);
-        hand(b,-1,r,follow*(1-.72*lower),28,74,-6,42,-22,-11,'open',53);break;
+        hand(b,1,r,w,27,61-28*lower,9,64+8*lower,-33,5,'open',70);
+        hand(b,-1,r,follow*(1-.72*lower),28,74,-6,48,-34,-11,'open',69);break;
       }
       case 'pay': case 'tray': case 'door': {
         // Tap the counter, lift from a tray or turn a handle, then draw

@@ -557,11 +557,13 @@ export class Doings {
       // the 4 to 8 s start once they're at the taps or the flat-top (from the far end of the bar that's a walk of
       // several metres first), so it's never ready on the counter before they're there to make it
       if (!o.started) { o.waitT += dt; if (!n || !post || Math.hypot(n.x - post.workX, n.z - o.z) < 0.5 || o.waitT > 20) o.started = true; }
+      if(o.started&&o.t===0&&n&&!C.reduced&&n.role==='bartender')C.clips.play(n.p,'pour',{upper:true});
       if (o.started) o.t += dt;
       if (n && post && o.t > o.dur - 1.4 && n.tx !== post.x) {
         // back to the counter with it in hand
         n.tx = post.x; n.th = post.face; n.look = this.c.crowd().you;
         if (o.item && !n.held) this.c.crowd().hand(n, o.item);
+        if(!C.reduced)C.clips.play(n.p,'serve',{upper:true});
       }
       if (o.t >= o.dur) {
         o.stage = 'ready';

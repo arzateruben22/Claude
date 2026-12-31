@@ -10,12 +10,18 @@
 import * as THREE from 'three';
 import type { Person } from '../../people';
 import { holds, type HandPoseName } from '../../blocky/grip';
+import { advanceBeat,musicBeat,songTempo } from '../dance-clock';
 
-export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide' | 'party' | 'party-small' | 'shake';
+const extraDances=['nod','heel-pulse','body-roll','side-rock','shoulder-shuffle'] as const;
+const jobs=['pour','serve','dj','admit'] as const;
+export type ClipName = typeof extraDances[number] | typeof jobs[number] | 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide' | 'party' | 'party-small' | 'shake';
 export const CLIPS: ClipName[] = ['drink', 'eat', 'sway', 'two-step', 'arm-pump', 'cheer', 'groan', 'clap'];
-export const DANCES: ClipName[] = ['sway', 'two-step', 'arm-pump'];
+export const DANCES: ClipName[] = ['sway', 'two-step', 'arm-pump', ...extraDances];
 /** how long each runs (seconds), or a loop */
-export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = { drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3, party: 'loop', 'party-small': 'loop', shake: 1.4 };
+export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = {
+  nod:'loop','heel-pulse':'loop','body-roll':'loop','side-rock':'loop','shoulder-shuffle':'loop',
+  pour:2.8,serve:2.3,dj:'loop',admit:2.5,
+  drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3, party: 'loop', 'party-small': 'loop', shake: 1.4 };
 /** (owner, 2026-12-16: engine/onfoot-social.ts) the party guest's dance (hops, arm pumps, a bounce and a little
  *  shuffle; 'party-small' is the reduced-motion one: no hops, no shuffle, smaller arms) and the others' eye-roll head
  *  shake. Both venues: Lot 57's crowd and the bar's play them through this same layer */
@@ -23,13 +29,13 @@ export const SOCIAL_CLIPS: ClipName[] = ['party', 'party-small', 'shake'];
 /** S2b's game clips: the pool stance (a loop while aiming) and shot, the dart throw and the shuffleboard slide */
 export const GAME_CLIPS: ClipName[] = ['pool-stance', 'pool-shot', 'dart-throw', 'shuffle-slide'];
 /** the staff's work pose (wiping down, pouring): not one of the plan's guest clips, the bar's own for its staff */
-export const STAFF_CLIPS: ClipName[] = ['wipe'];
+export const STAFF_CLIPS: ClipName[] = ['wipe', ...jobs];
 
 const DEG = Math.PI / 180;
 const BONE_NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'clavR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const;
 type BoneKey = typeof BONE_NAMES[number];
 type Bones = Partial<Record<BoneKey, THREE.Bone>>;
-interface Playing { name: ClipName; t: number; dur: number; upper: boolean; phase: number; tempo: number; jump: number; out: number; near: number; nearT: number }
+interface Playing { name: ClipName; style:ClipName; beat:number; t: number; dur: number; upper: boolean; phase: number; tempo: number; jump: number; out: number; near: number; nearT: number }
 
 const _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _ax = new THREE.Vector3();
 /** scratch for arm() and fore(): each result is used (slerped onto its bone) before the next call */
@@ -69,7 +75,14 @@ export class ClipLayer {
     const d = CLIP_SECONDS[name], was = this.on.get(p);
     // (a party dance started again, say from the walk to dancing in place, keeps how near people it is)
     const near = was && was.out === 0 && (was.name === 'party' || was.name === 'party-small') ? was.near : 0, nearT = was && was.out === 0 ? was.nearT : 0;
-    this.on.set(p, { name, t: 0, dur: o.seconds ?? (d === 'loop' ? Infinity : d), upper: !!o.upper, phase: o.phase ?? (p.options.seed % 17) * 0.37, tempo: o.tempo ?? 1 + ((p.options.seed % 7) - 3) * 0.02, jump: o.jump ?? 0, out: 0, near, nearT });
+    // Older venue callers select from the first three entries. Keep
+    // their requested action name for staffing, logging and ownership,
+    // while assigning unchoreographed guests a stable variant.
+    const guest=o.seconds!==undefined&&o.phase===undefined&&DANCES.indexOf(name)>=0&&DANCES.indexOf(name)<3;
+    const style=guest?DANCES[(DANCES.indexOf(name)+Math.abs(Math.trunc(p.options.seed)%8))%8]:name;
+    const current=musicBeat();
+    const beat=Number.isFinite(current)?current:0;
+    this.on.set(p, { name,style,beat, t: 0, dur: o.seconds ?? (d === 'loop' ? Infinity : d), upper: !!o.upper, phase: o.phase ?? (p.options.seed % 17) * 0.37, tempo: o.tempo ?? 1 + ((p.options.seed % 7) - 3) * 0.02, jump: o.jump ?? 0, out: 0, near, nearT });
   }
   /** (repair, 2026-12-16: the owner's "never touching anyone") the party dance near someone (within about 1.5 m):
    *  the fist pumps go up over the head, not forward (and the small dance's arms come in to the sides). The venue
@@ -115,9 +128,13 @@ export class ClipLayer {
     c.near += (c.nearT - c.near) * Math.min(1, dt * 6);
     const B = this.find(p), a = p.rig.armAngle;
     cB = B; cK = k; cA = a; const lie = FINGERS[c.name]; if (lie && k > 0.3) { if (lie[0]) holds(B.handL, lie[0]); if (lie[1]) holds(B.handR, lie[1]); }
-    const T = c.t * c.tempo, ph = c.phase, beat = Math.PI * 2 * 2 * T + ph;      // 120 beats a minute
+    const ph=c.phase;
+    const synced=DANCES.includes(c.style)||c.style==='party'||c.style==='party-small'||c.style==='dj';
+    const song=synced?musicBeat():NaN;
+    if(synced)c.beat=advanceBeat(c.beat,dt,Number.isFinite(song)?songTempo():2*c.tempo,song);
+    const beat=c.beat*Math.PI*2+Math.sin(ph)*.21;
     const root = B.root;
-    switch (c.name) {
+    switch (c.style) {
       case 'drink': case 'eat': {
         // the right hand up to the mouth and down again (Lot 57's hold pose with the sip brought in)
         // (S2a's look: Lot 57's sip pose brought the hand to the chest, not the mouth, so the elbow comes further
@@ -171,14 +188,62 @@ export class ClipLayer {
         break;
       }
       case 'two-step': {
-        const st = Math.sin(beat / 2);
-        set('armR', arm(1, 14, 22 - 18 * st, 10)); set('armL', arm(-1, 14, 22 + 18 * st, 10));
-        set('foreR', fore(1, 58)); set('foreL', fore(-1, 58));
-        mul('chest', 0, 1, 0, 6 * DEG * st);
+        const st=Math.sin(beat/2),trail=Math.sin(beat/2-.34),snap=Math.sin(beat/2-.67);
+        set('armR',arm(1,16+3*trail,20-15*trail,9));
+        set('armL',arm(-1,14-3*trail,24+13*trail,13));
+        set('foreR',fore(1,61+14*snap));set('foreL',fore(-1,54-11*snap));
+        mul('handL',0,0,1,-9*DEG*snap);mul('handR',1,0,0,7*DEG*trail);
+        mul('spine',0,0,1,-3.1*DEG*st);mul('chest',0,1,0,8*DEG*trail);
+        mul('head',1,0,0,3.4*DEG*Math.cos(beat-.36));
         if (!c.upper) {
           mul('hips', 0, 1, 0, -4 * DEG * st);
           p.dance(0.11 * st * k, 0.02 * Math.abs(Math.sin(beat)) * k, 0.075 * st * Math.abs(st) * k);
         }
+        break;
+      }
+      case 'nod': case 'heel-pulse': case 'body-roll': case 'side-rock': case 'shoulder-shuffle': {
+        const shift=Math.sin(beat*.5),lag=Math.sin(beat*.5-.39),trail=Math.sin(beat*.5-.78);
+        const down=(1+Math.cos(beat))*.5;
+        const nod=c.style==='nod',pulse=c.style==='heel-pulse',roll=c.style==='body-roll',rock=c.style==='side-rock';
+        const weight=nod?.009:pulse?.041:roll?.028:rock?.085:.053;
+        const depth=nod?.003:pulse?.034:roll?.021:rock?.018:.015;
+        const knee=pulse?.047:rock?.036:0;
+        if(!c.upper) {
+          mul('hips',0,1,0,(nod?0:roll?10:rock?-6:4)*DEG*shift);
+          mul('hips',0,0,1,(nod?0:rock?5:2.5)*DEG*shift);
+          p.dance(weight*shift*k,depth*down*k,knee*shift*Math.abs(shift)*k);
+        }
+        mul('spine',1,0,0,(roll?7*Math.cos(beat*.5-.18):nod?1.3:2.4)*DEG*down);
+        mul('chest',0,0,1,(nod?1.5:roll?-6:rock?-5:7)*DEG*lag);
+        mul('chest',0,1,0,(nod?1.1:roll?-9:rock?5:pulse?-3:-7)*DEG*trail);
+        mul('head',1,0,0,(nod?7:roll?3:pulse?5.4:4)*DEG*Math.cos(beat-.37));
+        mul('head',0,0,1,(nod?-1:roll?4:-2.7)*DEG*trail);
+        if(nod)break;
+        const l=pulse?9:roll?15:rock?17:24, f=pulse?22:roll?32:rock?16:31;
+        const pend=pulse?9:roll?8:rock?15:22;
+        mul('clavL',0,0,1,(pulse?3:roll?4:rock?2.5:8)*DEG*lag);
+        mul('clavR',0,0,1,(pulse?2:roll?4:rock?3:8)*DEG*lag);
+        set('armR',arm(1,l+4*lag,f-pend*lag,12));
+        set('armL',arm(-1,l+3-3*trail,f+pend*.84*trail,9));
+        set('foreR',fore(1,(rock?44:roll?59:75)+12*trail));
+        set('foreL',fore(-1,(rock?49:roll?66:71)-14*trail));
+        mul('handR',1,0,0,11*DEG*trail);mul('handL',0,0,1,-6*DEG*trail);
+        break;
+      }
+      case 'pour': case 'serve': case 'admit': case 'dj': {
+        const dj=c.style==='dj',door=c.style==='admit',pour=c.style==='pour';
+        const up=dj?1:smooth((c.t-.19)/.57)*smooth((c.dur-c.t-.21)/.59);
+        const reach=dj?Math.sin(beat/4):smooth((c.t-.48)/.46)*smooth((c.dur-c.t-.34)/.61);
+        const turn=dj?Math.sin(beat*.5-.3):Math.sin(c.t*2.4);
+        mul('spine',1,0,0,(door?-2.1:dj?7:5.3)*DEG*up);
+        mul('chest',0,1,0,(door?-19*reach:dj?7*turn:6.3*up)*DEG);
+        mul('head',1,0,0,(door?4*turn:dj?9+4*Math.cos(beat-.31):11)*DEG*up);
+        mul('head',0,1,0,(door?13*reach:dj?-9*turn:4.5*up)*DEG);
+        set('armR',arm(1,door?17+39*reach:pour?24:dj?19+5*turn:14,door?23:pour?51:dj?48+7*reach:36+18*reach,door?-6:15),k*up);
+        set('foreR',fore(1,door?51-22*reach:pour?66:dj?35+9*turn:63-32*reach),k*up);
+        mul('handR',0,0,1,(pour?47*reach:dj?18*turn:door?-14*reach:7)*DEG);
+        set('armL',arm(-1,dj?24:16,dj?68:pour?37:door?8:36,16),k*up);
+        set('foreL',fore(-1,dj?96:pour?61:door?33:71),k*up);
         break;
       }
       case 'wipe': {
@@ -225,9 +290,9 @@ export class ClipLayer {
         break;
       }
       case 'party': {
-        // bouncy and goofy, about 126 beats a minute: alternate fists pumped high, the chest bouncing and swaying, the
+        // bouncy and goofy, following the room: alternate fists pumped high, the chest bouncing and swaying, the
         // head bobbing, a little shuffle side to side and (standing) a hop on every other beat
-        const B2 = Math.PI * 2 * 2.1 * T + ph, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2));
+        const B2 = beat, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2));
         const upR = Math.max(0, s), upL = Math.max(0, -s), nr = c.near, op = 1 - nr;
         // (repair) open: the fists pumped from the chest (a forearm forward) to high; near someone: both hands stay up
         // over the shoulders and pump higher ("raise the roof"), nothing reaching forward
@@ -243,7 +308,7 @@ export class ClipLayer {
       }
       case 'party-small': {
         // (reduced motion) the same mood, smaller: the arms swing at the chest, a gentle bounce, no hops or shuffle
-        const B2 = Math.PI * 2 * 1.6 * T + ph, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2)), nr = c.near, op = 1 - nr;
+        const B2 = beat, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2)), nr = c.near, op = 1 - nr;
         // (near someone: the arms in at the sides, a little swing, nothing forward)
         set('armR', arm(1, op * (22 + 14 * Math.max(0, s)) + nr * (12 + 6 * Math.max(0, s)), op * 34 + nr * 6, 12)); set('foreR', fore(1, op * 82 + nr * 28));
         set('armL', arm(-1, op * (22 + 14 * Math.max(0, -s)) + nr * (12 + 6 * Math.max(0, -s)), op * 34 + nr * 6, 12)); set('foreL', fore(-1, op * 82 + nr * 28));
