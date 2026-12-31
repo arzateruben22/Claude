@@ -20,7 +20,7 @@ $P clay.py "$(hours 8 16.7 0.08333333)" $W 16 4
 $P movie.py 0 1; $P movie.py lamps
 ffmpeg -y -framerate 30 -i frames/%03d.png -c:v libx264 -preset veryslow -crf 26 -g 4 -keyint_min 4 -pix_fmt yuv420p -movflags +faststart -an ../img/day.mp4
 # 3. the wall, the front at dusk, the counter and the card
-$P stills.py wall 2880 28 4 9.2; $P stills.py front 2400 40 4   # counter and card were stills.py too; generated photographs took their place
+$P stills.py front 2400 40 4   # wall (2880 28 4 9.2), counter and card were stills.py too; generated photographs took their place
 $P stills_to_webp.py out ../img
 # 4. from green to cocoa and chrome: the pictures one by one, the film through a color table
 $P cocoa.py ../img ../img; $P cocoa.py --cube cocoa.cube
