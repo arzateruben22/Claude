@@ -49,3 +49,17 @@ Used a curved strand field and 2,750 seeded brush paths across the scalp, swept 
 7. Suit? No change yet.
 8. Motion? Neutral studies only.
 9. Five issues. Flat beard in silhouette, too little directional variation in top highlights, dark nose underside, missing fold in helix, cut surface under jaw visible from behind. Next add finite hairs and improve the face relief.
+
+## 22:41 · Head 4
+
+Placed 1,150 short, tapered hairs in the stubble field plus sparse fine locks over the part. Each root is interpolated on a rendered triangle. Adjusted alar width, nasal bridge, lower chin, cheek and inner ear. The small difference at phone scale calls for a lower-cost comparison.
+
+1. Chad? Yes in the front and three-quarter views. The jaw now reads closer to the original.
+2. Man or doll? A digital character. The skin still lacks living tension.
+3. Part? Yes. There is a short shadow near the end at the pole.
+4. Stubble? Better in the jaw silhouette. The cheek patch and moustache texture need tuning.
+5. Body? Original only.
+6. Face? Nose and jaw more plausible. Static brows and eyes read as a mannequin.
+7. Suit? Original only.
+8. Motion? No animation comparison yet.
+9. Five issues. Bright cut under chin, point at crown, disconnected lower fade and stubble, rigid mouth, no blink or glance. Check expressions and actual movement before signing off.

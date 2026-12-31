@@ -1,3 +1,4 @@
+import {groom} from './groom';
 import * as T from 'three';
 import {Surface,budget,type Level} from './mesh';
 import {portrait,tau,sq,type Point} from './sculpt';
@@ -40,6 +41,7 @@ function headSurface(s:Surface,q:Level) {
   };
   seal(first,[0,7,54],0xc58464,true);
   seal(first+(n+1)*(heights.length-1),[-3.2,241.6,-7],0x15161a,false);
+  if(q==='ultra')groom(s,n,heights);
 }
 
 function ear(s:Surface,sd:number,q:Level) {
@@ -55,13 +57,17 @@ function ear(s:Surface,sd:number,q:Level) {
   }
   s.cord('helix',helix,2.35,2.5,0xdb916e,budget(q,8,5,4,3));
   s.cord('fold',[[sd*78,78,-5],[sd*81,86,-9],[sd*82,95,-9],[sd*82,103,-3],[sd*80,105,3]],2,2,0xd78c69,6);
-  s.oval('tragus',[sd*80,89,5],[3.3,5,3.6],0xcb7d58,8,5);
+  if(q==='ultra'){
+    s.oval('canal',[sd*82.25,91,-.8],[.8,5.1,3.6],0x8d5038,9,6);
+    s.cord('crus',[[sd*82,94,1],[sd*82.5,95,-4],[sd*82.5,100,-6],[sd*80,109,-7]],1.15,1.95,0xd38968,7);
+  }
+  s.oval('tragus' ,[sd*80,89,5],[3.3,5,3.6],0xcb7d58,8,5);
   s.oval('lobe',[sd*74,71,1],[6,7.4,7],0xdb8b68,8,5);
 }
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
   if(q!=='far'){
-    s.oval('naris',[sd*10.5,68.9,94.6],[3.6,1.2,2.3],0x744334,hi?12:7,hi?6:4,-.48);
+    s.oval('naris',[sd*9.7,68.8,94.15],[3.6,1.2,2.3],0x6d3d2a,hi?12:7,hi?6:4,-.48);
     const n=hi?24:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
@@ -99,7 +105,7 @@ function glasses(s:Surface,lens:Surface,q:Level) {
     const p=lens.patch('glass',n,2,(u,v)=>{
       const [x,y,z]=shape(u,.65,.55);
       return [center[0]+v*(x-center[0]),105.8+v*(y-105.8),center[2]+(z-center[2])*v*v];
-    },0x161b23,d>0);
+    },0x1e2430,d>0);
     lens.cap(p+2*(n+1),n,[37*d,105.8,92.7],0x101419,d>0);
     s.cord('arm',[[64*d,117,86],[71*d,117,84],[75*d,117,65],[77*d,116,12],[78*d,114,-14],[77*d,108,-32]],2.35,3.85,black,sides);
     if(q!=='far'){
@@ -118,6 +124,6 @@ export function chadHead(q:Level) {
   glasses(far?skin:rim,q==='ultra'?lens:far?skin:rim,q);
   group.add(skin.finish('Portrait',complexion(q)));
   if(!far)group.add(rim.finish('Acetate',new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.18})));
-  if(q==='ultra')group.add(lens.finish('Lenses',new T.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.35,transparent:true,opacity:.975})));
+  if(q==='ultra')group.add(lens.finish('Lenses',new T.MeshStandardMaterial({vertexColors:true,roughness:.23,metalness:.35,transparent:true,opacity:.966})));
   return group;
 }
