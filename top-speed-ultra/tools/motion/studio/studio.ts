@@ -270,8 +270,8 @@ const hooks = {
 };
 
 function sm(x:number){const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)}
-const actions=['idle','walk','jog','stop','turn','corner','back','side','pace','wave','talk','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
-const acts=new Set(['walk','jog','stop','back','side']);
+const actions=['idle','walk','jog','recover','stop','turn','corner','back','side','pace','wave','talk','laugh','counter','sit','stool','rise',...Object.keys(CLIP_SECONDS)];
+const acts=new Set(['walk','jog','recover','stop','back','side']);
 let sceneLength=4, start=false, end=false;
 const stool={id:1,x:0,y:.78,z:-.55,face:0,kind:'stool',at:'studio',ax:0,az:0};
 const seat={...stool,y:.47,kind:'bench'};
@@ -279,7 +279,7 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
   move=action;layout=view;
   if(!actions.includes(action)||!views[view])throw Error(action+' / '+view);
   start=end=false;
-  sceneLength=move==='idle'?22:move==='sit'||move==='stool'?5.5:4;
+  sceneLength=move==='recover'?16:move==='idle'?22:move==='sit'||move==='stool'?5.5:4;
   const meta=hooks.reset({who:id,mode:acts.has(move)?'player':'crowd',lod});
   Object.assign(npc,{pace:0});
   if(['sit','stool','rise'].includes(move)){
@@ -293,14 +293,15 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
 function advance(dt:number,render=true){
   if(!start && T>=.25-1e-6){
     start=true;
-    if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,move==='jog'?1:move==='back'?-.78:.78],run:move==='jog'});
+    const run=move==='jog'||move==='recover';
+    if(acts.has(move))hooks.cmd({stick:move==='side'?[.8,0]:[0,run?1:move==='back'?-.78:.78],run});
     if(move==='talk'){hooks.cmd({talk:true});person!.say('Hey, ready for another drive?',2.5)}
     if(move==='corner')hooks.cmd({path:[[0,1.7],[2,1.7],[3.2,2.4]]});
     if(move==='sit'||move==='stool')hooks.cmd({sit:move==='sit'?seat:stool});
     if(move==='rise')hooks.cmd({stand:true});
     if(Object.hasOwn(CLIP_SECONDS,move)) clips.play(person!,move as ClipName,{jump:['cheer','party'].includes(move)?.07:0});
   }
-  if(!end && T>=(move==='stop'?1.15:move==='talk'?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
+  if(!end && T>=(move==='recover'?8.35:move==='stop'?1.15:move==='talk'?2.75:move==='sit'||move==='stool'?3.1:3.35)-1e-6){
     end=true;
     if(acts.has(move))hooks.cmd({stick:[0,0],run:false});
     if(move==='talk')hooks.cmd({talk:false});

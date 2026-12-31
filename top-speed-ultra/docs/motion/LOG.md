@@ -138,3 +138,13 @@ The tall runners sometimes arrived just before the phase wrap, then immediately 
 Separate arm reach, stance and chest effort by travel speed. The first three strides push harder. On deceleration a counter-lean appears before the stop. The elbows now follow the shoulder and lead the wrist. A sustained run builds a short recovery breath. The on-foot Cop takes a compact line, and a guest leaving their group has a looser upper body. These are animation hints. They do not alter position, gameplay speed or timing.
 
 [CPU results](review/jog-2.txt) from the upper-body trial before adding the final finger curl and role flags. Joints, feet, variety, input, rate, run and blend all passed. The 3 m/s player's mean cruising elbow bend went from 69–72° to 87–90° across the seven tested actors. The side camera confirms the more active drive but Chad's arms still [come too close together in profile](review/arms-2.jpg). Rear wrist too far forward, forearm angle too flat at mid-swing, fingers still wide, wrists arrive together and the torso stays upright for too much of the running cycle. The next pass needs a stronger backward pull, a measured landing for the hands on the hips and a look at the stop.
+
+## Dec 31 · 07:08 PT · Third running pass
+
+[Pass two](review/jog-2.jpg), [pass three](review/jog-3.jpg) and [quarter-speed video](review/jog-3.mp4). Compare the elbow on the backswing in profile. Chad's near hand now travels by his belt and the opposite forearm comes up. The hands cross in projection as the runner swaps sides, which is expected. Leila lets the shoulders drop as she comes to rest. Her hair hides part of the rear arm in profile. This 3-second run does not build enough effort for the hands-on-hips rest. Use the studio's new **recover** clip for an 8-second effort.
+
+The first recovery trial put the wrist anchor out of reach on six shorter figures. The upper arm plus forearm of Jordy measures 49 cm. His wrist would have needed 58 cm of reach. Use the waist as the wrist anchor for those figures and allow the palm to fall towards the belt. Chad's long arms reach a lower anchor. Use the existing glass solver for both wrists.
+
+[New measured pacing check](review/drive.txt). At 2.3, 3 and 4.3 m/s Chad's shoulder sweeps 68°, 84° and 107°. His elbows average 69°, 89° and 93°. All seven figures reach their own anchor within 2 cm and return to the resting breath. This is joint-space evidence. It does not prove surface contact in clothes. The sprint is a direct rig input above the current player speed. The normal outdoor control still tops out at 3 m/s. Real-venue running, all-outfit intersections and the crowd timing margin still need checks.
+
+The negative control moved one wrist by 4.5 cm and correctly failed every actor.

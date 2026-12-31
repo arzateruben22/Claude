@@ -43,6 +43,7 @@
 import * as THREE from 'three';
 import { Rig, B, BONES } from './body';
 import { settle, fidget } from './resting';
+import { bring } from '../engine/hold-pose';
 import { strideStyle, walks } from './strideStyle';
 import { BodyShape } from './params';
 import { DEG, clamp, rng } from './math';
@@ -598,6 +599,7 @@ export class Animator {
     if (mid) return this.gaze;
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     this.place(bones,rest,group,dyaw);
+    if (this.winded > .01 && !this.sitW && !this.trans) this.hips(bones);
     this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
     return this.gaze;
   }
@@ -664,6 +666,26 @@ export class Animator {
     this.rotPost(B.foreR,this.armFlexR,-DEG*w*59);
   }
 
+  // Have the heel of each palm find the side of the belt after a
+  // sustained run. Reuse the glass solver and the body's measured width.
+  private hips(bones: THREE.Bone[]) {
+    const d = this.rig.dims;
+    const weight = sm((this.winded-.01)/.64);
+    // The short block arms cannot put a wrist at the hip joint. At
+    // their waist the hand hangs down to the belt. Chad reaches lower.
+    const at = this.stance ? .066 : .228;
+    const hips = bones[B.hips];
+    hips.updateWorldMatrix(true, false);
+    for (let i = 0; i < 2; i++) {
+      const hand = bones[i ? B.handR : B.handL];
+      const arm = bones[i ? B.armR : B.armL], fore = bones[i ? B.foreR : B.foreL];
+      _p.set((i ? -1 : 1)*(d.hipHalf+.058*this.rig.s), at*this.rig.s, -.014*this.rig.s);
+      _p.applyMatrix4(hips.matrixWorld);
+      hand.getWorldPosition(_v).lerp(_p,weight);
+      bring(arm,fore,hand,_v);
+    }
+  }
+
   /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
   private gaitPose() {
     const g = this.wg * (1 - this.sitW); if (g < 1e-3 && Math.abs(this.swing) < 1e-3) return;
@@ -705,6 +727,8 @@ export class Animator {
     const punch = start*5.2 + run*(drive*3.6+sprint*4.8-3.2) - 6.8*brake;
     this.rotPost(B.chest,X,-2*DEG*run);
     this.rotPost(B.neck,X,-1.5*DEG*run);
+    this.rotPost(B.spine,X,DEG*run*(2.9+1.5*drive-.9*sw*sw));
+    this.rotPost(B.neck,X,-DEG*run*2.4);
     this.rotPost(B.chest,Y,-DEG*(1.6+1.5*loose)*run*sw);
     this.rotPost(B.chest,Z,DEG*run*loose*2.1*sw);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
@@ -737,12 +761,19 @@ export class Animator {
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
     const lag = this.followSwing, bend = style.elbow*DEG*walk;
     const asym = (this.ph[7]/Math.PI-1)*.07;
-    const fl = sw*(1+asym), fr = -sw*(1-asym)*(1-.84*carry); // + forward
+    // In a sprint both shoes can be off the ground at the same time.
+    // The arms keep driving even when the free heel folds tight.
+    const pump = mix(sw,-Math.cos(this.phase*2*Math.PI)*g,.76*sprint);
+    const fl = pump*(1+asym), fr = -pump*(1-asym)*(1-.84*carry); // + forward
     const hang = (this.stance ? 0 : 6.5) * DEG * (1-run)*g;
     this.rotPost(B.armL,X,hang); this.rotPost(B.armR,X,hang);
     this.rotPost(B.handL,X,DEG*(lag*4 - (sw-lag)*11));
     this.rotPost(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
-    this.rotPost(B.armL, X, -amp * fl * post - run * 8 * DEG); this.rotPost(B.armR, X, -amp * fr * post - run * 8 * DEG);
+    // Let the elbow pass the ribs. Ease the extra backward pull in,
+    // rather than pausing the hand at the middle of each stroke.
+    const recoil = 14-3*loose;
+    this.rotPost(B.armL,X,-amp*fl*post + run*DEG*(-2.5 + recoil*sm(-fl)));
+    this.rotPost(B.armR,X,-amp*fr*post + run*DEG*(-2.5 + recoil*sm(-fr)));
     this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), elbow + 7*fl + 4*lag, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), elbow + 7*fr - 4*lag, run)) * DEG * g);
     // Keep the hands near their own sides of the torso. The elbows
     // reverse just before the wrists, with a little arm-specific variation.
@@ -998,7 +1029,7 @@ export class Animator {
         rotate(P,B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
         rotate(P,B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
         rotate(P,B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
-        fidget(P.q, ph, this.restClock, k, this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
+        fidget(P.q, ph, this.restClock, k*(1-sm(this.winded/.25)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
       }
     }
     if (n === 'talk' || n === 'laugh') {

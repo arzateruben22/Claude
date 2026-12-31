@@ -85,7 +85,7 @@ function atLips(p: Person, tip: number, arm: THREE.Object3D, fore: THREE.Object3
 export const LIP = { out: 0.7, down: 0.9, fwd: 0, yaw: 1, tip: 42 * DEG };
 /** an arm as it is, its wrist brought to `to` (in the world; as near as it reaches): the elbow bends more or less, then the whole arm turns
  *  on the shoulder, so the elbow stays on the side it was */
-function bring(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, to: THREE.Vector3) {
+export function bring(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, to: THREE.Vector3) {
   const [S, E, W, a, b, n, d] = X; hand.updateWorldMatrix(true, false); arm.getWorldPosition(S); fore.getWorldPosition(E); hand.getWorldPosition(W);
   a.subVectors(S, E); b.subVectors(W, E); const L1 = a.length(), L2 = b.length(), D = clamp(to.distanceTo(S), Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.99);
   n.crossVectors(a, b).normalize(); const more = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1)) - a.angleTo(b);
