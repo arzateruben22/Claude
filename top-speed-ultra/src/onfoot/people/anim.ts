@@ -87,13 +87,14 @@ interface Foot {
   down: boolean;
   s: number;                                    // a step's progress, 0..1
   fx: number; fz: number; fyaw: number;        // where the step started
+  flight: number;                               // expected swing duration, seconds
   dur: number;                                  // a standing step's length (s); 0: the step is timed by the gait
   lift: number;                                 // the step's height (m)
   h: number;                                    // the foot's height over the floor now (m)
   pitch: number; pitch0: number;               // the foot's pitch now (heel up positive) and at lift-off
   err: number;
 }
-const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0 });
+const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, flight: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0 });
 
 /** how a seat is entered and left: the body's travel takes the first part of a sit and the last part of a stand */
 const SIT_MOVE = 0.55, SIT_LOWER = 0.38, STAND_RISE = 0.5, STAND_MOVE = 0.3;
@@ -274,7 +275,7 @@ export class Animator {
     for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = tyaw; f.down = true; f.s = 0; f.h = 0; f.pitch = 0; f.dur = 0; }
     if (this.blend < 1 && !this.inited) this.blend = 1;
   }
-  private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; }
+  private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
   private forward = 1; private lateral = 0;
@@ -378,7 +379,7 @@ export class Animator {
     const spd = this.spd, was = this.moving;
     this.moving = spd > (was ? 0.1 : 0.22) && this.sitW < 0.6;
     this.wg += ((this.moving ? Math.min(1, spd / 0.6) : 0) - this.wg) * (1 - Math.exp(-dt / 0.12));
-    this.runW = sm((spd - 1.9) / 0.6);
+    this.runW = sm((spd - 1.58) / 1.04);
 
     // ---- the gait for this speed: the share of a cycle a foot is down, the cycle's length, how far a stance travels
     const Lg = this.legL, sC = Math.min(spd, 3.6);
@@ -422,14 +423,18 @@ export class Animator {
     if (this.moving) {
       // a planted foot the body has left behind or beside it (a sharp corner): it steps now, if the other can stand
       for (let i = 0; i < 2; i++) {
-        const f = F[i], o = F[1 - i], hm = this.home(i, _v); if (!f.down || !(o.down || o.s > 0.64)) continue;
+        const f = F[i], o = F[1 - i], hm = this.home(i, _v);
+        // A launching runner can push off before the other foot comes
+        // down. Waiting for walking support overextends the rear knee.
+        const launch = spd > 1.45 && this.accel > 2;
+        if (!f.down || !(o.down || o.s > (launch ? .48 : .64))) continue;
         const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
         // (a blocky figure's foot steps sooner when the body turns off it: 0.3 leg lengths aside put a foot under the
         // other hip on a corner, the square legs crossed)
         // Let the cycle carry its fractional frame through an ordinary
         // straight, reserving early release for acceleration and corners.
         const early = this.blocky && (Math.abs(this.accel)>.35 || turn>.03 || this.forward<.9);
-        if (-along > stanceLen - lead + (early ? .025 : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+        if (-along > stanceLen - lead + (early ? (launch ? -.035 : .025) : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
       }
     }
     for (let i = 0; i < 2; i++) {
@@ -444,13 +449,20 @@ export class Animator {
           // The phase clock may stall or jump when decelerating or
           // replanning around another walker. A free foot keeps travelling.
           const duration = (1-duty)*Tc;
+          // As support shortens, do not suddenly project a new footfall a
+          // half step ahead of the already travelling shoe. Keep its time
+          // estimate continuous while still tracking the actual body speed.
+          if (!f.flight || (spd < 1.5 && this.accel >= 0)) f.flight = duration;
+          else f.flight += clamp(duration-f.flight,-.4*dt,.4*dt);
+          const pace = sm((spd-1.4)/1.2);
+          const shortest = .19+.07*pace;
           const u = stance ? 1 : (ph-duty)/(1-duty);
-          const lo = f.s + dt/Math.min(.38,duration*1.25);
-          const hi = f.s + dt/Math.max(.19,duration*.93);
+          const lo = f.s + dt/Math.max(shortest,Math.min(.38,duration*1.25));
+          const hi = f.s + dt/Math.max(shortest,duration*.93);
           f.s = Math.min(1,Math.max(lo,Math.min(u,hi)));
           // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
           // body for the first third of a long jogging swing while the body ran on)
-          const rem = (1 - f.s) * (1 - duty) * Tc, e = this.blocky ? mix(f.s, sm(f.s), .62-.27*this.runW) : sm(f.s);
+          const rem = (1 - f.s) * f.flight, e = this.blocky ? mix(f.s, sm(f.s), .62-.27*pace) : sm(f.s);
           const reach = Math.max(0, spd*rem + lead + clamp(this.accel*.012, -.045, .025)*(1-this.runW));
           const Lx = hm.x + vhx*reach, Lz = hm.z + vhz*reach;
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
