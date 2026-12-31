@@ -1,5 +1,9 @@
 # Project OC: progress log
 
+## 2026-12-31, 3:38 PM PT: version 1.0 (build 1) is uploaded to Apple
+
+live178's code, from the owner's photo of Xcode ("Uploaded to Apple"). Both items exist in App Store Connect. Not submitted for review yet. The 10-minute Pursuit test on the owner's iPhone has not been reported. The next upload needs Build 2.
+
 ## 2026-12-31, 2:26 PM PT: live178, parked police and big red words in Unstoppable Heat; Ultra graphics off sale
 
 - Unstoppable Heat: its words slam in one at a time with the voice, big and red (`CHASE.six.words`; `.hud-word`). The driver's thought now comes after them (4.1 s).
