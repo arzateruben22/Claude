@@ -1,4 +1,4 @@
-// node tests/city-v2-motel.mjs [--break-bracket]
+// node tests/city-v2-motel.mjs [--break-bracket] [--break-globe]
 // Probe the actual brackets against both tiers of the offset motel wall.
 // The survey ring alone cannot rule out a light floating in a window.
 import assert from 'node:assert/strict';
@@ -51,3 +51,28 @@ for(const {x,y,z,w,h,d,a} of lamps){
 }
 assert(low>=23&&high>=low,'Check both landings');
 console.log('PASS',low,'lower and',high,'upper housings,',rays,'rays. Minimum embed',(-worst*1000).toFixed(2),'mm.');
+
+// The office pendant has to retain its profile from beside the carport.
+// Select the actual triangles near the centre of the fixture and project
+// its silhouette with each of 16 level viewing directions.
+const x=-7847.25,z=-8472.85;
+const span=Math.hypot(7.9,.1), cs=7.9/span, sn=.1/span;
+const centre=[x+2.78*cs+2.11*sn,3.07,z-2.78*sn+2.11*cs];
+const local=triangles.map(t=>t.map(p=>p.map((v,i)=>v-centre[i])));
+const globe=local.filter(t=>t.every(p=>Math.abs(Math.hypot(...p)-.21)<.001));
+assert(globe.length>0,'Missing opal globe');
+const surface=globe.flat();
+if(process.argv.includes('--break-globe'))for(const v of surface)v[2]=0;
+const ext=a=>Math.max(...a)-Math.min(...a);
+for(let i=0;i<16;i++){
+  const theta=Math.PI*i/16;
+  const width=ext(surface.map(([u,,v])=>u*Math.cos(theta)+v*Math.sin(theta)));
+  assert(width>.40&&width<.421,'Pendant width '+width.toFixed(3)+' m at direction '+i);
+}
+const stem=boxes.find(b=>b.color===0x513625&&b.w<.04);
+assert(stem && Math.hypot(stem.x-centre[0],stem.z-centre[2])<.001,'Missing pendant stem');
+const cap=boxes.find(b=>b.color===0x8b5730);
+assert(cap&&cap.y-cap.h/2<centre[1]+.21 && stem.y-stem.h/2<cap.y+cap.h/2,'Gap below stem');
+const soffit=3.66+(.59*3.98)/(1.2+span/2+1.18)-.19;
+assert(Math.abs(stem.y+stem.h/2-soffit)<.012 && stem.y+stem.h/2>=soffit,'Stem misses the sloped ceiling');
+console.log('PASS solid pendant across 16 directions and both attachments');

@@ -119,15 +119,35 @@ function officeFront(b:Batch,f:Face,w:number,ultra:boolean) {
       b.triangle(chalk,...t(k),...pt(u+.326*Math.cos(s),y+.326*Math.sin(s),2.65),...t(k+1));
     }
   }
-  // Warm globe on a pendant and a pair of recessed canopy lights.
-  face(2.76,2.796,3.14,3.85,0x513625,2.11);
-  for(let i=0;i<10;i++) {
-    const t=(j:number)=>pt(2.78+.21*Math.cos(j*Math.PI/5),3.07+.21*Math.sin(j*Math.PI/5),2.11);
-    b.triangle(-warm,...pt(2.78,3.07,2.11),...t(i),...t(i+1));
+  // Mount each fitting to the actual sloping soffit. The pendant is a
+  // closed opal globe, including from the drive beside the office.
+  const ceiling=(u:number)=>{
+    const i=profile.findIndex(([r])=>r>u);
+    const [l,y]=profile[i-1], [r,h]=profile[i];
+    return y+(u-l)*(h-y)/(r-l)-.19;
+  };
+  const hook=ceiling(2.78);
+  box(2.78,(3.26+hook)/2,2.11,.029,hook-3.26+.018,.029,0x513625);
+  box(2.78,3.276,2.11,.118,.076,.118,0x8b5730);
+  const n=12, verts=pt(2.78,2.86,2.11), tones=[.74], ids:number[]=[];
+  for(let row=0;row<5;row++){
+    const angle=(row-2)*Math.PI/6, r=.21*Math.cos(angle), h=3.07+.21*Math.sin(angle);
+    for(let k=0;k<n;k++){
+      const t=k*2*Math.PI/n, a=1+n*row+k, c=1+n*row+(k+1)%n;
+      verts.push(...pt(2.78+r*Math.cos(t),h,2.11+r*Math.sin(t)));
+      tones.push(.91+.09*Math.sin(angle));
+      if(!row)ids.push(0,a,c);
+      if(row<4) ids.push(a,a+n,c,c,a+n,c+n);
+      else ids.push(a,5*n+1,c);
+    }
   }
+  verts.push(...pt(2.78,3.28,2.11));tones.push(1.);
+  b.patch(-0xffe5b4,ids,verts,tones);
   for(const u of [-1.65,.38]) {
-    const y=3.56+u*.093;
-    slope(u-.11,u+.11,y,y,2.23,2.04,-warm);
+    const low=ceiling(u-.112), high=ceiling(u+.112);
+    box(u,(low+high)/2,2.132,.224,.056,.21,0x734a32);
+    const y=(low+high)/2-.029;
+    slope(u-.102,u+.102,y,y,2.23,2.04,-warm);
   }
 }
 
