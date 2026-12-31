@@ -188,3 +188,11 @@ The changed-file compiler found an impossible comparison on the ordinary cast's 
 A right-handed greeting should turn the palm, free the shoulder, reach eye level, move the wrist after the elbow arrives and let the other arm counterbalance. The next pass shares hand rotation with the forearm, raises the elbow and gives the gesture priority over a fidget. I kept the 58 cm paired fixture and added a 74 cm one for everything except the hug. Folded arms, looking at a watch, the sleeve, a facepalm, pockets and the two camera actions now guide hands towards body-relative points. The next check measures where each one ends up.
 
 The [negative trial](review/wave-negative.txt) removed the greeting delay, then moved a paired hand by 6 cm during contact. The wave and all four paired actions correctly failed. No errors were injected into the independent chair, glass and door trials.
+
+## Dec 31 · 07:36 PT · Gesture camera two
+
+[Frame sheet](review/wave-2.jpg), [quarter speed](review/wave-2.mp4). Tyrone's hand reaches eye level. A block wrist still reads as a very small movement, his whole arm turns too much, and both hand sweeps appear equally strong. Danny's solitary fidget is already under way at frame zero, and his hand stays pinned to one spot on his forehead. The next revision gives the first sweep more weight, turns the upper arm about its own axis, quiets the elbow, delays fidgets after spawning and has Danny lower his face and hand on an exhale.
+
+The wider handshake initially missed by 2.077 cm. Raise the meeting point by 4.3 cm with increasing reach and let the solver make one additional correction. The larger two-distance check now measures 0.796 cm. The real release after a brief shove on the stick is being tested separately at three rates.
+
+[First full interruption trial](review/hand-2.txt) found a 1,208°/s upper-arm change after a nudge at 30 Hz. The arm did release. The 0.24 s envelope is too abrupt. Next trial extends it to 0.29 s, holding the same 1,100°/s ceiling. The controller, movement speed and first-step timing are unchanged. [The intentional one-frame palm displacement](review/hand-negative.txt) was caught on all seven body-relative poses.

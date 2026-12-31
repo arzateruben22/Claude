@@ -23,7 +23,7 @@ export function reachPalm(bones: THREE.Bone[],left: boolean,where: THREE.Vector3
   const arm=bones[left?B.armL:B.armR],fore=bones[left?B.foreL:B.foreR],hand=bones[left?B.handL:B.handR];
   handPoint(bones,left,surface);
   request.copy(surface).lerp(where,w);
-  for(let i=0;i<3;i++) {
+  for(let i=0;i<4;i++) {
     wrist.setFromMatrixPosition(hand.matrixWorld).add(request).sub(surface);
     bring(arm,fore,hand,wrist);
     handPoint(bones,left,surface);
@@ -42,7 +42,10 @@ export function meet(a: THREE.Bone[], b: THREE.Bone[], kind: Greeting,t: number)
   if(d<.1||d>1.26)return;
   axis.multiplyScalar(1/d); base.lerp(other,.5);
   const l=a[B.armR].getWorldPosition(wrist).y, r=b[B.armR].getWorldPosition(wrist).y;
-  const lift=kind==='high-five'?.11:kind==='hug'?-.08:kind==='handshake'?-.18+.026*Math.sin((t-.68)*10):-.075;
+  // At a longer reach the hands meet a little higher, giving short
+  // forearms room to follow the downward stroke without straightening.
+  const raised=.043*smooth((d-.58)/.16);
+  const lift=kind==='high-five'?.11:kind==='hug'?-.08:kind==='handshake'?-.18+raised+.026*Math.sin((t-.68)*10):-.075;
   base.y=(l+r)*.5+lift;
   const sides=kind==='hug'?2:1;
   for(let i=0;i<sides;i++) {

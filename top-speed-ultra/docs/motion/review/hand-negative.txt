@@ -1,0 +1,11 @@
+FAIL facepalm misses 7 peak 30.02 m/s
+FAIL photo misses 7 peak 30.00 m/s
+FAIL selfie misses 7 peak 30.00 m/s
+FAIL watch misses 0 peak 30.01 m/s
+FAIL sleeve misses 7 peak 30.18 m/s
+FAIL fold misses 7 peak 30.32 m/s
+FAIL pockets misses 7 peak 30.11 m/s
+hand Hand missed the pose or snapped
+
+49 !== 0
+

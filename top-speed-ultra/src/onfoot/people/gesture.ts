@@ -1,7 +1,8 @@
 // Original gesture timing. Pose over ordinary breathing and weight shift.
 // Nothing in a gesture owns the character's position or the camera.
 import * as THREE from 'three';
-import { B } from './body';
+import { B, type Rig } from './body';
+import { reachPalm } from './meeting';
 import { DEG } from './math';
 import { holds, type HandPoseName } from '../blocky/grip';
 
@@ -9,6 +10,14 @@ export const waves = ['small-wave','wave','high-wave','two-fingers','lazy-wave',
 export const signals = [...waves,'point','shrug','thumbs-up','fist-bump','handshake','high-five','hug','laugh-lean','facepalm','fold','pockets','sleeve','watch','photo','selfie'] as const;
 export type Signal = typeof signals[number];
 const d=DEG;
+const aim=new THREE.Vector3();
+function anchor(b: THREE.Bone[],left: boolean,bone: number,w: number,x: number,y: number,z: number) {
+  if(w<.001)return;
+  const basis=b[bone];
+  basis.updateWorldMatrix(true,false);
+  aim.set(x,y,z).applyMatrix4(basis.matrixWorld);
+  reachPalm(b,left,aim,w);
+}
 const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
 const a=new THREE.Vector3(), q=new THREE.Quaternion(), e=new THREE.Quaternion();
 const s=(t: number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -17,7 +26,7 @@ function tilt(b: THREE.Bone, axis: THREE.Vector3, angle: number) {
 }
 function hand(b: THREE.Bone[],side: -1|1,rest: number,weight: number,
               out: number,fwd: number,turn: number,elbow: number,wrist: number,roll: number,
-              grip: HandPoseName='rest') {
+              grip: HandPoseName='rest',showPalm=0) {
   if (weight<.001)return;
   const right = side===1;
   const upper=b[right?B.armR:B.armL],lower=b[right?B.foreR:B.foreL],palm=b[right?B.handR:B.handL];
@@ -28,6 +37,14 @@ function hand(b: THREE.Bone[],side: -1|1,rest: number,weight: number,
   lower.quaternion.slerp(q,weight);
   q.setFromAxisAngle(X,d*wrist).multiply(e.setFromAxisAngle(Z,d*side*roll));
   palm.quaternion.slerp(q,weight);
+  if(showPalm) {
+    // Turn the palm toward the other person. Share this axial rotation
+    // with the forearm so the wrist alone never has to turn 70 degrees.
+    a.set(-side*Math.sin(rest),-Math.cos(rest),0);
+    const angle=-side*d*showPalm*weight;
+    lower.quaternion.multiply(q.setFromAxisAngle(a,.72*angle));
+    palm.quaternion.multiply(q.setFromAxisAngle(a,.28*angle));
+  }
   if(weight>.3&&grip!=='rest')holds(palm,grip);
 }
 
@@ -36,29 +53,34 @@ export class Signals {
   private age=0;
   private salt: number;
   private fade=1;
-  constructor(private rest: number, seed: number) {
+  // The other arm is free, but a yawn or scratch should not compete
+  // with a wave. Ease the old gesture back in after releasing the elbow.
+  get priority() {
+    return this.name ? s(this.fade)*s((this.age-.17)/.30)*s((2.17-this.age)/.48) : 0;
+  }
+  constructor(private rig: Rig, seed: number) {
     this.salt=.5+.5*Math.sin(seed*41.13);
   }
   start(name: Signal, wait=0) {
-    if(this.name && this.age>.08&&this.age<1.75)return;
+    if(this.name)return;
     this.age=-Math.max(0,wait);this.fade=1;this.name=name;
   }
   step(b: THREE.Bone[],dt: number,move: boolean) {
     const name=this.name;
     if(!name)return;
     this.age+=dt;
-    if(move)this.fade=Math.max(0,this.fade-dt/.18);
+    if(move||this.fade<1)this.fade=Math.max(0,this.fade-dt/.29);
     if(this.age<0)return;
     if(this.fade<=0||this.age>=2.2){this.name=null;return}
-    const t=this.age,k=this.fade, look=k*s(t/.21)*s((2.03-t)/.41);
+    const t=this.age,k=s(this.fade), look=k*s(t/.21)*s((2.03-t)/.41);
     const w=k*s((t-.17)/.42)*s((2.13-t)/.53);
     const follow=k*s((t-.25)/.46)*s((2.18-t)/.49);
     const u=s((t-.47)/1.07);
-    const beat=Math.sin(Math.PI*(3.8+.6*this.salt)*u)*Math.sin(Math.PI*u);
+    const beat=Math.sin(Math.PI*(3.8+.6*this.salt)*u)*Math.sin(Math.PI*u)*(1.16-.29*u);
     const lag=Math.sin(Math.PI*(3.8+.6*this.salt)*u-.64)*Math.sin(Math.PI*u);
     const nod=s((t-.27)/.17)*s((.85-t)/.29);
     const n=waves.indexOf(name as typeof waves[number]);
-    const r=this.rest;
+    const r=this.rig.armAngle, size=this.rig.s, depth=this.rig.dims.bellyZ;
     tilt(b[B.neck],Y,-5.5*look);
     tilt(b[B.head],X,(name==='lazy-wave'?9:2.1)*nod*k);
     tilt(b[B.head],Z,-2.1*look);
@@ -68,14 +90,32 @@ export class Signals {
       const high=n===2||n===5;
       const low=n===0||n===4;
       const lazy=n===4;
-      const bend=n===6 ? 81+22*beat : high ? 27+9*beat : lazy ? 40 : low ? 23 : 80+13*beat;
-      const lift=n===5 ? 114+6*beat : high ? 124 : lazy ? 15 : low ? 9 : n===6 ? 43 : n===7 ? 63 : n===3 ? 41 : 53;
-      const wind=high ? 8 : low ? 3 : 6;
-      const roll=(lazy?7:low?15:n===3?8:21)*lag;
+      const bend=n===6 ? 81+22*beat : high ? 27+9*beat : lazy ? 40 : low ? 23 :
+        n===3 ? 98+5*beat : n===7 ? 84+11*beat : 99+10*beat;
+      const lift=n===5 ? 124+6*beat : high ? 137 : lazy ? 15 : low ? 9 :
+        n===6 ? 43 : n===7 ? 73 : n===3 ? 51 : 66;
+      const wind=high ? 10 : low ? 3 : 5;
+      const roll=(lazy?7:low?15:n===3?8:18)*lag;
       tilt(b[B.clavR],Z,-(high ? 8 : 3)*w);
-      tilt(b[B.chest],Z,wind*.31*beat*w);
-      hand(b,1,r,w,low?17:high?39:31+wind*beat,lift,low?3:-14,bend,lag*(n===6?26:10),roll,n===3?'peace':'open');
-      if(n===5)hand(b,-1,r,follow,41-9*lag,116,-11,34-12*lag,7*beat,-19*beat,'open');
+      tilt(b[B.chest],Z,wind*.29*beat*w);
+      tilt(b[B.spine],Y,(high?-6:-2.8)*follow);
+      tilt(b[B.clavR],Y,-(3.2+2.8*beat)*w);
+      hand(b,1,r,w,low?17:high?39:31+wind*beat,lift,low?3:-14,bend,lag*(n===6?26:10),roll,n===3?'peace':'open',low?-30:n===6?-28:high?63:58);
+      // Sweep around the upper arm, not the elbow hinge. The elbow can
+      // stay almost in place while the wrist swings across the eye line.
+      if(!low&&n!==6) {
+        const sweep=n===3?8:high?12:n===7?25:22;
+        a.set(-Math.sin(r),-Math.cos(r),0);
+        tilt(b[B.armR],a,sweep*beat*w);
+      }
+      if(n===5)hand(b,-1,r,follow,41-9*lag,130,-11,34-12*lag,7*beat,-19*beat,'open',66);
+      else {
+        // The other shoulder recedes and the elbow unlocks a little
+        // behind the rising hand. The second hand trails the first.
+        tilt(b[B.clavL],Y,4*follow);
+        tilt(b[B.armL],X,5*follow);
+        tilt(b[B.foreL],X,-(8+lag*3)*follow);
+      }
       if(n===7)tilt(b[B.head],Y,-8*follow);
       return;
     }
@@ -96,21 +136,40 @@ export class Signals {
         tilt(b[B.spine],X,(11+3*beat)*w);tilt(b[B.head],X,-6*look);
         hand(b,1,r,w,13,26,47,77,-12,18,'open');break;
       case 'facepalm':
-        tilt(b[B.head],X,9*w);hand(b,1,r,w,22,45,31,111,23,-6,'open');break;
+        tilt(b[B.spine],X,3.4*follow);
+        tilt(b[B.head],X,7*w+5*follow*s((t-.68)/.85));
+        hand(b,1,r,w,22,45,31,111,23,-6,'open');
+        anchor(b,false,B.head,w,-.073*size,(this.rig.H-this.rig.neckSeam)*(.56-.12*s((t-.83)/.71)),Math.max(.182*size,this.rig.limb.neckR*2.25)+.052);
+        break;
       case 'fold':
         hand(b,1,r,w,10,38,54,108,3,-13,'lap');
-        hand(b,-1,r,follow,14,30,61,102,9,-18,'lap');break;
+        hand(b,-1,r,follow,14,30,61,102,9,-18,'lap');
+        anchor(b,false,B.chest,w,.103*size,.023*size,depth+.085);
+        anchor(b,true,B.chest,follow,-.086*size,.176*size,depth+.09);
+        break;
       case 'pockets':
-        hand(b,1,r,w,8,-19,14,42,6,-6,'lap'); hand(b,-1,r,follow,8,-19,12,47,5,-6,'lap'); break;
+        hand(b,1,r,w,8,-19,14,42,6,-6,'lap'); hand(b,-1,r,follow,8,-19,12,47,5,-6,'lap');
+        for(let i=0;i<2;i++)anchor(b,!!i,B.hips,i?follow:w,(i?1:-1)*(this.rig.dims.hipHalf+.041),.092*size,depth*.7);
+        break;
       case 'watch':case 'sleeve':
         tilt(b[B.head],X,21*follow);tilt(b[B.head],Y,10*w);
         hand(b,-1,r,w,21,45,51,85,4,15,'fist');
-        if(name==='sleeve')hand(b,1,r,follow,8,33,51,79+5*lag,4,0,'pinch');
+        anchor(b,true,B.chest,w,-.042*size,.107*size,depth+.165);
+        if(name==='sleeve') {
+          hand(b,1,r,follow,8,33,51,79+5*lag,4,0,'pinch');
+          anchor(b,false,B.chest,follow,.017*size,.133*size,depth+.247+lag*.024);
+        }
         break;
       case 'selfie': case 'photo':
         tilt(b[B.head],X,-4*w);
         hand(b,1,r,w,15,64,12,name==='selfie'?41:69,-15,9,'phone');
-        if(name==='photo')hand(b,-1,r,follow,11,59,25,73,-13,2,'phone');
+        if(name==='photo') {
+          hand(b,-1,r,follow,11,59,25,73,-13,2,'phone');
+          for(let i=0;i<2;i++)anchor(b,!!i,B.neck,i?follow:w,(i?1:-1)*.106,.061*size,.371*size);
+        } else {
+          anchor(b,false,B.neck,w,-.221*size,.119*size,.457*size);
+          tilt(b[B.head],Y,-15*follow);
+        }
     }
   }
 }

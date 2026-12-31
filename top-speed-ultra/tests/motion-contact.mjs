@@ -13,9 +13,9 @@ function check(name,dist) {
 }
 for(const action of ['handshake','high-five','hug','fist-bump']) {
   let max=0;
-  for(const id of cast){
+  for(const distance of action==='hug'?[.58]:[.58,.74])for(const id of cast){
     const a=actor(id), b=actor(id==='leila-farahani'?'danny-tran':'leila-farahani');
-    b.group.position.z=.58;b.group.rotation.y=Math.PI;
+    b.group.position.z=distance;b.group.rotation.y=Math.PI;
     for(let k=0;k<50;k++)b.update(d);
     a.anim.signals.start(action);b.anim.signals.start(action);
     for(let i=1;i<=100;i++){

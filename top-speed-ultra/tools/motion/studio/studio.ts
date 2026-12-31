@@ -91,6 +91,7 @@ function draw(){
   if(canvas.width!==cols*W||canvas.height!==rows*H) renderer.setSize(cols*W,rows*H,false);
   if(follow && person) {
     bone('root').getWorldPosition(camAt); camAt.y=0;
+    if(pair)camAt.lerp(pair.person.group.position,.5);
   }
   joints.visible=diagram;
   if(diagram){
@@ -291,11 +292,11 @@ function setup(id:string,action:string,view='pair',lod:0|1|2=1) {
   if(move==='handshake'||move==='high-five'||move==='hug'||move==='fist-bump') {
     const other=buildPerson({...castPerson(id==='leila-farahani'?'danny-tran':'leila-farahani'),lod});
     const bones=BONES.map(k=>other.group.getObjectByName(k) as THREE.Bone);
-    other.group.position.z=.58;other.group.rotation.y=Math.PI;
+    other.group.position.z=move==='hug'?.58:.74;other.group.rotation.y=Math.PI;
     for(let i=0;i<50;i++)other.update(1/60);
     scene.add(other.group);
     pair={person:other,bones,action:move};
-    camYaw0=Math.PI*.25;
+    camYaw0=Math.PI*.11;
   }
   if(['sit','stool','rise'].includes(move)){
     const s=move==='stool'?stool:seat;

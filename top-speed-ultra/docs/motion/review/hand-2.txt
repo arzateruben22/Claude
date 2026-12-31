@@ -1,0 +1,23 @@
+PASS handshake 0.796 cm
+PASS high-five 1.788 cm
+PASS hug 0.785 cm
+PASS fist-bump 0.785 cm
+PASS glass anchor 0.243 cm
+PASS door handle path 0.256 cm
+PASS chair cushion 1.904 cm
+PASS facepalm misses 0 peak 5.30 m/s
+PASS photo misses 0 peak 4.67 m/s
+PASS selfie misses 0 peak 4.63 m/s
+PASS watch misses 0 peak 5.60 m/s
+PASS sleeve misses 0 peak 4.70 m/s
+PASS fold misses 0 peak 3.76 m/s
+PASS pockets misses 0 peak 5.92 m/s
+PASS mateo-reyes distinct 8 max wrist height 1.73 m
+PASS danny-tran distinct 8 max wrist height 1.71 m
+PASS marcus-bell distinct 8 max wrist height 1.86 m
+PASS kate-morgan distinct 8 max wrist height 1.73 m
+PASS leila-farahani distinct 8 max wrist height 1.66 m
+PASS jas-cruz distinct 8 max wrist height 1.58 m
+PASS chad distinct 8 max wrist height 1.95 m
+Interrupted gestures 30 Hz 1208 deg/s, release 0.233 s
+wave Arm snap or late release

@@ -205,7 +205,7 @@ export class Animator {
   get gait() { return { speed: this.spd, moving: this.moving, run: this.runW, phase: this.phase, sit: this.sitW, stepsPerSecond: this.moving ? 2 / this.Tc : 0, stance: this.stanceLen, transit: this.trans }; }
 
   constructor(private rig: Rig, private body: BodyShape, seed: number) {
-    this.signals = new Signals(rig.armAngle,seed);
+    this.signals = new Signals(rig,seed);
     this.styleSeed = seed;
     this.seed = rng(seed * 31 + 7);
     this.ph = Array.from({ length: 12 }, () => this.seed.next() * Math.PI * 2);
@@ -1085,7 +1085,7 @@ export class Animator {
         rotate(P,B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
         rotate(P,B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
         rotate(P,B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
-        fidget(P.q, ph, this.restClock, k*(1-sm(this.winded/.25))*(1-(this.voice?.lean ?? 0)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
+        fidget(P.q, ph, this.restClock, k*sm((this.t-.65)/.75)*(1-this.signals.priority)*(1-sm(this.winded/.25))*(1-(this.voice?.lean ?? 0)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
       }
     }
     if (n === 'talk' || n === 'laugh') {
