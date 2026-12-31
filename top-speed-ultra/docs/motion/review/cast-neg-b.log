@@ -1,0 +1,21 @@
+96 BPM 13 clips 8 dance signatures, supporting shoe 0.04000 m, beat drift 0.000000
+dance Support, beat or variety
+style Outfit or venue changed Abby
++ actual - expected
+
+  {
++   chest: 2.0950980392156864,
++   chin: 1.0480392156862743,
++   elbow: 8.276666666666667,
++   lift: 1.0264313725490197,
++   period: 0.9275372549019608,
++   roll: 0.7811290322580645,
++   swing: 0.8738333333333334
+-   chest: 4.683333333333334,
+-   chin: 3.783333333333333,
+-   elbow: -1.4233333333333333,
+-   lift: 0.7793333333333333,
+-   period: 1.0401333333333334,
+-   roll: 1.1849999999999998,
+-   swing: 0.6688333333333334
+  }

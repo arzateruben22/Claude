@@ -72,13 +72,14 @@ export class Signals {
   rain(b:THREE.Bone[],dt:number,outside:boolean) {
     if(!outside&&this.shelter===0)return;
     const want=outside&&!this.name ? 1 : 0;
-    this.shelter+=(want-this.shelter)*(1-Math.exp(-dt/(want?.28:.15)));
+    this.shelter+=(want-this.shelter)*(1-Math.exp(-dt/(want?.36:.26)));
     if(!want&&this.shelter<.001){this.shelter=0;return}
     const k=s(this.shelter);
     tilt(b[B.spine],X,5.6*k);tilt(b[B.neck],X,5.9*k);
     tilt(b[B.clavR],Z,-6*k);tilt(b[B.clavL],Z,9*k);
-    hand(b,-1,this.rig.armAngle,k,29,119,12,52,-19,-17,'open',35);
-    anchor(b,true,B.head,k,.13*this.rig.s,(this.rig.H-this.rig.neckSeam)*1.04,.184*this.rig.s);
+    // There is no fixed contact point above the head. Keeping the
+    // elbow on its anatomical hinge avoids a flip at full extension.
+    hand(b,-1,this.rig.armAngle,k,28,124,12,48,-19,-17,'open',35);
   }
   step(b: THREE.Bone[],dt: number,move: boolean) {
     const name=this.name;
