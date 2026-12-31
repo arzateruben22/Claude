@@ -152,11 +152,10 @@ async function probe() {
   const start = CITY_STARTS.find(a=>a.label.includes('Vega'));
   const dt = 1/120, controls = {steer:0,throttle:.16,brake:0,handbrake:false};
   const drive = new CarPhysics();
-  let {path,s,lane} = city.start(start), impacts = 0;
+  let {path,s,lane} = city.start(start);
   drive.placeAt(path,s,path.laneCenter(lane),10);
   for(let i=0;i<1440;i++){
     drive.step(dt,controls,path,graph);
-    impacts += drive.impacts.length;
     const next = graph.locate(drive.x,drive.z,drive.psi,path);
     path = next.path;
     drive.s = next.s;
@@ -171,7 +170,7 @@ async function probe() {
     const movements = cars.map(c=>traffic.drives.moving.get(c)).filter(Boolean);
     return {x,z,turns:movements.length,exits:movements.filter(t=>t.leaving).length};
   });
-  const diagnostics = {starts:CITY_STARTS.length, start:start.label, travel, impacts, parking};
+  const diagnostics = {starts:CITY_STARTS.length, start:start.label, travel, impacts:drive.impacts.length, parking};
 
   // Only windows containing a gate can change if we omit the gate meshes.
   const gated = new Set(graph.gates.map(({road,s})=>{

@@ -10,20 +10,24 @@ All five failures named in the brief reproduced. They also passed in fresh Node 
 
 | Test under `tests/anaheim-*.mjs` | Default failure | Full town |
 |---|---|---|
-| graph | First start is Vega & Vinnie’s. Travel was 27.26 m in 12 s, below the 95 m threshold. | The first two starts change to Platinum Triangle and Harbor. Travel was 240.12 and 241.15 m. This leaves the short drive from the launch start unresolved. |
-| driveways | The parking outline lacked a crossing in at least one direction. | 3 lot entries and 1 exit. |
+| graph | First start is Vega & Vinnie’s. Travel was 27.26 m in 12 s, below the 95 m threshold. | The first two starts change to Platinum Triangle and Harbor. Travel was 240.12 and 241.15 m. A separate drive from Vega in both configurations returned exactly 27.2591 m both times. The switch only changed which starts this check sampled. |
+| driveways | All four test spawns had zero cars turning into or out of driveways. | The four initial spawns generated 8 turns. The test recorded 3 lot entries and 1 lot exit. |
 | routes | `ActivityRoutes.ts` explicitly exports an empty list when closed. The check expects six routes. | All six exercised at light, moderate and heavy traffic. |
 | frontage | The busiest 5 by 5 tile window yielded 17,544 mirror faces, above the 15,500 limit. | Peak 13,364. |
-| turnarounds | One impact on path −1845 at South Mountain View Avenue. | 97 turnarounds and 253,126 physics steps without impacts. |
+| turnarounds | The fixture starts on closed path −1845. An isolated replay hit an obstruction on tick 0 at both 14 and 25 m/s. | The same path completed at both speeds. The full check covers 97 turnarounds and 253,126 steps without impacts. |
 | alignment | The Diamond Boulevard start is absent. `District.start` reads an undefined position. | The stall, crossing and both directions pass. |
 | buses | No bus on the expected path −161. | 72 approaches, dwells and restarts. |
 | coast | Outgoing traffic fails the moving and turning check. | 48 outbound ramps and 18 turns. |
 | grid-signs | The expected additional arterial starts are absent. | Three additional starts verified. |
 | navigation | The route planner cannot reach the closed Diamond Boulevard. | 160 routes and 2,726 turns. |
+| network | `ANAHEIM_EXITS[id]` is undefined when the fixture requests a closed exit. | 8 physics drives, 9 through ramps and 70 exit-to-venue itineraries. |
+| shoulders | Only 50 ramp joins compared with the expected 83. | All 83 joins, 8,288 triangles and no measured seam gap. |
 
 ### A separate mirror overflow in the closed game
 
 For a diagnostic, a fresh closed `District` emitted each relevant tile through `tile` and `shineOf`. A second emission omitted only the graph's roadblock list in memory. All 17 roadblocks lie in seven tiles affecting 66 candidate windows. Four windows exceeded the cap. In the worst window, key −56043 near East Gene Autry Way, the count rose from 13,024 to 17,544 with the roadblocks. Removing their geometry for this comparison left a maximum of 13,364 across those windows. The overflow is real on the original closed map. A visible artifact on a phone is NOT PROVEN. No launch setting, mesh, test or limit was changed in the original files.
+
+The default browser `card` check throws while looking up `activityReward` on a missing route. It calls `show(routes[0],0)` even when `ACTIVITY_ROUTES` is empty.
 
 ## Phone measurement
 
@@ -47,24 +51,25 @@ node tools/city-v2/baseline.mjs --set=probe
 node --import=data:text/javascript,globalThis.__allStreets=true tools/city-v2/baseline.mjs --set=probe
 ```
 
-The original local logs are in `tests/out/city-v2/baseline/{plain,open}/`, one `.log` and `.rc` per run. A plain run uses the test as shipped. Some browser checks already open the town in their own init script. `open` records diagnostic reruns of failing Node checks. `--skip-finished` resumes from recorded exit codes in the same output directory. Only reuse it on an identical game and source revision.
+The original local logs are in `tests/out/city-v2/baseline/{plain,open}/`, one `.log` and `.rc` per run. A plain run uses the test as shipped. Some browser checks already open the town in their own init script. `open` records diagnostic reruns of failing Node checks and standalone browser checks. For the latter the runner preloads a Playwright context init script that sets only the same street flag. `--skip-finished` resumes from recorded exit codes in the same output directory. Only reuse it on an identical game and source revision.
 
 Host for this run was Linux with four CPU cores and Node 24.22.1. The installed browser cache held Chromium 158.0.8127.18, so the local Playwright shell path was linked to that executable. Chromium required execution outside the restrictive shell sandbox. The browser's original SwiftShader flags were retained. Browser timings and the GPU memory model are software estimates. Native iPhone frame time and peak memory are NOT PROVEN here.
 
-The sandbox denied the nested Node subprocess in `anaheim-neon2` with `spawnSync node EPERM` on both attempts. The runner records a separate unchanged retry outside that sandbox under `baseline/retry`. The original failures stay visible.
+The sandbox denied the nested Node subprocess in `anaheim-neon2` with `spawnSync node EPERM` on both attempts. The runner records a separate unchanged retry outside that sandbox under `baseline/retry`. This retry passed. The original failures stay visible.
+
 ## Recorded commands
 
 Each Node or browser name represents `node tests/anaheim-<name>.mjs`, except for `streets-closed` and `phone-budget` which omit the Anaheim prefix. The runner adds the game's path for scripts requiring it, invokes `activities` via `--experimental-transform-types --test`, and passes the `city-v2` label to `moving` and `pursuit`. Regression rows use `GAME_HTML=<saved-game> node tests/regression.mjs --only=<name>`. To print current local results, run `node tools/city-v2/baseline.mjs --status`.
 
 | Suite | Default / diagnostic | Count | Commands |
 |---|---|---:|---|
-| node | PASS | 19 | streets-closed, activities, art, canopy, depth, entrances-data, evening, footprints, forecourts, furniture, gantries, grid-junctions, grid-lanes, grid-lengths, grid-limits, grid-pockets, lamplight, lot-arrival, neon3 |
-| node | FAIL / PASS open | 10 | alignment, buses, coast, driveways, frontage, graph, grid-signs, navigation, routes, turnarounds |
-| node | FAIL / FAIL open / INCOMPLETE retry | 1 | neon2 |
-| node | INCOMPLETE | 1 | neon4 |
-| node | NOT RUN | 9 | network, probe, resort, rows, shoulders, side-streets, stubs, tapers, world |
-| web | PASS | 1 | phone-budget |
-| web | NOT RUN | 15 | approach, budget, drivethrough, grid-drive, moving, neon, overlap-budget, park, people, pursuit, rear-views, return, spectacle, street, visibility |
+| node | PASS | 23 | streets-closed, activities, art, canopy, depth, entrances-data, evening, footprints, forecourts, furniture, gantries, grid-junctions, grid-lanes, grid-lengths, grid-limits, grid-pockets, lamplight, lot-arrival, neon3, neon4, probe, resort, rows |
+| node | FAIL / PASS open | 12 | alignment, buses, coast, driveways, frontage, graph, grid-signs, navigation, network, routes, shoulders, turnarounds |
+| node | FAIL / FAIL open / PASS retry | 1 | neon2 |
+| node | FAIL / INCOMPLETE open | 1 | side-streets |
+| node | NOT RUN | 3 | stubs, tapers, world |
+| web | PASS | 2 | phone-budget, entries |
+| web | NOT RUN | 14 | approach, budget, drivethrough, moving, neon, overlap-budget, park, people, pursuit, rear-views, return, spectacle, street, visibility |
 | web | FAIL | 1 | card |
-| web | INCOMPLETE | 1 | entries |
+| web | INCOMPLETE | 1 | grid-drive |
 | regression | NOT RUN | 10 | venues-map, venues, venues-trips, cops-robbers, economy-venue, economy-lot57, economy-phone, cast-venues, cast-pack-venues, boot |

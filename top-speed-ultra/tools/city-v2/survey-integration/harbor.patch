@@ -1,0 +1,293 @@
+--- a/top-speed-ultra/src/game/anaheim/StreetGraph.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetGraph.ts
+@@ -177,7 +177,15 @@
+   path(reverse = false) {
+     const cached = reverse ? this.back : this.forward;
+     if (cached) return cached;
+-    const d = this.data, points = new Float64Array(3 * (d.length - 2) / 2);
++    // Keep the S Harbor southbound taper on its mapped chord. The last
++    // 14 m diagonal used to pull the spline 62 cm into the centre island.
++    // Subdivide this single chord without moving the actual endpoint.
++    let d = this.data;
++    if (!STREETS_CLOSED && this.id===16 && this.to===-83475078779) {
++      const n=d.length-2;
++      d=[...d.slice(0,n),(d[n-2]+d[n])/2,(d[n-1]+d[n+1])/2,d[n],d[n+1]];
++    }
++    const points = new Float64Array(3 * (d.length - 2) / 2);
+     for (let i = 2; i < d.length; i += 2) {
+       const at = reverse ? d.length - i : i;
+       points[(i - 2) * 1.5] = d[at] / 10;
+--- a/top-speed-ultra/src/game/anaheim/Signals.ts
++++ b/top-speed-ultra/src/game/anaheim/Signals.ts
+@@ -11,7 +11,18 @@
+ import type { Batch } from './StreetMesh';
+ import { isVenueRoad, shownRoad } from '../venue-names';
+ 
++import { STREETS_CLOSED } from '../streets-open';
++import { junctions } from '../../data/anaheim/harbor-v2.json';
++
+ export const STOP = 18;
++// All offsets go upstream from a directed path's end. Use one calibration
++// for paint, pedestrians, AI and challenges. Keep STOP as the conservative
++// minimum setback for approach arrows, divider paint and junction detection.
++const offsets=new Map<number,{stop:number;walk:number}>();
++if (!STREETS_CLOSED) for (const {arms} of junctions) for (const a of arms) offsets.set(a.pathId,a);
++export const stopBack = (p:Path)=>offsets.get(p.id)?.stop ?? STOP;
++export const walkBack = (p:Path)=>offsets.get(p.id)?.walk ?? 14.5;
++
+ export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
+ const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
+ export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
+@@ -38,7 +49,9 @@
+   // before reaching across a parallel road on a longer cantilever.
+   // At a widened split the sidewalk can start just behind the zebra.
+   const last=wide ? STOP-.5 : 15.5;
+-  search: for(const limit of [1.5,12.5]) for(let left=11;left<=last;left+=.5) {
++  const walk=walkBack(path), first=Math.min(11,walk-2.25);
++  search: for(const limit of [1.5,12.5]) for(let left=first;left<=last;left+=.5) {
++    if (offsets.has(path.id) && Math.abs(walk-left)<2.1) continue;
+     const s=path.len-left, edge=road.halfWidth(back ? left : s);
+     for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
+       const d=side*(edge+.65+extra), pt=path.at(s,d);
+@@ -59,7 +72,7 @@
+ function crossing(graph:StreetGraph,road:Link,p:Path,back:boolean,mast:Mast) {
+   const existing=crossings.get(p);
+   if (existing) return existing;
+-  const s=p.len-14.5, pole=p.at(mast.s,mast.d);
++  const s=p.len-walkBack(p), pole=p.at(mast.s,mast.d);
+   function landing(side:number) {
+     let best=-Infinity, point=p.at(s,side*(p.edgeR+1.35)), paint=side*p.edgeR;
+     for(let u=s;u>=Math.max(0,s-25);u-=.5) {
+@@ -161,13 +174,14 @@
+ 
+ export function junctionMesh(b:Batch,a:Approach) {
+   const p = a.path, {s,d} = a.mast, h = p.heading(s);
+-  b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
++  const stop=p.len-stopBack(p), walk=p.len-walkBack(p);
++  b.strip(p,stop+0.35,stop+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
+   // Stretch the same number of bars across the flare, with no extra geometry.
+   const left=a.walk?.left ?? p.edgeL, right=a.walk?.right ?? p.edgeR;
+   const scale=(right-left)/(p.edgeR-p.edgeL);
+   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
+     const u=left+(d-p.edgeL)*scale;
+-    b.strip(p,p.len-16,p.len-13,u,Math.min(u+0.52*scale,right),0.022,0xf0efe7);
++    b.strip(p,walk-1.5,walk+1.5,u,Math.min(u+0.52*scale,right),0.022,0xf0efe7);
+   }
+   const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
+   b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
+--- a/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
++++ b/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
+@@ -7,7 +7,7 @@
+ import { homeward, type TrafficCar } from '../traffic/Traffic';
+ import { rng, clamp } from '../util';
+ import { StreetGraph, Link, key } from './StreetGraph';
+-import { STOP, approaches, canDrive, stubPhase } from './Signals';
++import { stopBack, approaches, canDrive, stubPhase } from './Signals';
+ import { SHUTTLE, Shuttles } from './Shuttles';
+ import { Driveways } from './Driveways';
+ import type { ActivityRoute } from './ActivityRoutes';
+@@ -350,7 +350,7 @@
+   private activityTurns(cars:TrafficCar[], route:ActivityRoute) {
+     for (const c of cars) {
+       const d=this.drivers.get(c), left=c.path.len-c.s;
+-      if (left>55 || left<STOP || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
++      if (left>55 || left<stopBack(c.path) || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
+           d.phaseHeading===undefined || !d.turn || d.turn.angle<=.65) continue;
+       const end=c.path.n-1, x=c.path.xs[end], z=c.path.zs[end];
+       if (route.kind==='photo' ? !onPhotoLine(route,x,z,12)
+@@ -483,7 +483,7 @@
+           target = Math.min(target,c === this.chaser ? 11 : c === this.passer ? 8.5 : 6);   // (Cops & Robbers' car takes corners a little quicker, its Cop quicker still)
+         }
+         // 2.5 m between the car centre and its stop line. Once past, clear the box.
+-        const dist = left - STOP - 2.5;
++        const dist = left - stopBack(c.path) - 2.5;
+         const reds = c === this.passer && this.runReds;   // (Cops & Robbers' getaway car with the Cop on it)
+         if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time) && !reds) {
+           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
+@@ -573,7 +573,7 @@
+         }
+         c.pd = c.d; c.d += clamp(want-c.d,-3*dt,3*dt);
+       }
+-      const line = c.path.len-STOP-2.5;
++      const line = c.path.len-stopBack(c.path)-2.5;
+       if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time) && !(c === this.passer && this.runReds)) {
+         c.s = line; c.v = 0;
+       }
+--- a/top-speed-ultra/src/game/anaheim/StreetChase.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetChase.ts
+@@ -5,7 +5,7 @@
+ import { CHASE } from '../pursuit/table';
+ import type { Path } from '../world/Path';
+ import type { District } from './District';
+-import { STOP, approaches, canDrive } from './Signals';
++import { stopBack, approaches, canDrive } from './Signals';
+ 
+ export const STREET_CHASES = STREETS_CLOSED ? [] : [
+   { label:'Anaheim: Platinum Triangle', name:'Platinum Triangle', metres:1000 },
+@@ -59,7 +59,7 @@
+       const link = graph.links[Math.floor((-path.id-1)/2)];
+       const signal = approaches(graph,link).find(a=>a.path === path);
+       length += path.len;
+-      if (signal) this.signals.push({heading:signal.phaseHeading, line:length-STOP-2.5});
++      if (signal) this.signals.push({heading:signal.phaseHeading, line:length-stopBack(path)-2.5});
+       if (length >= limit || this.signals.length >= 2 || !link.label || isVenueRoad(link.label)) return;
+       const node = path.id%2 === 0 ? link.from : link.to;
+       let next: Path | undefined;
+@@ -133,7 +133,7 @@
+   /** m of street from `s` to where the junction's stop line is; 0 where nothing of the chase may lie (a venue's own road) */
+   room(path:Path, s:number) {
+     const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
+-    return !road || isVenueRoad(road.label) ? 0 : path.len-STOP-6-s;
++    return !road || isVenueRoad(road.label) ? 0 : path.len-stopBack(path)-6-s;
+   }
+ 
+   // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across
+--- a/top-speed-ultra/src/game/anaheim/District.ts
++++ b/top-speed-ultra/src/game/anaheim/District.ts
+@@ -6,7 +6,7 @@
+ import { Path, ORIGIN } from '../world/Path';
+ import { clamp } from '../util';
+ import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
+-import { StreetLights, approaches, redSignal, STOP, type Approach } from './Signals';
++import { StreetLights, approaches, redSignal, stopBack, type Approach } from './Signals';
+ import { LocalTraffic } from './LocalTraffic';
+ import type { Court } from './VenueLots';
+ import { Crosswalks } from './Crosswalks';
+@@ -68,7 +68,7 @@
+   // Look up the actual directed approach, using the same clock and stop
+   // stripe as the visible signal. A longer queue needs a stopped leader.
+   sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
+-    const gap=path.len-STOP-p.s;
++    const gap=path.len-stopBack(path)-p.s;
+     if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
+     if (path!==this.sprintPath) {
+       this.sprintPath=path;
+--- a/top-speed-ultra/src/game/anaheim/Crosswalks.ts
++++ b/top-speed-ultra/src/game/anaheim/Crosswalks.ts
+@@ -1,6 +1,6 @@
+ import * as THREE from 'three';
+ import { visitor, COURT_CARS, type Court, type LotArrival } from './VenueLots';
+-import { signalPhase, type Approach } from './Signals';
++import { signalPhase, walkBack, type Approach } from './Signals';
+ import { crowdBits, dressCode, nearestIn, PALETTE, shoesFor, wardrobe } from './Crowd';
+ import type { Kit } from './Kit';
+ 
+@@ -90,7 +90,7 @@
+     this.mesh.count = 0;
+     for (const apps of corners.values()) for (const {path:p,phaseHeading,walk} of apps) {
+       if (this.full) break;
+-      const pt = p.sample(p.len-14.5);
++      const pt = p.sample(p.len-walkBack(p));
+       if (Math.abs(pt.x-x)>130 || Math.abs(pt.z-z)>130) continue;
+       const skin = p.id%3 === 0 ? 0x975f43 : 0xc68b66, shirt = p.id%2===0 ? 0x3c7b93 : 0xb96247;
+       const dir = p.id%2 === 0 ? -1 : 1, pace = 1.8;
+--- a/top-speed-ultra/src/game/anaheim/Shuttles.ts
++++ b/top-speed-ultra/src/game/anaheim/Shuttles.ts
+@@ -3,7 +3,7 @@
+ import type { Path } from '../world/Path';
+ import { smoothstep } from '../util';
+ import { drivewayAt } from './Forecourts';
+-import { STOP } from './Signals';
++import { stopBack } from './Signals';
+ import type { Link, StreetGraph } from './StreetGraph';
+ 
+ // The existing high-roof passenger van has a glass band and sliding door.
+@@ -28,10 +28,10 @@
+           (graph.plantingEdge && Math.abs(graph.plantingEdge(x,z))<3)) continue;
+       const {path,s,d}=graph.locate(x,z,h);
+       const road=graph.links[Math.floor((-path.id-1)/2)];
+-      if (road===graph.entry || road.closed || road.departure || d<road.width || s<12 || s>path.len-STOP) continue;
++      if (road===graph.entry || road.closed || road.departure || d<road.width || s<12 || s>path.len-stopBack(path)) continue;
+       // Stop with the side door beside the bench and the nose behind
+       // the crosswalk, even at the two shelters right by the stop line.
+-      const stop = {path,road,x,z,s:Math.min(s-0.7,path.len-STOP-3.1)};
++      const stop = {path,road,x,z,s:Math.min(s-0.7,path.len-stopBack(path)-3.1)};
+       const row = this.stops.get(path);
+       if (row) row.push(stop);
+       else this.stops.set(path,[stop]);
+--- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+@@ -3,6 +3,7 @@
+ import { ROOMS_GLSL } from './Rooms';
+ import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
+ import { STEP_U } from '../CabinStep';
++import { harborReturns } from './HarborCorners';
+ import { drawReturn } from './Turnaround';
+ import { laneGuides, medianHatch, medianLine } from './LaneGuides';
+ import { BAR_ROAD, isVenueRoad } from '../venue-names';
+@@ -394,6 +395,8 @@
+     this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
+   }
+   road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
++    // The one median connector owns all four ramps in its tile.
++    if (road.id===17) harborReturns(this,id,graph);
+     const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
+     const join = road.arrival ?? road.departure;
+     if (join) this.shoulder(road,id);
+--- /dev/null
++++ b/top-speed-ultra/src/game/anaheim/HarborCorners.ts
+@@ -0,0 +1,64 @@
++// The only surveyed kerb points here are the four ramp lips. Round each
++// return to the neighbouring sidewalk estimate, shortening the tight axis
++// where the road envelope comes closer. See docs/city-v2/SURVEY.md.
++import { junctions } from '../../data/anaheim/harbor-v2.json';
++import { STREETS_CLOSED } from '../streets-open';
++import { key, type StreetGraph } from './StreetGraph';
++import type { Batch } from './StreetMesh';
++
++type P = [number,number,number];
++const mix=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
++
++export function harborReturns(b:Batch,id:number,g:StreetGraph) {
++  if (STREETS_CLOSED) return;
++  const {nodes,ramps}=junctions[0], half=Math.SQRT1_2;
++  const cx=(nodes[0].x+nodes[1].x)/20, cz=(nodes[0].z+nodes[1].z)/20;
++  for(const {point,radius} of ramps) {
++    const x=point[0]/10,z=point[1]/10;
++    if (key(x,z)!==id) continue;
++    const sx=Math.sign(x-cx), sz=Math.sign(z-cz);
++    const ns=g.links[sx<0 ? sz<0?12:16 : sz<0?13:15], ew=g.links[sx<0?18:10];
++    const rx=Math.min(radius,(ns.gap(x,z)-1.2)/(1-half)), rz=Math.min(radius,(ew.gap(x,z)-1.2)/(1-half));
++    if (Math.min(rx,rz)<1.5) continue;
++    const quad=(c:number,a:P,d:P,e:P,f:P)=>sx*sz>0 ? b.quad(c,...a,...d,...e,...f) : b.quad(c,...a,...f,...e,...d);
++    const r=Math.hypot(rx,rz)*half, cut=.76/r, slabs=Math.max(3,Math.round((r*Math.PI/4-.76)/1.3)+1);
++    function row(i:number) {
++      const j=Math.abs(i), u=Math.min(1,(j-1)/(slabs-1)), angle=Math.PI/4+Math.sign(i)*(cut+(Math.PI/4-cut)*u);
++      const nx=sx*Math.cos(angle),nz=sz*Math.sin(angle);
++      let a=x+rx*(sx*half-nx), d=z+rz*(sz*half-nz);
++      const end=Math.max(0,j-slabs);
++      if (end) {
++        // Two more slabs carry the return into the straight sidewalk.
++        if(i<0) { d+=sz*end*1.35; a-=sx*(ns.gap(a,d)-.85)*end/2; }
++        else { a+=sx*end*1.35; d-=sz*(ew.gap(a,d)-.85)*end/2; }
++      }
++      const lip=j<=1?.012:.15-end*.048;
++      const at=(t:number,h=0):P=>[a+nx*t,lip+(.02+(j<=1?.138/1.85:0))*t+h,d+nz*t];
++      return {at,foot:[a,-.10,d] as P,back:[a+nx*1.85,-.10,d+nz*1.85] as P};
++    }
++    b.near(()=>{
++      let a=row(-slabs-2);
++      for(let i=-slabs-2;i<slabs+2;i++) {
++        const d=row(i+1);
++        quad(0x897e73,a.foot,a.at(0),d.at(0),d.foot);
++        quad(0xd3c9b5,a.at(0),a.at(.19),d.at(.19),d.at(0));
++        quad(0xb7ac98,a.at(.19),a.at(1.85),d.at(1.85),d.at(.19));
++        quad(0x918779,a.at(1.85),a.back,d.back,d.at(1.85));
++        if(i===-1 || i===0) {
++          // Flush warning field follows both halves of the lowered lip.
++          const tile=(u:number,v:number,h:number)=>mix(a.at(v,h),d.at(v,h),u);
++          quad(0xf0b62c,tile(0,.06,.005),tile(0,.68,.005),tile(1,.68,.005),tile(1,.06,.005));
++          for(let k=0;k<5;k++) for(let l=0;l<4;l++) {
++            const u=.06+k*.2,v=.11+l*.15;
++            quad(0x9d6922,tile(u,v,.011),tile(u,v+.055,.011),tile(u+.08,v+.055,.011),tile(u+.08,v,.011));
++          }
++        } else {
++          // Score the slab at the joint and shade the narrow reveal.
++          quad(0x918779,a.at(.2,.003),a.at(1.85,.003),mix(a.at(1.85,.003),d.at(1.85,.003),.018),
++            mix(a.at(.2,.003),d.at(.2,.003),.018));
++        }
++        a=d;
++      }
++    });
++  }
++}

@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1940" viewBox="0 0 1440 1940" font-family="DejaVu Sans, sans-serif" stroke-linejoin="round"><title>Frontage fit by lot</title><rect x="0" y="0" width="1440" height="1940" rx="0" fill="#f7f8f4"/><text x="48" y="43" fill="#00796e" font-size="16" font-weight="700" text-anchor="start">OC ULTRA     /     HARBOR     /     SURVEY 03</text><rect x="1204" y="22" width="186" height="36" rx="18" fill="#102d3b"/><text x="1297" y="46" fill="#f7f8f4" font-size="16" font-weight="700" text-anchor="middle">CANDIDATE</text><text x="46" y="100" fill="#102d3b" font-size="43" font-weight="700" text-anchor="start">Frontage fit by lot</text><text x="48" y="138" fill="#526d74" font-size="20" font-weight="400" text-anchor="start">Each panel uses its own scale. Errors in metres compare corners to the nearest edge in both directions.</text>
+<path d="M50 176L86 176" stroke="#00796e" stroke-width="4" fill="none"/><text x="96" y="182" fill="#102d3b" font-size="17" font-weight="700" text-anchor="start">Published outline</text>
+<path d="M403 176L439 176" stroke="#295acb" stroke-width="4" fill="none" stroke-dasharray="8 5"/><text x="449" y="182" fill="#102d3b" font-size="17" font-weight="700" text-anchor="start">New contour</text>
+<path d="M760 176L796 176" stroke="#af4b14" stroke-width="4" fill="none"/><text x="806" y="182" fill="#102d3b" font-size="17" font-weight="700" text-anchor="start">Previous fitted box</text>
+<path d="M1090 176L1126 176" stroke="#bd3556" stroke-width="4" fill="none"/><text x="1136" y="182" fill="#102d3b" font-size="17" font-weight="700" text-anchor="start">Entry estimate</text>
+<rect x="44" y="214" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="242" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3869</text>
+<text x="355" y="242" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6.1 m  lidar</text>
+<path d="M289.01 257L291.02 415L125.65 415L125.65 384.87L139.71 384.87L139.71 339.35L124.98 339.35L124.31 257.67Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M136.36 268.05L279.64 268.05L279.64 403.95L136.36 403.95Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M289.01 257L291.02 415L125.65 415L125.65 384.87L139.71 384.87L139.71 339.35L124.98 339.35L124.31 257.67Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="139.71186440678719" cy="362.1101694915206" r="4" fill="#bd3556"/>
+<text x="61" y="446" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  2.375</text>
+<text x="355" y="446" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="214" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="242" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3868</text>
+<text x="695" y="242" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">7.8 m  estimated</text>
+<path d="M596.57 412.08L596.57 414.58L571.55 415L571.35 397.49L577.39 397.49L577.18 393.74L584.06 393.53L584.06 387.9L595.11 387.69L593.44 289.1L588.23 289.1L588.02 283.89L582.81 284.1L582.81 277.84L502.98 279.3L504.23 345.59L499.22 345.59L499.43 356.84L500.89 356.84L501.31 371.23L501.52 383.53L500.27 383.53L500.47 395.61L484.01 395.82L483.8 383.53L482.97 383.53L482.34 357.89L483.59 357.89L483.38 346.21L480.46 346.21L480.26 330.79L482.13 330.79L481.72 314.11L479.63 314.32L479.21 297.85L480.67 297.65L480.26 282.85L478.59 283.06L478.17 264.3L482.34 264.09L482.34 257.83L614.49 257L617.83 411.66Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M490.79 405.7L487.88 268.79L605.21 266.3L608.12 403.21Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M596.57 412.08L596.57 414.58L571.55 415L571.35 397.49L577.39 397.49L577.18 393.74L584.06 393.53L584.06 387.9L595.11 387.69L593.44 289.1L588.23 289.1L588.02 283.89L582.81 284.1L582.81 277.84L502.98 279.3L504.23 345.59L499.22 345.59L499.43 356.84L500.89 356.84L501.31 371.23L501.52 383.53L500.27 383.53L500.47 395.61L484.01 395.82L483.8 383.53L482.97 383.53L482.34 357.89L483.59 357.89L483.38 346.21L480.46 346.21L480.26 330.79L482.13 330.79L481.72 314.11L479.63 314.32L479.21 297.85L480.67 297.65L480.26 282.85L478.59 283.06L478.17 264.3L482.34 264.09L482.34 257.83L614.49 257L617.83 411.66Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="492.24142480211026" cy="395.7189973614812" r="4" fill="#bd3556"/>
+<text x="401" y="446" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  8.377</text>
+<text x="695" y="446" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="214" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="242" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5642</text>
+<text x="1035" y="242" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.1 m  mapped</text>
+<path d="M823 260L950 257L953 412L829 414Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M834.79 403.53L832.23 270.56L941.21 268.47L943.77 401.44Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M823 260L950 257L953 412L829 414Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="825.999999999999" cy="337.0000000000037" r="4" fill="#bd3556"/>
+<text x="741" y="446" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.445</text>
+<text x="1035" y="446" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="214" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="242" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5641</text>
+<text x="1375" y="242" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.9 m  lidar</text>
+<path d="M1173.83 281.83L1173.83 272.8L1273.14 271.67L1273.14 259.26L1358.91 257L1360.04 342.77L1349.89 342.77L1349.89 386.79L1326.19 387.91L1326.19 398.07L1266.37 399.2L1266.37 384.53L1234.77 385.66L1234.77 413.87L1194.14 415L1194.14 403.71L1135.46 404.84L1135.46 411.61L1111.76 411.61L1110.63 376.63L1101.6 376.63L1100.47 325.84L1095.96 325.84L1095.96 282.96Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1342.19 401.83L1115.36 404.46L1113.81 270.17L1340.64 267.54Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1173.83 281.83L1173.83 272.8L1273.14 271.67L1273.14 259.26L1358.91 257L1360.04 342.77L1349.89 342.77L1349.89 386.79L1326.19 387.91L1326.19 398.07L1266.37 399.2L1266.37 384.53L1234.77 385.66L1234.77 413.87L1194.14 415L1194.14 403.71L1135.46 404.84L1135.46 411.61L1111.76 411.61L1110.63 376.63L1101.6 376.63L1100.47 325.84L1095.96 325.84L1095.96 282.96Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1359.4785714285674" cy="299.8857142857266" r="4" fill="#bd3556"/>
+<text x="1081" y="446" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.87</text>
+<text x="1375" y="446" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="44" y="482" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="510" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5640</text>
+<text x="355" y="510" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">5.8 m  lidar</text>
+<path d="M127.78 600.94L200.04 525L287.61 606.45L215.35 682.39Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M215.43 672.41L139.23 601.48L200.57 535.59L276.77 606.52Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M127.78 600.94L200.04 525L287.61 606.45L215.35 682.39Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="251.48062015503052" cy="644.4186046511493" r="4" fill="#bd3556"/>
+<text x="61" y="714" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.873</text>
+<text x="355" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="482" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="510" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5639</text>
+<text x="695" y="510" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.9 m  lidar</text>
+<path d="M686.27 529.68L688 674.86L409.73 678.32L408 533.14Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M427.14 543.22L667.37 540.34L668.86 664.78L428.63 667.66Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M686.27 529.68L688 674.86L409.73 678.32L408 533.14Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="408.8641975308673" cy="605.7283950617032" r="4" fill="#bd3556"/>
+<text x="401" y="714" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.256</text>
+<text x="695" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="482" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="510" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5638</text>
+<text x="1035" y="510" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">7 m  lidar</text>
+<path d="M952.35 630.76L964.45 630.76L964.45 677.27L948.52 677.27L948.52 682.36L833.21 683L833.21 678.54L812.19 678.54L810.91 526.27L951.71 525.64Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M953.02 535.89L954.21 670.95L822.98 672.11L821.79 537.05Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M952.35 630.76L964.45 630.76L964.45 677.27L948.52 677.27L948.52 682.36L833.21 683L833.21 678.54L812.19 678.54L810.91 526.27L951.71 525.64Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="811.5483870967778" cy="602.4072580645161" r="4" fill="#bd3556"/>
+<text x="741" y="714" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  2.403</text>
+<text x="1035" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="482" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="510" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5637</text>
+<text x="1375" y="510" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.4 m  mapped</text>
+<path d="M1205.52 525L1257.17 555.38L1258.38 553.56L1292.42 574.83L1288.16 620.41L1279.65 615.55L1241.98 680.57L1145.96 622.84Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1298.35 587.8L1245.87 673.95L1157.65 620.2L1210.13 534.05Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1205.52 525L1257.17 555.38L1258.38 553.56L1292.42 574.83L1288.16 620.41L1279.65 615.55L1241.98 680.57L1145.96 622.84Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1231.3423076923032" cy="540.1923076923077" r="4" fill="#bd3556"/>
+<text x="1081" y="714" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.971</text>
+<text x="1375" y="714" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="44" y="750" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="778" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5636</text>
+<text x="355" y="778" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.4 m  mapped</text>
+<path d="M270.54 793L273.01 949.35L222.81 950.18L222.81 934.54L147.1 936.19L143.81 795.47Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M154.78 939.94L152.61 805.82L261.22 804.06L263.39 938.18Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M270.54 793L273.01 949.35L222.81 950.18L222.81 934.54L147.1 936.19L143.81 795.47Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="207.17708333333036" cy="794.2343750000119" r="4" fill="#bd3556"/>
+<text x="61" y="982" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.792</text>
+<text x="355" y="982" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="750" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="778" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5635</text>
+<text x="695" y="778" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">7 m  lidar</text>
+<path d="M497.97 794.76L596.28 793L598.03 949.24L499.72 950.12Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M506.62 939.62L505.12 805.33L589.38 804.38L590.88 938.67Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M497.97 794.76L596.28 793L598.03 949.24L499.72 950.12Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="547.122222222227" cy="793.8777777777809" r="4" fill="#bd3556"/>
+<text x="401" y="982" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.516</text>
+<text x="695" y="982" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="750" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="778" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 5634</text>
+<text x="1035" y="778" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">7 m  lidar</text>
+<path d="M837.09 793.88L935.4 793L938.03 949.24L839.72 950.12Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M847.04 940.3L844.71 805.15L928.96 803.7L931.29 938.85Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M837.09 793.88L935.4 793L938.03 949.24L839.72 950.12Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="886.244444444446" cy="793.4388888888825" r="4" fill="#bd3556"/>
+<text x="741" y="982" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.55</text>
+<text x="1035" y="982" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="750" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="778" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3883</text>
+<text x="1375" y="778" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6 m  estimated</text>
+<path d="M1167.22 949.77L1167.22 945.68L1163.94 945.68L1163.53 927.67L1159.85 927.87L1158.62 861.56L1163.74 861.56L1163.53 846.83L1186.45 846.83L1186.66 865.86L1192.59 865.86L1192.59 872L1186.86 872L1187.68 923.78L1193.62 923.78L1193.62 928.9L1267.09 928.08L1267.09 922.14L1270.57 922.14L1270.57 917.44L1276.91 917.44L1275.48 819.2L1262.38 819.4L1262.18 814.28L1254.4 814.49L1254.4 811.22L1250.31 811.22L1249.9 793.2L1274.66 793L1274.66 796.89L1295.54 796.48L1298.81 948.95Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1169.89 940.68L1167.03 805.84L1286.11 803.32L1288.97 938.16Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1167.22 949.77L1167.22 945.68L1163.94 945.68L1163.53 927.67L1159.85 927.87L1158.62 861.56L1163.74 861.56L1163.53 846.83L1186.45 846.83L1186.66 865.86L1192.59 865.86L1192.59 872L1186.86 872L1187.68 923.78L1193.62 923.78L1193.62 928.9L1267.09 928.08L1267.09 922.14L1270.57 922.14L1270.57 917.44L1276.91 917.44L1275.48 819.2L1262.38 819.4L1262.18 814.28L1254.4 814.49L1254.4 811.22L1250.31 811.22L1249.9 793.2L1274.66 793L1274.66 796.89L1295.54 796.48L1298.81 948.95Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1159.2331606217615" cy="894.7176165803077" r="4" fill="#bd3556"/>
+<text x="1081" y="982" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  20.026</text>
+<text x="1375" y="982" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="44" y="1018" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="1046" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3873</text>
+<text x="355" y="1046" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6.1 m  lidar</text>
+<path d="M97.31 1099.89L97.7 1094.49L118.14 1096.8L119.68 1090.25L175.22 1095.26L175.6 1089.86L197.97 1091.4L198.36 1096.8L211.09 1097.58L209.54 1121.87L236.15 1124.57L238.85 1100.28L251.2 1101.05L251.97 1096.8L272.79 1099.12L274.72 1090.25L302.88 1094.49L303.26 1098.35L344.91 1102.98L340.67 1136.53L346.84 1136.91L343.37 1178.57L330.64 1177.41L329.49 1183.97L313.67 1182.81L314.06 1173.55L302.1 1172.78L301.33 1178.57L288.22 1177.41L286.68 1185.51L272.02 1183.97L271.25 1188.98L253.12 1186.67L251.58 1176.25L238.08 1175.1L238.85 1158.13L213.01 1154.66L210.7 1172.01L197.2 1170.85L196.82 1181.65L161.72 1178.57L160.95 1184.74L130.87 1181.65L129.32 1175.48L119.29 1174.33L116.6 1187.44L95 1185.51L96.54 1174.71L81.5 1174.33L83.81 1152.34L68 1150.8L69.93 1132.29L79.96 1133.83L83.81 1098.73Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M322.22 1198.28L85.22 1176.99L93.78 1081.72L330.78 1103.01Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M97.31 1099.89L97.7 1094.49L118.14 1096.8L119.68 1090.25L175.22 1095.26L175.6 1089.86L197.97 1091.4L198.36 1096.8L211.09 1097.58L209.54 1121.87L236.15 1124.57L238.85 1100.28L251.2 1101.05L251.97 1096.8L272.79 1099.12L274.72 1090.25L302.88 1094.49L303.26 1098.35L344.91 1102.98L340.67 1136.53L346.84 1136.91L343.37 1178.57L330.64 1177.41L329.49 1183.97L313.67 1182.81L314.06 1173.55L302.1 1172.78L301.33 1178.57L288.22 1177.41L286.68 1185.51L272.02 1183.97L271.25 1188.98L253.12 1186.67L251.58 1176.25L238.08 1175.1L238.85 1158.13L213.01 1154.66L210.7 1172.01L197.2 1170.85L196.82 1181.65L161.72 1178.57L160.95 1184.74L130.87 1181.65L129.32 1175.48L119.29 1174.33L116.6 1187.44L95 1185.51L96.54 1174.71L81.5 1174.33L83.81 1152.34L68 1150.8L69.93 1132.29L79.96 1133.83L83.81 1098.73Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="262.18732782369676" cy="1187.8236914600616" r="4" fill="#bd3556"/>
+<text x="61" y="1250" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  8.732</text>
+<text x="355" y="1250" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="1018" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="1046" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3872</text>
+<text x="695" y="1046" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.3 m  lidar</text>
+<path d="M422.27 1219L422.27 1063.23L673.73 1062.11L674.85 1217.89Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M439.25 1073.67L656.22 1072.81L656.75 1206.33L439.78 1207.19Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M422.27 1219L422.27 1063.23L673.73 1062.11L674.85 1217.89Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="548" cy="1062.6690140845028" r="4" fill="#bd3556"/>
+<text x="401" y="1250" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.93</text>
+<text x="695" y="1250" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="1018" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="1046" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3871</text>
+<text x="1035" y="1046" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.8 m  mapped</text>
+<path d="M837.4 1061.89L936.82 1061L938.6 1218.11L839.18 1219Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M846.15 1207.93L844.64 1073.02L929.85 1072.07L931.36 1206.98Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M837.4 1061.89L936.82 1061L938.6 1218.11L839.18 1219Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="887.1123595505587" cy="1061.443820224745" r="4" fill="#bd3556"/>
+<text x="741" y="1250" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.496</text>
+<text x="1035" y="1250" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="1018" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="1046" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3870</text>
+<text x="1375" y="1046" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">7.3 m  lidar</text>
+<path d="M1177.97 1062.76L1276.28 1061L1278.03 1217.24L1179.72 1218.12Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1186.62 1207.62L1185.12 1073.33L1269.38 1072.38L1270.88 1206.67Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1177.97 1062.76L1276.28 1061L1278.03 1217.24L1179.72 1218.12Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1227.122222222227" cy="1061.877777777781" r="4" fill="#bd3556"/>
+<text x="1081" y="1250" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.516</text>
+<text x="1375" y="1250" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="44" y="1286" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="1314" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3867</text>
+<text x="355" y="1314" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">18.8 m  mapped</text>
+<path d="M292.67 1350.25L292.67 1344.8L310.81 1344.8L310.51 1338.45L319.88 1338.45L319.88 1335.73L342.86 1335.43L343.46 1443.38L347.7 1443.38L348 1483.9L304.76 1483.9L304.76 1480.27L108.22 1480.87L108.22 1484.2L68.6 1484.2L68 1334.22L94 1333.92L94 1338.76L102.77 1338.76L102.77 1346.01L107.31 1346.01L107.31 1332.1L191.37 1331.8L193.49 1341.17L197.11 1351.15L204.67 1360.83L213.44 1367.78L224.63 1372.92L254.57 1372.62L263.33 1367.78L271.2 1360.53L277.85 1350.55Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M87.61 1342.75L328 1342.02L328.39 1473.25L88 1473.98Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M292.67 1350.25L292.67 1344.8L310.81 1344.8L310.51 1338.45L319.88 1338.45L319.88 1335.73L342.86 1335.43L343.46 1443.38L347.7 1443.38L348 1483.9L304.76 1483.9L304.76 1480.27L108.22 1480.87L108.22 1484.2L68.6 1484.2L68 1334.22L94 1333.92L94 1338.76L102.77 1338.76L102.77 1346.01L107.31 1346.01L107.31 1332.1L191.37 1331.8L193.49 1341.17L197.11 1351.15L204.67 1360.83L213.44 1367.78L224.63 1372.92L254.57 1372.62L263.33 1367.78L271.2 1360.53L277.85 1350.55Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="206.48812095032397" cy="1480.570194384449" r="4" fill="#bd3556"/>
+<text x="61" y="1518" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  10.117</text>
+<text x="355" y="1518" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="1286" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="1314" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 3842</text>
+<text x="695" y="1314" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">5 m  mapped</text>
+<path d="M491.57 1359.91L491.57 1334.4L519.05 1334.4L519.05 1329L575.97 1329.49L575.97 1334.4L601.98 1334.4L601.98 1360.89L620.62 1360.89L620.62 1419.78L609.34 1419.78L609.34 1448.73L591.67 1448.73L591.67 1486.51L492.55 1486.51L492.55 1448.24L486.66 1448.24L486.66 1419.29L474.89 1419.29L474.89 1359.91Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M485.44 1340.29L610.56 1340.29L610.56 1475.71L485.44 1475.71Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M491.57 1359.91L491.57 1334.4L519.05 1334.4L519.05 1329L575.97 1329.49L575.97 1334.4L601.98 1334.4L601.98 1360.89L620.62 1360.89L620.62 1419.78L609.34 1419.78L609.34 1448.73L591.67 1448.73L591.67 1486.51L492.55 1486.51L492.55 1448.24L486.66 1448.24L486.66 1419.29L474.89 1419.29L474.89 1359.91Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="620.6211180124171" cy="1390.3354037267068" r="4" fill="#bd3556"/>
+<text x="401" y="1518" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  3.85</text>
+<text x="695" y="1518" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="1286" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="1314" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2546</text>
+<text x="1035" y="1314" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">4.3 m  mapped</text>
+<path d="M1025.37 1354.76L1028 1453.35L757.2 1460.58L755.89 1400.11L749.31 1400.11L748 1362.65Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1008.46 1446.97L769.96 1453.79L767.54 1369.03L1006.04 1362.21Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1025.37 1354.76L1028 1453.35L757.2 1460.58L755.89 1400.11L749.31 1400.11L748 1362.65Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="886.6854460093908" cy="1358.704225352113" r="4" fill="#bd3556"/>
+<text x="741" y="1518" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  3.153</text>
+<text x="1035" y="1518" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="1286" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="1314" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2545</text>
+<text x="1375" y="1314" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6 m  estimated</text>
+<path d="M1188.41 1332.85L1192.81 1332.85L1192.81 1334.32L1205.27 1333.95L1205.27 1332.85L1208.39 1332.85L1208.39 1330.65L1210.59 1330.65L1210.4 1329.18L1217 1329L1217 1329.55L1232.03 1329.18L1232.22 1338.35L1217.74 1338.71L1217.92 1345.31L1207.47 1345.68L1210.77 1463.54L1215.72 1463.35L1215.9 1469.59L1248.16 1468.67L1247.8 1455.11L1242.3 1455.29L1242.11 1448.87L1247.8 1448.87L1247.61 1443.38L1266.49 1442.83L1267.77 1486.27L1192.26 1486.45Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1258.74 1339.03L1262.12 1475.36L1197.26 1476.97L1193.88 1340.64Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1188.41 1332.85L1192.81 1332.85L1192.81 1334.32L1205.27 1333.95L1205.27 1332.85L1208.39 1332.85L1208.39 1330.65L1210.59 1330.65L1210.4 1329.18L1217 1329L1217 1329.55L1232.03 1329.18L1232.22 1338.35L1217.74 1338.71L1217.92 1345.31L1207.47 1345.68L1210.77 1463.54L1215.72 1463.35L1215.9 1469.59L1248.16 1468.67L1247.8 1455.11L1242.3 1455.29L1242.11 1448.87L1247.8 1448.87L1247.61 1443.38L1266.49 1442.83L1267.77 1486.27L1192.26 1486.45Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1224.517401392112" cy="1329.3665893271475" r="4" fill="#bd3556"/>
+<text x="1081" y="1518" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  14.477</text>
+<text x="1375" y="1518" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="44" y="1554" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="61" y="1582" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2544</text>
+<text x="355" y="1582" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">5.5 m  lidar</text>
+<path d="M253.14 1597L287 1628.04L288.88 1752.18L129.94 1755L128.06 1598.88Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M138.15 1610L275.43 1607.53L277.85 1742L140.57 1744.47Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M253.14 1597L287 1628.04L288.88 1752.18L129.94 1755L128.06 1598.88Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="287.9404761904882" cy="1690.1071428571436" r="4" fill="#bd3556"/>
+<text x="61" y="1786" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.596</text>
+<text x="355" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="384" y="1554" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="401" y="1582" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2543</text>
+<text x="695" y="1582" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">8.5 m  lidar</text>
+<path d="M656.85 1670.31L656.52 1646.53L446.18 1647.2L447.19 1732.6L436.13 1732.6L436.13 1724.23L430.78 1724.23L430.78 1709.16L409 1708.82L408 1620.74L687 1619.06L687.33 1670.31Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M668.17 1723.56L428.37 1724.9L427.83 1628.44L667.63 1627.1Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M656.85 1670.31L656.52 1646.53L446.18 1647.2L447.19 1732.6L436.13 1732.6L436.13 1724.23L430.78 1724.23L430.78 1709.16L409 1708.82L408 1620.74L687 1619.06L687.33 1670.31Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="687.1626794258373" cy="1644.6842105263147" r="4" fill="#bd3556"/>
+<text x="401" y="1786" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  15.9</text>
+<text x="695" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="724" y="1554" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="741" y="1582" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2542</text>
+<text x="1035" y="1582" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">3.8 m  mapped</text>
+<path d="M992.19 1597L993.33 1753.86L783.81 1753.86L782.67 1598.14Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M978.83 1743.04L797.93 1744.06L797.17 1608.96L978.07 1607.94Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M992.19 1597L993.33 1753.86L783.81 1753.86L782.67 1598.14Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="992.7608695652187" cy="1675.4275362318924" r="4" fill="#bd3556"/>
+<text x="741" y="1786" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  1.58</text>
+<text x="1035" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<rect x="1064" y="1554" width="328" height="256" rx="9" fill="#e7efeb"/>
+<text x="1081" y="1582" fill="#102d3b" font-size="19" font-weight="700" text-anchor="start">Lot 2541</text>
+<text x="1375" y="1582" fill="#526d74" font-size="14" font-weight="400" text-anchor="end">6 m  estimated</text>
+<path d="M1090.03 1719.96L1088 1631.36L1126.89 1631.02L1127.57 1684.45L1135 1684.45L1134.67 1678.37L1315.58 1678.71L1315.58 1682.76L1334.86 1682.76L1334.86 1674.65L1338.92 1674.65L1338.58 1666.53L1366.99 1666.19L1367.66 1720.98Z" stroke="#00796e" stroke-width="3.2" fill="#c5e1d6"/>
+<path d="M1107.77 1637.14L1348.54 1638.1L1348.23 1714.86L1107.46 1713.9Z" stroke="#af4b14" stroke-width="1.7" fill="none"/>
+<path d="M1090.03 1719.96L1088 1631.36L1126.89 1631.02L1127.57 1684.45L1135 1684.45L1134.67 1678.37L1315.58 1678.71L1315.58 1682.76L1334.86 1682.76L1334.86 1674.65L1338.92 1674.65L1338.58 1666.53L1366.99 1666.19L1367.66 1720.98Z" stroke="#295acb" stroke-width="1.8" fill="none" stroke-dasharray="6 4"/>
+<circle cx="1367.323671497585" cy="1693.5845410628046" r="4" fill="#bd3556"/>
+<text x="1081" y="1786" fill="#af4b14" font-size="16" font-weight="700" text-anchor="start">Box  9.697</text>
+<text x="1375" y="1786" fill="#295acb" font-size="16" font-weight="700" text-anchor="end">Ring  0</text>
+<text x="46" y="1866" fill="#526d74" font-size="15" font-weight="400" text-anchor="start">© OpenStreetMap contributors · Overture Maps Foundation · TomTom · Microsoft ML Buildings · ODbL 1.0</text><text x="46" y="1890" fill="#526d74" font-size="15" font-weight="400" text-anchor="start">Esri Community Maps · CC BY 4.0     /     USGS 3DEP     /     Game projection and modified geometry. See SOURCES.md.</text></svg>
