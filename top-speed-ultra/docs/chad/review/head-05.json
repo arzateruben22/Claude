@@ -1,0 +1,90 @@
+[
+  {
+    "level": "ultra",
+    "mm": [
+      167.88,
+      242.51,
+      220.84
+    ],
+    "meshes": [
+      [
+        "Portrait",
+        22214
+      ],
+      [
+        "Acetate",
+        1440
+      ],
+      [
+        "Lenses",
+        256
+      ]
+    ],
+    "faces": 23910,
+    "unused": 21090,
+    "degenerateSkin": 0,
+    "bytes": 1078792
+  },
+  {
+    "level": "retro",
+    "mm": [
+      167.88,
+      242.51,
+      219.54
+    ],
+    "meshes": [
+      [
+        "Portrait",
+        5736
+      ],
+      [
+        "Acetate",
+        744
+      ]
+    ],
+    "faces": 6480,
+    "unused": 8520,
+    "degenerateSkin": 0,
+    "bytes": 180810
+  },
+  {
+    "level": "mid",
+    "mm": [
+      167.88,
+      242.51,
+      219.54
+    ],
+    "meshes": [
+      [
+        "Portrait",
+        4560
+      ],
+      [
+        "Acetate",
+        596
+      ]
+    ],
+    "faces": 5156,
+    "unused": 6844,
+    "degenerateSkin": 0,
+    "bytes": 180810
+  },
+  {
+    "level": "far",
+    "mm": [
+      161,
+      242.51,
+      218.48
+    ],
+    "meshes": [
+      [
+        "Portrait",
+        1320
+      ]
+    ],
+    "faces": 1320,
+    "unused": 1180,
+    "degenerateSkin": 0,
+    "bytes": 180810
+  }
+]

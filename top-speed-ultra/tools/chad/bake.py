@@ -33,11 +33,15 @@ pore=noise(1)
 fleck=noise(4)
 tone=noise(24)
 grain=2.6*fleck+4.6*pore+1.65*tone+2.6*noise(86)
-skin=np.array([228,161,126],dtype='f')+grain[:,:,None]
+skin=np.array([230,164,129],dtype='f')+grain[:,:,None]
 occl=np.ones((H,W),dtype='f')
 relief=pore*9+fleck*6+tone*2
 rough=166+fleck*5+pore*3
 paint([166,91,64],.30*(1-fore*.7)*s(65,12,y))
+# Dappled under-skin pigment and asymmetric beard shadow.
+paint([187,91,71],.043*sat(tone*.64+.5)*g(y-77,65)*fore)
+paint([118,62,45],.31*g(y-48,4.8)*g(X-28,5)*fore)
+paint([250,178,131],.18*g(y-40,5)*g(x-30,4)*fore)
 paint([147,78,59],.52*g(y-112,15)*g(x-30,21)*fore)
 paint([104,53,40],.38*g(y-113,7)*g(x-30,20)*fore)
 paint([247,190,150],.42*g(y-92,16)*g(x-42,15)*fore)
@@ -67,21 +71,21 @@ relief-=lip*15*np.cos(X*4+.17*y+.3*fleck)
 # Stubble distribution. A cool undertone and thousands of individual hairs with
 # varying growth direction underneath each cheek, around the chin and moustache.
 jaw=s(65+25*s(.48,1.35,a),22+31*s(.48,1.4,a),y)
-cheek=s(1.65,1.27,a)*s(.25,.78,a)*s(91,54,y-24*(a-.94))
-beard=s(1.7,1.27,a)*np.maximum(jaw,cheek*.8)
-beard=np.maximum(beard,s(1.55,1.32,a)*s(.99,1.31,a)*s(112,88,y))
+cheek=s(1.65,1.27,a)*s(.25,.78,a)*s(90,52,y-22*(a-.94))
+beard=s(1.7,1.27,a)*np.maximum(jaw,cheek*.58)
+beard=np.maximum(beard,s(1.55,1.32,a)*s(.98,1.22,a)*s(129,104,y))
 beard=np.maximum(beard,fore*s(30,18,x)*s(67,60,y)*s(50,55,y)*(1.16-.2*g(x,3)))
 beard=np.maximum(beard,fore*g(x,10)*g(y-31,4))
 beard*=1-s(2,7,lip*10)
 beard*=s(0,5,y)
-paint([79,65,55],beard*.44)
+paint([79,65,55],beard*.39)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
 v=R*np.cos(angle)
 def line(z):return .555-.25*(.81-z)+.045*np.sin((.81-z)*3)
 partition=u-line(v)
-peak=s(-.35,-.19,v)
+peak=s(-.28,-.10,v)
 edge=np.interp(a,[0,.18,.37,.60,.79,.96,1.09,1.2,1.32,1.62,1.94,2.45,3.1416],[170,172,173,170,161,150,145,131,108,102,82,66,61]).astype('f')
 border=y-edge+fleck*.27+tone*.61+.28*np.sin(27*angle)
 side=s(.78,1.49,a)
@@ -96,11 +100,11 @@ wave=np.where(partition<0,field,opposite)
 flow=wave*.86+.0028*streak+.002*fleck+.012*np.sin(wave*19+u*3)
 strands=np.sin(flow*464)+.5*np.cos(flow*177)+.7*np.sin(flow*78+u*3)
 stream=.58*np.cos(38*wave+.4*streak)+.38*np.cos(70*wave+.8*u)
-shine=g(v+.035+.19*u,.33)*g(u+.18,.84)
+shine=g(v+.064+.24*u,.39)*g(u+.18,.84)
 hair=20+2.2*tone+2*fleck+3.6*pore+6*strands+stream*4.4+shine*7
 hair=np.maximum(6,hair)
 hair*=.64+.36*fade
-part=g(partition+.001*fleck,.021)*peak
+part=g(partition+.00135*fleck,.019)*peak
 cap=sat(fade*(1-.94*part))
 paint(np.stack([hair*.87,hair*.91,hair*1.04],2),cap)
 rough+=cap*(-12+8*strands+8*stream+7*pore-12*shine)
@@ -118,7 +122,7 @@ def fringe(mask,count,alpha,length):
         dy=length*r.uniform(.38,1.27)
         shade=int(21+21*t)
         dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,2]))
-fringe(beard,27500,(102,219),3.8)
+fringe(beard,24900,(102,219),3.8)
 fringe(s(-4,6,border)*s(48,4,border)*side,34000,(78,208),2.2)
 fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
 # Tapered top comb lanes, from the part over the front towards his right.
@@ -147,17 +151,17 @@ for j in range(2750):
             dots.line((last,(xx,yy)),fill=(*val,int(opacity*math.sin(t*math.pi)**.64)),width=width)
         last=(xx,yy)
 for sign in [-1,1]:
-    for j in range(790):
+    for j in range(910):
         f=r.random()
         mm=10+47*f
-        z=123+5.5*math.sin(1.99*f)-4*f**7+r.gauss(0,1.72)*(1-.37*f)
+        z=123.6+5.6*math.sin(1.99*f)-4*f**7+sign*.7*f+r.gauss(0,1.72)*(1-.37*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
         dots.line((pos,h,pos+sign*(4+f*14+r.random()*5),h-10*(1-f)+f*4+r.uniform(-3,3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
 # One reserved swatch for vertex-coloured fittings.
-dots.rectangle((0,H-30,51,H-1),fill='white')
+dots.rectangle((0,H-22,36,H-1),fill='white')
 finish=image(np.stack((128+relief,rough,occl*255),2))
-ImageDraw.Draw(finish).rectangle((0,H-30,51,H-1),fill=(128,142,255))
+ImageDraw.Draw(finish).rectangle((0,H-22,36,H-1),fill=(128,142,255))
 for name,im,q in [('portrait',hairimg,94),('surface',finish.resize((W//2,H//2),Image.Resampling.LANCZOS),92)]:
     im.save(dst/(name+'.webp'),quality=q,method=4)
     im.resize((im.width//2,im.height//2),Image.Resampling.LANCZOS).save(dst/(name+'-lite.webp'),quality=90,method=4)

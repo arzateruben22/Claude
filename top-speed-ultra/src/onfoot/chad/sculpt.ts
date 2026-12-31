@@ -19,7 +19,7 @@ export function spline(table:number[][],v:number,k:number) {
 }
 // Horizontal station, half breadth, facial plane, occiput, side plane, squareness.
 export const skull=[
-  [0,24,78,43,60,2.1],[3,36,86,23,46,2.3],[9,44,89,7,34,2.4],
+  [0,15,74,54,63,2.1],[3,32,85,28,49,2.3],[9,44,89,7,34,2.4],
   [18,55,90,-11,18,2.7],[25,60,90,-23,13,2.88],[35,63,89,-35,9,2.82],
   [43,65,89,-45,6,2.76],[58,67,88,-62,5,2.57],[72,69,85,-80,2,2.61],
   [88,73,84,-96,0,2.68],[99,74,83,-102,-2,2.75],[110,73,82,-106,-3,2.7],
@@ -40,7 +40,7 @@ export function portrait(theta:number,h:number):Point {
   let X=w*sin,y=h,z=cos>0?side+(front-side)*Math.pow(Math.max(0,1-Math.pow(Math.abs(sin),power)),1/power):side-(back-side)*cos;
   const x=Math.abs(X);
   // Under the mandible the rings climb towards the mastoid.
-  y+=(8.5*(1-cos)+6*step(.52,1.5,a)+19*step(1.72,2.9,a))*step(88,0,h);
+  y+=((8.5*(1-cos)+6*step(.52,1.5,a)+19*step(1.72,2.9,a))*step(-3,15,h))*step(88,0,h);
   if(face>0){
     const eye=110+.052*(x-31)+sin*1.2;
     const corner=lipSeam(X);
@@ -52,21 +52,21 @@ export function portrait(theta:number,h:number):Point {
       +8.7*g(x-12,6.7)*g(h-72,6.6)+1.3*g(x-4,5)*g(h-75,6)-2.9*g(x-18,3.1)*g(h-74,5)
       -1.8*g(x,2.8)*g(h-60,6)+2*g(x-4.3,2.6)*g(h-57,6.8)
       -1.9*g(x-18-(68-h)*.44,3.4)*g(h-56,16)
-      +(3.9*g(h-corner-3.1,3.9)+4.7*g(h-corner+3.7,4.5)-2*g(h-corner,1.15))*g(x,19)
+      +(4.3*g(h-corner-3.1,3.9)+5.1*g(h-corner+3.7,4.5)-2*g(h-corner,1.15))*g(x,19)
       -2*g(x-25,5)*g(h-corner,4)-2.2*g(x,15)*g(h-31,4.9)
-      +1.4*g(x,19)*g(h-17,9) - .75*g(x,3.5)*g(h-17,5)
+      +1.3*g(x,19)*g(h-17,9) - .75*g(x,3.5)*g(h-17,5)
       +.86*sin*g(h-70,61));
     X+=.7*g(h-75,21)*g(x,13)*face;
-    y+=.26*sin*g(h-99,40);
+    y+=.26*sin*g(h-99,40)+1.1*g(X-26,13)*g(h-46,11);
   }
   const R=Math.sqrt((226-h)/50),u=R*sin,v=R*cos,d=u-partAt(v);
-  const fall=step(-.35,-.19,v);
+  const fall=step(-.28,-.10,v);
   const loft=step(-3,12+55*step(.85,1.6,a),h-spline(fringe,a,1));
   const lift=loft*(.65+.35*step(124,191,h))*(1-.32*g(d,.043)*fall);
   const reach=Math.max(-d,0);
   const sweep=d<0?(v-.225*reach+.57*reach*reach)/(1+.47*reach):v+.72*d+.35*d*d;
   const comb=step(0,.05,Math.abs(d))*step(1.36,.84,R)*(.34*Math.sin(sweep*46+.82*Math.sin(sweep*15))+.21*Math.cos(sweep*28+.5*u));
-  const height=15.6+comb+5.5*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
+  const height=15.6+comb+5.6*g(u+.22,.62)*g(v-.54,.33)-4.5*step(.0,.6,u);
   const extra=lift*step(225.99,209,h)*(5.7+3.9*g(u+.32,.6)*g(v-.73,.57));
   y+=lift*step(127,215,h)*height;
   X+=extra*sin-3.2*lift*step(190,226,h);

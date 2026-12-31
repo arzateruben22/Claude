@@ -11,7 +11,7 @@ function complexion(q:Level){
   const loader=new T.TextureLoader();
   const state=globalThis as typeof globalThis & {__chadMaps?:number};
   state.__chadMaps=(state.__chadMaps||0)+2;
-  const ready=()=>{state.__chadMaps!--};
+  const ready=()=>{state.__chadMaps=Math.max(0,(state.__chadMaps??1)-1)};
   const map=loader.load(q==='ultra'?color:colorSmall,ready);
   map.colorSpace=T.SRGBColorSpace;
   const bake=loader.load(q==='ultra'?surface:surfaceSmall,ready);
@@ -39,23 +39,23 @@ function headSurface(s:Surface,q:Level) {
     }
     s.cap(rim,n,center,color,flip);
   };
-  seal(first,[0,7,54],0xc58464,true);
-  seal(first+(n+1)*(heights.length-1),[-3.2,241.6,-7],0x15161a,false);
+  seal(first,[0,1.5,63],0xa56951,true);
+  seal(first+(n+1)*(heights.length-1),[-3.2,242.15,-7],0x131417,false);
   if(q==='ultra')groom(s,n,heights);
 }
 
 function ear(s:Surface,sd:number,q:Level) {
   const n=budget(q,24,12,10,6);
-  s.oval('pinna',[sd*73,91,-3],[10,28,15],0xd78c6b,n,Math.floor(n*.65),-.19);
+  s.oval('pinna',[sd*73,91,-3],[10,28,15],0xd99172,n,Math.floor(n*.65),-.19);
   if(q==='far')return;
   // Concha, helix, antihelix, tragus.
-  s.oval('concha',[sd*80.6,92,-3],[2.4,14,8],0xbb7355,n,Math.floor(n/2),-.25);
+  s.oval('concha',[sd*80.35,92,-3],[2.4,14,8],0xbe7659,n,Math.floor(n/2),-.25);
   const helix:Point[]=[];
   for(let i=0;i<=n;i++){
     const t=tau*(.78*i/n-.075),h=22*Math.sin(t);
     helix.push([sd*(77+1.75*Math.sin(t)),92+h,-4+(10.8+3.6*Math.sin(t))*Math.cos(t)-.2*h]);
   }
-  s.cord('helix',helix,2.35,2.5,0xdb916e,budget(q,8,5,4,3));
+  s.cord('helix',helix,2.2,2.36,0xd98f6e,budget(q,8,5,4,3));
   s.cord('fold',[[sd*78,78,-5],[sd*81,86,-9],[sd*82,95,-9],[sd*82,103,-3],[sd*80,105,3]],2,2,0xd78c69,6);
   if(q==='ultra'){
     s.oval('canal',[sd*82.25,91,-.8],[.8,5.1,3.6],0x8d5038,9,6);
@@ -109,7 +109,7 @@ function glasses(s:Surface,lens:Surface,q:Level) {
     lens.cap(p+2*(n+1),n,[37*d,105.8,92.7],0x101419,d>0);
     s.cord('arm',[[64*d,117,86],[71*d,117,84],[75*d,117,65],[77*d,116,12],[78*d,114,-14],[77*d,108,-32]],2.35,3.85,black,sides);
     if(q!=='far'){
-      s.cord('hinge',[[77.15*d,117,56],[77.7*d,117,43]],1.1,1.65,0x9198a1,sides);
+      s.cord('hinge',[[77.15*d,117,56],[77.7*d,117,43]],1.1,1.65,0x717884,sides);
       s.oval('nose pad',[d*9.5,104,92.1],[2.1,5.6,4.8],0x19191e,sides,4);
     }
   }

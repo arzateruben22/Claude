@@ -63,3 +63,17 @@ Placed 1,150 short, tapered hairs in the stubble field plus sparse fine locks ov
 7. Suit? Original only.
 8. Motion? No animation comparison yet.
 9. Five issues. Bright cut under chin, point at crown, disconnected lower fade and stubble, rigid mouth, no blink or glance. Check expressions and actual movement before signing off.
+
+## 22:43 · Head 5
+
+Refined the lower chin, softened the cheek distribution, adjusted the dark roots of the sideburns and the ends of the part, added asymmetry and reduced the nose shadow. Measured 242.51 mm height. Zero zero-area skin triangles on each of the four sampled levels in the geometry counter. That check is not a watertightness or orientation test. Ultra 23,910, Retro 6,480, middle 5,156 and far 1,320 triangles before the expression study. A reusable head study GLB is available, with no body rig yet. The original game still uses the initial driver.
+
+1. Chad? The glasses, part, jaw, stubble and warm skin give a recognizable identity. Missing source pictures prevent a direct likeness comparison.
+2. Man or doll? More human proportions. Still visibly synthetic up close.
+3. Part? Yes, including high and front views. Correct side.
+4. Stubble? Distinct hairs along the front. Still uneven across the cheek.
+5. Body? Only the unchanged original, next address the new proportions.
+6. Face? A stronger silhouette. Lower ear fold still simplified.
+7. Suit? Unchanged on the original. Make the new lapel read separately from wool.
+8. Motion? No new motion claim. The first five studies are frozen.
+9. Five issues. Underside seam, coarse ear anatomy, shallow skin scattering, rigid expression, no context for glasses reflections in this studio. Continue into the suited full figure, then test the expressions, environment response and motion. Keep the fallback as default.
