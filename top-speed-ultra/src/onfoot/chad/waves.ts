@@ -32,13 +32,21 @@ const waves:Wave[]=[
 ];
 export function wavesOfHair(s:Surface,q:Level){
   const count=budget(q,waves.length,17,16,3);
-  const n=budget(q,7,5,5,3);
+  const n=budget(q,7,5,5,4);
   for(let i=0;i<count;i++){
     const [w,h,...ctrl]=waves[q==='far'?[0,7,11][i]:i];
+    if(q==='far'&&i===0)ctrl.splice(0,ctrl.length,[25,194,66],[8,214,72],[-34,210,67],[-64,193,40],[-77,181,15]);
     const curve=new CatmullRomCurve3(ctrl.map(p=>new Vector3(...p)));
     const m=budget(q,12,10,9,7)+(i===11?4:0);
     const path=curve.getSpacedPoints(m);
     const axis=curve.computeFrenetFrames(m,false);
+    // Keep the inside edge of a tight curl within its radius of curvature.
+    const br=path.map((v,k)=>{
+      if(k===0||k===m)return 0;
+      const a=path[k+1].clone().sub(v),b=v.clone().sub(path[k-1]);
+      const bend=a.angleTo(b);
+      return (i===7||i===10?.5:.74)*Math.min(a.length(),b.length())/Math.max(.02,2*Math.sin(.5*bend));
+    });
     const col=[0xfff8f1,0xf1eeeb,0xfff8f0,0xfaf5ed,0xeadfe1,0xfbf4ef][i%6];
     // Run the grain along the lock using the nape's baked hair. The UV
     // drift follows the same local direction field as the tiny dark hairs.
@@ -49,7 +57,7 @@ export function wavesOfHair(s:Surface,q:Level){
     s.patch('wave',n,m,(u,t)=>{
       const k=Math.round(t*m);
       const f=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.56)*(1.1-.36*t);
-      const spread=i===11||i>17?1:1.35;
+      const spread=q==='far'?.85:i===11||i>17?1:1.35;
       const r=(k===0||k===m)?0:f*(1+.065*Math.sin(3*tau*u+4*t+i));
       const center=path[k].clone();
       if(i!==11&&i<18){
@@ -60,8 +68,8 @@ export function wavesOfHair(s:Surface,q:Level){
         center.x*=1-.076*tuck;
         center.z*=1-.087*tuck;
       }
-      return center.addScaledVector(axis.normals[k],r*w*spread*Math.cos(u*tau))
-        .addScaledVector(axis.binormals[k],r*h*Math.sqrt(spread)*Math.sin(u*tau)).toArray() as Point;
+      return center.addScaledVector(axis.normals[k],Math.min(br[k],r*w*spread)*Math.cos(u*tau))
+        .addScaledVector(axis.binormals[k],Math.min(br[k],r*h*Math.sqrt(spread))*Math.sin(u*tau)).toArray() as Point;
     },col,false,true,uv);
   }
 }

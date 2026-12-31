@@ -26,7 +26,7 @@ function complexion(q:Level){
 }
 
 function headSurface(s:Surface,q:Level) {
-  const n=budget(q,108,64,50,28);
+  const n=budget(q,108,64,50,23);
   // Additional angular samples across mouth and nose and contour rows at the
   // vermilion borders, orbital margin and nostrils.
   const rows=[0,2,5,9,14,19,24,28,31,34,36,38,40,42,43.5,44.5,46,48,50,52,55,59,63,65,67,69,71,73,76,79,82,86,91,96,100,104,108,112,116,120,124,128,133,139,147,155,161,166,170,174,178,183,188,193,198,203,208,213,217,220,222.5,224,225.4,225.96];
@@ -77,14 +77,23 @@ function features(s:Surface,sd:number,q:Level) {
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
       const t=2*u-1,x=sd*(31+14*t);
-      const y=110+1.8*t+((v-.45)*9.35)*(1-t*t);
+      const y=110+1.32*t+((v-.45)*9.35)*(1-t*t);
       const z=portrait(Math.asin(x/73),y)[2]+.4+2.9*(1-t*t)*Math.sin(Math.PI*v);
       return [x,y,z];
     };
-    s.patch('eye',n,hi?10:6,socket,(u,v)=>{
+    const start=s.patch('eye',n,hi?10:6,socket,(u,v)=>{
       const r=Math.hypot((u-.5)*28,(v-.5)*10.6);
       return r<2.55?0x16110b:r<5.85?0x365571:0xd5c0ad;
     },sd<0,false);
+    // Both lid rims share their corner points. Join the sclera behind
+    // them in the orbit, using the moving edge vertices directly.
+    const back=s.point([sd*31,110,59],0x75493a);
+    s.mark('socket',back);
+    const end=start+(hi?10:6)*(n+1);
+    for(let i=0;i<n;i++){
+      if(sd>0)s.i.push(back,start+i+1,start+i,back,end+i,end+i+1);
+      else s.i.push(back,start+i,start+i+1,back,end+i+1,end+i);
+    }
     if(hi)for(const top of [0,1]){
       const edge:Point[]=[];
       for(let i=0;i<=12;i++)edge.push(socket(i/12,top));

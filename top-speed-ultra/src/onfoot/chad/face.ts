@@ -180,7 +180,7 @@ export function attachFace(group:THREE.Group){
         const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?25:13;
         for(let i=r.start;i<r.end;i++){
           const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
-          const line=110+1.8*t-1.7*span;
+          const line=110+1.32*t-1.7*span;
           const y=line+(1000*base[j+1]-line)*open;
           p[j+1]=y*.001;
           p[j+2]=base[j+2]-.0037*span*(1-open);
@@ -202,7 +202,7 @@ export function attachFace(group:THREE.Group){
           for(let i=lid.start;i<lid.end+2;i++){
             const id=i<lid.end?Math.floor((i-lid.start)/ring):i===lid.end?0:12;
             const j=i*3,t=id/6-1;
-            p[j+1]=base[j+1]+.001*((side-.45)*10.6+1.7)*aperture(t)*(open-1);
+            p[j+1]=base[j+1]+.001*((side-.45)*9.35+1.7)*aperture(t)*(open-1);
           }
         }
       }

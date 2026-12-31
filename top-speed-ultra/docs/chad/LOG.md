@@ -145,3 +145,19 @@ Asset export with 26-joint rig and four levels including compatibility images me
 A successful npm build did not guarantee boot. A Vite CSS preload helper ahead of the import in a nested optional chunk left an illegal static import inside a function. The single-file script now folds that helper when every dependency is CSS already in the document. The repacked game boots into actual loading and exposes its game instance. Full UI and final build verification are still in progress.
 
 NEXT. Verify the new build and test the new hair and frames on the moving actor, close the reported open surfaces and address folded normals. Recheck the turntable, all four detail levels, fallback and animated hand clearance. The requested full location film, outfits, every game appearance, real device measurements and combined Part 3 integration are outstanding.
+
+## 23:19 PT · Solid mesh, verified bend and designer frame comparison
+
+1. Chad? Yes, both views use exactly the same head. The black frames have a wide temple and a small gold hinge inset.
+2. Man or doll? The proportions read as adult. The lower forelock still has a sculpted silhouette.
+3. Part? The line remains on his left, visible from the front between raised groups.
+4. Stubble? Clean from the front and in profile with a darker transition to the new sideburns. Individual beard roots are now closed tapered geometry.
+5. Body? Leg length, shoulder span, fingers, height and actual bend sections passed the numeric checks.
+6. Face? More lively blue irises. Some stiffness in the eyelids and highlights remains.
+7. Suit? No open boundaries in the four checked models. The first backing spanned the shirt V and failed the bend test. The new placket follows the outline with a real 1.55–2.03 mm turn, the lower throat follows the chest and the check passes again.
+8. Motion? Reviewed front/side frames through acceleration, long walk, jog and stop. No hidden hand in the latest 317 poses. The video reflects the gait, before the seam changes. The fingers still read straight and the seat transition deserves work.
+9. Five worst. Natural hair breakup, eye softness, wrist and finger relaxation, floor at seat release, actual cloth response.
+
+See REVIEW.md for the final exported costs and test scopes. All four level meshes now pass the original body assertions including winding, opposed normals, degenerate faces, volumes, nonmanifold edges and boundaries. No test limits changed. The old crease overlapped in the narrow shirt tip. The new collar has a separate inner surface, the eye backs close within the sockets and each hair section closes at the roots. The original live browser check also revealed two failures that would not show in a studio. Reading external textures over file URLs failed in WebGL and the stage framing clipped the toes. Source now keeps stock Chad on the unsupported file origin, requires a readable image and backs the camera up for this actor. A separate same-origin capture is in progress. The old 27 MB build was preserved outside Git, and a fresh build has started.
+
+NEXT. Final end-to-end check of the new bundle, on-device validation and the unfinished Part 4 work in REVIEW.md. Continue the city and general motion audits on their own branches.

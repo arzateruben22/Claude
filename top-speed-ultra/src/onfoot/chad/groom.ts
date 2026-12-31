@@ -20,7 +20,7 @@ export function groom(s:Surface,n:number,rows:number[]){
   };
   const first=s.p.length/3;
   const shades=[0x43352c,0x62483b,0x302621,0x362824,0x533c30];
-  for(let i=0;i<1150;i++){
+  for(let i=0;i<184;i++){
     const u=rnd(),sd=rnd()>.5?1:-1;
     const a=sd*(u<.25?rnd()*.35:.1+rnd()*1.25);
     const h=u<.25?52+rnd()*10:3+rnd()**1.28*(27+42*step(.28,1.32,Math.abs(a)));
@@ -31,12 +31,14 @@ export function groom(s:Surface,n:number,rows:number[]){
     const k=s.point([x-w*cs,y,z+w*sn],tint0);
     s.point([x+w*cs,y,z-w*sn],tint0);
     s.point([x+d*sn+curl*cs,y-length,z+d*cs-curl*sn],tint0);
-    s.i.push(k,k+2,k+1);
+    // A narrow triangular root and a single short tapered tip.
+    s.point([x-.114*sn,y+.042,z-.114*cs],tint0);
+    s.i.push(k,k+2,k+1,k,k+1,k+3,k+1,k+2,k+3,k+2,k,k+3);
   }
   s.mark('whiskers',first);
   const top=s.p.length/3;
   const colors=[0x0f1014,0x191a21,0x242730,0x13161e,0x19191c];
-  for(let j=0;j<94;j++){
+  for(let j=0;j<28;j++){
     const dir=rnd()<.78?-1:1, v0=.08+.735*rnd(), start=.02+rnd()*.07;
     const len=dir<0?.52+.48*rnd():.18+.24*rnd(),w=.08+.20*rnd();
     const shade=tint(colors),mx=.28+.72*rnd();
@@ -50,11 +52,18 @@ export function groom(s:Surface,n:number,rows:number[]){
       const r=w*(1-.91*t);
       const k=s.point([X+lift*x*.57,Y+lift,Z-r+lift*z*.57],shade);
       s.point([X+lift*x*.57,Y+lift,Z+r+lift*z*.57],shade);
+      s.point([X+lift*x*.57,Y+lift-r*.62,Z+lift*z*.57],shade);
       if(last!==-1){
-        if(dir>0)s.i.push(last,last+1,k,k,last+1,k+1);
-        else s.i.push(last,k,last+1,k,k+1,last+1);
-      }
+        for(let j=0;j<3;j++){
+          const p=(j+1)%3;
+          if(dir>0)s.i.push(last+j,last+p,k+j,k+j,last+p,k+p);
+          else s.i.push(last+j,k+j,last+p,k+j,k+p,last+p);
+        }
+      }else if(dir>0)s.i.push(k,k+2,k+1);else s.i.push(k,k+1,k+2);
       last=k;
+    }
+    if(last>=0){
+      if(dir>0)s.i.push(last,last+1,last+2);else s.i.push(last,last+2,last+1);
     }
   }
   s.mark('comb',top);

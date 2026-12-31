@@ -128,7 +128,10 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
     const body = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;
-    if (body && (preview || Object.keys(wardrobe.slots).length)) {
+    if (p.group.userData.realChad) {
+      // Frame the fitted 1.88 m actor at the same margin as a wardrobe preview.
+      far = { y: h * 0.58, at: h * 0.50, z: h * 2.6 };
+    } else if (body && (preview || Object.keys(wardrobe.slots).length)) {
       // Centre the actual fit from soles to headwear. The old head-biased
       // camera cropped the toes, especially in a tall crown and at 3/4.
       // (as it ends up: an Ultra's crown is still rising on the first frame, and the camera would cut it off)

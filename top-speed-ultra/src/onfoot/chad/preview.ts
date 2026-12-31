@@ -19,8 +19,9 @@ if(tier==='ultra'||tier==='retro'){
     const timer=setTimeout(fail,8000);
     void import('./actor').then(async api=>{
       if(done)return;
-      await api.preflight(tier==='ultra');
+      const cacheMaps=await api.preflight(tier==='ultra');
       if(done||low())return fail();
+      cacheMaps();
       factory=api.realDriver;state.__chadState='ready';done=true;
     }).catch(fail).finally(()=>clearTimeout(timer));
   }

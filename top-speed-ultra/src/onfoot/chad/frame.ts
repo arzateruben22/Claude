@@ -53,8 +53,8 @@ export function skinSuit(geo:T.BufferGeometry){
       else if(y<.19){a=leg+1;b=leg+2;t=.6*step(.18,.09,y)}
       else{a=leg;b=leg+1;t=step(.594,.445,y)}
     }else if(part==='neck'){
-      if(y<1.6){a=B.chest;b=B.neck;t=step(1.523,1.592,y)}
-      else{a=B.neck;b=B.head;t=step(1.60,1.707,y)}
+      if(y<1.636){a=B.chest;b=B.neck;t=step(1.581,1.636,y)}
+      else{a=B.neck;b=B.head;t=step(1.636,1.707,y)}
     }else if(y<1.042){
       // Share the skirt of the jacket with the thigh lifting underneath it.
       // Taper to zero at the fastening, back vent and centre line.

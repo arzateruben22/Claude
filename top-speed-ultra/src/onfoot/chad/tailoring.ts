@@ -80,11 +80,12 @@ function shirting(s:Surface,q:Level,d:number){
   const along=(u:number)=>Math.round(u*n);
   s.patch('shirt',n,selected.length-1,(u,v)=>{
     const h=selected[Math.round(v*(selected.length-1))],i=along(u);
-    const edgeX=mix(shirt,h,1),cover=budget(q,93,86,78,69)-step(1510,1575,h)*10;
+    const edgeX=Math.max(0,mix(shirt,h,1)),cover=budget(q,93,86,78,69)-step(1510,1575,h)*10;
     const width=Math.min(cover,mix(shirt,h,2))-edgeX;
-    const fold=Math.min(15,width*.35);
-    const dx=n<5?width*u:i===0?0:i===1?2:i===2?fold-1:i===3?fold+1:fold+(width-fold)*(i-3)/(n-3);
-    const x=d*(edgeX+dx),roll=n<5?0:i===0?0:i<3?1.65:i===3?-.45:0;
+    // Taper the trim with the placket so its two creases never cross at the narrow hem.
+    const fold=Math.min(15,width*.35),trim=Math.min(1,width/12);
+    const dx=n<5?width*u:i===0?0:i===1?2*trim:i===2?fold-trim:i===3?fold+trim:fold+(width-fold)*(i-3)/(n-3);
+    const x=d*(edgeX+dx),roll=trim*(n<5?0:i===0?0:i<3?1.65:i===3?-.45:0);
     const fabric=1.55*g(h-1500+dx*.58,14)*step(6,43,dx)-1.25*g(h-1483+dx*.52,7)*step(6,35,dx);
     return [x,h,front(x,h)+7.8+roll+fabric];
   },(u,v)=>{
@@ -223,7 +224,7 @@ export function jacket(s:Surface,q:Level) {
   if(q!=='far'){
     for(const [x,y] of [[116,1425],[135,1432],[150,1426]]){
       const k=s.point(pocket(x-14,1403),0x5f151f);
-      s.point(pocket(x+12,1408),0x310c14);s.point(pocket(x+6,y),0x942c39);s.i.push(k,k+1,k+2);
+      s.point(pocket(x+12,1408),0x310c14);s.point(pocket(x+6,y),0x942c39);s.i.push(k,k+1,k+2);s.mark('square',k);
     }
     s.cord('welt',[pocket(98,1401),pocket(129,1405),pocket(167,1411)],3,3.8,satin,6);
     const hem:Point[]=[];

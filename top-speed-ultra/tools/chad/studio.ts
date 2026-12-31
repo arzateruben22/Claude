@@ -99,7 +99,7 @@ function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   rig.rotation.y=angle;
-  const scale=original?.4:.243;
+  const scale=(original||args.has('match'))?.4:.243;
   if(headOnly&&actor&&mode==='candidate'){
     rig.updateMatrixWorld(true);
     actor.eyes(look);

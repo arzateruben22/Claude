@@ -7,6 +7,7 @@ import {chadHead} from './head';
 import {Surface,type Level} from './mesh';
 import {hand} from './hands';
 import {trousers} from './trousers';
+import {lining} from './lining';
 import {jacket,sleeves} from './tailoring';
 
 export function chadBody(q:Level) {
@@ -18,6 +19,7 @@ export function chadBody(q:Level) {
     trousers(s,side,q);
     hand(s,side,q);
   }
+  lining(s);
   const portrait=chadHead(q);
   portrait.position.set(0,chin-1.69,.027);
   const suit=s.finish('Suit',new T.MeshStandardMaterial({vertexColors:true,roughness:.69}));
