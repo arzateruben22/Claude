@@ -401,14 +401,14 @@ export class Animator {
           // portion of the final simulation tick spent past contact, too.
           const after = this.driverStride && stance && f.s >= 1 ? Math.min(ph * Tc, dt) : 0;
           const rem = (1 - f.s) * (1 - duty) * Tc - after;
-          const e = this.driverStride ? f.s + .87 * f.s ** 5 * (1 - f.s)
+          const e = this.driverStride ? this.driverStride.recovery(f.s, this.runW, spd)
             : this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
           const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
-          f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
+          f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, this.driverStride ? 0.85 + this.runW * 0.15 : 0.85));
           f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 11 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
-          if (this.driverStride) f.pitch += this.forward * this.runW * 25 * DEG * Math.sin(Math.PI * f.s);
+          if (this.driverStride) f.pitch += this.forward * this.runW * 21 * DEG * Math.sin(Math.PI * f.s);
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {

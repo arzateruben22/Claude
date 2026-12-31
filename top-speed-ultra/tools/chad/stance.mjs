@@ -43,6 +43,7 @@ const feet=sides.map(sole);
 let t=0,worst=0;
 const ease=(s,d)=>{const x=Math.max(0,Math.min(1,(t-s)/d));return x*x*(3-2*x)};
 const trace=process.argv.includes('--trace'),track=[];
+let contactSamples=0,peakContact=0,worstTick=0;
 const frame=tick=>Math.round(tick*24/60)-1;
 const active=foot=>{
   const seq=foot.stance;
@@ -67,7 +68,30 @@ for(let tick=1;tick<=720;tick++){
   const hips=at('hips'),shoulders=at('armL').lerp(at('armR'),.5);
   for(const foot of feet){
     const d=foot.side,ankle=at('foot'+d),knee=at('shin'+d),hip=at('thigh'+d);
+    if(trace&&tick>=464&&tick<524&&d==='L'){
+      const ear=at('head');
+      const detail={tick,earAhead:mm(ear.z-shoulders.z),hipHeight:mm(hips.y),shoulderHeight:mm(shoulders.y)};
+      for(const side of sides){
+        const shin=at('shin'+side),ankle=at('foot'+side);
+        detail[side]={kneeLead:mm(shin.z-hips.z),heelLead:mm(ankle.z-hips.z),
+          heelY:mm(ankle.y),kneeY:mm(shin.y),shinPitch:pitch(ankle,shin)};
+      }
+      console.log('Cycle',JSON.stringify(detail));
+    }
     const points=foot.probe(),heights=points.map(p=>p.y),lo=Math.min(...heights);
+    // A short shoe roll can have real contact without the full sole
+    // being flat. Track every point within 1 mm of the plane on two
+    // successive ticks, including its displacement during toe-off.
+    if(foot.previous&&tick>=464&&tick<524){
+      points.forEach((p,i)=>{
+        const prior=foot.previous[i];
+        if(Math.max(p.y,prior.y)>.001)return;
+        const d=Math.hypot(p.x-prior.x,p.z-prior.z);
+        contactSamples++;
+        if(d>peakContact){peakContact=d;worstTick=tick}
+      });
+    }
+    foot.previous=points;
     const flat=Math.max(...heights)<.005;
     if(lo>=.005){active(foot);foot.start=null;continue}
     const row={tick,side:d,hipY:mm(hips.y),hipLead:mm(hips.z-ankle.z),ankleLean:pitch(ankle,shoulders),backLean:pitch(hips,shoulders),
@@ -87,6 +111,10 @@ for(let tick=1;tick<=720;tick++){
 }
 console.log('Maximum flat-outsole vertex travel from first flat contact',mm(worst),'mm');
 assert(track.length>=9);
+console.log('Cycle 464–523, consecutive 1 mm contact samples',contactSamples,
+  'largest horizontal change',mm(peakContact),'mm on tick',worstTick);
+assert(contactSamples>0,'Missing outsole samples at sprint');
+assert(peakContact<.01,'Ground contact travelled 10 mm between samples');
 if(process.argv.includes('--self-test')){
   assert.throws(()=>fixed(new Vector3(),new Vector3(.01,0,.01)),/Flat sole moved/);
   console.log('Detected an induced 14.1 mm slide');

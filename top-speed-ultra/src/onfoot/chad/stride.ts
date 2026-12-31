@@ -41,6 +41,14 @@ export class ChadStride{
     const walk=1.63+.41*(Math.min(1.95,speed)-1.28);
     return 2/(walk+run*(2.62+.22*(speed-2.6)-walk));
   }
+  recovery(u:number,run:number,speed:number){
+    // Keep the following shoe behind the body until the supporting knee
+    // loads. Meet the same landing point with the same velocity at both
+    // ends. Nothing shifts once a shoe is planted.
+    const sprint=clamp((speed-2.5)/1.25,0,1);
+    const lag=run*(.036+.019*sprint)*Math.sin(Math.PI*u)**2*(2.27-1.84*u);
+    return u+.87*u**5*(1-u)-lag;
+  }
   absorb(phase:number,g:number,run:number,speed:number){
     const walking=(1-run)*.047*clamp((speed-.5)/.8,0,1);
     const running=run*(.013+.027*clamp((speed-2.7)/1.3,0,1));
@@ -87,8 +95,8 @@ export class ChadStride{
     R(B.chest,Z,(-1.28*roll+(.55-1.24*(1-pump))*drive)*DEG);
     R(B.spine,X,.62*lean);
     R(B.chest,X,.38*lean-1.52*g*DEG);
-    R(B.neck,X,-.49*lean);
-    R(B.head,X,-.33*lean-(1.75*g-.97*pump)*DEG);
+    R(B.neck,X,-(.49+.18*pump)*lean);
+    R(B.head,X,-(.33-.23*pump)*lean-(1.75*g-.97*pump)*DEG);
     R(B.neck,Y,(7.4+.25*pump)*drive*DEG);
     R(B.head,Z,(.64*roll-(.4-1.02*(1-pump))*drive)*DEG);
     for(let i=0;i<2;i++){
@@ -99,7 +107,7 @@ export class ChadStride{
       // Each arm has a slightly different carriage. The upper arm reverses
       // first, the elbow folds on the return and the watch follows last.
       R(arm-1,Y,side*(3.9*g-(4.5-.6*pump)*reach)*DEG);
-      R(arm-1,Z,side*(-1.76*g+1.4*reach+2.25*(reach-follow))*DEG);
+      R(arm-1,Z,side*(-1.76*g+1.02*pump+1.4*reach+2.25*(reach-follow))*DEG);
       R(arm,Z,side*(2.28*g+3.67*pump+3.4*behind+.8*sprint)*DEG);
       R(arm,X,((i?5.5:7.1)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
       R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);

@@ -182,7 +182,7 @@ export function shoulderSlope(s:Surface){
     const y=s.p[j+1];
     if(y<1.445||y>1.641)continue;
     const r=Math.abs(s.p[j]),z=s.p[j+2];
-    const slope=step(.032,.092,r)*step(.23,.1,r)*step(1.445,1.564,y)*step(1.641,1.592,y);
+    const slope=step(.032,.092,r)*step(.256,.109,r)*step(1.445,1.564,y)*step(1.641,1.592,y);
     s.p[j+1]+=.013*slope*(1-.49*step(.032,.106,z));
     s.p[j+2]-=.004*slope*step(.01,-.078,z);
   }
