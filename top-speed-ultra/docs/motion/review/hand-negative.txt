@@ -8,4 +8,3 @@ FAIL pockets misses 7 peak 30.11 m/s
 hand Hand missed the pose or snapped
 
 49 !== 0
-

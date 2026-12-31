@@ -15,6 +15,8 @@ Choose a person, action, camera, step rate and playback rate. Pause and press St
 * Danny's [second](review/walk-2.mp4) and [third](review/walk-3.mp4) passes show the difference between separating the feet and balancing with the forearms.
 
 * [Running pass three](review/jog-3.mp4) pairs the front and side camera for Chad’s acceleration and Leila’s stop. The studio also includes a longer **recover** take.
+* [Dialogue](review/speech-3.mp4) shows the **speak** close-up and **listen** reaction. The dialogue is silent. The studio supplies a line of text and the time to say it.
+* Compare the [first wave](review/wave-1.mp4) with [the raised hand](review/wave-2.mp4). Picking **handshake**, **high five**, **hug** or **fist bump** adds a second actor to the viewer. Keep the side camera in view to see the space between the arms.
 
 These captures use 60 simulation ticks and 15 source images per second. The review files play at quarter speed. The dated log records which changes came after each camera.
 
