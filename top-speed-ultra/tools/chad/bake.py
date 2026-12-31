@@ -74,7 +74,7 @@ beard=np.maximum(beard,fore*s(30,18,x)*s(67,60,y)*s(50,55,y)*(1.16-.2*g(x,3)))
 beard=np.maximum(beard,fore*g(x,10)*g(y-31,4))
 beard*=1-s(2,7,lip*10)
 beard*=s(0,5,y)
-paint([79,65,55],beard*.47)
+paint([79,65,55],beard*.44)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
@@ -90,14 +90,14 @@ streak=noise(7)
 smoothcap=s(133,178,y)*s(1.88,1,a)
 # Comb strokes advect across the crown, curl over the temple then turn down the back.
 d=np.maximum(-partition,0)
-field=v-.39*d+.425*d*d
-opposite=v+.8*partition-.56*partition*partition
+field=(v-.225*d+.57*d*d)/(1+.47*d)
+opposite=v+.72*partition+.35*partition*partition
 wave=np.where(partition<0,field,opposite)
 flow=wave*.86+.0028*streak+.002*fleck+.012*np.sin(wave*19+u*3)
 strands=np.sin(flow*464)+.5*np.cos(flow*177)+.7*np.sin(flow*78+u*3)
 stream=.58*np.cos(38*wave+.4*streak)+.38*np.cos(70*wave+.8*u)
 shine=g(v+.035+.19*u,.33)*g(u+.18,.84)
-hair=20+2.2*tone+2*fleck+3.6*pore+5*strands+stream*4.4+shine*8
+hair=20+2.2*tone+2*fleck+3.6*pore+6*strands+stream*4.4+shine*7
 hair=np.maximum(6,hair)
 hair*=.64+.36*fade
 part=g(partition+.001*fleck,.021)*peak
@@ -119,13 +119,38 @@ def fringe(mask,count,alpha,length):
         shade=int(21+21*t)
         dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,2]))
 fringe(beard,27500,(102,219),3.8)
-fringe(s(-4,6,border)*s(48,4,border)*side,48500,(78,208),2.2)
+fringe(s(-4,6,border)*s(48,4,border)*side,34000,(78,208),2.2)
 fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
+# Tapered top comb lanes, from the part over the front towards his right.
+# Work in the same polar projection as the sculpt. Avoid crossing the seam.
+for j in range(2750):
+    a0=r.uniform(-.33,.888)
+    sd=1 if r.random()<.3 else -1
+    width=r.choice([1,1,1,2])
+    val=r.choice([(5,7,11),(7,8,12),(53,57,63),(68,73,82),(92,97,107)])
+    opacity=r.randint(28,127)
+    drift=r.uniform(-.023,.023)
+    d0=r.uniform(.022,.09)
+    if r.random()<.36:d0+=r.uniform(.02,.68)
+    end=d0+r.uniform(.12,1.28)
+    last=None
+    for k in range(56):
+        t=k/55
+        dist=d0+t*(end-d0)
+        U=.555-.25*(.81-a0)+.045*math.sin((.81-a0)*3)+sd*dist
+        Z=(a0+(.225+.47*a0)*dist-.57*dist*dist if sd<0 else a0-.72*dist-.35*dist*dist)+drift*t+.006*math.sin(6*dist+j)
+        angle0=math.atan2(U,Z)
+        xx=int(W*(.5+angle0/math.tau))
+        yy=int(H*50*(U*U+Z*Z)/226)
+        if not(1<xx<W-2 and 2<yy<H-2 and cap[yy,xx]>.87):last=None;continue
+        if last and abs(last[0]-xx)<55:
+            dots.line((last,(xx,yy)),fill=(*val,int(opacity*math.sin(t*math.pi)**.64)),width=width)
+        last=(xx,yy)
 for sign in [-1,1]:
     for j in range(790):
         f=r.random()
         mm=10+47*f
-        z=124.5+6*math.sin(2.29*f)-5*f**6+r.gauss(0,1.75)*(1-.54*f)
+        z=123+5.5*math.sin(1.99*f)-4*f**7+r.gauss(0,1.72)*(1-.37*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
         dots.line((pos,h,pos+sign*(4+f*14+r.random()*5),h-10*(1-f)+f*4+r.uniform(-3,3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))

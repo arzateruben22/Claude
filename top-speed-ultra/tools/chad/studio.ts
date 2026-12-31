@@ -5,7 +5,8 @@ import {armPose} from '../../src/onfoot/lot57/npcs';
 import {castPerson} from '../../src/onfoot/cast';
 import {keepFaces,facesReady} from '../../src/onfoot/blocky';
 // esbuild links the new model only on a candidate build.
-import {chadHead} from 'chad:head';
+import {chadHead} from '../../src/onfoot/chad/head';
+const hasHead=typeof chadHead==='function';
 type Level='ultra'|'retro'|'mid'|'far';
 type Mode='original'|'candidate';
 const args=new URLSearchParams(location.search), capture=args.has('capture');
@@ -21,7 +22,7 @@ for(const [color,power,x,y,z] of [[0xfff2e4,2.1,1.5,3,3],[0xe4efff,1.15,-2.5,2,-
 }
 const camera=new THREE.PerspectiveCamera(24,1,.026,30);
 let model:THREE.Group, actor:Person|undefined;
-let mode:Mode=chadHead?'candidate':'original',level:Level='ultra',head=mode==='candidate';
+let mode:Mode=hasHead?'candidate':'original',level:Level='ultra',head=mode==='candidate';
 let yaw=0, pitch=0, spin=false;
 const focus=new THREE.Vector3(), look=new THREE.Vector3();
 const track=new THREE.Group();
@@ -43,7 +44,7 @@ async function load(next:Mode,q:Level){
   }
   actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
   if(next==='candidate'){
-    if(!chadHead)throw Error('Candidate unavailable');
+    if(!hasHead)throw Error('Candidate unavailable');
     model=chadHead(q);
   } else {
     actor=buildPerson({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0});
@@ -115,7 +116,7 @@ async function begin(){
     controls.replaceChildren();
     button('Original body',!head,async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
     button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
-    if(chadHead)for(const q of ['ultra','retro','mid','far'] as const)
+    if(hasHead)for(const q of ['ultra','retro','mid','far'] as const)
       button(q[0].toUpperCase()+q.slice(1),mode==='candidate'&&level===q,async()=>{await load('candidate',q);head=true});
     if(actor&&!head)for(const item of ['idle','walk','run','wave','talk'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
       action=item;time=0;
@@ -136,7 +137,7 @@ async function begin(){
     const dt=Math.min(.05,(t-last)/1000);
     const next=status.__chadMaps??0;
     if(spin)yaw+=dt*.72;
-    if(actor && !head && action!=='idle'){
+    if(actor && !head){
       const pace=action==='walk'?1.28:action==='run'?3.3:0;
       time+=dt;
       model.position.z+=pace*dt;

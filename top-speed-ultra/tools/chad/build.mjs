@@ -13,7 +13,7 @@ export async function studio(out,original=false) {
     loader:{'.glb':'dataurl','.webp':'dataurl','.jpg':'dataurl','.jpeg':'dataurl','.png':'dataurl','.svg':'dataurl'},
     plugins:[{name:'head-source',setup(b){
       b.onResolve({filter:/[?](inline|url)$/},a=>({path:resolve(a.resolveDir,a.path.split('?')[0])}));
-      b.onResolve({filter:/^chad:head$/},()=>original?{path:'original',namespace:'head-source'}:{path:head});
+      b.onResolve({filter:/\/onfoot\/chad\/head$/},()=>original?{path:'original',namespace:'head-source'}:{path:head});
       b.onLoad({filter:/.*/,namespace:'head-source'},()=>({contents:'export const chadHead=null;'}));
     }}]});
   if(result.outputFiles.length!==1)throw Error('The studio must be self-contained.');

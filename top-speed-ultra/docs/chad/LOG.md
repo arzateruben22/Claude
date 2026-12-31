@@ -35,3 +35,17 @@ Capped both ends outward, removed collapsed pole triangles, widened the jaw, res
 7. Suit? Original only.
 8. Movement? No pose test yet.
 9. Five worst. UV line under jaw and at crown, pinched lower cheek above a broad jaw, rounded undirected top, severe nose shadow, helix drawn like an outline.
+
+## 22:39 · Head 3
+
+Used a curved strand field and 2,750 seeded brush paths across the scalp, swept to Chad's right from the part. Gave the lower jaw a gentler transition. Capped the head separately from the UV seam. Reduced the ear rim. 20,776 triangles in the Ultra head.
+
+1. Chad? Yes in the front view, less so below the glasses in profile.
+2. Man or doll? The comb reads now. Still digital at the ears and lips.
+3. Part? Clearly on his left, the visible sweep helps. A small pole artifact persists near the crown.
+4. Stubble? Individual marks. Too dark midway between ear and mouth.
+5. Body? The original is still the only full silhouette.
+6. Face? More mature but the nostril underside reads as a stripe.
+7. Suit? No change yet.
+8. Motion? Neutral studies only.
+9. Five issues. Flat beard in silhouette, too little directional variation in top highlights, dark nose underside, missing fold in helix, cut surface under jaw visible from behind. Next add finite hairs and improve the face relief.

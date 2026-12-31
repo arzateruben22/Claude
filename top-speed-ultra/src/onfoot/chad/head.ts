@@ -29,30 +29,39 @@ function headSurface(s:Surface,q:Level) {
   const theta=(u:number)=>tau*(u-.5)+.54*Math.sin(tau*u);
   const y=(v:number)=>heights[Math.round(v*(heights.length-1))];
   const first=s.patch('skin',n,heights.length-1,(u,v)=>portrait(theta(u),y(v)),0xffffff,false,true,(u,v)=>[theta(u)/tau+.5,y(v)/226]);
-  s.cap(first,n,[0,7,54],0xc58464,true);
-  s.cap(first+(n+1)*(heights.length-1),n,[-2.4,241.6,-7],0x15161a);
+  // Seal both circular rims with their own UV island. Mixing the longitudes
+  // with the fittings' white pixel interpolates across the entire face.
+  const seal=(base:number,center:Point,color:number,flip:boolean)=>{
+    const rim=s.p.length/3;
+    for(let i=base;i<=base+n;i++){
+      s.point([s.p[3*i]*1000,s.p[3*i+1]*1000,s.p[3*i+2]*1000],color);
+    }
+    s.cap(rim,n,center,color,flip);
+  };
+  seal(first,[0,7,54],0xc58464,true);
+  seal(first+(n+1)*(heights.length-1),[-3.2,241.6,-7],0x15161a,false);
 }
 
 function ear(s:Surface,sd:number,q:Level) {
   const n=budget(q,24,12,10,6);
-  s.oval('pinna',[sd*73,91,-3],[10,29,16],0xcb805e,n,Math.floor(n*.65),-.19);
+  s.oval('pinna',[sd*73,91,-3],[10,28,15],0xd78c6b,n,Math.floor(n*.65),-.19);
   if(q==='far')return;
   // Concha, helix, antihelix, tragus.
-  s.oval('concha',[sd*80.9,92,-3],[2.3,16,9],0xb76d4e,n,Math.floor(n/2),-.25);
+  s.oval('concha',[sd*80.6,92,-3],[2.4,14,8],0xbb7355,n,Math.floor(n/2),-.25);
   const helix:Point[]=[];
   for(let i=0;i<=n;i++){
-    const t=tau*(.9*i/n-.16),h=25*Math.sin(t);
-    helix.push([sd*(78+2*Math.sin(t)),92+h,-4+(12.1+3*Math.sin(t))*Math.cos(t)-.2*h]);
+    const t=tau*(.78*i/n-.075),h=22*Math.sin(t);
+    helix.push([sd*(77+1.75*Math.sin(t)),92+h,-4+(10.8+3.6*Math.sin(t))*Math.cos(t)-.2*h]);
   }
-  s.cord('helix',helix,2.35,2.5,0xe19774,budget(q,8,5,4,3));
-  s.cord('fold',[[sd*81,78,-5],[sd*84,86,-9],[sd*85,95,-9],[sd*84,103,-3],[sd*82,105,3]],2,2,0xd78c69,6);
+  s.cord('helix',helix,2.35,2.5,0xdb916e,budget(q,8,5,4,3));
+  s.cord('fold',[[sd*78,78,-5],[sd*81,86,-9],[sd*82,95,-9],[sd*82,103,-3],[sd*80,105,3]],2,2,0xd78c69,6);
   s.oval('tragus',[sd*80,89,5],[3.3,5,3.6],0xcb7d58,8,5);
-  s.oval('lobe',[sd*75,71,1],[6,8.8,7],0xdb8b68,8,5);
+  s.oval('lobe',[sd*74,71,1],[6,7.4,7],0xdb8b68,8,5);
 }
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
   if(q!=='far'){
-    s.oval('naris',[sd*10.5,68.4,95.4],[3.6,1.2,2.3],0x572c21,hi?12:7,hi?6:4,-.48);
+    s.oval('naris',[sd*10.5,68.9,94.6],[3.6,1.2,2.3],0x744334,hi?12:7,hi?6:4,-.48);
     const n=hi?24:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
@@ -74,7 +83,7 @@ function features(s:Surface,sd:number,q:Level) {
 }
 
 function glasses(s:Surface,lens:Surface,q:Level) {
-  const black=0x111216, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
+  const black=0x101114, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
   const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.33);
   for(const d of [-1,1]){
     const shape=(u:number,dr:number,depth:number):Point=>{
