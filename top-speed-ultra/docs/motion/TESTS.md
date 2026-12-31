@@ -40,3 +40,11 @@ No absolute frame-rate or physical touch claim follows from a CPU fixture. The o
 ### Combined run at d7cc07319
 
 [All 18 results](review/suite-d7.txt). Seventeen passed. The [cost case](review/cost-d7.txt) failed the CPU limit. In an independent process, the fault injection [caught a simulated 8 MB overrun](review/cost-injected.txt), and the same CPU preflight returned +0.136 ms, which illustrates the noise of timings on a shared machine. The [other injected faults](review/negative-d7.txt) in rain, style and dancing were detected. There were no code changes between those two builds.
+
+### Source check
+
+The [31-file check](review/checked-types.txt) reported zero diagnostics. It checks 29 changed on-foot sources plus the studio viewer and contact helper under the project's TypeScript configuration. This is additional to the production build because the game-specific type project excludes the on-foot subtree. Run `node tools/motion/typecheck.mjs` from the project at the committed revision.
+
+### Repeated timings
+
+`node tools/motion/cost-series.mjs` runs three fresh processes, with the original threshold in every one. Any failed child leaves the series red. This retains a complete independent log and every reported median. The fixture measures the rig update, including the extra leg updates. It does not measure renderer calls or establish iPhone performance.

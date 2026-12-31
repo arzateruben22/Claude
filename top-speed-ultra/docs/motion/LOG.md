@@ -286,3 +286,9 @@ The original [sportsbar crowd](review/sportsbar-after.log) checks passed. The co
 ## Dec 31 · 08:22 PT · Leg solver work
 
 The [full preflight](review/suite-d7.txt) passed 17 checks, with only cost left red. The same code under the memory fault had a +0.136 ms CPU difference. The change in timings is a reason to report individual runs. I kept the failed result and the same limit. The support solver now reuses each hip's transformation across sole roll, height limit and knee projection. It calculates the shin from two vectors in the same plane. It bypasses redundant rotation writes on unchanged channels and avoids wrapping an already small angle. It still replants the feet between sparse crowd updates. These changes need a repeat of the tests.
+
+## Dec 31 · 08:25 PT · Source check and clap reference
+
+The second [scoped TypeScript pass](review/checked-types.txt) completed all 31 sources without a diagnostic, including the revised contact helper and viewer. The solver recheck precedes the production build and the night-patio minute. I added a repeated cost command to keep the results of every independent CPU run.
+
+Revisiting the fourth item from the original audit, [six successive samples](review/clap-before.jpg) show Tyrone's old clap from 0.60 to 0.93 s. His hands stay on opposite sides of his face, hardly move closer on the downbeat, barely change height, show no recoil at the wrist and are not supported by a corresponding shift of the shoulders and chest. The old wrist gap was at least 55.37 cm. A new test needs to measure the inner faces of the palms and the speed of the arm joints. Sculpted hands need surface verification separately. No revised clap is in this checkpoint.
