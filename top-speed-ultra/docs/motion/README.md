@@ -1,6 +1,6 @@
 # OC Ultra motion review
 
-[Two-minute comparison](review/OC-Ultra-motion-comparison.mp4) · [Original movement reel](before/OC-Ultra-motion-clean.mp4) · [Before measurements](METRICS-BEFORE.md) · [Priority list](WORST-30.md) · [Original tests](BASELINE.md) · [New checks](TESTS.md) · [Chronology](LOG.md) · [Sources](SOURCES.md) · [Provisional review](REVIEW.md)
+[Two-minute comparison](review/OC-Ultra-motion-comparison.mp4) · [Original movement reel](before/OC-Ultra-motion-clean.mp4) · [Before measurements](METRICS-BEFORE.md) · [Priority list](WORST-30.md) · [Original tests](BASELINE.md) · [New checks](TESTS.md) · [Chronology](LOG.md) · [Sources](SOURCES.md) · [Provisional review](REVIEW.md) · [Integration and remaining gaps](INTEGRATION.md)
 
 ## Open the studio
 

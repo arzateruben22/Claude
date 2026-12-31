@@ -300,3 +300,7 @@ Revisiting the fourth item from the original audit, [six successive samples](rev
 ## Dec 31 · 08:30 PT · Measuring the original venue
 
 The project exposes its animation timer in Lot 57 through `crowdParts.anim`. I added a before/after recorder for that timer, separate from the rig fixture. It checks both pages at the first group in the same view, records the number of posed and drawn people as well as timing, and keeps each picture for comparison. The recorder has not run yet. I also changed the archive preparation to feed Git's tar directly to the extractor, so later tests need space only for the frozen tree and their own results.
+
+## Dec 31 · 08:34 PT · Handoff boundaries
+
+[Integration notes](INTEGRATION.md) separate player-visible actions, review-only poses and event hooks that still need a caller. The Real Chad branch has additional conditional handling for the last step at a hard stop, shorter landing and upward recovery. I recorded those alongside its earlier body, reach and toe guards. The Part 3 build is in progress, with the new venue measurements and fault checks queued serially. No integration has been attempted.
