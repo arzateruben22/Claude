@@ -1,5 +1,9 @@
 # Project OC: progress log
 
+## 2026-12-31, about 4 PM PT: version 1.0 submitted to App Review
+
+The owner's word. Manual release: nothing is public until the owner presses Release. Still to confirm: both items are in the submission, and 10 minutes of Pursuit on the iPhone. A fix during review means Build 2 from the Mac. Next project: the Ultra graphics upgrade.
+
 ## 2026-12-31, 3:38 PM PT: version 1.0 (build 1) is uploaded to Apple
 
 live178's code, from the owner's photo of Xcode ("Uploaded to Apple"). Both items exist in App Store Connect. Not submitted for review yet. The 10-minute Pursuit test on the owner's iPhone has not been reported. The next upload needs Build 2.
