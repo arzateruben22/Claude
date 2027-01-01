@@ -3023,3 +3023,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - "And fade out the words after 1 sec but fade it out naturally if that makes sense": Unstoppable Heat's red words fade out smoothly, each 1 s after it comes, in place of the cut.
 - "And ads have been implemented for this game ? Like after every x amount of runs from the police": a question, answered (see the reply; nothing changed).
 - **2027-01-01:** (a recording of another game, not saved) "Animation and running motions and and how easy it is to go from walk to running etc should be like this" and "For Sunday": item 6 of Sunday's list, `owner-refs/briefs/sunday-2027-01-03.md`.
+- "Also when steering the wheel and pressing gas, it can kind of get stuck or stop steering. It may be just me or the game so fix any potential errors too.": the game. Fixed in live180 (`src/ui/Touch.tsx`), for the next upload.

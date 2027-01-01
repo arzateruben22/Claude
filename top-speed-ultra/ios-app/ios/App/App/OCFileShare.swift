@@ -3,6 +3,9 @@ import WebKit
 import Capacitor
 
 final class OCGameController: CAPBridgeViewController {
+    // The steering and the pedals sit near the screen's edges: a touch there is the game's first, the system's swipe second.
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [.left, .right, .bottom] }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(OCStorePlugin())      // Apple's In-App Purchase, every build (OCStore.swift)
