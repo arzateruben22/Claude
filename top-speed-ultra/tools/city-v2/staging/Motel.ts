@@ -92,8 +92,14 @@ function officeFront(b:Batch,f:Face,w:number,ultra:boolean) {
   face(-half+.34,half-.34,.15,.86,shadow,.035);
   if(!ultra){slope(-half,half,2.77,3.18,1.2,0,coral);return}
   box(0,.865,.14,w-.55,.11,.59,chalk);
-  const [tx,,tz]=pt(.525,1.96,.018);
-  letters(b,'OFFICE',tx,1.96,tz,f.a,1.62,.29,warm);
+  // A hanging, enamel-backed panel keeps the clock, counter and moving
+  // interior reflections from breaking the silhouette of the lettering.
+  for(const u of [-.215,1.265])box(u,2.416,.061,.025,.34,.028,0x5a4030);
+  box(.525,1.965,.061,2.018,.604,.071,0xe4b77d);
+  face(-.454,1.504,1.69,2.24,0x154744,.103);
+  b.code(1,2265);
+  const [tx,,tz]=pt(.525,1.965,.116);
+  letters(b,'OFFICE',tx,1.965,tz,f.a,1.62,.29,warm);
   face(-half-1.12,-half+.26,-.11,.073,shadow,2.64);
   box(-half-.435,2.374,2.61,1.39,.127,.177,chalk);
   for(const u of [-half+.31,-.82,1.91,half-.31])
