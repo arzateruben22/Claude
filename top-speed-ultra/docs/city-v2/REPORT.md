@@ -5,7 +5,7 @@ The released streets are still closed. This is a 300 m workshop build from the o
 ## Look here first
 
 1. [Crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
-2. [Motel, gallery and new hotel planting](workshop/eighteenth-motel-study.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The full game comparison remains separate.
+2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The full game comparison remains separate.
 3. [Survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
 
 ## Measured so far
@@ -17,11 +17,15 @@ The released streets are still closed. This is a 300 m workshop build from the o
 | Worst height difference on 12 sourced roofs | — | 0 m | 0.500 m |
 | Six Retro tile buffers and added plates | 806,547 B | 806,352 B | ≤ original |
 | Same six, Retro triangles | 15,494 | 15,304 | ≤ original |
-| Six Ultra tile buffers | 806,547 B | 3,440,841 B | Whole-game peak still to check |
+| Six Ultra tile buffers | 806,547 B | 3,324,522 B | Whole-game peak still to check |
 
-These values use assembly 18 for buffers, including the new gallery and lights. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
+The buffer counts use the optimised assembly 19 geometry, with 5,650 extra CPU bytes for mirror masks in Ultra. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
 
 In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The early dry night was also too wet. An additional control pass and a separate float readback are in progress. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
+
+## Movement
+
+The [fixed-camera comparison](workshop/Harbor-walk.mp4) uses the game’s sidewalk mesh and shader. Look at the return walk and the moment the shoe comes flat. Two measured routes showed at most 3.4 mm/s of mid-plant slip. The cast and Chad use separate rigs on their own branches. Phone frame rate remains unproven.
 
 ## Reproduce the candidate
 
@@ -33,6 +37,8 @@ cd tests/out/city-v2/local-review
 npx tsc --noEmit -p tsconfig.game.json
 npm run build
 node tools/city-v2/phone.mjs
+node tests/city-v2-stride.mjs
+node tools/city-v2/stride-film.mjs
 ```
 
 The phone page at `tests/out/city-v2/phone/OC-Ultra-Streets.html` enables both roads only in that copy. Start with the motel in dry night and rain. Look for a road seam on entry, a late sign or a black body panel. Re-enter several times to check for a reload or lost context.
