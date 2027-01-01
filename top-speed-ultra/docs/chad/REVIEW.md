@@ -4,7 +4,7 @@
 
 [Three-quarter and profile, synced](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
 
-The silent scene uses the actual Rossini body and butterfly door, the arm and cloth rig before the hand, exit and stride refinements, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
+The silent scene uses the actual Rossini body and butterfly door, the revised hand contact, seat transfer and last step from the Dec 31 rig, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
 
 The two rooftop drawings are concept art. The review folder shows the actual 3D model. Open [the full-body comparison](review/rooftop/Before-and-after.png), [the glasses portrait](review/rooftop/designer.png), [his eyes](review/rooftop/no-frames.png) or [the earlier two-angle movement study](review/rooftop/Chad-walk-jog.mp4).
 
@@ -251,7 +251,7 @@ Run `node tools/chad/braking.mjs --self-test` from the game directory to check t
 | Current hip acceleration peak, first offset | 9.89 m/s² | 24.41 m/s² |
 | Ankle speed in the last 0.2 seconds at rest | 0.000 m/s | 0.000 m/s |
 
-The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The older 12- and 30-second films predate this correction.
+The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The earlier 12- and 30-second films predate this correction.
 
 ## The delivered animation in a fresh scene
 

@@ -62,6 +62,11 @@ stream = json.loads(subprocess.check_output([
     'ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
     'stream=codec_name,width,height,r_frame_rate,duration,nb_frames', movie]))
 print(json.dumps(stream))
+# ffprobe 8 includes a list of empty side-data records even when only
+# stream fields were requested. Keep the strict single-track / format check.
+for track in stream['streams']:
+    if not any(track.get('side_data_list', [])):
+        track.pop('side_data_list', None)
 assert stream['streams'] == [dict(codec_name='h264', width=832, height=468,
                                   r_frame_rate='20/1', duration='30.000000',
                                   nb_frames='600')]
