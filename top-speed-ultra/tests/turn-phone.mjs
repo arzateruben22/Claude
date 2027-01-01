@@ -3,6 +3,7 @@
 //   node tests/turn-phone.mjs turn      GAS and the steering held through a turn, the brake's slide, a lost finger,
 //                                       the controls' places in both, one new buffer per turn
 //   node tests/turn-phone.mjs lost      a finger the phone took away mid-drive: the next one steers, brakes and drives
+//   node tests/turn-phone.mjs stuck     steering and pedals that stopped answering a thumb still on them (2027-01-01)
 //   node tests/turn-phone.mjs tip       the one-time tip: once, not in Pursuit, not set to Vertical, not after a reload
 //   node tests/turn-phone.mjs setting   Settings > HUD & Map > Screen: kept, its words on an iPhone and where a lock works
 // No part named: all four. GAME_HTML: another build; TURN_SHOTS: a folder for pictures.
@@ -167,6 +168,24 @@ if (want('lost')) {
   await touch('touchEnd', [{ ...gasAt, id: 3 }]); s = await read(p); ok(await steer() === before && !s.gas, 'GAS lifts, the steering stays');
   await touch('touchEnd', []); ok(await steer() === 0, 'and the steering lifts');
   await ctx.close();
+}
+
+if (want('stuck')) {
+  console.log('stuck: a thumb still on the control, and the control not answering');
+  const { ctx, p } = await open(), cdp = await ctx.newCDPSession(p); const touch = async (type, points) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }); await p.waitForTimeout(80); };
+  await drive(p); const steer = () => p.evaluate(() => window.__game.input.touch.steer), pad = await mid(p, '.touch-steer'), gasAt = await mid(p, '.pedal.gas'), brakeAt = await mid(p, '.pedal.brake');
+  await touch('touchStart', [{ ...pad, id: 1 }]); await touch('touchMove', [{ x: pad.x + 160, y: pad.y, id: 1 }]); ok(await steer() === 1, 'a long slide is full lock');
+  await touch('touchMove', [{ x: pad.x + 125, y: pad.y, id: 1 }]); const back = await steer(); ok(back > 0.4 && back < 0.6, `35 px back, still far past the pad: the wheel comes back with it (${back.toFixed(2)})`);
+  await touch('touchMove', [{ x: pad.x + 20, y: pad.y, id: 1 }]); ok(await steer() === -1, 'and over to the other side without a lift'); await touch('touchEnd', []); ok(await steer() === 0, 'it lifts');
+  const moved = { x: pad.x + 30, y: pad.y, id: 1 }; await touch('touchStart', [{ ...pad, id: 1 }]); await touch('touchMove', [moved]); await touch('touchStart', [moved, { ...gasAt, id: 2 }]);
+  await p.evaluate(() => window.dispatchEvent(new Event('blur'))); let s = await read(p); ok(!s.gas, 'the window loses the focus for a moment: everything lets go');
+  await touch('touchMove', [{ ...moved, x: moved.x + 4 }, { x: gasAt.x + 2, y: gasAt.y, id: 2 }]); s = await read(p); ok(s.gas && await steer() > 0.3, `both thumbs are still there: gas and steering are back (${(await steer()).toFixed(2)})`); await touch('touchEnd', []);
+  s = await read(p); ok(!s.gas && await steer() === 0, 'and both lift');
+  await touch('touchStart', [{ ...brakeAt, id: 3 }]); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await touch('touchMove', [{ x: brakeAt.x + 2, y: brakeAt.y, id: 3 }]); s = await read(p); ok(s.brake && !s.hb, 'BRAKE too'); await touch('touchEnd', []);
+  const no = await p.evaluate(() => ['.touch-steer', '.pedal.gas', '.pedal.brake'].map((q) => { const e = new TouchEvent('touchstart', { bubbles: true, cancelable: true }); document.querySelector(q).dispatchEvent(e); return e.defaultPrevented; }));
+  ok(no.every(Boolean), 'a touch on them is never the phone\'s long press (no magnifier)');
+  const box = await p.evaluate(() => { const r = document.querySelector('.touch-steer').getBoundingClientRect(); return { l: r.left, t: r.top, b: r.bottom }; }), hit = await p.evaluate(({ l, t, b }) => [[l + 30, t - 12], [l - 8, t + 20], [l + 30, b + 12]].map(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.touch-steer')), box);
+  ok(hit.every(Boolean), `just off the pad still steers: ${hit}`); await ctx.close();
 }
 
 const seen = (p) => p.evaluate(() => ({ key: localStorage.getItem('tsu.hint.turn'), log: window.__notices.log.map((n) => n.text) }));

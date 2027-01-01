@@ -112,7 +112,7 @@
 
 /* ---------------------------------------------------------------- the controls (every layout that shows them) */
 .app[data-skin] .touch-steer { left: calc(var(--sa-l) + 14px); bottom: var(--ctl-b); height: var(--nh-steer-h);
-  width: min(220px, calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 10px)); background: none; display: block; overflow: hidden; }
+  width: min(220px, calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 10px)); background: none; display: block; }
 .app[data-skin] .touch-hint { left: 0; right: 0; top: 7px; text-align: center; }
 .app[data-skin] .touch-rod { position: absolute; left: 12px; right: 12px; top: 40px; height: 2px; pointer-events: none; }
 .app[data-skin] .touch-knob { position: absolute; left: calc(50% - 13px); top: 22px; width: 26px; height: 36px; margin: 0; clip-path: none; }

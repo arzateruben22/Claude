@@ -22,6 +22,8 @@ import { onTurn, watchHeld, watchOwners, type Owned } from './turn';
 
 export const PULL_PX = 28;      // how far up from where the thumb came down on BRAKE it must slide to pull the handbrake
 export const RELEASE_PX = 20;   // back under this and it is the brake again (a thumb resting on the line doesn't flutter)
+/** px of thumb for full lock */
+const LOCK_PX = 70;
 export const HINT_HB_SLIDE = 'tsu.hint.hbslide';
 
 // the owner's emblem: the ring's short red arc (lit while pulled), the dark lens, the red (P) inside its two arcs
@@ -70,6 +72,14 @@ export function Touch({ input, manual, onShift, onHint }: { input: Input; manual
     if (seen) return;
     onHint('Brake: slide up to drift');     // (in the message line, like every word of a drive)
   };
+  // (2027-01-01: "it can kind of get stuck or stop steering") a thumb past full lock takes the middle along with it, so the wheel comes back
+  // the moment the thumb does, not only once it is all the way back inside the pad's reach
+  const steerMove = (e: React.PointerEvent) => {
+    const s = start.current; if (!s || e.pointerId !== s.id) return;
+    if (Number.isNaN(s.x)) s.x = e.clientX;
+    const d = e.clientX - s.x; if (Math.abs(d) > LOCK_PX) s.x = e.clientX - Math.sign(d) * LOCK_PX;
+    steer(Math.max(-1, Math.min(1, d / LOCK_PX)));
+  };
   const steer = (v: number) => { input.touch.steer = v; if (knob.current) knob.current.style.transform = `translateX(${(v * 52).toFixed(1)}px)`; };
   // An extra touch on the same control must neither take it over nor lift
   // the original thumb. Keep ownership separate for steering and each pedal.
@@ -94,7 +104,10 @@ export function Touch({ input, manual, onShift, onHint }: { input: Input; manual
 
   // Cops & Robbers: a thumb slid from GAS up onto the SPLASH button splashes, still on the gas (TagHud.tsx has the button)
   const gasMove = (e: React.PointerEvent) => {
-    if (!input.splashLive || gasId.current !== e.pointerId) return;
+    if (gasId.current !== e.pointerId) return;
+    // (let go by a moment without the game's window, a banner say, with the thumb still down: it moves, so it is still there)
+    if (!input.touch.gas) input.touch.gas = input.touch.gasFinger = true;
+    if (!input.splashLive) return;
     const b = document.querySelector('[data-splash]')?.getBoundingClientRect();
     const on = !!b && e.clientX >= b.left - 8 && e.clientX <= b.right + 8 && e.clientY <= b.bottom + 4;
     if (on !== input.touch.splash) input.setSplash(on);
@@ -119,6 +132,7 @@ export function Touch({ input, manual, onShift, onHint }: { input: Input; manual
     if (!d || e.pointerId !== d.id) return;
     if (Number.isNaN(d.y)) d.y = e.clientY + (d.on ? PULL_PX : 0);   // the phone turned under this thumb: it starts again from here
     const up = d.y - e.clientY;
+    if (!d.on && !input.touch.brake) input.touch.brake = true;      // (as GAS: let go without its thumb)
     if (!d.on && up >= PULL_PX) { d.on = true; pull(true); }
     else if (d.on && up < RELEASE_PX) { d.on = false; pull(false); }
   };
@@ -160,13 +174,23 @@ export function Touch({ input, manual, onShift, onHint }: { input: Input; manual
     return () => { off(); stop(); owners.current = null; w.stop(); };
   }, [input]);
 
+  // An iPhone takes a thumb that rests on a control for a long press on text: its magnifier comes up and the thumb is taken from the game, so
+  // the steering went straight and stayed there until the thumb was lifted (the owner's recording, 2026-12-31). Only a touchstart that is turned
+  // down stops it; React's own listeners can't (they are passive). The pointer events go on as before.
+  useEffect(() => {
+    const els = [pad.current, gas.current, brake.current], no = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+    for (const el of els) for (const k of ['touchstart', 'touchmove'] as const) el?.addEventListener(k, no, { passive: false });
+    return () => { for (const el of els) for (const k of ['touchstart', 'touchmove'] as const) el?.removeEventListener(k, no); };
+  }, []);
+
   return (
     <div className="touch">
       <div className="touch-steer" ref={pad}
         onPointerDown={(e) => { e.preventDefault(); if (start.current) { refused(e); return; } start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
-        onPointerMove={(e) => { if (!start.current || e.pointerId !== start.current.id) return; if (Number.isNaN(start.current.x)) start.current.x = e.clientX; steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
+        onPointerMove={steerMove}
         onPointerUp={steerUp} onPointerCancel={steerUp} onLostPointerCapture={steerUp}
         aria-label="Steering: drag left or right">
+        <span className="touch-reach" aria-hidden="true" />
         <span className="touch-hint">◀ steer ▶</span>
         <span className="touch-rod" aria-hidden="true" />
         <div className="touch-knob" ref={knob} />
