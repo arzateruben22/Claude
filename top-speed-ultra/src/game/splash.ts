@@ -31,9 +31,9 @@ export const SPLASH = {
 export interface Body { x: number; y: number; z: number; v: number; h: number; foot?: boolean; sx?: number; sy?: number; sz?: number;
   /** its velocity where that is not `v` along `h` (on foot you can walk one way and look another) */
   vx?: number; vz?: number }
-export interface Ball { on: boolean; by: Side; t: number; T: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; x: number; y: number; z: number }
+export interface Ball { on: boolean; gold: boolean; by: Side; t: number; T: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; x: number; y: number; z: number }
 /** paint left behind: on the ground (`on` -1, world coordinates) or on a side's car or body (its own frame: x right, z ahead) */
-export interface Mark { life: number; by: Side; on: -1 | Side; x: number; y: number; z: number; turn: number; size: number }
+export interface Mark { life: number; gold: boolean; by: Side; on: -1 | Side; x: number; y: number; z: number; turn: number; size: number }
 export type SplashEvent =
   | { kind: 'launch'; by: Side; fair: boolean }
   | { kind: 'land'; by: Side }                              // on the road, nobody splashed
@@ -48,8 +48,8 @@ export class Splash {
   readonly free: [number, number] = [0, 0];
   /** each side's scatter (m, standard deviation); the computer driver sets its own */
   readonly scatter: [number, number] = [SPLASH.SCATTER, SPLASH.SCATTER];
-  readonly balls: Ball[] = Array.from({ length: SPLASH.BALLS }, () => ({ on: false, by: 0 as Side, t: 0, T: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, x: 0, y: 0, z: 0 }));
-  readonly marks: Mark[] = Array.from({ length: SPLASH.MARKS }, () => ({ life: 0, by: 0 as Side, on: -1 as -1 | Side, x: 0, y: 0, z: 0, turn: 0, size: 1 }));
+  readonly balls: Ball[] = Array.from({ length: SPLASH.BALLS }, () => ({ on: false, gold: false, by: 0 as Side, t: 0, T: 1, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, x: 0, y: 0, z: 0 }));
+  readonly marks: Mark[] = Array.from({ length: SPLASH.MARKS }, () => ({ life: 0, gold: false, by: 0 as Side, on: -1 as -1 | Side, x: 0, y: 0, z: 0, turn: 0, size: 1 }));
   readonly bag = { on: false, x: 0, y: 0, z: 0, t: 0, by: 0 as Side };
   /** splashes on the bag holder so far (0..2; the third pops it) */
   count = 0;
@@ -58,6 +58,8 @@ export class Splash {
   readonly launched: [number, number] = [0, 0];
   readonly landed: [number, number] = [0, 0];
   pops = 0;
+  /** Keep the colour at launch when the bag changes hands mid-flight. */
+  readonly lastGold = [false, false];
   private since = 0;
   private readonly cool: [number, number] = [0, 0];
   private readonly want: [number, number] = [0, 0];
@@ -119,14 +121,14 @@ export class Splash {
     // (on foot a ball stops at the first wall, fence or truck: it never lands on the far side of one)
     const k = foot && this.wall ? this.wall(ball.x0, ball.z0, ball.x1, ball.z1) : 1;
     if (k < 1) { const q = k * 0.95; ball.x1 = ball.x0 + (ball.x1 - ball.x0) * q; ball.z1 = ball.z0 + (ball.z1 - ball.z0) * q; ball.T = Math.max(0.12, ball.T * q); }
-    ball.on = true; ball.by = by; ball.t = 0; ball.x = ball.x0; ball.y = ball.y0; ball.z = ball.z0;
+    ball.on = true; ball.by = by; ball.gold = this.rules.holder === by; ball.t = 0; ball.x = ball.x0; ball.y = ball.y0; ball.z = ball.z0;
     this.tank[by]--; this.cool[by] = SPLASH.GAP; this.want[by] = 0; this.launched[by]++;
     this.out.push({ kind: 'launch', by, fair: !!b });
     return true;
   }
-  private mark(by: Side, on: -1 | Side, x: number, y: number, z: number) {
+  private mark(ball: Ball, on: -1 | Side, x: number, y: number, z: number) {
     const m = this.marks[this.lastMark = this.nextMark]; this.nextMark = (this.nextMark + 1) % SPLASH.MARKS;
-    m.life = SPLASH.MARK_S; m.by = by; m.on = on; m.x = x; m.y = y; m.z = z; m.turn = this.random() * 6.283; m.size = 0.85 + 0.4 * this.random();
+    m.life = SPLASH.MARK_S; m.by = ball.by; m.gold = ball.gold; m.on = on; m.x = x; m.y = y; m.z = z; m.turn = this.random() * 6.283; m.size = 0.85 + 0.4 * this.random();
   }
   /** the bag left its holder some other way (out of bounds, the lot): the count and a loose bag start over */
   clear() { this.count = 0; this.since = 0; this.bag.on = false; this.rules.loose = false; }
@@ -172,13 +174,13 @@ export class Splash {
       q.on = false;
       const on = (q.by === 0 ? 1 : 0) as Side, b = bodies[on];
       if (!b || r.done || !Splash.hits(b, q.x1, q.z1)) {
-        this.mark(q.by, -1, q.x1, (b && Math.hypot(q.x1 - b.x, q.z1 - b.z) < 60 ? b.y : q.y1) + 0.03, q.z1);
+        this.mark(q, -1, q.x1, (b && Math.hypot(q.x1 - b.x, q.z1 - b.z) < 60 ? b.y : q.y1) + 0.03, q.z1);
         out.push({ kind: 'land', by: q.by });
         continue;
       }
-      this.landed[q.by]++;
+      this.landed[q.by]++; this.lastGold[q.by] = q.gold;
       const dx = q.x1 - b.x, dz = q.z1 - b.z, fx = Math.sin(b.h), fz = Math.cos(b.h);
-      this.mark(q.by, on, dx * fz - dz * fx, q.y1 - b.y, dx * fx + dz * fz);
+      this.mark(q, on, dx * fz - dz * fx, q.y1 - b.y, dx * fx + dz * fz);
       if (on !== r.holder) {
         const slow = this.free[on] <= 0;
         if (slow) { this.slow[on] = SPLASH.SLOW_S; this.free[on] = SPLASH.SLOW_S + SPLASH.FREE_S; }

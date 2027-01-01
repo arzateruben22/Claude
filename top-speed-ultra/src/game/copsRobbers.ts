@@ -1,21 +1,19 @@
 // Cops & Robbers (owner, 2026-12-21: "make the 3rd game - cops and robbers and make it super easy and fast paced and
-// fun to play"; owner-refs/briefs/cops-and-robbers-2026-12-21.md). Tag with cars: whoever holds the cash bag is the
-// Robber and banks cash every second; the other driver is the Cop and steals the bag by touching the Robber's car.
-// (2026-12-22: in the game the bag moves by paint, not by touch: `mode` 'splash', src/game/splash.ts. 'touch' is the first
-// build's rule, kept for its unit tests.)
-// One set of rules for both drivers (two Actors), so the player and the computer car are judged the same way, and a
-// person could later take the computer's seat. Pure: no three.js, no DOM, no clock of its own (Game steps it).
+// fun to play"; owner-refs/briefs/cops-robbers-pov-2026-12-21.md). The Robber earns cash while driving with the bag.
+// Three splashes by the Cop pop the bag loose (splash.ts). 'touch' keeps the first build's rule for its unit tests.
+// Both the player and the computer driver use the same scoring rules. Game steps the clock.
 
 import { LOT57_ROAD, isVenueRoad } from './venue-names';
 
 /** the arena: a 500 m ring (TAG.RING) between the Platinum Triangle start and Diamond Boulevard's lot, so the start
  * streets, East Katella Avenue's stretch and the whole lot (its far corner 448 m out) are inside. The menu card's round
- * starts on South State College Boulevard, 200 m north of the Platinum Triangle start, 243 m from the centre. */
+ * starts on South State College Boulevard, 200 m north of the Platinum Triangle start, 258 m from the centre, heading south toward the last turn at Orangewood. */
 export const ARENA = { x: -5250, z: -8690 };
-export const ARENA_START = { x: -5480, z: -8780, h: Math.PI };
+export const ARENA_START = { x: -5492, z: -8780, h: 0 };
 export const TAG = {
   ROUND: 90,          // s, one round
   RATE: 10,           // $ a second for the Robber while moving
+  BANK_S: 5,          // show a receipt for the last five driving seconds, including HOT and last-15 rates
   MOVING: 5 * 0.44704, // m/s: above 5 mph counts as moving
   HOT_M: 25,          // the Cop within this distance doubles the Robber's rate ("HOT")
   TAG_M: 5,           // a touch: centre to centre under this
@@ -25,12 +23,13 @@ export const TAG = {
   LAST: 15,           // s: the last stretch pays double
   END_BONUS: 50,      // $ to the bag holder at 0:00
   DROP: 150,          // $ for a cash drop
+  LANE_M: 2.8,        // cash in a marked lane: reach from that lane, not the next one over
   DROP_M: 6,          // drive through: within this of the drop's centre
   DROP_NEAR: 80, DROP_FAR: 180,   // m from the Robber a new drop stands (tuning: the brief's 120-250 m gave one drop a round)
   // shaking the Cop off (the fun pass, 2026-12-22): it was right on the Robber, and within SHAKE_S it is well behind
   SHAKE: 50, SHAKE_NEAR: 14, SHAKE_FAR: 26, SHAKE_S: 5, SHAKES: 4,   // $; m; m; s; at most this many a side in a round
   OUT_S: 3,           // s outside the ring (or on a venue road that hands the bag over) before the bag is handed over
-  MERCY_S: 10,        // s without the bag before the computer Robber goes easy (tuning: the brief said 25)
+  MERCY_S: 10,        // s without the bag before the computer Robber goes easy
   CREDITS_WIN: 40, CREDITS_LOSS: 20,
   PAY_MIN_S: 60,      // s of the player's own driving before a round pays credits
   NOTICES: 3,         // at most this many notices a round
@@ -75,6 +74,7 @@ export interface Actor {
 export interface Ring { x: number; z: number; r: number }
 export type TagEvent =
   | { kind: 'tag'; by: Side; door?: true } // the Cop touched the Robber (or waited out the Robber on foot at the lot entrance)
+  | { kind: 'bank'; by: Side; cash: number } // money already banked while driving with the bag
   | { kind: 'shake'; by: Side }            // the Robber shook the Cop off (+$50)
   | { kind: 'stash'; by: Side }            // the Robber took the Diamond Boulevard stash (+$500, +15 s)
   // the Robber stayed out of bounds (outside the ring, on Vega & Vinnie's aisle, or too long in Diamond Boulevard's lot):
@@ -101,7 +101,8 @@ export class TagRules {
   out = 0; lot = 0;
   /** seconds since the player last held the bag (the computer Robber's mercy) */
   noBag = 0;
-  drop: { x: number; z: number } | null = null;
+  drop: { x: number; z: number; lane?: boolean; roadId?: number; laneIndex?: number } | null = null;
+  readonly drops: [number, number] = [0, 0];
   /** seconds the clock was extended (the stash, step 7); the round ends at ROUND + extra */
   extra = 0;
   /** the Diamond Boulevard stash (null: none this round, e.g. a ring that does not hold the lot) and whether it is gone */
@@ -116,9 +117,16 @@ export class TagRules {
   /** the bag is on the road, popped loose: nothing is banked, nothing hands it over and nobody gets the end bonus */
   loose = false;
   private lastSaid = false;
-  /** when anything last happened (a tag, a handover, a drop), for the fun check */
+  private bankTime = 0;
+  private bankCash = 0;
+  private chaseOut = 0;
+  private readonly startX: number;
+  private readonly startZ: number;
+  /** When the last scoring or bag event happened. */
   quietSince = 0; longestQuiet = 0;
-  constructor(first: Side, readonly ring: Ring) { this.holder = first; }
+  constructor(first: Side, readonly ring: Ring) {
+    this.holder = first; this.startX = ring.x; this.startZ = ring.z;
+  }
 
   get left() { return Math.max(0, TAG.ROUND + this.extra - this.t); }
   get last() { return this.left <= TAG.LAST; }
@@ -129,7 +137,7 @@ export class TagRules {
 
   private event(out: TagEvent[], e: TagEvent) {
     out.push(e);
-    if (e.kind === 'tag' || e.kind === 'handover' || e.kind === 'drop' || e.kind === 'stash' || e.kind === 'shake') this.mark();
+    this.mark();
   }
   private mark() { this.longestQuiet = Math.max(this.longestQuiet, this.t - this.quietSince); this.quietSince = this.t; }
   /** times each side shook the Cop off */
@@ -148,7 +156,9 @@ export class TagRules {
     return true;
   }
   private swap(to: Side) {
-    this.close = -1; this.holder = to; this.grace = TAG.GRACE; this.out = this.lot = this.camp = 0; this.swaps++; }
+    this.close = -1; this.holder = to; this.grace = TAG.GRACE; this.out = this.lot = this.camp = 0; this.swaps++;
+    this.bankTime = this.bankCash = this.chaseOut = 0;
+  }
 
   /** one step; `actors[0]` is the player, `actors[1]` the computer car. Returns what happened (often nothing). */
   step(dt: number, actors: readonly [Actor, Actor]): TagEvent[] {
@@ -160,11 +170,21 @@ export class TagRules {
     const r = actors[this.holder], c = actors[this.cop];
     this.hot = Math.hypot(r.x - c.x, r.z - c.z) < TAG.HOT_M;
     // (nothing is banked in Diamond Boulevard's lot: the computer's car cannot follow you in)
-    if (Math.abs(r.v) > TAG.MOVING && !r.lot && !this.loose) this.cash[this.holder] += this.rate(this.hot, this.last) * dt;
+    if (Math.abs(r.v) > TAG.MOVING && !r.lot && !this.loose) {
+      const earned = this.rate(this.hot, this.last) * dt;
+      this.cash[this.holder] += earned;
+      // Count only moving seconds in this possession. The dollars already went into the score above.
+      this.bankCash += earned; this.bankTime += dt;
+      if (this.bankTime >= TAG.BANK_S - 1e-9) {
+        this.event(ev, { kind: 'bank', by: this.holder, cash: Math.round(this.bankCash) });
+        this.bankTime = this.bankCash = 0;
+      }
+    }
     this.noBag = this.holder === 0 ? 0 : this.noBag + dt;
     if (!this.lastSaid && this.last && this.left > 0) { this.lastSaid = true; ev.push({ kind: 'last' }); }
     // the cash drop: the Robber drives through it
-    if (this.drop && !this.loose && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < TAG.DROP_M) {
+    if (this.drop && !this.loose && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < (this.drop.lane ? TAG.LANE_M : TAG.DROP_M)) {
+      this.drops[this.holder]++;
       this.cash[this.holder] += TAG.DROP; this.drop = null;
       this.event(ev, { kind: 'drop', by: this.holder });
     }
@@ -181,17 +201,28 @@ export class TagRules {
       // Diamond Boulevard's lot: the clock runs with the Robber's car in it, starts over off it, and is held while the
       // Robber is out of the car (`lot` left out)
       if (r.lot !== undefined) this.camp = r.lot ? this.camp + dt * (r.parked ? TAG.PARKED : 1) : 0;
-      // (only to a Cop inside the ring: two drivers outside it would pass the bag back and forth every 3 s)
-      const nearer = this.inRing(c.x, c.z);
-      if ((this.out >= TAG.OUT_S && nearer) || (this.lot >= TAG.OUT_S && !c.venue) || (this.camp >= TAG.LOT_S && !c.lot)) {
+      // Follow the chase to the next block. Settle the old boundary first. Even if both drivers cross it
+      // together there's a single handover, then a whole new stretch of road to run on. No car is moved.
+      const player = actors[0], outside = !this.inRing(player.x, player.z);
+      this.chaseOut = outside && this.holder !== 0 ? this.chaseOut + dt : 0;
+      const follow = this.mode === 'splash' && outside && !player.lot && !player.venue &&
+        (this.out >= TAG.OUT_S || (this.out === 0 && this.chaseOut >= TAG.OUT_S));
+      if ((this.out >= TAG.OUT_S && (follow || this.inRing(c.x, c.z))) || (this.lot >= TAG.OUT_S && !c.venue) || (this.camp >= TAG.LOT_S && !c.lot)) {
         const why = this.lot >= TAG.OUT_S && !c.venue ? 'lot' : this.camp >= TAG.LOT_S && !c.lot ? 'camp' : 'ring', to = this.cop;
         this.swap(to);
         this.event(ev, { kind: 'handover', to, why });
+      }
+      if (follow) {
+        // The driver, the map and the drop search share the round's ring. Replace any far-away drop.
+        this.ring.x = player.x; this.ring.z = player.z;
+        this.drop = null; this.out = this.chaseOut = 0;
       }
     }
     if (this.left <= 1e-9) {
       if (!this.loose) this.cash[this.holder] += TAG.END_BONUS;
       this.done = true;
+      // Leave the shared arena at its original location for a fresh round.
+      this.ring.x = this.startX; this.ring.z = this.startZ;
       this.mark();
       // a tie goes to the bag holder
       this.winner = this.cash[0] > this.cash[1] ? 0 : this.cash[1] > this.cash[0] ? 1 : this.holder;
@@ -209,7 +240,7 @@ export class TagRules {
     return ev;
   }
   /** can `side` take the stash now? Only the bag holder, once a round, while the round is on */
-  canStash(side: Side) { return !!this.stash && !this.stashTaken && !this.done && !this.loose && this.holder === side; }
+  canStash(side: Side) { return !!this.stash && this.inRing(this.stash.x, this.stash.z) && !this.stashTaken && !this.done && !this.loose && this.holder === side; }
   /** `side` touched the stash: +$500 and +15 s on the clock, once a round; nothing for the Cop. The lot's clock starts
    *  over, so there is time to drive out with it */
   takeStash(side: Side): TagEvent[] {
@@ -263,7 +294,7 @@ export function saveTagRecord(cash: number, win: boolean) {
   return out;
 }
 
-// The first round ever on this device teaches (three lines on the windscreen, an easier driver) until one is finished
+// Keep the opening lesson until the first completed round on this device.
 const TAUGHT = 'oc.tag.taught.v1';
 export function tagTaught(set?: true) {
   try { if (set) localStorage.setItem(TAUGHT, '1'); return localStorage.getItem(TAUGHT) === '1'; } catch { return false; }

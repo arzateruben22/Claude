@@ -453,16 +453,24 @@ export class Crowd {
       if (comes && n.role === 'busser' && this.ctx) { n.wipeT = 0; this.busserLeg(n); }
     }
   }
+  /** On a stash run, one of tonight's parties is still coming in through the lot gate. */
+  gateArrival() {
+    const g = this.groups.find(g => g.active && g.ready && !g.seated && g.party.from === 'lot');
+    if (!g) return;
+    this.away(g);
+    this.ctx?.moved();
+    this.arrive1(g, [-5, 13]);
+  }
   /** a party arrives: from a car in the lot or along the sidewalk, each member walking to their place */
-  arrive1(g: Group) {
+  arrive1(g: Group, gate?: P2) {
     g.members = g.party.roster;
     const P = g.party, C = this.ctx; if (!C) return;
     P.state = 'in'; g.active = true; g.ready = false; g.speaker = -1;
-    const [sx, sz] = this.entry(P.from);
+    const [sx, sz] = gate ?? this.entry(P.from);
     this.log.push(`arrive ${g.id} from ${P.from}`);
     g.members.forEach((m, i) => {
       this.unparty(m);
-      const ox = (i % 2 ? 1 : -1) * 0.55 * Math.ceil(i / 2), oz = (i % 3) * 0.45;
+      const ox = (i % 2 ? 1 : -1) * (gate ? 0.95 : 0.55) * Math.ceil(i / 2), oz = (i % 3) * (gate ? 0.8 : 0.45);
       m.shown = true; m.placed = false; m.speaking = false; this.lookOff(m); m.x = sx + ox; m.z = sz + oz; m.y = C.height(m.x, m.z); m.pose = 'stand'; m.sitK = 0;
       this.stowHeld(m);
       const done = () => { m.placed = true; this.settleHeld(m); if (m.seat && m.sitK < 1) m.sitK = 0.001; else { m.x = m.tx; m.z = m.tz; } if (g.members.every((k) => k.placed)) { P.state = 'here'; P.stay = this.stayS(); g.ready = true; g.pauseT = 1.5; this.ctx?.moved(); } };
@@ -956,7 +964,7 @@ export class Crowd {
 
   // ------------------------------------------------------------------------------------------ the frame
   /** move, animate and choose how everyone is drawn; `total` is what the renderer drew in the last frame */
-  update(dt: number, camera: THREE.Camera | null, player: { x: number; z: number }) {
+  update(dt: number, camera: THREE.Camera | null, player: { x: number; z: number }, giveWay?: (n: Npc, dt: number) => void) {
     this.simT += dt; this.frameN++;
     const P = this.prof, t0 = performance.now();
     P.plan = 0; P.planN = 0;
@@ -985,7 +993,10 @@ export class Crowd {
         this.clips.near(n.p, this.partyFacing || !!this.bodyNear(n.x, n.z, r, n) || Math.hypot(this.you.x - n.x, this.you.z - n.z) < r);
         }
       }
-      else if (n.route) this.stepRoute(n, dt, player);
+      else if (n.route) {
+        this.stepRoute(n, dt, player);
+        if (giveWay && n.role === 'regular' && n.mode !== 'seat') giveWay(n, dt);
+      }
       else if (n.mode === 'seat') this.stepSeat(n, dt);
       else if (this.visits?.visitor === n && n.group?.you === null) {
         // Keep the original circle slot reserved for their return.

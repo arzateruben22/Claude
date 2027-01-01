@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 
 export const PAINT = { cop: 0x2f8dff, robber: 0xffb51f } as const;   // blue and gold, as the round's two sides are everywhere
-const CREAM = 0xf3e6d0, CREAM2 = 0xe2d0b2, CORAL = 0xff6b4a, MINT = 0x3fdcc0, SUN = 0xffcf45;
+const CREAM = 0xfff2d4, CREAM2 = 0xffcf83, CORAL = 0xff5353, MINT = 0x16ecc5, SUN = 0xffcf45;
 
 /** where the next ball sits, and how big it is there */
 export const NEST = new THREE.Vector3(0, 0.099, -0.108), NEST_R = 0.034;
@@ -71,15 +71,19 @@ const GLOBE_FS = `uniform vec3 paint; uniform float level, r, time; varying vec3
 void main(){
   vec3 n = normalize(vP), d = normalize(vP - vE);
   float rim = pow(1. - abs(dot(n, d)), 2.5);
-  float y = mix(-.86, .74, level) * r + sin(vP.x * 90. + time * 3.) * .012 * r;
-  vec3 c = vec3(1.); float a = .13 + rim * .55;
-  if (vP.y < y) { float k = clamp((vP.y / r + 1.) * .5, 0., 1.); c = paint * (.75 + .6 * k) + rim * .25; a = .96; }
+  float wave = sin(n.x * 4. + time * 3.) * .05 + cos(n.z * 9. + time * 2.) * .023;
+  float y = (mix(-.88, .68, level) + wave) * r;
+  vec3 c = mix(vec3(.05, .19, .31), vec3(.74, .98, 1.), rim); float a = .42 + rim * .55;
+  if (vP.y < y) { float k = clamp((vP.y / r + 1.) * .5, 0., 1.); c = paint * (.45 + .94 * k) + rim * .18;
+    c += vec3(.38) * smoothstep(y - .005, y, vP.y);
+    a = .99; }
   else if (d.y < 0.) {
     float t = (y - vP.y) / d.y; vec3 q = vP + d * t;
     if (dot(q, q) < r * r) { c = mix(paint, vec3(1.), .28) * 1.15; a = .95; }
   }
   float shine = smoothstep(.93, .985, dot(n, normalize(vec3(-.45, .75, .5))));
-  c = mix(c, vec3(1.), shine * .85); a = max(a, shine * .9);
+  shine = max(shine, smoothstep(.989, .999, dot(n, normalize(vec3(.08, .8, .5)))));
+  c = mix(c, vec3(.76,.96,1.), rim * .6 + shine * .92); a = max(a, shine * .96);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -96,14 +100,16 @@ export class Splasher {
   readonly tris: number;
   constructor(sleeve?: number) {
     const g = merged(sleeve), globe = new THREE.SphereGeometry(GLOBE_R, 16, 10);
-    this.mitt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
+    this.mitt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.47, envMapIntensity: 0.62, emissive: 0xffffff, emissiveIntensity: 0 });
     // (a little of its own light at night, in its own colours, so the toy reads in a dark cabin)
     this.mitt.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;'); };
-    this.glass = new THREE.ShaderMaterial({ uniforms: { paint: { value: new THREE.Color(PAINT.cop) }, level: { value: 1 }, r: { value: GLOBE_R }, time: { value: 0 } }, vertexShader: GLOBE_VS, fragmentShader: GLOBE_FS, transparent: true, depthWrite: sleeve !== undefined });   // (on foot it hides the lines the page's outline draws round what is behind it)
+    this.glass = new THREE.ShaderMaterial({ uniforms: { paint: { value: new THREE.Color(PAINT.cop) }, level: { value: 1 }, r: { value: GLOBE_R }, time: { value: 0 } }, vertexShader: GLOBE_VS, fragmentShader: GLOBE_FS, transparent: true, depthWrite: true });   // (on foot it hides the lines the page's outline draws round what is behind it)
     const a = new THREE.Mesh(g, this.mitt), b = new THREE.Mesh(globe, this.glass);
     a.name = 'splasher'; b.name = 'splasher-globe'; b.position.copy(GLOBE);
     b.userData.retroSkip = true; b.userData.noAO = true; b.renderOrder = 4;
     for (const m of [a, b]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.retroNoCast = true; }
+    // Roll the scoop inwards over the palm. The cuff stays on the wrist.
+    if (sleeve === undefined) { this.hand.rotation.set(0, .14, .16); this.hand.position.x = -.012; }
     this.nest.position.copy(NEST);
     this.hand.add(a, b, this.nest);
     this.group.add(this.hand); this.group.name = 'splasher-hand'; this.group.visible = false;
@@ -119,12 +125,12 @@ export class Splasher {
     this.group.scale.setScalar(0.35 + 0.65 * worn);
     this.toss += dt;
     const t = this.toss, k = still || t > 0.42 ? 0 : t < 0.09 ? t / 0.09 : 1 - (t - 0.09) / 0.33, e = k * k * (3 - 2 * k);
-    this.hand.rotation.x = 0.5 * e; this.hand.position.set(0, 0.03 * e, -0.045 * e);
+    this.hand.rotation.x = .38 * e; this.hand.position.y = .021 * e; this.hand.position.z = -.026 * e;
     this.level += (Math.min(1, tank / 4) - this.level) * (1 - Math.exp(-dt * 9));
     const u = this.glass.uniforms;
     (u.paint.value as THREE.Color).setHex(robber ? PAINT.robber : PAINT.cop);
     u.level.value = this.level; if (!still) u.time.value += dt;
-    this.mitt.emissiveIntensity = 0.05 + 0.2 * night;
+    this.mitt.emissiveIntensity = 0.035 + 0.29 * night;
   }
   get worn() { return this.up; }
 }
