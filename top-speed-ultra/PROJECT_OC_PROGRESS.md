@@ -1,5 +1,20 @@
 # Project OC: progress log
 
+## 2027-01-01, 3:32 PM PT: live180, the steering that got stuck
+
+The owner: "when steering the wheel and pressing gas, it can kind of get stuck or stop steering". Found in `src/ui/Touch.tsx`:
+
+- **The thumb taken away:** the iPhone's text magnifier (seen over steer and BRAKE in the Dec 31 recording) ends the touch, so the steering went
+  straight until the thumb was lifted. The controls now turn the touchstart down. `OCGameController` also asks iOS to put touches at
+  the left, right and bottom edges before its own swipes.
+- **Past full lock:** the thumb had to come all the way back before the wheel moved. The middle now follows it.
+- **The window out of focus for a moment:** gas and brake stayed off under a thumb still down. They come back as it moves.
+- The steering pad answers a thumb up to 18 px above it, 24 under it and 14 left of it. Nothing looks different.
+
+Tests: `turn-phone.mjs` new part `stuck` 11/11, `lost` and `turn` all pass, app shell 20/20,
+toured with no page errors. **NOT PROVEN on an iPhone:** the magnifier and the edge swipes do not exist in the test browser, and the Swift line
+has not been compiled here.
+
 ## 2026-12-31, 5:01 PM PT: live179, Heat 5 and Unstoppable Heat harder, two new police moves
 
 The owner asked for each to be about 20% harder, and for new ways. For the next upload (Build 2), not the version in review.
