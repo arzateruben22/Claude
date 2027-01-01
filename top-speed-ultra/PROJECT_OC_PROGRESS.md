@@ -14,8 +14,10 @@ The owner asked for each to be about 20% harder, and for new ways. For the next 
 - The red words fade out softly, 1 s after each comes.
 - **Tests:** unstoppable-heat 13/13, app shell 20/20, types clean, toured with no page errors. pursuit-crazier keeps the 4 reds ("reading
   'label'") it had on live178. **Two checks in unstoppable-heat.mjs changed with the request:** rows may be 2.3 s apart (was 2.8), and the
-  average speed is taken up to the first crash over four runs (one run before). The 200-run Heat proofs (`max-heat-runs.mjs`) were not
-  finished at this entry. The new radio lines have no recorded voice (ElevenLabs is out of credits).
+  average speed is taken up to the first crash over four runs (one run before). The Heat proofs (`max-heat-runs.mjs`, 60 runs a
+  driver in place of 200): **15 of 19 hold, 4 red, limits unchanged:** the average driver holds Heat 5 59.4 s (the limit is 60 to 120); 52% of the
+  strong driver's runs end on a patrol car (limit 45%); a wall of traffic with no way past met in 1 of 60 runs, average and strong (limit 1 in 100:
+  too few runs to tell, run 200). Every police row had a way through (1,017 rows). The new radio lines have no recorded voice (ElevenLabs is out of credits).
 - Sunday's list is in `owner-refs/briefs/sunday-2027-01-03.md`.
 
 ## 2026-12-31, about 4 PM PT: version 1.0 submitted to App Review
