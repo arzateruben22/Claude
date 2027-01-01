@@ -1,0 +1,456 @@
+{
+ "trailer": "T3 Friday Night in OC",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "frames": 1077,
+ "safe": {
+  "x": [
+   64,
+   944
+  ],
+  "y": [
+   200,
+   1520
+  ]
+ },
+ "note": "Frames are of the finished cut, both ends counted. box: the glass or the ink, edge included, measured in the real fonts. A bubble's box and tail are the planned ones: words.py hangs it over the head of whoever says it (`anchor`: the capture's own log of where every head is, capture.json log.walk.log), holds it still for the whole line, keeps it in the safe area and says so if it would cover a face. The words: every bubble is a line of the game's own (src/onfoot/engine/fan-club.ts, engine/onfoot-social.ts, venues/sportsbar/life.ts and chat.ts), except 'Do you know who I am?', which is Chad's as a player would type it (the game answers it), and 'You gotta see this!' and 'Tough crowd!', which are the game's lines, the second one cut to its first half. The game picks some lines at random from its lists; the cut writes the ones here. 'Alright, gotta run.' is what Chad says when he leaves his fans; the cut has him say it at the siren.",
+ "fonts": {
+  "display": "ios-app/fonts/big-shoulders-display-latin-900-normal.woff2",
+  "ui": "ios-app/fonts/chakra-petch-latin-700-normal.woff2",
+  "bubble": "Inter SemiBold (/usr/share/fonts/opentype/inter/Inter-SemiBold.otf; the look B file is control/ui/menu-look-2026-12-21/fonts/inter-latin-wght-normal.woff2)"
+ },
+ "styles": {
+  "bubble": "The game's own words in the game's coming glass (Liquid Glass G1 'Clear', control/ui/chat-glass-2026-12-21/g1.css; its CSS lengths times 3.2, in the frame's pixels): Inter SemiBold, white, a soft dark glow behind the letters (0 0 10 px rgba(8,10,18,.28), 0 0 32 px .34); the body is the picture behind it blurred 16 px, contrast .62, brightness .57, saturate 2.6, with a breath of white in its top 38 px; a 5 px ring of the untouched picture lit 10 % outside it; a 3 px rim line, white .9 at the top left to .15 at the bottom right; radius 66 (one line: half its height); a tail 83 x 38 px whose tip is at `tail`. In: rises 18 px and fades up over 4 frames, cubic-bezier(.2,1.15,.35,1); out: 2 frames",
+  "glass": "The two cards: the same glass and the same arrival as a bubble, no tail, 112 px type, 52 px of glass at the sides. It is the film's own voice in the game's own chat",
+  "end": "Big Shoulders 900, centred on x 504; in over 6 frames, out with the fade",
+  "end-sub": "Chakra Petch 700, centred, with it: 58 px tracked 14 px; the small line under it 34 px, plain"
+ },
+ "captions": [
+  {
+   "id": "friday",
+   "text": "Friday night\nin OC",
+   "start": 4,
+   "end": 58,
+   "start_s": 0.133,
+   "end_s": 1.967,
+   "frames": 55,
+   "style": "glass",
+   "size": 112,
+   "box": [
+    72,
+    216,
+    817,
+    537
+   ],
+   "note": "The opening card, over the sky"
+  },
+  {
+   "id": "tough-crowd",
+   "text": "…Tough crowd.",
+   "who": "Chad",
+   "start": 126,
+   "end": 168,
+   "start_s": 4.2,
+   "end_s": 5.633,
+   "frames": 43,
+   "style": "bubble",
+   "size": 64,
+   "box": [
+    252,
+    801,
+    810,
+    930
+   ],
+   "tail": [
+    531,
+    962
+   ],
+   "anchor": {
+    "shot": "fn2-hero",
+    "track": "chad"
+   },
+   "note": "19 frames of nothing first. The game says it as this shot starts; the cut lets the silence land"
+  },
+  {
+   "id": "who-i-am",
+   "text": "Do you know\nwho I am?",
+   "who": "Chad",
+   "start": 171,
+   "end": 230,
+   "start_s": 5.7,
+   "end_s": 7.7,
+   "frames": 60,
+   "style": "bubble",
+   "size": 58,
+   "box": [
+    64,
+    419,
+    502,
+    610
+   ],
+   "tail": [
+    190,
+    644
+   ],
+   "anchor": {
+    "shot": "fn4-door",
+    "track": "chad"
+   }
+  },
+  {
+   "id": "ask-at-the-bar",
+   "text": "Not sure.\nAsk at the bar.",
+   "who": "Security",
+   "start": 251,
+   "end": 310,
+   "start_s": 8.367,
+   "end_s": 10.367,
+   "frames": 60,
+   "style": "bubble",
+   "size": 58,
+   "box": [
+    460,
+    579,
+    939,
+    770
+   ],
+   "tail": [
+    700,
+    804
+   ],
+   "anchor": {
+    "shot": "fn4-door",
+    "track": "guard"
+   },
+   "note": "Twenty frames of nothing first: the guard has thought about it"
+  },
+  {
+   "id": "is-that-chad",
+   "text": "Wait. Is that CHAD?",
+   "who": "her",
+   "start": 317,
+   "end": 356,
+   "start_s": 10.567,
+   "end_s": 11.9,
+   "frames": 40,
+   "style": "bubble",
+   "size": 64,
+   "box": [
+    201,
+    341,
+    879,
+    470
+   ],
+   "tail": [
+    640,
+    506
+   ],
+   "anchor": {
+    "shot": "fn5-fans",
+    "track": "her"
+   },
+   "note": "Five frames before the hearts come on (frame 322): \"Wait.\""
+  },
+  {
+   "id": "omgggg",
+   "text": "OMGGGG can I\nget a picture?!",
+   "who": "the fans",
+   "start": 358,
+   "end": 417,
+   "start_s": 11.933,
+   "end_s": 13.933,
+   "frames": 60,
+   "style": "bubble",
+   "size": 84,
+   "box": [
+    162,
+    204,
+    847,
+    458
+   ],
+   "tail": [
+    504,
+    496
+   ],
+   "anchor": {
+    "shot": "fn5-fans",
+    "track": null
+   },
+   "note": "The loudest line in the film: the biggest bubble"
+  },
+  {
+   "id": "gotta-see",
+   "text": "You gotta see this!",
+   "who": "the party guest",
+   "start": 483,
+   "end": 522,
+   "start_s": 16.1,
+   "end_s": 17.433,
+   "frames": 40,
+   "style": "bubble",
+   "size": 56,
+   "box": [
+    369,
+    531,
+    944,
+    650
+   ],
+   "tail": [
+    840,
+    684
+   ],
+   "anchor": {
+    "shot": "fn8a-table",
+    "track": "party"
+   }
+  },
+  {
+   "id": "not-again",
+   "text": "Not again...",
+   "who": "a guest",
+   "start": 519,
+   "end": 554,
+   "start_s": 17.3,
+   "end_s": 18.5,
+   "frames": 36,
+   "style": "bubble",
+   "size": 56,
+   "box": [
+    136,
+    681,
+    524,
+    800
+   ],
+   "tail": [
+    330,
+    832
+   ],
+   "anchor": {
+    "shot": "fn8a-table",
+    "track": "them"
+   },
+   "note": "The groan starts on frame 521"
+  },
+  {
+   "id": "watch-this",
+   "text": "Ayyy! My guy!\nWatch this move!",
+   "who": "the party guest",
+   "start": 556,
+   "end": 615,
+   "start_s": 18.533,
+   "end_s": 20.533,
+   "frames": 60,
+   "style": "bubble",
+   "size": 56,
+   "box": [
+    401,
+    464,
+    944,
+    650
+   ],
+   "tail": [
+    800,
+    684
+   ],
+   "anchor": {
+    "shot": "fn8b-you",
+    "track": "party"
+   }
+  },
+  {
+   "id": "im-out",
+   "text": "Tough crowd!",
+   "who": "the party guest",
+   "start": 632,
+   "end": 668,
+   "start_s": 21.067,
+   "end_s": 22.3,
+   "frames": 37,
+   "style": "bubble",
+   "size": 64,
+   "box": [
+    445,
+    521,
+    944,
+    650
+   ],
+   "tail": [
+    800,
+    684
+   ],
+   "anchor": {
+    "shot": "fn8b-you",
+    "track": "party"
+   },
+   "note": "Chad's own words from frame 126, back at him. The game's line goes on \"Okay, I'm out!\"; the cut writes the half that is the joke"
+  },
+  {
+   "id": "gotta-run",
+   "text": "Alright, gotta run.",
+   "who": "Chad",
+   "start": 811,
+   "end": 849,
+   "start_s": 27.033,
+   "end_s": 28.333,
+   "frames": 39,
+   "style": "bubble",
+   "size": 64,
+   "box": [
+    290,
+    391,
+    909,
+    520
+   ],
+   "tail": [
+    690,
+    556
+   ],
+   "anchor": {
+    "shot": "fn11-face",
+    "track": "chad"
+   }
+  },
+  {
+   "id": "picture-too",
+   "text": "They want a\npicture too.",
+   "start": 944,
+   "end": 993,
+   "start_s": 31.467,
+   "end_s": 33.133,
+   "frames": 50,
+   "style": "glass",
+   "size": 112,
+   "box": [
+    72,
+    216,
+    836,
+    537
+   ],
+   "note": "The closing card, in the sky of the photo"
+  },
+  {
+   "id": "coming-soon",
+   "text": "COMING SOON",
+   "start": 1000,
+   "end": 1071,
+   "start_s": 33.333,
+   "end_s": 35.733,
+   "frames": 72,
+   "style": "end",
+   "lines": [
+    {
+     "text": "COMING SOON",
+     "size": 160,
+     "color": "#F6FBFF",
+     "face": "display",
+     "track": 0,
+     "box": [
+      69,
+      1093,
+      938,
+      1239
+     ]
+    }
+   ],
+   "box": [
+    69,
+    1093,
+    938,
+    1239
+   ]
+  },
+  {
+   "id": "on-iphone",
+   "text": "ON iPHONE",
+   "start": 1000,
+   "end": 1071,
+   "start_s": 33.333,
+   "end_s": 35.733,
+   "frames": 72,
+   "style": "end-sub",
+   "lines": [
+    {
+     "text": "ON iPHONE",
+     "size": 58,
+     "color": "#8BD6FF",
+     "face": "ui",
+     "track": 14,
+     "box": [
+      295,
+      1262,
+      714,
+      1304
+     ]
+    }
+   ],
+   "box": [
+    295,
+    1262,
+    714,
+    1304
+   ]
+  },
+  {
+   "id": "sold-separately",
+   "text": "Ultra graphics, Chad and his car sold separately.",
+   "start": 1000,
+   "end": 1071,
+   "start_s": 33.333,
+   "end_s": 35.733,
+   "frames": 72,
+   "style": "end-sub",
+   "lines": [
+    {
+     "text": "Ultra graphics, Chad and his car sold separately.",
+     "size": 34,
+     "color": "#C9D6E6",
+     "face": "ui",
+     "track": 0,
+     "box": [
+      112,
+      1440,
+      896,
+      1471
+     ]
+    }
+   ],
+   "box": [
+    112,
+    1440,
+    896,
+    1471
+   ],
+   "note": "The project rule of 2026-12-21: pictures that show the Ultra mode say it is sold separately"
+  }
+ ],
+ "panels": [
+  {
+   "id": "talk-panel",
+   "what": "the game's own talk panel (#talkPanel), captured, not drawn: the guest's line, 'Nice moves!', 'Type your own', a close cross. It prints what the guest really said, so the shot waits for the visit where that is the bubble's line, and hides the panel before the exit line",
+   "shot": "fn8b-you",
+   "src": [
+    0,
+    60
+   ],
+   "out": [
+    555,
+    615
+   ],
+   "words": [
+    "Ayyy! My guy! Watch this move!",
+    "Nice moves!",
+    "Type your own"
+   ],
+   "box_planned": [
+    64,
+    1290,
+    944,
+    1500
+   ],
+   "why_here": "`css` in the shot lifts it above y 1500 and holds it to x 64 to 944"
+  }
+ ]
+}

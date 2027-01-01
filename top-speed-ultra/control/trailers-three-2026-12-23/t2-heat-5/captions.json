@@ -1,0 +1,934 @@
+{
+ "trailer": "T2 Heat 5",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "frames": 697,
+ "safe": {
+  "x": [
+   64,
+   944
+  ],
+  "y": [
+   200,
+   1520
+  ]
+ },
+ "note": "Frames are of the finished cut, both ends counted. box: the ink at rest, edge included, measured in the game's own fonts (ios-app/fonts); box_peak: at the top of its slam. Nothing leaves the safe area at either.",
+ "fonts": {
+  "display": "ios-app/fonts/big-shoulders-display-latin-900-normal.woff2",
+  "ui": "ios-app/fonts/chakra-petch-latin-700-normal.woff2"
+ },
+ "styles": {
+  "slam": "Big Shoulders Display 900, upper case, leaning -8 deg (the game's title face), 4.5 % dark edge #030915 and a soft shadow; in: scale 1.12, 1.05, 0.985, 1 over 4 frames from its top left corner, then a slow push to 1.03 by its last frame; out: on the cut",
+  "heat": "as slam; HEAT white, the number in the heat's own colour, with a 6 px shake that dies over 8 frames",
+  "speed": "Big Shoulders 900, 150 px, tabular (each digit in an 86 px cell), MPH 60 px in #8BD6FF on its baseline",
+  "tag": "Chakra Petch 700, 40 px, dark edge, no lean",
+  "rail": "five 56 x 28 px pips, 10 px apart, leaning -8 deg; lit #FF3B2F to #FF8A3D (left to right) with a glow, unlit #455068 at 80 %",
+  "end": "Big Shoulders 900, centred on x 504, fades in over 6 frames, out over f683-688",
+  "end-sub": "Chakra Petch 700, 58 px, tracked 14 px, centred",
+  "logo": "the owner's logo; in: scale 1.06 to 1 over 8 frames; out over f683-688"
+ },
+ "captions": [
+  {
+   "id": "run",
+   "text": "RUN.",
+   "start": 0,
+   "end": 43,
+   "start_s": 0.0,
+   "end_s": 1.467,
+   "frames": 44,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "RUN.",
+     "size": 430,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      292,
+      841,
+      678
+     ]
+    }
+   ],
+   "box": [
+    72,
+    292,
+    841,
+    678
+   ],
+   "box_peak": [
+    72,
+    292,
+    933,
+    724
+   ],
+   "note": "No entrance: at full size on frame 0, which is also the thumbnail",
+   "reading": {
+    "words": 1,
+    "needs_frames": 10
+   }
+  },
+  {
+   "id": "steal",
+   "text": "STEAL\nTHE BAG",
+   "start": 58,
+   "end": 115,
+   "start_s": 1.933,
+   "end_s": 3.867,
+   "frames": 58,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "STEAL",
+     "size": 300,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      286,
+      742,
+      560
+     ]
+    },
+    {
+     "text": "THE BAG",
+     "size": 232,
+     "color": "#FFD166",
+     "box": [
+      72,
+      580,
+      768,
+      791
+     ]
+    }
+   ],
+   "box": [
+    72,
+    286,
+    768,
+    791
+   ],
+   "box_peak": [
+    72,
+    286,
+    852,
+    852
+   ],
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "floor1",
+   "text": "STAY OVER\n50",
+   "start": 116,
+   "end": 159,
+   "start_s": 3.867,
+   "end_s": 5.333,
+   "frames": 44,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "STAY OVER",
+     "size": 182,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      282,
+      782,
+      447
+     ]
+    },
+    {
+     "text": "50",
+     "size": 330,
+     "color": "#FFB08D",
+     "box": [
+      72,
+      467,
+      435,
+      767
+     ]
+    }
+   ],
+   "box": [
+    72,
+    282,
+    782,
+    767
+   ],
+   "box_peak": [
+    72,
+    282,
+    867,
+    825
+   ],
+   "note": "The floor is the game's own (Game.ts FLOOR_MPH)",
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "busted",
+   "text": "OR YOU'RE\nBUSTED.",
+   "start": 160,
+   "end": 202,
+   "start_s": 5.333,
+   "end_s": 6.767,
+   "frames": 43,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "OR YOU'RE",
+     "size": 176,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      286,
+      746,
+      446
+     ]
+    },
+    {
+     "text": "BUSTED.",
+     "size": 254,
+     "color": "#FF3B2F",
+     "box": [
+      72,
+      466,
+      844,
+      696
+     ]
+    }
+   ],
+   "box": [
+    72,
+    286,
+    844,
+    696
+   ],
+   "box_peak": [
+    72,
+    286,
+    937,
+    745
+   ],
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "heat2",
+   "text": "HEAT 2",
+   "start": 203,
+   "end": 246,
+   "start_s": 6.767,
+   "end_s": 8.233,
+   "frames": 44,
+   "style": "heat",
+   "lines": [
+    {
+     "text": "HEAT 2",
+     "size": 296,
+     "color": [
+      "#F6FBFF",
+      "#FF9A63"
+     ],
+     "box": [
+      72,
+      282,
+      829,
+      548
+     ]
+    }
+   ],
+   "box": [
+    72,
+    282,
+    829,
+    548
+   ],
+   "box_peak": [
+    72,
+    282,
+    920,
+    580
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "near-miss",
+   "text": "NEAR MISS\n+250",
+   "start": 254,
+   "end": 289,
+   "start_s": 8.467,
+   "end_s": 9.667,
+   "frames": 36,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "NEAR MISS",
+     "size": 186,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      286,
+      848,
+      455
+     ]
+    },
+    {
+     "text": "+250",
+     "size": 230,
+     "color": "#FFD166",
+     "box": [
+      72,
+      475,
+      556,
+      683
+     ]
+    }
+   ],
+   "box": [
+    72,
+    286,
+    848,
+    683
+   ],
+   "box_peak": [
+    72,
+    286,
+    941,
+    731
+   ],
+   "note": "Up once the gap is under the game's 0.9 m (from frame 247); the game counts it on frame 261, and +250 is its first near miss's score",
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "heat3",
+   "text": "HEAT 3",
+   "start": 290,
+   "end": 333,
+   "start_s": 9.667,
+   "end_s": 11.133,
+   "frames": 44,
+   "style": "heat",
+   "lines": [
+    {
+     "text": "HEAT 3",
+     "size": 296,
+     "color": [
+      "#F6FBFF",
+      "#FF7F45"
+     ],
+     "box": [
+      72,
+      282,
+      835,
+      548
+     ]
+    }
+   ],
+   "box": [
+    72,
+    282,
+    835,
+    548
+   ],
+   "box_peak": [
+    72,
+    282,
+    927,
+    580
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "clear-path",
+   "text": "CLEAR PATH",
+   "start": 348,
+   "end": 405,
+   "start_s": 11.6,
+   "end_s": 13.533,
+   "frames": 58,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "CLEAR PATH",
+     "size": 176,
+     "color": "#5FE3FF",
+     "box": [
+      72,
+      290,
+      840,
+      450
+     ]
+    }
+   ],
+   "box": [
+    72,
+    290,
+    840,
+    450
+   ],
+   "box_peak": [
+    72,
+    290,
+    932,
+    469
+   ],
+   "note": "The item's own name and its own flash colour (drivers.ts)",
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "heat4",
+   "text": "HEAT 4",
+   "start": 406,
+   "end": 449,
+   "start_s": 13.533,
+   "end_s": 15.0,
+   "frames": 44,
+   "style": "heat",
+   "lines": [
+    {
+     "text": "HEAT 4",
+     "size": 296,
+     "color": [
+      "#F6FBFF",
+      "#FF6238"
+     ],
+     "box": [
+      72,
+      282,
+      828,
+      545
+     ]
+    }
+   ],
+   "box": [
+    72,
+    282,
+    828,
+    545
+   ],
+   "box_peak": [
+    72,
+    282,
+    919,
+    577
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "dont-brake",
+   "text": "DON'T\nBRAKE.",
+   "start": 450,
+   "end": 493,
+   "start_s": 15.0,
+   "end_s": 16.467,
+   "frames": 44,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "DON'T",
+     "size": 290,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      286,
+      745,
+      550
+     ]
+    },
+    {
+     "text": "BRAKE.",
+     "size": 290,
+     "color": "#FF3B2F",
+     "box": [
+      72,
+      570,
+      831,
+      828
+     ]
+    }
+   ],
+   "box": [
+    72,
+    286,
+    831,
+    828
+   ],
+   "box_peak": [
+    72,
+    286,
+    922,
+    893
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "heat5",
+   "text": "HEAT 5",
+   "start": 494,
+   "end": 529,
+   "start_s": 16.467,
+   "end_s": 17.667,
+   "frames": 36,
+   "style": "heat",
+   "lines": [
+    {
+     "text": "HEAT 5",
+     "size": 296,
+     "color": [
+      "#F6FBFF",
+      "#FF3B2F"
+     ],
+     "box": [
+      72,
+      282,
+      835,
+      548
+     ]
+    }
+   ],
+   "box": [
+    72,
+    282,
+    835,
+    548
+   ],
+   "box_peak": [
+    72,
+    282,
+    927,
+    580
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "floor5",
+   "text": "STAY OVER 150",
+   "start": 530,
+   "end": 565,
+   "start_s": 17.667,
+   "end_s": 18.867,
+   "frames": 36,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "STAY OVER 150",
+     "size": 142,
+     "color": [
+      "#F6FBFF",
+      "#FF3B2F"
+     ],
+     "box": [
+      72,
+      200,
+      840,
+      329
+     ]
+    }
+   ],
+   "box": [
+    72,
+    200,
+    840,
+    329
+   ],
+   "box_peak": [
+    72,
+    200,
+    932,
+    344
+   ],
+   "note": "In the place of the heat pips, which go off here, so it stands clear above the phone in cut 26",
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "lost",
+   "text": "LOST\nTHE TAIL",
+   "start": 581,
+   "end": 616,
+   "start_s": 19.367,
+   "end_s": 20.567,
+   "frames": 36,
+   "style": "slam",
+   "lines": [
+    {
+     "text": "LOST",
+     "size": 240,
+     "color": "#F6FBFF",
+     "box": [
+      72,
+      286,
+      540,
+      505
+     ]
+    },
+    {
+     "text": "THE TAIL",
+     "size": 160,
+     "color": "#8BD6FF",
+     "box": [
+      72,
+      519,
+      552,
+      662
+     ]
+    }
+   ],
+   "box": [
+    72,
+    286,
+    552,
+    662
+   ],
+   "box_peak": [
+    72,
+    286,
+    610,
+    707
+   ],
+   "note": "The game's own words when a chase is shaken off",
+   "reading": {
+    "words": 3,
+    "needs_frames": 30
+   }
+  },
+  {
+   "id": "coming-soon",
+   "text": "COMING SOON",
+   "start": 617,
+   "end": 688,
+   "start_s": 20.567,
+   "end_s": 22.967,
+   "frames": 72,
+   "style": "end",
+   "lines": [
+    {
+     "text": "COMING SOON",
+     "size": 160,
+     "color": "#F6FBFF",
+     "box": [
+      77,
+      516,
+      932,
+      662
+     ]
+    }
+   ],
+   "box": [
+    77,
+    516,
+    932,
+    662
+   ],
+   "box_peak": [
+    77,
+    516,
+    932,
+    662
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "on-iphone",
+   "text": "ON iPHONE",
+   "start": 617,
+   "end": 688,
+   "start_s": 20.567,
+   "end_s": 22.967,
+   "frames": 72,
+   "style": "end-sub",
+   "lines": [
+    {
+     "text": "ON iPHONE",
+     "size": 58,
+     "color": "#8BD6FF",
+     "box": [
+      293,
+      676,
+      716,
+      726
+     ]
+    }
+   ],
+   "box": [
+    293,
+    676,
+    716,
+    726
+   ],
+   "box_peak": [
+    293,
+    676,
+    716,
+    726
+   ],
+   "reading": {
+    "words": 2,
+    "needs_frames": 20
+   }
+  },
+  {
+   "id": "sold-separately",
+   "text": "Ultra graphics sold separately",
+   "start": 617,
+   "end": 688,
+   "start_s": 20.567,
+   "end_s": 22.967,
+   "frames": 72,
+   "style": "end-note",
+   "lines": [
+    {
+     "text": "Ultra graphics sold separately",
+     "size": 38,
+     "color": "#F6FBFF",
+     "box": [
+      223,
+      746,
+      784,
+      790
+     ]
+    }
+   ],
+   "box": [
+    223,
+    746,
+    784,
+    790
+   ],
+   "box_peak": [
+    223,
+    746,
+    784,
+    790
+   ],
+   "reading": {
+    "words": 4,
+    "needs_frames": 40
+   }
+  }
+ ],
+ "tags": [
+  {
+   "id": "heat1-tag",
+   "text": "HEAT 1",
+   "start": 116,
+   "end": 202,
+   "start_s": 3.867,
+   "end_s": 6.767,
+   "frames": 87,
+   "style": "tag",
+   "box": [
+    420,
+    208,
+    547,
+    244
+   ],
+   "lines": [
+    {
+     "text": "HEAT 1",
+     "size": 40,
+     "color": "#8BD6FF",
+     "box": [
+      420,
+      208,
+      547,
+      244
+     ]
+    }
+   ]
+  }
+ ],
+ "overlays": [
+  {
+   "id": "heat-rail",
+   "style": "rail",
+   "start": 116,
+   "end": 609,
+   "start_s": 3.867,
+   "end_s": 20.333,
+   "off": [
+    530,
+    580
+   ],
+   "box": [
+    72,
+    214,
+    392,
+    242
+   ],
+   "pips": 5,
+   "text": "",
+   "lit": [
+    [
+     116,
+     1
+    ],
+    [
+     203,
+     2
+    ],
+    [
+     290,
+     3
+    ],
+    [
+     406,
+     4
+    ],
+    [
+     494,
+     5
+    ]
+   ],
+   "drain": [
+    [
+     583,
+     4
+    ],
+    [
+     587,
+     3
+    ],
+    [
+     591,
+     2
+    ],
+    [
+     595,
+     1
+    ],
+    [
+     599,
+     0
+    ]
+   ],
+   "note": "The game's heat meter, five leaning pips; off under STAY OVER 150 and in the stillness; after the hit they go out one by one as the lights fall away"
+  },
+  {
+   "id": "speed",
+   "style": "speed",
+   "text": "{mph} MPH",
+   "start": 160,
+   "end": 522,
+   "start_s": 5.333,
+   "end_s": 17.433,
+   "box": [
+    72,
+    1380,
+    455,
+    1516
+   ],
+   "note": "Live: the capture's own mph for the frame on screen, so it climbs 73, 98, 128, 152, 203 through the heats. It waits until STAY OVER 50 is gone, and it is off from cut 25 on"
+  },
+  {
+   "id": "logo",
+   "style": "logo",
+   "text": "OC ULTRA",
+   "start": 617,
+   "end": 688,
+   "start_s": 20.567,
+   "end_s": 22.967,
+   "box": [
+    128,
+    240,
+    880,
+    474
+   ],
+   "note": "The owner's own OC ULTRA / TOP SPEED logo, lifted off his end card (the v60 trailer at 24.95 s, as cut_promo.py's EndCard finds it), with what differs from his background as its matte, 752 px wide, over the dark band"
+  }
+ ],
+ "fallback": {
+  "when": "Cops & Robbers has not landed: the shot is t2-steal-b",
+  "replace": {
+   "steal": {
+    "id": "steal",
+    "text": "YOU'RE\nWANTED.",
+    "start": 58,
+    "end": 115,
+    "start_s": 1.933,
+    "end_s": 3.867,
+    "frames": 58,
+    "style": "slam",
+    "lines": [
+     {
+      "text": "YOU'RE",
+      "size": 250,
+      "color": "#F6FBFF",
+      "box": [
+       72,
+       286,
+       717,
+       514
+      ]
+     },
+     {
+      "text": "WANTED.",
+      "size": 232,
+      "color": "#FF3B2F",
+      "box": [
+       72,
+       534,
+       846,
+       741
+      ]
+     }
+    ],
+    "box": [
+     72,
+     286,
+     846,
+     741
+    ],
+    "box_peak": [
+     72,
+     286,
+     939,
+     796
+    ],
+    "note": "fallback: Pursuit on State College Boulevard, past a patrol car",
+    "reading": {
+     "words": 2,
+     "needs_frames": 20
+    }
+   }
+  },
+  "remove": []
+ }
+}

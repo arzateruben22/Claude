@@ -1,0 +1,162 @@
+{
+ "trailer": "t1-after-dark",
+ "canvas": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "how_to_read": "start is the first frame the words are on screen, end the last; in and out are the fade lengths in frames, inside that span. Positions are the text block's centre in pixels. The face is the game's own title face, from ios-app/fonts (800 and 900); the colours are tools/trailer/lower-thirds.mjs's tokens.",
+ "tokens": {
+  "ink": "#F6FBFF",
+  "ice": "#8BD6FF",
+  "blue": "#408CFF",
+  "night": "#030915"
+ },
+ "rules": "At most five title cards: these are five. Nothing is written over the picture: the three place lines sit in the lower black bar of the 2.39:1 frame (y 942 to 1080), the narrator's line on black, the last line on the end card. The place lines are 72 px so they read on a phone held upright (about 15 points high there).",
+ "captions": [
+  {
+   "id": "place-katella",
+   "text": "WEST KATELLA AVENUE",
+   "text2": "11:00 PM",
+   "start": 52,
+   "end": 113,
+   "in": 9,
+   "out": 7,
+   "position": {
+    "x": 960,
+    "y": 1011,
+    "anchor": "center"
+   },
+   "style": "slug",
+   "why": "after the car has passed (frame 37); the narrator says \"This... is Orange County.\" over it. 11:00 PM is what the game's own clock chip shows for its Night setting (Environment.ts TEMP_HOUR)."
+  },
+  {
+   "id": "place-ca73",
+   "text": "CA-73 NORTH",
+   "text2": "7:30 PM",
+   "start": 126,
+   "end": 200,
+   "in": 9,
+   "out": 8,
+   "position": {
+    "x": 960,
+    "y": 1011,
+    "anchor": "center"
+   },
+   "style": "slug",
+   "why": "the story steps back to sunset: the game's Sunset setting is 7:30 PM. CA-73 North is the road's name in the game."
+  },
+  {
+   "id": "place-anaheim",
+   "text": "ANAHEIM",
+   "text2": "AFTER DARK",
+   "start": 306,
+   "end": 356,
+   "in": 7,
+   "out": 6,
+   "position": {
+    "x": 960,
+    "y": 1011,
+    "anchor": "center"
+   },
+   "style": "slug",
+   "why": "the third place line gives the film's name where the other two gave the hour."
+  },
+  {
+   "id": "line-too-far",
+   "text": "PUSH IT TOO FAR",
+   "words": [
+    {
+     "text": "PUSH IT",
+     "start": 494
+    },
+    {
+     "text": "TOO",
+     "start": 506
+    },
+    {
+     "text": "FAR",
+     "start": 512
+    }
+   ],
+   "start": 494,
+   "end": 533,
+   "in": 3,
+   "out": 4,
+   "position": {
+    "x": 960,
+    "y": 540,
+    "anchor": "center"
+   },
+   "style": "line",
+   "why": "each word comes up as the narrator says it (measured: 16.49, 16.88 and 17.09 s), in its final place so nothing moves. It also holds the two black seconds for anyone watching with the sound off. Gone 0.2 s before the hit."
+  },
+  {
+   "id": "card-line",
+   "text": "COMING SOON ON iPHONE",
+   "start": 801,
+   "end": 899,
+   "in": 10,
+   "out": 0,
+   "position": {
+    "x": 960,
+    "y": 806,
+    "anchor": "center"
+   },
+   "style": "card",
+   "why": "the end card's line, under the owner's own logo; the narrator says \"Coming soon.\" as it comes up (26.70 s). The last 12 frames fade with the picture."
+  },
+  {
+   "id": "sold-separately",
+   "text": "Ultra graphics sold separately",
+   "start": 807,
+   "end": 899,
+   "in": 10,
+   "out": 0,
+   "position": {
+    "x": 960,
+    "y": 892,
+    "anchor": "center"
+   },
+   "style": "note",
+   "why": "the owner's rule of 2026-12-21: pictures that show Ultra say it is sold separately"
+  }
+ ],
+ "styles": {
+  "slug": {
+   "font": "Big Shoulders Display",
+   "weight": 800,
+   "size": 72,
+   "letter_spacing_em": 0.12,
+   "colour": "ink",
+   "text2_colour": "ice",
+   "gap_px": 48,
+   "case": "as written",
+   "backing": "none (the black bar)"
+  },
+  "line": {
+   "font": "Big Shoulders Display",
+   "weight": 900,
+   "size": 132,
+   "letter_spacing_em": 0.2,
+   "colour": "ink",
+   "backing": "none (black)"
+  },
+  "card": {
+   "font": "Big Shoulders Display",
+   "weight": 800,
+   "size": 58,
+   "letter_spacing_em": 0.16,
+   "colour": "ice",
+   "backing": "none (the card)"
+  },
+  "note": {
+   "font": "Big Shoulders Display",
+   "weight": 800,
+   "size": 38,
+   "letter_spacing_em": 0.06,
+   "colour": "ink",
+   "backing": "none (the card)"
+  }
+ }
+}
