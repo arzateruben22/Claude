@@ -16,6 +16,25 @@ export class ChadStride{
   private roll=0;
   private lean=0;
   private braking=0;
+  private priorY=0;
+  private priorDt=0;
+  private balance=0;
+
+  // The reach solver can hold the pelvis down until the precise instant
+  // the last heel rises. Ease out with the velocity actually achieved on
+  // the previous frame. A planted Oxford still wins over any desired rise.
+  recoverHeight(from:number,to:number,dt:number){
+    const velocity=this.priorDt>0?(from-this.priorY)/this.priorDt:0;
+    const limit=velocity+12*(this.priorDt+dt)*.5;
+    this.priorY=from;
+    this.priorDt=dt;
+    if(dt<=0||Math.abs(velocity)>1.5)return to;
+    return Math.min(to,from+Math.max(-.21,limit)*dt);
+  }
+  support(offset:number,dt:number){
+    this.balance+=(offset-this.balance)*(1-Math.exp(-dt/.028));
+    return this.balance;
+  }
 
   impact=0;
   // Carry the hips through the stance, most on a light jog. At sprint
@@ -81,9 +100,12 @@ export class ChadStride{
     for(let i=0;i<2;i++){
       const arm=i?B.armR:B.armL,side=i?-1:1;
       const settle=weight*(i?3.2:5.4)+weight*1.35*Math.sin(t*1.74+side);
-      R(arm,Z,side*1.32*weight*DEG);
+      R(arm,Z,side*2.28*weight*DEG);
       R(arm,X,settle*.57*DEG);
-      R(arm+1,X,-settle*DEG);
+      // As the elbow softens the palm hangs slightly in front of the
+      // thigh. Let the watch side finish a little farther in.
+      R(arm+1,X,-(settle+weight*(i?4.7:6.3))*DEG);
+      R(arm+1,Z,-side*weight*(i?1.70:2.15)*DEG);
       R(arm+2,X,-.36*settle*DEG);
       R(arm+3,Z,-side*(10*weight+settle)*DEG);
     }
@@ -95,8 +117,12 @@ export class ChadStride{
     const pump=this.pump,energy=Math.min(1,speed/1.25);
     const sprint=clamp((speed-2.65)/1.45,0,1)*pump;
     this.advance=forward*(.058*pump-.013*sprint);
-    const wave=-Math.cos(2*Math.PI*(phase+.027+.067*pump))*g*forward;
-    const swing=sw+(.69*energy)*(wave-sw);
+    // Speed the hands through the middle of the arc. Keep the opposite
+    // arm visible for an extra beat when a shoe comes down. Blend back
+    // to the actual feet when slowing or changing direction.
+    const c=-Math.cos(2*Math.PI*(phase+.027+.067*pump));
+    const wave=c*(1+.16*(1-c*c))*g*forward;
+    const swing=sw+(.78*energy)*(wave-sw);
     this.drive+=(swing-this.drive)*(1-Math.exp(-dt/.043));
     this.follow+=(this.drive-this.follow)*(1-Math.exp(-dt/.089));
     this.trail+=(this.follow-this.trail)*(1-Math.exp(-dt/.079));
@@ -122,7 +148,7 @@ export class ChadStride{
     for(let i=0;i<2;i++){
       const side=i?-1:1,arm=i?B.armR:B.armL;
       const reach=drive*side,follow=this.follow*side,trail=this.trail*side;
-      const sweep=(18.4*energy+14.6*pump+8.4*sprint)*(i?1:.956);
+      const sweep=(19.9*energy+15.7*pump+8.7*sprint)*(i?1:.956);
       const ahead=Math.max(0,reach),behind=Math.max(0,-reach);
       // Each arm has a slightly different carriage. The upper arm reverses
       // first, the elbow folds on the return and the watch follows last.
@@ -131,12 +157,12 @@ export class ChadStride{
       R(arm,Z,side*(2.28*g+3.67*pump+3.4*behind+.8*sprint)*DEG);
       R(arm,X,((i?5.5:7.1)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
       R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);
-      const walk=(i?11.2:14.1)*g+10.4*follow+2.4*(follow-reach);
-      const chase=(i?69.8:71.7)+9.3*reach+11.1*follow+3.7*sprint;
+      const walk=(i?12.7:15.6)*g+11.8*follow+3.2*(follow-reach);
+      const chase=(i?69.8:71.7)+8.2*reach+12.2*follow+3.7*sprint;
       R(arm+1,X,-(walk*(1-pump)+pump*chase)*DEG);
       // Let the wrist finish its arc as the elbow reverses. Roll the
       // palm inward as the hand comes up and relax the fingers behind.
-      const settle=(i?1:.94)*(5.9*(reach-follow)-4.3*trail);
+      const settle=(i?1:.94)*(6.8*(reach-follow)-4.6*trail);
       R(arm+2,X,(-1.75*g+settle-.7*pump)*DEG);
       R(arm+2,Y,side*(4.2*trail-8.3*pump-2.2*ahead)*DEG);
       R(arm+2,Z,-side*(1.12*g+1.9*pump+1.83*trail)*DEG);

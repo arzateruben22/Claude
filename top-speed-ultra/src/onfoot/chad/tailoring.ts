@@ -269,7 +269,10 @@ export function sleeves(s:Surface,q:Level,d:number,bare=false){
   const k=s.patch(name,n,ys.length-1,(u,v)=>{
     const a=tau*u,y=ys[Math.round(v*(ys.length-1))];
     const fold=(4.3*Math.cos((y-1158)*.15+d*2*Math.sin(a))*g(y-1179,50)+2.9*g(y-1390,38)*Math.sin((y-1370)*.074+2*a))*step(-1,.5,Math.cos(a));
-    return [d*mix(sleeve,y,1)+(mix(sleeve,y,3)+fold)*Math.sin(a),y,mix(sleeve,y,2)+(mix(sleeve,y,4)+fold)*Math.cos(a)];
+    // Taper the outer upper sleeve into the armhole and the elbow.
+    // Leave the inner seam, front creases and shoulder support in place.
+    const taper=13.5*step(1190,1310,y)*step(1490,1366,y)*step(-.82,1,d*Math.sin(a));
+    return [d*(mix(sleeve,y,1)-taper)+(mix(sleeve,y,3)+fold)*Math.sin(a),y,mix(sleeve,y,2)+(mix(sleeve,y,4)+fold)*Math.cos(a)];
   },(u,v)=>{
     const a=tau*u,y=ys[Math.round(v*(ys.length-1))];
     const crease=Math.cos((y-1158)*.15+2*d*Math.sin(a))*g(y-1179,50);

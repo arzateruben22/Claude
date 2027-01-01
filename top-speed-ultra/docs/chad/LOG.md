@@ -403,3 +403,15 @@ The producer finished after the pause. The movie has 600 distinct, complete 832 
 Reviewed the 15 contact sheets and opened the full frames at the car and jacket. His face, waves, sideburns, dark glasses and stubble still read as Chad. The chin to crown and shoulder ratio read as an adult. The front and side views show where the hanging sleeves still look cylindrical. His upper arms are too still after waving. The watch settles in front of the coat, the thumbs meet near the fastening and the jacket holds its shape. Actual thread and buttonhole movement is missing. The tip of the raised door and the front bumper brush the image edge. The toe during seat transfer still needs work. The 30-second take replaces the earlier staged study. It uses the real car, butterfly door and driver on the review set.
 
 NEXT. Compare the sleeve and wrist options, test the gait at 120 Hz as well as 30 and 60, and leave the tighter framing for the close-ups.
+
+## Jan 1, 15:49 PT · Tracking a planted shoe at 120 Hz
+
+Chose C from the recorded sleeve trial. The relaxed left elbow now bends a little farther than the right. A slower turn at the end of each arm swing and a quicker middle make the opposite arm visible as the shoe comes down. The motion uses the present animator and original curves.
+
+Adding 120 Hz to the gait checks exposed a late lift from 58.55 m/s² on a hard stop and a 36.34 m/s² peak during a steady sprint. The foot was already fixed to the ground. The height solver had forgotten how far the leg reach constraint had held the pelvis back. Carrying its achieved velocity into the next step reduced that stop to 25.65 m/s². At speed the rear shoe rolls 1.5 degrees farther. This brought the sprint peak down to 4.95 m/s². The same corrections feed every frame rate. The original figures still bypass the new path.
+
+The 30, 60 and 120 Hz stride, shoe and fault injection checks passed. The three frame rates differ by at most 0.01 steps/min in the recorded windows. The five stop offsets at each rate passed after the first correction. The last heel change is in the stride and shoe numbers. The complete five-offset rerun is queued. Sleeve choice C caught the deliberately malformed body and wider silhouette in the two self-tests. Their unmodified geometry passes run separately. All 100 jacket poses cleared. The four-level neutral model still fits its original caps.
+
+The first moving frames show an adult with Chad's black waves, dark brows, square frames and stubble. His sleeves sit closer in. His hands swing farther and the watch follows the elbow. The suit has a firm shoulder line. The part is clearest from above. At a narrow angle, the underside of the jaw still meets the neck abruptly. The remaining five visual concerns are the jaw transition, sculpted hair, arm spacing in profile, shoe contact on a car exit and an actual fastening gesture. The measured head ratio remains 7.87.
+
+NEXT. Finish the paired review film, validate the higher camera in the studio, refresh the portable turntable and motion file and collect the production build and remaining test results.

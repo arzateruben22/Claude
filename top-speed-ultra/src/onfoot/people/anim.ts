@@ -553,7 +553,7 @@ export class Animator {
     // ---- the pelvis: side to side over the standing foot, its height from the legs' reach, a bounce when running
     const oneDown = F[0].down !== F[1].down, stand = F[0].down ? 0 : 1;
     const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st * (this.blocky ? 0.4 : 1);
-    this.swayX += (wantSway - this.swayX) * this.ease(0.13);
+    this.swayX += ((this.driverStride ? this.driverStride.support(wantSway, this.dt) : wantSway) - this.swayX) * this.ease(0.13);
     P.root.x += this.swayX;
     const standY = rig.heel * 0.92 - rig.dims.thigh * (this.stance ? 0.004 - 0.003 * this.stance.knees : 0.004) - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
     const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
@@ -583,7 +583,9 @@ export class Animator {
         const vl = Math.hypot(this.velX, this.velZ) || 1, dvx = (c * this.velX - s * this.velZ) / vl, dvz = (s * this.velX + c * this.velZ) / vl;
         const d = (lx - _h.x) * dvx + (lz - _h.z) * dvz, rear = Math.max(0.16, this.stanceLen - this.lead);
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
-        const toeUp = this.driverStride ? 11 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 38 + 7 * this.runW : this.blocky ? 22 : 58;
+        // The extra 1.5 degrees of running heel lift lets the rear knee
+        // keep its bend at toe-off, even a fraction before the foot lifts.
+        const toeUp = this.driverStride ? 11 : this.blocky ? 6 : 16, heelUp = this.driverStride ? 38 + 8.5 * this.runW : this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
@@ -650,7 +652,9 @@ export class Animator {
     }
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
+    const previousY = this.py;
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(this.driverStride && y > this.py ? this.driverStride.riseTime : 0.05);
+    if (this.driverStride) this.py = this.driverStride.recoverHeight(previousY, this.py, !this.trans && !sit ? this.dt : 0);
     this.solveLegs(rest, this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.

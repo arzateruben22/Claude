@@ -27,7 +27,7 @@ const check=m=>{
   assert(m.hip<30,'Hips snapped out of the last step');
   assert(m.settle<.12,'Ankle continued moving after settling');
 };
-for(const hz of [30,60]){
+for(const hz of [30,60,120]){
   let faults=false;
   for(const offset of [0,4,8,12,16]){
     const actor=make('ultra'),root=actor.group;

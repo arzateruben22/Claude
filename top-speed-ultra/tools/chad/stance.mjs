@@ -1,5 +1,5 @@
 // node tools/chad/stance.mjs [--self-test] [--trace]
-// Follow both actual outsole surfaces at 60 Hz through the same motion as walk.mjs.
+// Follow both actual outsole surfaces at 30, 60 and 120 Hz through the same motion as walk.mjs.
 // Body frame +Z forward, +X left. No browser, maps, input clips or output files.
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -17,6 +17,9 @@ const pack=await build({
 const {realDriver,castPerson}=await import('data:text/javascript;base64,'+Buffer.from(pack.outputFiles[0].contents).toString('base64'));
 const deg=180/Math.PI,sides=['L','R'];
 const round=x=>{assert(Number.isFinite(x));return +x.toFixed(2)};
+for(const hz of [30,60,120]){
+// Keep the original 60 Hz trace labels for matching windows at each rate.
+console.log(hz,'Hz');
 const previous=TextureLoader.prototype.load;
 let actor;
 try{
@@ -44,12 +47,12 @@ let t=0,worst=0;
 const ease=(s,d)=>{const x=Math.max(0,Math.min(1,(t-s)/d));return x*x*(3-2*x)};
 const trace=process.argv.includes('--trace'),track=[];
 let contactSamples=0,peakContact=0,worstTick=0;
-const frame=tick=>Math.round(tick*24/60)-1;
+const frame=tick=>Math.round(tick*24/hz)-1;
 const active=foot=>{
   const seq=foot.stance;
   if(!seq?.length)return;
   const mid=seq[Math.floor(seq.length/2)];
-  if(mid.tick>=280&&mid.tick<575){
+  if(mid.tick*60/hz>=280&&mid.tick*60/hz<575){
     const start=seq[0],end=seq.at(-1);
     const group={side:foot.side,n:seq.length,frame:[frame(start.tick),frame(end.tick)],hipY:mid.hipY,
       hipLead:[start.hipLead,mid.hipLead,end.hipLead],ankleLean:mid.ankleLean,backLean:mid.backLean,
@@ -59,16 +62,17 @@ const active=foot=>{
   }
   foot.stance=null;
 };
-for(let tick=1;tick<=720;tick++){
-  t+=1/60;
+for(let tick=1;tick<=12*hz;tick++){
+  t+=1/hz;
+  const ref=tick*60/hz;
   const speed=(1.3*ease(.35,.53)+1.4*ease(3.72,.71)+1.4*ease(6.67,.85))*(1-ease(9.78,1.16));
   actor.play(speed?'walk':'idle');
-  root.position.z+=speed/60;
-  actor.update(1/60);root.updateMatrixWorld(true);sk.update();
+  root.position.z+=speed/hz;
+  actor.update(1/hz);root.updateMatrixWorld(true);sk.update();
   const hips=at('hips'),shoulders=at('armL').lerp(at('armR'),.5);
   for(const foot of feet){
     const d=foot.side,ankle=at('foot'+d),knee=at('shin'+d),hip=at('thigh'+d);
-    if(trace&&tick>=464&&tick<524&&d==='L'){
+    if(trace&&ref>=464&&ref<524&&d==='L'){
       const ear=at('head');
       const detail={tick,earAhead:mm(ear.z-shoulders.z),hipHeight:mm(hips.y),shoulderHeight:mm(shoulders.y)};
       for(const side of sides){
@@ -82,7 +86,7 @@ for(let tick=1;tick<=720;tick++){
     // A short shoe roll can have real contact without the full sole
     // being flat. Track every point within 1 mm of the plane on two
     // successive ticks, including its displacement during toe-off.
-    if(foot.previous&&tick>=464&&tick<524){
+    if(foot.previous&&ref>=464&&ref<524){
       points.forEach((p,i)=>{
         const prior=foot.previous[i];
         if(Math.max(p.y,prior.y)>.001)return;
@@ -106,7 +110,7 @@ for(let tick=1;tick<=720;tick++){
         }
       }else foot.start=points;
     }else foot.start=null;
-    if(tick===Math.round(191*60/24)||trace&&tick>=462&&tick<=497)console.log('Detail',JSON.stringify({...row,slip:mm(foot.max)}));
+    if(tick===Math.round(191*hz/24)||trace&&ref>=462&&ref<=497)console.log('Detail',JSON.stringify({...row,slip:mm(foot.max)}));
   }
 }
 console.log('Maximum flat-outsole vertex travel from first flat contact',mm(worst),'mm');
@@ -120,3 +124,4 @@ if(process.argv.includes('--self-test')){
   console.log('Detected an induced 14.1 mm slide');
 }
 actor.dispose();
+}

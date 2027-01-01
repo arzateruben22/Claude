@@ -266,3 +266,22 @@ The importer read one 12-second clip on 27 tracks. The near model rendered 44,92
 The unaltered camera in the new full figure sheet uses identical distance, aim, tilt, angle and dimensions to the four original reference frames. The second sheet is a diagnostic. Each group of three shows the existing sleeve, a 13.5 mm outer sleeve taper with a relaxed elbow and then the same taper with more space at the cuff. Each uses 90 idle ticks and the silhouette pass from the outline test. B closes the gap between the cuff and coat. C restores it with the watch wrist 31 mm farther forward than A. Both are unapproved experiments. The first attempt at feeding the masks to ImageMagick through the child process was blocked. Reading the same masks from files worked.
 
 Run `node tools/chad/proportion.mjs` for the skin and coat sections. The 1,879.3 mm figure has a 156.4 mm head breadth, 238.7 mm chin to crown and 7.87 head heights. The [adult male reference, Exhibit 5.12.3.2.1](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf#page=539) gives 143 to 161 mm and 218 to 247 mm from the fifth through 95th percentiles. His shoulder joints remain 448 mm apart. Cloth spans 523.5 mm at 30 mm above the joints, 565.9 mm through them and 620.4 mm across the upper sleeves 100 mm below them. A comparison of a sleeve seam with a bare shoulder would overstate anatomical width. The chin is 15.3 mm above the highest collar point. The face, skeleton and traps are unchanged.
+
+## January 1 · Shoulder lead and last step
+
+The current rig uses C from [the sleeve study](review/fit/Sleeves.png). The sleeve keeps its inner seam, shoulder cap and cuff. Only the outside of the bicep tapers, by up to 13.5 mm. The watch hand rests slightly farther forward than his right hand. He keeps his chin up in the walk. As the front shoe lands, the opposite arm holds its silhouette for a moment and then passes through the middle faster. Elbow and wrist changes follow the upper arm. The curves are original.
+
+At 60 Hz the forward and backward range of the left wrist changed from 515 to 555 mm at a walk, from 580 to 613 mm at a jog and from 628 to 662 mm in a sprint. The elbow angle spans 75 to 108 degrees in the jog. The measured step rates at 1.3, 2.7 and 4.0 m/s are 100, 159 and 179 steps/min, respectively. Within each gait the change across frame rates was at most 0.01 steps/min after rounding.
+
+The original stop at 120 Hz failed the existing 30 m/s² limit. Frame 118 after release showed the problem. While the shoe was on the floor, the knee extension limit held the hips down. As the shoe lifted, the entire first rise happened in one tick. The new step retains the vertical velocity the body actually reached before asking it to rise. The adjustment acts before leg placement, so the reach limit still has the final say. A separate dip near the end of a full sprint stride occurred at the instant the rear leg straightened. An extra 1.5 degrees of heel lift at running speed made room for that knee.
+
+| Measurement | 30 Hz | 60 Hz | 120 Hz |
+| --- | ---: | ---: | ---: |
+| Old sprint peak relative hip acceleration, m/s² | 4.72 | 10.00 | 36.34 |
+| New sprint peak relative hip acceleration, m/s² | 4.72 | 4.91 | 4.95 |
+| Old 0.6-second stop at first offset, peak m/s² | 9.89 | 24.41 | 58.55 |
+| New 0.6-second stop at first offset, peak m/s² | 9.88 | 12.11 | 25.65 |
+| Greatest movement across a flat shoe plant, mm | 0.07 | 0.06 | 2.81 |
+| Greatest movement per consecutive contact sample during sprint, mm | 1.17 | 1.59 | 3.51 |
+
+Reproduce with `node tools/chad/stride-check.mjs --self-test` and `node tools/chad/stance.mjs --self-test`. Both now cover 30, 60 and 120 Hz. The opposition test measures wrist and foot timing in the actual skeleton. The contact test evaluates all qualifying vertices of both shoes, including the toe during roll. The deliberate slide, frozen joints, lost opposition, missing sprint drive, lost shoulder turn, sudden hip movement and incomplete stop were rejected. Sampling at 120 Hz is a simulation check. It does not establish a phone rendering rate.

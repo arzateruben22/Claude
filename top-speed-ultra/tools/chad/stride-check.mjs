@@ -91,6 +91,7 @@ function check([walk,jog,run,settled]){
   assert(walk.spm<jog.spm&&jog.spm<run.spm,'cadence');
   for(const r of [walk,jog,run]){
     assert(r.counter<-.7,'opposite foot');
+    assert(r.peakHipMps2<30,'hip acceleration');
     assert(span(r.shoulderYaw)>8,'shoulder turn');
     for(const side of sides){
       const a=r[side];
@@ -105,7 +106,7 @@ function check([walk,jog,run,settled]){
   }
 }
 const rates=[];
-for(const hz of [30,60]){
+for(const hz of [30,60,120]){
   const actor=realDriver({...castPerson('chad'),lod:0},'ultra');
   const root=actor.group,sk=root.getObjectByName('Tailoring')?.skeleton;
   assert(root.userData.realChad&&sk,'Expected the opt-in real driver');
@@ -138,6 +139,7 @@ for(const hz of [30,60]){
       ['elbow flexion',r=>r[0].L.elbow=[159,159]],
       ['wrist motion',r=>r[1].R.wristPitch=[1,1]],
       ['opposite foot',r=>r[1].counter*=-1],
+      ['hip acceleration',r=>r[2].peakHipMps2=30],
       ['sprint drive',r=>r[2].L.swing=r[1].L.swing],
       ['shoulder turn',r=>r[0].shoulderYaw=[0,0]],
       ['stop',r=>r[3].R.peakMps=1]
@@ -149,4 +151,4 @@ for(const hz of [30,60]){
   }
   actor.dispose();
 }
-assert(rates[0].every((v,i)=>Math.abs(v-rates[1][i])<1),'Step rate changed with sampling rate');
+for(const rate of rates)assert(rates.every(reference=>rate.every((v,i)=>Math.abs(v-reference[i])<1)),'Step rate changed with sampling rate');
