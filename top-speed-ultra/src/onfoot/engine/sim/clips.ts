@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../people';
 import { holds, type HandPoseName } from '../../blocky/grip';
+import { bring } from '../hold-pose';
 import { advanceBeat,musicBeat,songTempo } from '../dance-clock';
 
 const extraDances=['nod','heel-pulse','body-roll','side-rock','shoulder-shuffle'] as const;
@@ -32,7 +33,7 @@ export const GAME_CLIPS: ClipName[] = ['pool-stance', 'pool-shot', 'dart-throw',
 export const STAFF_CLIPS: ClipName[] = ['wipe', ...jobs];
 
 const DEG = Math.PI / 180;
-const BONE_NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'clavR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const;
+const BONE_NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'clavR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'fingL', 'fingR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const;
 type BoneKey = typeof BONE_NAMES[number];
 type Bones = Partial<Record<BoneKey, THREE.Bone>>;
 interface Playing { name: ClipName; style:ClipName; beat:number; t: number; dur: number; upper: boolean; phase: number; tempo: number; jump: number; out: number; near: number; nearT: number }
@@ -60,6 +61,55 @@ function arm(s: 1 | -1, side: number, fwd: number, turn: number) {
 }
 /** the forearm bent by `flex` degrees */
 const fore = (s: 1 | -1, flex: number) => qa(Math.cos(cA), -s * Math.sin(cA), 0, -flex * DEG, _fore);
+
+// In a clap, two independent arm angles produce a different palm gap
+// for every shoulder width. Aim the wrists at one chest-relative plane
+// and align the palm normals there. Keep the room's current arm bend
+// as the elbow direction, including when the actor is seated.
+const approach = new THREE.Vector3(), mid = new THREE.Vector3(), mark = new THREE.Vector3();
+const centreQ = new THREE.Quaternion(), localQ = new THREE.Quaternion(), facing = new THREE.Quaternion();
+function clap(p: Person, t: number, ph: number, tempo: number) {
+  const {chest,armL,armR}=cB;
+  if(!chest||!armL||!armR)return;
+  const d=p.rig.dims, reach=d.upperArm+d.foreArm;
+  const cycle=2*Math.PI*2.5*t*tempo+ph;
+  const recoil=.5-.5*Math.cos(cycle);
+  const spread=smooth((recoil-.035)/.97);
+  const wave=Math.sin(.47*cycle+ph), carry=Math.sin(cycle-.37);
+  mul('chest',1,0,0,(1.8*carry-1.5)*DEG);
+  mul('chest',0,1,0,2.4*DEG*wave);
+  mul('head',1,0,0,(-3.5+1.6*Math.sin(cycle-.72))*DEG);
+  mul('clavL',0,0,1,(2.4-1.8*spread)*DEG);
+  mul('clavR',0,0,1,(-3.1+2.6*spread)*DEG);
+  chest.getWorldQuaternion(centreQ);
+  armL.getWorldPosition(mid);armR.getWorldPosition(mark);
+  mid.lerp(mark,.5);
+  for(let i=0;i<2;i++){
+    const sd=i?-1:1, upper=i?armR:armL, forearm=i?cB.foreR:cB.foreL, hand=i?cB.handR:cB.handL;
+    if(!forearm||!hand)continue;
+    // Blend from the original wrist, before posing the elbow. Taking
+    // that sample later would move it twice during entry and release.
+    if(cK<1)hand.getWorldPosition(approach);
+    // Sculpted hands publish their grip plane. A block palm is .84 of
+    // the sleeve width and the sleeve starts 4 mm beyond the chest.
+    const half=hand.userData.palm??.84*(d.shoulderX-d.chestHalf-.004);
+    const side=sd*(half+.0007+reach*spread*(i?.27:.19));
+    mark.set(side+reach*.023*wave,reach*(-.29+.027*wave+.015*carry),
+      reach*(.64+.013*carry-.025*spread)).applyQuaternion(centreQ).add(mid);
+    set(i?'armR':'armL',arm(i?1:-1,10,41,44));
+    set(i?'foreR':'foreL',fore(i?1:-1,79));
+    if(cK<1)mark.lerp(approach,1-cK);
+    bring(upper,forearm,hand,mark);
+    // Undo the arm's A-pose angle before tipping the fingers upwards.
+    // Release the wrists a fraction after the elbows have separated.
+    facing.copy(centreQ)
+      .multiply(qa(1,0,0,-2.06-.12*wave-.062*sd*spread,_t))
+      .multiply(qa(0,0,1,-sd*cA,_t));
+    forearm.getWorldQuaternion(localQ);
+    hand.quaternion.slerp(localQ.invert().multiply(facing),cK);
+    set(i?'fingR':'fingL',_t.identity());
+  }
+}
 
 /** how a sculpted hand's own fingers lie in a clip: the left hand, the right (blocky/grip.ts; every character a player can be has them, nobody else) */
 const FINGERS: Partial<Record<ClipName, [HandPoseName | null, HandPoseName | null]>> = { cheer: ['fist', 'fist'], clap: ['open', 'open'], groan: ['lap', 'lap'], wipe: ['lap', 'lap'], 'pool-stance': ['open', 'stick'], 'pool-shot': ['open', 'stick'], 'dart-throw': [null, 'pinch'], 'shuffle-slide': [null, 'bowl'], party: ['fist', 'fist'], 'party-small': ['fist', 'fist'], 'arm-pump': [null, 'fist'], eat: [null, 'pinch'] };
@@ -170,14 +220,9 @@ export class ClipLayer {
         mul('head', 1, 0, 0, 14 * DEG * (1 - back)); mul('chest', 1, 0, 0, (8 - 14 * back) * DEG); mul('spine', 1, 0, 0, -4 * DEG * back);
         break;
       }
-      case 'clap': {
-        // arms forward at the chest, the hands meeting about 2.5 times a second
-        const meet = 0.5 + 0.5 * Math.sin(Math.PI * 2 * 2.5 * c.t + ph);
-        set('armR', arm(1, 12, 52, 30 + 12 * meet)); set('armL', arm(-1, 12, 52, 30 + 12 * meet));
-        set('foreR', fore(1, 72)); set('foreL', fore(-1, 72));
-        mul('head', 1, 0, 0, -4 * DEG);
+      case 'clap':
+        clap(p,c.t,ph,c.tempo);
         break;
-      }
       case 'sway': {
         const sw = Math.sin(beat / 2), bob = Math.abs(Math.sin(beat / 2));
         if (!c.upper) mul('hips', 0, 0, 1, 7 * DEG * sw);

@@ -1,0 +1,60 @@
+mateo-reyes minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.67 rad/s 3.67 m/s
+danny-tran minimum taps 4 opening 0.223 m, penetration 0.0000 m, normal -1.00 peak 11.83 rad/s 3.46 m/s
+marcus-bell minimum taps 4 opening 0.244 m, penetration 0.0000 m, normal -1.00 peak 12.15 rad/s 3.91 m/s
+kate-morgan minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.93 rad/s 3.52 m/s
+leila-farahani minimum taps 4 opening 0.218 m, penetration 0.0000 m, normal -1.00 peak 11.76 rad/s 3.33 m/s
+jas-cruz minimum taps 4 opening 0.208 m, penetration 0.0000 m, normal -1.00 peak 11.77 rad/s 3.22 m/s
+chad minimum taps 4 opening 0.296 m, penetration 0.0000 m, normal -1.00 peak 11.62 rad/s 4.31 m/s
+clap PASS 22.25s
+96 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+118 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+dance PASS 1.01s
+
+Fault checks
+mateo-reyes minimum taps 0 opening 0.245 m, penetration 0.0000 m, normal -1.00 peak 11.67 rad/s 3.67 m/s
+danny-tran minimum taps 0 opening 0.243 m, penetration 0.0000 m, normal -1.00 peak 11.83 rad/s 3.46 m/s
+marcus-bell minimum taps 0 opening 0.263 m, penetration 0.0000 m, normal -1.00 peak 12.15 rad/s 3.91 m/s
+kate-morgan minimum taps 0 opening 0.247 m, penetration 0.0000 m, normal -1.00 peak 11.93 rad/s 3.52 m/s
+leila-farahani minimum taps 0 opening 0.239 m, penetration 0.0000 m, normal -1.00 peak 11.76 rad/s 3.33 m/s
+jas-cruz minimum taps 0 opening 0.228 m, penetration 0.0000 m, normal -1.00 peak 11.77 rad/s 3.22 m/s
+chad minimum taps 0 opening 0.316 m, penetration 0.0000 m, normal -1.00 peak 11.62 rad/s 4.31 m/s
+AssertionError Clap contact, opening, orientation or speed
++ actual - expected
+
++ [
++   'mateo-reyes',
++   'danny-tran',
++   'marcus-bell',
++   'kate-morgan',
++   'leila-farahani',
++   'jas-cruz',
++   'chad'
++ ]
+- []
+
+clap CAUGHT 35.03s
+Standing comparisons: 273000 max displacement mm 68.2763 max angle deg 107.7400
+AssertionError Posture depends on refresh rate
+rate CAUGHT 17.61s
+FAIL mateo-reyes walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 2.96/3.14/3.69/3.19 arm degrees 52/77/94/106 elbow max degrees per 60Hz tick 39.74
+FAIL danny-tran walk/jog/run/sprint opposition 0.97/0.97/0.97/0.93 hip cm 1.85/2.48/3.10/3.26 arm degrees 46/70/86/95 elbow max degrees per 60Hz tick 38.91
+FAIL marcus-bell walk/jog/run/sprint opposition 0.98/0.98/0.98/0.92 hip cm 3.00/3.20/3.59/3.15 arm degrees 59/75/88/99 elbow max degrees per 60Hz tick 38.88
+FAIL kate-morgan walk/jog/run/sprint opposition 0.98/0.97/0.97/0.92 hip cm 2.73/2.71/3.19/3.09 arm degrees 54/75/91/100 elbow max degrees per 60Hz tick 37.82
+FAIL leila-farahani walk/jog/run/sprint opposition 0.97/0.97/0.97/0.92 hip cm 2.89/2.93/3.39/3.47 arm degrees 45/70/86/96 elbow max degrees per 60Hz tick 39.42
+FAIL jas-cruz walk/jog/run/sprint opposition 0.97/0.97/0.96/0.96 hip cm 1.67/2.21/2.94/3.85 arm degrees 62/74/88/90 elbow max degrees per 60Hz tick 37.46
+FAIL chad walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 3.94/3.74/4.03/3.56 arm degrees 59/78/93/104 elbow max degrees per 60Hz tick 38.05
+AssertionError Gait opposition, spring or release
++ actual - expected
+
++ [
++   'mateo-reyes',
++   'danny-tran',
++   'marcus-bell',
++   'kate-morgan',
++   'leila-farahani',
++   'jas-cruz',
++   'chad'
++ ]
+- []
+
+stride CAUGHT 4.15s
