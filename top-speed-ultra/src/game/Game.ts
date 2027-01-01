@@ -232,7 +232,7 @@ export const FLOOR_UNDER_DECAY = 2;
 // (with the floors of 2026-12-25, 25 mph more) 1.6 -> 1.8 and Heat 4's 1.3 -> 1.5: half of the 25 mph, so you close on a
 // car at the floor 12 mph faster than before instead of 25. Left alone, a fast driver ended against a car in 48% of 200
 // runs (40% before) and the Autopilot, which had never touched one in 2,000 rides, touched one or let go badly in 7 of 400
-export const HEAT5_TRAFFIC = 1.8;
+export const HEAT5_TRAFFIC = 2;
 // (review and repair, 2026-12-21) Heat 4's traffic: faster (1.5: about 97 mph for a 65 mph car) from HEAT5_LEAD_S before
 // Heat 4, for the same reason as Heat 5's: the 125 mph floor it had then through 65 mph traffic was the new wall
 export const HEAT4_TRAFFIC = 1.5;

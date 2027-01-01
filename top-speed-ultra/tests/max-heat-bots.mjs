@@ -71,7 +71,7 @@ export class Bot {
       }
       const cl = T.classes[t.cls], ds = ts - p.s; if (ds < -70 || ds > far) continue;
       const o = O[m] ?? (O[m] = {}); m++;
-      o.ds = ds; o.v = v + (t.v * ws - v) * (1 + k.judge * this.gauss() * 0.7);
+      o.ds = ds; o.v = v + ((t.roll ? -t.roll : t.v) * ws - v) * (1 + k.judge * this.gauss() * 0.7);
       // where it may be across the road: one that signals or moves over has both lanes at first and leaves its own as it goes
       // (a person sees it move; the less sure the driver, the longer it is given), a unit cutting in is seen moving
       if (t.path !== path) { o.d0 = td; o.aim = Math.min(td, path.laneCenter(n - 1)); o.rem = 3; }

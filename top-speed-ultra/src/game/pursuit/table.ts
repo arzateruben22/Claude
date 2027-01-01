@@ -30,7 +30,7 @@ export const CHASE = {
     cool: 12, warn: 4,               // ... for this long it cools to Heat 4; the warning shows after `warn` s
     points: 8,                       // points a second for each heat (as before)
     see: 260, look: 3.2,             // m: the cars ahead of a siren pull over from this far; s: how far ahead a unit looks for a way round them
-    outrun: 1,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
+    outrun: 1.05,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
   },
   still: [0, 0, 0, 1.5, 2.2, 3],     // s: how close (at the speed you close on them) nobody moves over in front of you any more: fast, but fair
   // ---- 2. the police, by heat
@@ -39,17 +39,17 @@ export const CHASE = {
   level: [0, 1, 1, 1, 2, 3],         // of the tail, how many come right up to you at once: to your bumper, or beside you to box you in
   turn: [0, 0, 7, 7, 8, 8], rest: [0, 0, 5, 4, 3, 2.5],   // s a unit has its turn; s nobody does after it
   suv: [0, 0, 0, 0.5, 0.7, 0.8],     // how many of the tail are the heavy SUVs that nudge
-  every: [0, 5, 4, 4, 2.5, 1.2],       // s between reinforcements on your tail
+  every: [0, 5, 4, 4, 2.5, 1],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
   first: [40, 55] as [number, number],
-  bust: [0, 0.9, 0.9, 0.9, 1.3, 2.7],     // how fast the Busted meter fills: just under the pace it ends the run in about 3 s, twice as fast at a standstill (the owner, 2026-12-01); at Heat 5 a second's hesitation with a unit on you costs more
-  bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
+  bust: [0, 0.9, 0.9, 0.9, 1.3, 3.3],     // how fast the Busted meter fills: just under the pace it ends the run in about 3 s, twice as fast at a standstill (the owner, 2026-12-01); at Heat 5 a second's hesitation with a unit on you costs more
+  bustM: [0, 25, 25, 25, 30, 48],    // m: a unit this close is on you
   pace: [0, 85, 85, 95, 105, 125],    // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills (up 25 with the floors, 2026-12-25)
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5: Game.ts, HEAT4_TRAFFIC and HEAT5_TRAFFIC); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
-  thin: [0, 1, 1, 1, 1, 0.5],            // the traffic left on the road, as a share of the run's own: people get out of the way
+  thin: [0, 1, 1, 1, 1, 0.6],            // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
     eta: [0, 0, 0, 9, 8.9, 8.3],         // s from a formation showing up ahead to meeting it
@@ -65,7 +65,7 @@ export const CHASE = {
     stripGap: 2.6,                   // s from one row to a spike strip after it, at least
     // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and
     // brakes there at truckG m/s2 for truckS s once you are truckLead s from it; the wedge closes its middle wedgeLead s before you are there, at wedgeRate m/s
-    truckSet: [0, 0, 0, 0, 4.6, 4.2], truckLead: [0, 0, 0, 0, 3, 2.7], truckG: [0, 0, 0, 0, 5.5, 6.5], truckS: 2.2, truckTrack: 2.4,
+    truckSet: [0, 0, 0, 0, 4.6, 4.2], truckLead: [0, 0, 0, 0, 3, 2.5], truckG: [0, 0, 0, 0, 5.5, 7.2], truckS: 2.2, truckTrack: 2.4,
     wedgeLead: [0, 0, 0, 0, 3.2, 3.15], wedgeRate: 2.6,
   },
   // ---- 3. spikes
@@ -162,6 +162,10 @@ export const CHASE = {
     berth: 0.4, give: 4.5,           // the Autopilot: m of room it leaves beside it; s more of clear road than usual before it gives the car back in that lane
     past: 60, grace: 3,              // (the app's continue) you are put back this many m past it, and for so many s no crash ends the run
   },
+  // ---- Heat 5's interceptor (Cutter.ts): s from one to the next; m behind you it starts, m in front it swings in, m/s faster than you
+  // it comes past, m/s across; m/s2 of its brakes, and s at most; m ahead a lane beside you has to be free; s it has to get by; s of quiet it makes sure of;
+  // s clear of a SWAT wall; s the next wave waits at least; s it looks for a way past you before it leaves it
+  cut: { every: [5, 8] as [number, number], back: 45, front: 7, faster: 20, lat: 5.2, g: 10, brake: 3.4, side: 40, give: 6, air: 5, wall: 9, hold: 1, look: 4 },
   // ---- 5. the radio line under the heat stars
   radio: { show: 2, gap: 8, first: 1.2, shout: 2.6, again: 30 },   // first: s into the run for its opening line; shout: s Heat 5's shouted one has to itself; again: s from one shout to the next, at least
   // ---- Heat 6 (owner, 2026-12-29: "minimum speed is 225 mph and you can't break anymore", "after a minute on heat 5"): the heat's own
@@ -170,15 +174,19 @@ export const CHASE = {
     after: 60, mph: 225,             // s at Heat 5 before it comes; the minimum speed
     push: 9, over: 10, free: 7,      // m/s2 of push up to `over` mph past the minimum; s without the minimum as it begins
     grace: 6,                        // s under the minimum before the meter fills
-    pace: 2.35, thin: 0.35, ease: 5, // the traffic's own pace and share, and s it takes to get there
+    pace: 2.35, thin: 0.43, ease: 5, // the traffic's own pace and share, and s it takes to get there
     jets: [16, 24] as [number, number], worth: 1.5,   // s between the low passes; what a second is worth against Heat 5's
     // the parked police (Parked.ts): s from one row to the next as it begins and `ramp` s later; m ahead one takes its place, m behind it leaves,
     // m from a road's end and from a SWAT wall; `wide`: how often a row leaves one lane more, at first; `swat`: how often a truck stands in it;
     // m one stands behind the next; rad it is turned; `see`: s ahead the HUD shows its lanes; the walls' own miles from one to the next here
-    park: { every: [4.4, 3] as [number, number], ramp: 40, from: 3.8, ahead: 950, gone: 90, end: 500, wall: 230, wide: 0.6, swat: 0.6, step: 5, turn: 0.5, see: 3.4, walls: [0.5, 0.7] as [number, number] },
-    // its words, one after the other as the voice says them: s into it each slams in, and s they are gone
-    words: [[0.5, 'UNSTOPPABLE'], [1.45, 'HEAT'], [2.5, "THERE'S NO"], [2.9, 'GOING'], [3.2, 'BACK']] as [number, string][], wordsOut: 4,
-    sky: 2.5, roar: 3.8, thought: [4.1, 6.4] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
+    park: { every: [3.5, 2.35] as [number, number], ramp: 22, from: 3.8, ahead: 950, gone: 90, end: 500, wall: 210, wide: 0.35, swat: 0.6, step: 5, turn: 0.5, see: 3.4, walls: [0.45, 0.62] as [number, number] },
+    // the ones that come at you, the wrong way: how often a row does, from `after` s into it; their m/s; s from you they stand on their brakes, m/s2 of it;
+    // m of room one needs to a car in its lane, or it stops there; m it keeps to the row or the wall before it;
+    // s from you one of them swings over into your lane, if that is not the one the row keeps open, and m/s across: the lane it leaves is open then
+    charge: { share: 0.5, after: 7, v: 24, stop: 0.6, g: 14, room: 48, short: 110, turn: 3.3, lat: 4.2 },
+    // its words, one after the other as the voice says them: s into it each slams in (1 s later it fades out softly: styles.css), and s they are gone
+    words: [[0.5, 'UNSTOPPABLE'], [1.45, 'HEAT'], [2.5, "THERE'S NO"], [2.9, 'GOING'], [3.2, 'BACK']] as [number, string][], wordsOut: 5,
+    sky: 2.5, roar: 3.8, thought: [5, 7.3] as [number, number],   // s into it: the jets set off and the view opens; they are heard (the voice is out by then); the driver's bubble, from and to
   },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {

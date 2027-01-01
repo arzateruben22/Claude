@@ -48,6 +48,7 @@ export interface TrafficCar {
   // held against your bumper by your own pedal, seconds (Traffic.shove); and out of its lane since it was shoved or gave
   // way: it drifts back as it drives on
   pin?: number; pinTo?: number; pinT?: number; pinV?: number; off?: boolean;   // (pinTo: the side of its road it goes to, 0 until it gives; pinV: how fast it goes there, m/s; pinT: seconds since you last touched)
+  roll?: number;                                       // ... unless it comes at you, the wrong way: m/s of it
   parked?: boolean;                                    // (Unstoppable Heat) police standing across a lane (pursuit/Parked.ts): it never moves
   tossed?: Toss; sweepN?: number;                      // (its record, used again; not asked again before then)
   toss?: Toss | null;                                  // thrown aside by Clear Path (toss.ts): its way is written, nobody drives it
@@ -186,6 +187,12 @@ export class Traffic {
     if (near >= 0 || lane) return near;
     for (const w of this.walls) if (w.live && w.path === p) { const m = w.s - s; if (m < Math.max(SWAT.out, SWAT.outS * v) + more && m > -SWAT.long - 12) return Math.max(0, m); }
     return -1;
+  }
+  // (Unstoppable Heat) police coming the wrong way: back down the road, and to a stop before anybody still in their way
+  private wrongWay(c: TrafficCar, cl: CarClass, list: TrafficCar[], i: number, dt: number) {
+    const H = CHASE.six.charge;
+    for (let j = i - 1; j >= 0 && c.s - list[j].s < H.room; j--) { const o = list[j]; if (!o.cop && Math.abs(o.d - c.d) < (this.classes[o.cls].wid + cl.wid) / 2 + 0.5) { c.roll = Math.max(0, c.roll! - H.g * dt); break; } }
+    c.s -= c.roll! * dt; c.spin += c.roll! * dt / cl.wheelR;
   }
   // (Pursuit) the spike strips on the road (pursuit/Strips.ts). The units on your tail know where their own lie: each makes for the
   // nearest gap wide enough for it, one behind the other where there is only one, and spreads out again past it. Only
@@ -661,7 +668,7 @@ export class Traffic {
         const c = list[i], cl = this.classes[c.cls];
         c.ps = c.s; c.pd = c.d;
         if (c.toss) { this.tossed(c, c.toss, list, dt); if (playerHere) this.passed(c, cl, player, time, passes); else c.side = 0; continue; }
-        if (c.parked) { c.v = 0; if (playerHere) this.passed(c, cl, player, time, passes); else c.side = 0; continue; }
+        if (c.parked) { c.v = 0; if (c.roll) this.wrongWay(c, cl, list, i, dt); if (playerHere) this.passed(c, cl, player, time, passes); else c.side = 0; continue; }
         const dodges = !!c.cop && !c.order && !c.blockFor && !c.off && !(path instanceof FreewayReturn);
         c.aim = dodges && this.strips.length && !(playerHere && c.s > player.s + 2) ? this.gapFor(c, path, cl.wid, cl.len) : undefined;
         // (its place in the lane, without the step aside: that comes on top again below)
