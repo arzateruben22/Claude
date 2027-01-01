@@ -82,11 +82,11 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" heigh
 
 const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Pursuit' };
 
-const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall', parked: 'Roadblock' };
+const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall', parked: 'Roadblock', cut: 'Braking', charge: 'Wrong way' };
 type El = React.RefObject<HTMLElement>;
 
 /** Unstoppable Heat's words, one after the other over the road: each slams in as the voice says it */
-const sayWord = (e: HTMLElement | null, w: string) => { if (!e || (e.dataset.w ?? '') === w) return; e.dataset.w = w; e.replaceChildren(); if (w) { const b = document.createElement('b'); b.textContent = w; b.style.setProperty('--n', String(w.length)); e.append(b); } };
+const sayWord = (e: HTMLElement | null, w: string) => { if (!e || (e.dataset.w ?? '') === w) return; e.dataset.w = w; for (const o of [...e.children]) if (o.className) o.remove(); else o.className = 'out'; if (w) { const b = document.createElement('b'); b.textContent = w; b.style.setProperty('--n', String(w.length)); e.append(b); } };
 /** the thought bubble's cloud: eight round puffs, and two small ones down towards the car */
 const Cloud = () => <>{[[42, 58, 25], [68, 36, 25], [102, 28, 27], [136, 36, 25], [160, 57, 25], [134, 72, 24], [100, 76, 25], [66, 73, 24], [100, 54, 34], [52, 107, 8], [36, 121, 4.5]].map(([x, y, r]) => <circle key={x + y * 200} cx={x} cy={y} r={r} />)}</>;
 

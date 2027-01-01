@@ -23,7 +23,8 @@ await check('it starts once 60 s have been held at Heat 5, never sooner, and nev
   let low = false; S.startRun(M, g, { heat: 3, seed: 4, v: 60 }); for (let i = 0; i < 8 / DT; i++) { g.pur.bust = 0; S.step(g); low ||= g.chase.six; } expect(!low, 'it came at a low heat'); return `at ${got.join(', ')} s held`;
 });
 await check('225 mph is the minimum, the car gets there, and too slow still ends the run', () => {
-  let v = 0, n = 0, k = 0; drive(30, 8, (X, t) => { if (t < 1) return; X.goSix(); expect(g.floorMph === 225, `the floor is ${g.floorMph}`); if (t > 12) { n++; v += Math.abs(g.phys.vx) * MPH; if (Math.abs(g.phys.vx) * MPH > 224) k++; } });
+  // (up to the first crash: the police and the traffic are for the runs, unstoppable-heat-first.mjs)
+  let v = 0, n = 0, k = 0; for (const seed of [8, 9, 10, 11]) drive(30, seed, (X, t) => { if (t < 1) return; if (t > 12 && g.collisions) return false; X.goSix(); expect(g.floorMph === 225, `the floor is ${g.floorMph}`); if (t > 12) { n++; v += Math.abs(g.phys.vx) * MPH; if (Math.abs(g.phys.vx) * MPH > 224) k++; } });
   expect(v / n > 215, `${f1(v / n)} mph on average`); expect(six.mph === 225 && six.after === 60, 'the table');
   // (held at a crawl, out of its free seconds)
   S.startRun(M, g, { heat: 5, seed: 8, v: 88 }); g.chase.goSix(); g.pur.free = 0; let t = 0; g.over = false; while (!g.over && t < 60) { g.phys.vx = 30; g.pur.free = 0; S.step(g); t += DT; } expect(g.over, 'held at 67 mph for a minute and never caught');
@@ -52,18 +53,18 @@ await check('its words: the voice line is the owner\'s; no player reads "Heat 6"
   expect(/data-six', pu\.six/.test(src('src/ui/HUD.tsx')) && /\.hud-heat\[data-six\] > :is\(b, \.heat-pips\) \{ display: none !important/.test(src('src/ui/styles.css')), 'the icon stays');
 });
 
-await check('the parked police: rows across some of the lanes, two or more always open, one of them in reach of the last; they never move', () => {
-  const kinds = [0, 0, 0]; let rows = 0, least = 9, at0 = 1e9, moved = 0; const gaps = [];
+await check('the parked police: rows across some of the lanes, two or more always open, one of them in reach of the last; they never move but for those that come the wrong way', () => {
+  const kinds = [0, 0, 0]; let rows = 0, least = 9, at0 = 1e9, moved = 0, wrong = 0, drove = 0; const gaps = [];
   for (const seed of [3, 8, 21, 40]) {
     S.startRun(M, g, { heat: 5, seed, v: 100 }); const X = g.chase, spot = new Map(); X.goSix(); const seen = new Set(); let L = 2;
     for (let i = 0; i < 60 / DT; i++) { g.over = false; g.pur.bust = 0; const k = X.parked.next(g.view()); if (k && k.s - g.phys.s < 200) L = k.open; L = Math.max(1, Math.min(L, g.path.lanes - 1)); g.traffic.cars.splice(0, 1e9, ...g.traffic.cars.filter((c) => c.cop)); g.input.c.steer = 0; g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(L), 101); S.step(g);
-      for (const q of X.parked.rows) if (q.live) for (const c of q.units) { const o = spot.get(c); if (!o) { spot.set(c, [c.x, c.z]); if (X.sixT < at0) at0 = X.sixT; expect(q.s - g.phys.s > 850, `one came ${f1(q.s - g.phys.s)} m ahead, in sight`); kinds[c.cls === 5 ? 2 : c.cls]++; } else moved = Math.max(moved, Math.hypot(c.x - o[0], c.z - o[1])); }
-      for (const l of X.parked.log) if (!seen.has(l)) { seen.add(l); rows++; if (l.gap) gaps.push(l.gap); let n = 0; for (let j = 0; j < l.lanes; j++) if (!(l.mask & (1 << j))) n++; least = Math.min(least, n); expect(n >= 2 && !(l.mask & (1 << l.open)), `${l.mask.toString(2)} of ${l.lanes}`); }
+      for (const q of X.parked.rows) if (q.live) for (const c of q.units) { const o = spot.get(c); if (!o) { spot.set(c, [c.x, c.z]); if (X.sixT < at0) at0 = X.sixT; expect(q.s - g.phys.s > 850, `one came ${f1(q.s - g.phys.s)} m ahead, in sight`); kinds[c.cls === 5 ? 2 : c.cls]++; } else if (c.roll !== undefined) drove = Math.max(drove, Math.hypot(c.x - o[0], c.z - o[1])); else moved = Math.max(moved, Math.hypot(c.x - o[0], c.z - o[1])); }
+      for (const l of X.parked.log) if (!seen.has(l)) { seen.add(l); rows++; if (l.charge) wrong++; if (l.gap) gaps.push(l.gap); let n = 0; for (let j = 0; j < l.lanes; j++) if (!(l.mask & (1 << j))) n++; least = Math.min(least, n); expect(n >= 2 && !(l.mask & (1 << l.open)), `${l.mask.toString(2)} of ${l.lanes}`); }
     }
     S.startRun(M, g, { heat: 5, seed, v: 80 }); for (let i = 0; i < 5 / DT; i++) { g.over = false; g.pur.bust = 0; S.step(g); } expect(!g.chase.parked.count && !g.traffic.cops.some((c) => c.parked), 'some at Heat 5');
   }
-  gaps.sort((a, b) => a - b); expect(rows > 40, `${rows} rows`); expect(gaps[0] > 2.8, `two rows ${f1(gaps[0])} s apart`); expect(moved < 0.05, `one moved ${moved.toFixed(2)} m`); expect(kinds.every((n) => n > 5), `patrol, SUV, SWAT ${kinds}`); expect(at0 >= six.park.from, `the first at ${f1(at0)} s`);
-  return `${rows} rows in 4 minutes, ${f1(gaps[0])} to ${f1(gaps.at(-1))} s apart, never under ${least} lanes open; ${kinds[0]} patrol cars, ${kinds[1]} SUVs, ${kinds[2]} SWAT trucks`;
+  gaps.sort((a, b) => a - b); expect(rows > 40, `${rows} rows`); expect(wrong > 5 && drove > 60, `${wrong} the wrong way, ${f1(drove)} m`); expect(gaps[0] > 2.3, `two rows ${f1(gaps[0])} s apart`); expect(moved < 0.05, `a parked one moved ${moved.toFixed(2)} m`); expect(kinds.every((n) => n > 5), `patrol, SUV, SWAT ${kinds}`); expect(at0 >= six.park.from, `the first at ${f1(at0)} s`);
+  return `${rows} rows in 4 minutes, ${wrong} of them the wrong way, ${f1(gaps[0])} to ${f1(gaps.at(-1))} s apart, never under ${least} lanes open; ${kinds[0]} patrol cars, ${kinds[1]} SUVs, ${kinds[2]} SWAT trucks`;
 });
 await check('its words come with the voice, one at a time, and are out before the driver\'s thought', () => {
   expect(six.words.map((w) => w[1]).join(' ') + '' === "UNSTOPPABLE HEAT THERE'S NO GOING BACK", 'not the line'); expect(six.words.every((w, i) => !i || w[0] > six.words[i - 1][0]) && six.wordsOut <= six.thought[0], 'the times'); expect(M.LINES.heat6.text.toUpperCase().replace(/[.]/g, '') === six.words.map((w) => w[1]).join(' '), 'they are not the voice\'s'); });

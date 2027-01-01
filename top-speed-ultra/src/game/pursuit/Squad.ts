@@ -82,6 +82,8 @@ export class Squad {
     if (up) { this.first = true; this.freshT = 0; this.spawnT = Math.min(this.spawnT, 0.3); this.wait = Math.min(this.wait, 0.5); }
     this.deck.length = 0;
   }
+  /** the next wave goes out no sooner than `secs` s from now (the interceptor is at work) */
+  hold(secs: number) { this.wait = Math.max(this.wait, secs); }
   /** a breath from outside: the jets */
   breathe(secs: number) { this.air = Math.max(this.air, secs); this.wait = Math.max(this.wait, secs - 1); }
   /** the lanes hardware will be in when you are between `a` and `b` s on (the nitro asks); `follow`: a truck that still

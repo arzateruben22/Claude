@@ -21,6 +21,8 @@ export const LINES = {
   block: { from: 'Unit 20', text: 'Rolling roadblock ahead.' },
   truck: { from: 'Unit 40', text: 'Truck is in front.' },
   wedge: { from: 'Unit 31', text: 'Closing the wedge.' },
+  cut: { from: 'Unit 33', text: "Going around. I'll box them in." },             // (Cutter.ts)
+  charge: { from: 'Unit 9', text: 'Wrong way units. Head on.' },           // (Parked.ts: the first of them in a run)
   strip: { from: 'Unit 7', text: 'Spikes across the lanes.' },
   hit: { from: 'Unit 7', text: 'Tires are gone. Move in.' },
   losing: { from: 'Dispatch', text: "We're losing the suspect." },
