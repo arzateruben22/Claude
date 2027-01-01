@@ -1,0 +1,98 @@
+Mixed controller before retaining the walk/idle state for the intermediate step
+mateo-reyes 30 Hz, peak 0.695 degrees, 1.891 mm [ 108, 'armR' ]
+mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 173, 'armR' ]
+danny-tran 30 Hz, peak 0.436 degrees, 1.903 mm [ 108, 'armL' ]
+danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+marcus-bell 30 Hz, peak 0.352 degrees, 1.673 mm [ 107, 'armL' ]
+marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armL' ]
+kate-morgan 30 Hz, peak 0.430 degrees, 1.832 mm [ 108, 'armL' ]
+kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'foreR' ]
+leila-farahani 30 Hz, peak 0.386 degrees, 1.880 mm [ 107, 'thighL' ]
+leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 170, 'armR' ]
+jas-cruz 30 Hz, peak 0.394 degrees, 1.674 mm [ 108, 'armR' ]
+jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'armL' ]
+chad 30 Hz, peak 0.324 degrees, 1.690 mm [ 107, 'thighR' ]
+chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+
+Mixed controller and ordinary run after
+Standing comparisons: 273000 max displacement mm 0.0877 max angle deg 0.3119
+run mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 16, 'shinL' ]
+run danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 16, 'shinL' ]
+run marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 40, 'shinL' ]
+run marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 40, 'shinL' ]
+run kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 22, 'shinL' ]
+run kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 22, 'shinL' ]
+run leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'armR' ]
+run leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'armR' ]
+run jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 28, 'shinR' ]
+run jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 28, 'shinR' ]
+run chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+run chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+turn/stop/restart mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 173, 'armR' ]
+turn/stop/restart mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 173, 'armR' ]
+turn/stop/restart danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armL' ]
+turn/stop/restart marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armL' ]
+turn/stop/restart kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'foreR' ]
+turn/stop/restart kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'foreR' ]
+turn/stop/restart leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 170, 'armR' ]
+turn/stop/restart leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 170, 'armR' ]
+turn/stop/restart jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'armL' ]
+turn/stop/restart jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 166, 'armL' ]
+turn/stop/restart chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+turn/stop/restart chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+rate PASS 29.55s
+
+Stride response
+PASS mateo-reyes walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 2.96/3.14/3.69/3.19 arm degrees 52/77/94/106 elbow max degrees per 60Hz tick 10.11
+PASS danny-tran walk/jog/run/sprint opposition 0.97/0.97/0.97/0.93 hip cm 1.85/2.48/3.10/3.26 arm degrees 46/70/86/95 elbow max degrees per 60Hz tick 8.82
+PASS marcus-bell walk/jog/run/sprint opposition 0.98/0.98/0.98/0.92 hip cm 3.00/3.20/3.59/3.15 arm degrees 59/75/88/99 elbow max degrees per 60Hz tick 9.85
+PASS kate-morgan walk/jog/run/sprint opposition 0.98/0.97/0.97/0.92 hip cm 2.73/2.71/3.19/3.09 arm degrees 54/75/91/100 elbow max degrees per 60Hz tick 9.35
+PASS leila-farahani walk/jog/run/sprint opposition 0.97/0.97/0.97/0.92 hip cm 2.89/2.93/3.39/3.47 arm degrees 45/70/86/96 elbow max degrees per 60Hz tick 9.62
+PASS jas-cruz walk/jog/run/sprint opposition 0.97/0.97/0.96/0.96 hip cm 1.67/2.21/2.94/3.85 arm degrees 62/74/88/90 elbow max degrees per 60Hz tick 8.07
+PASS chad walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 3.94/3.74/4.03/3.56 arm degrees 59/78/93/104 elbow max degrees per 60Hz tick 9.67
+stride PASS 7.65s
+PASS mateo-reyes air 45 frames, elbow 82.1 degrees, knee speed 897 at 143 change 34984 at 115 launch 765
+PASS danny-tran air 42 frames, elbow 80.0 degrees, knee speed 943 at 163 change 38116 at 137 launch 723
+PASS marcus-bell air 44 frames, elbow 79.3 degrees, knee speed 827 at 96 change 31562 at 102 launch 656
+PASS kate-morgan air 43 frames, elbow 79.7 degrees, knee speed 925 at 153 change 32061 at 30 launch 732
+PASS leila-farahani air 41 frames, elbow 80.3 degrees, knee speed 1004 at 119 change 39156 at 171 launch 771
+PASS jas-cruz air 44 frames, elbow 80.3 degrees, knee speed 1051 at 94 change 39978 at 155 launch 859
+PASS chad air 43 frames, elbow 81.6 degrees, knee speed 881 at 132 change 36406 at 138 launch 690
+run PASS 1.27s
+PASS mateo-reyes elbow [ 63, 82, 86 ] drive [ 77, 94, 106 ] belt cm 0.00 breath 0.755 0.000
+PASS danny-tran elbow [ 63, 80, 85 ] drive [ 70, 86, 95 ] belt cm 0.00 breath 0.755 0.000
+PASS marcus-bell elbow [ 60, 79, 84 ] drive [ 75, 88, 99 ] belt cm 0.00 breath 0.755 0.000
+PASS kate-morgan elbow [ 62, 79, 84 ] drive [ 76, 91, 100 ] belt cm 0.00 breath 0.755 0.000
+PASS leila-farahani elbow [ 62, 81, 84 ] drive [ 71, 86, 96 ] belt cm 0.00 breath 0.755 0.000
+PASS jas-cruz elbow [ 64, 81, 85 ] drive [ 74, 88, 90 ] belt cm 0.00 breath 0.755 0.000
+PASS chad elbow [ 63, 82, 86 ] drive [ 78, 92, 104 ] belt cm 0.00 breath 0.755 0.000
+drive PASS 4.56s
+PASS idle knee 3.4 24.9 elbow 9.8 118.1 speed 224 danny-tran/foreR/110 change 2650 jas-cruz/shinL/99
+PASS walk knee 3.4 81.5 elbow 9.9 35.5 speed 675 jas-cruz/shinL/52 change 30477 danny-tran/shinR/237
+PASS turn knee 3.4 67.0 elbow 9.8 118.1 speed 494 mateo-reyes/shinR/112 change 27248 mateo-reyes/shinR/113
+PASS side knee 3.4 59.6 elbow 9.9 39.9 speed 577 chad/shinL/237 change 34527 chad/shinL/238
+PASS back knee 3.4 71.0 elbow 9.9 34.9 speed 772 jas-cruz/shinL/42 change 27571 chad/shinR/223
+PASS corner knee 3.4 81.5 elbow 9.9 36.5 speed 675 jas-cruz/shinL/52 change 32307 jas-cruz/shinR/86
+PASS jog knee 3.4 100.4 elbow 9.9 87.0 speed 1000 jas-cruz/shinL/36 change 34930 leila-farahani/shinL/99
+joints PASS 11.24s
+PASS idle drift 0.000 cm (jas-cruz at 60) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran at 120)
+PASS walk drift 0.171 cm (chad at 30) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran@30 poses/s at 60)
+PASS side drift 0.000 cm (mateo-reyes at 120) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (marcus-bell at 30)
+PASS back drift 0.035 cm (chad at 30) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (marcus-bell at 120)
+PASS corner drift 0.171 cm (chad at 30) below 0.000 cm (mateo-reyes at 60) gap 0.000 cm (danny-tran@30 poses/s at 60)
+PASS slope drift 0.171 cm (chad at 30) below 0.000 cm (leila-farahani at 60) gap 0.000 cm (chad at 120)
+PASS curb drift 0.171 cm (chad at 120) below 0.000 cm (chad at 30) gap 0.000 cm (kate-morgan at 120)
+feet PASS 26.66s
+549 base transitions, peak first-frame angle 7.44 degrees laugh to laugh foreR root 0.0022 m
+blend PASS 2.21s
+60 Hz normal first response 16.7 ms, vertical range 29.79 mm
+30 Hz normal first response 33.3 ms, vertical range 29.79 mm
+30 Hz reduced first response 33.3 ms, vertical range 0.00 mm
+60 Hz reduced first response 16.7 ms, vertical range 0.00 mm
+120 Hz normal first response 16.7 ms, vertical range 29.79 mm
+120 Hz reduced first response 16.7 ms, vertical range 0.00 mm
+input PASS 0.53s

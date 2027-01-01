@@ -182,6 +182,8 @@ export class Animator {
   private homeX: number;
   private footHeight?: (x: number, z: number) => number;
   private followSwing = 0;
+  private armRun = 0;
+  private armPace = 0;
   private bank = 0;
   private raceTime = 0;
   private effort = 0;
@@ -241,6 +243,15 @@ export class Animator {
   }
 
   play(n: AnimName) {
+    // On a double step the request describes tick two. The first tick
+    // may still be on the other side of the walk/idle threshold.
+    const clock = this.playerClock;
+    this.nextStepPose = null;
+    if (clock && clock.tick-this.lastStep===2 && !this.wasSit && !this.trans &&
+        (n==='walk'||n==='idle') && (this.anim==='walk'||this.anim==='idle')) {
+      this.nextStepPose = n;
+      n = clock.walking ? 'walk' : 'idle';
+    }
     if (n === this.anim) return;
     // If an unfinished action is interrupted, start at its displayed
     // pre-gait pose. Both animation buffers already exist.
@@ -292,7 +303,7 @@ export class Animator {
     this.vx = tx; this.vy = ty; this.vz = tz; this.vyaw = tyaw;
     this.trans = 0; this.sitW = this.anim === 'sit' ? 1 : 0; this.wasSit = this.anim === 'sit';
     this.velX = this.velZ = this.spd = this.accel = this.yawRate = 0; this.moving = false; this.wg = 0; this.runW = 0; this.swing = this.followSwing = this.bank = 0; this.swayX = 0;
-    this.raceTime = this.effort = this.winded = 0;
+    this.raceTime = this.effort = this.winded = this.armRun = this.armPace = 0;
     this.pyInit = false; this.forward = 1; this.lateral = 0;
     this.floorKnown = !this.wasSit;
     if (!this.wasSit) this.floorY = ty;
@@ -302,6 +313,8 @@ export class Animator {
   private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
+  private playerClock?: {tick:number; walking:boolean};
+  private nextStepPose: 'walk'|'idle'|null = null;
   private forward = 1; private lateral = 0;
   private locomote(dt: number, g: THREE.Object3D, mid?: { x: number; y: number; z: number; heading: number }) {
     const tx = mid ? mid.x : g.position.x, ty = mid ? mid.y : g.position.y;
@@ -552,6 +565,7 @@ export class Animator {
     // receives two different positions per draw. Process each position's
     // dynamics once and copy to the visible skeleton only on the last.
     const prev = group.userData.previousStep;
+    this.playerClock = prev;
     if (prev) {
       const count = prev.tick-this.lastStep;
       this.lastStep = prev.tick;
@@ -562,6 +576,7 @@ export class Animator {
         if (count===1 || count===2) dt = 1/60;
       }
     }
+    if (this.nextStepPose) this.play(this.nextStepPose);
     return this.advance(dt,bones,rest,headWorld,group);
   }
 
@@ -800,12 +815,18 @@ export class Animator {
 
   /** what walking and running add above the legs: the pelvis's turn and tilt, the lean, the arms' swing */
   private gaitPose() {
-    const g = this.wg * (1 - this.sitW); if (g < 1e-3 && Math.abs(this.swing) < 1e-3) return;
-    const run = this.runW, F = this.feet, c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
+    const g = this.wg * (1 - this.sitW); if (g < 1e-3 && Math.abs(this.swing) < 1e-3 && this.armRun < 1e-3) return;
+    // A hard release can cross the entire jog band in two ticks. Feet
+    // must respond now. Carry the last arm stroke through the stop, with a
+    // quicker pickup on launch. Keep both on the same underlying stride.
+    const response = this.ease(this.runW > this.armRun ? .066 : .092);
+    this.armRun += (this.runW - this.armRun) * response;
+    this.armPace += (this.spd - this.armPace) * response;
+    const run = this.armRun, F = this.feet, c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
     // how far each foot is ahead of the body, along the body's facing
     const zL = (F[0].x - this.vx) * s + (F[0].z - this.vz) * c, zR = (F[1].x - this.vx) * s + (F[1].z - this.vz) * c;
     const want = clamp((zR - zL) / (2 * Math.max(this.lead, 0.12)), -1, 1) * g;
-    this.swing += (want - this.swing) * this.ease(0.04);
+    this.swing += (want - this.swing) * this.ease(.031);
     const sw = this.swing, style = this.bearing, walk = g*(1-run);
     const carry = this.load*walk, near = this.passing*walk;
     const read = this.lookTarget ? 0 : this.screen*walk;
@@ -828,11 +849,11 @@ export class Animator {
     if (!this.lookTarget) this.rotPost(B.neck,Y, 22*DEG*near);
     this.rotPost(B.armR,Z, 1.6*DEG*Math.max(0,-near));
     this.rotPost(B.armL,Z,-1.6*DEG*Math.max(0,near));
-    const spdK = Math.min(1, this.spd / 1.3);
+    const spdK = Math.min(1, this.armPace / 1.3);
     // Short easy jog, compact running drive, then a longer sprint reach.
     // Pace follows actual speed. No change to the movement controller.
-    const drive = sm((this.spd-2.25)/.83);
-    const sprint = sm((this.spd-3.12)/1.18);
+    const drive = sm((this.armPace-2.25)/.83);
+    const sprint = sm((this.armPace-3.12)/1.18);
     const start = run*sm(this.raceTime/.14)*(1-sm((this.raceTime-.38)/.65));
     const brake = g*sm((-this.accel-1.45)/5)*sm((this.spd-1.0)/.85);
     const loose = this.party ? 1 : this.trained ? 0 : .4;
@@ -867,15 +888,20 @@ export class Animator {
     this.rotPost(B.spine, X, lean * 0.6); this.rotPost(B.chest, X, lean * 0.4); this.rotPost(B.neck, X, -lean * 0.35); this.rotPost(B.head, X, -lean * 0.3);
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
-    const reach = 34 + 7*drive + 7*sprint + 2.4*start;
-    const elbow = 69 + 6*drive + 3*sprint;
-    const amp = mix(24 * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
+    const reach = 36 + 6*drive + 5*sprint + 2.4*start;
+    const elbow = 62 + 6*drive + 4*sprint;
+    const amp = mix(29 * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
     const lag = this.followSwing, bend = style.elbow*DEG*walk;
     const asym = (this.ph[7]/Math.PI-1)*.07;
-    // In a sprint both shoes can be off the ground at the same time.
-    // The arms keep driving even when the free heel folds tight.
-    const pump = mix(sw,-Math.cos(this.phase*2*Math.PI)*g,.76*sprint);
+    // Lead the wrist by a fraction of the stroke, then soften the two
+    // extremes. This broadens the silhouette without keying the arm to a
+    // phase that can jump when a turning shoe has to step off early.
+    const stroke = sw + (sw-lag)*.15;
+    // A short runner's rear heel folds away in flight. Keep the sprint
+    // stroke broad through that interval on a straight at constant speed.
+    const flight = sprint*sm((this.forward-.9)*10)*(1-sm(Math.abs(this.accel)/.8));
+    const pump = mix(stroke*(1.2-.2*stroke*stroke), -Math.cos(this.phase*2*Math.PI)*g, .48*flight);
     const fl = pump*(1+asym), fr = -pump*(1-asym)*(1-.84*carry); // + forward
     const hang = (this.stance ? 0 : 6.5) * DEG * (1-run)*g;
     this.rotPost(B.armL,X,hang); this.rotPost(B.armR,X,hang);
@@ -883,7 +909,7 @@ export class Animator {
     this.rotPost(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
     // Let the elbow pass the ribs. Ease the extra backward pull in,
     // rather than pausing the hand at the middle of each stroke.
-    const recoil = 14-3*loose;
+    const recoil = 12-3*loose;
     this.rotPost(B.armL,X,-amp*fl*post + run*DEG*(-2.5 + recoil*sm(-fl)));
     this.rotPost(B.armR,X,-amp*fr*post + run*DEG*(-2.5 + recoil*sm(-fr)));
     this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), elbow + 7*fl + 4*lag, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), elbow + 7*fr - 4*lag, run)) * DEG * g);
@@ -926,7 +952,7 @@ export class Animator {
     const u = this.trans === 1 ? Math.min(1, this.tT / this.tD) : 1, xs = (u - SIT_LOWER) / (1 - SIT_LOWER);
     const settle = this.highSeat ? 0.08 * Math.sin(Math.PI * sit) : this.trans === 1 && !this.booth && !this.stepOver ? -0.016 * Math.sin(Math.PI * clamp((xs - 0.72) / 0.28)) : 0;
     let y = mix(standY, sitY, sit) + P.root.y + settle + this.benchRise;
-    if (this.runW > 0.01 && this.moving) y -= 0.022 * this.runW * Math.cos(4 * Math.PI * (this.phase - this.duty / 2));
+    if (this.runW > 0.01 && this.moving) y -= (this.blocky ? .032 : .022) * this.runW * Math.cos(4 * Math.PI * (this.phase - this.duty / 2));
     const floor = this.floorY - this.vy;
     this.hipOrigins(rest);
     const hj = J[B.hips];

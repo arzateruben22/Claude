@@ -9,7 +9,7 @@ import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 const broken=process.argv.includes('--break');
 const names=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const kinds=['feet','joints','blend','variety','contact','talk','rate','cost',
-  'input','run','drive','seat','wave','hand','props','react','style','dance'];
+  'input','run','stride','drive','seat','wave','hand','props','react','style','dance'];
 const selected=names.length?names:kinds;
 assert(selected.every(k=>kinds.includes(k)),'Unknown motion check');
 const head=process.env.MOTION_REVISION||execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim();

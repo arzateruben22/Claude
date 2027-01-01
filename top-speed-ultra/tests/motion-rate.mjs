@@ -38,15 +38,26 @@ const grid={
 };
 const set={query:()=>[],clearance:()=>9,ray:()=>1};
 const run={x:0,y:1,run:true};
-function drive(id,hz) {
+function drive(id,hz,turn) {
   const p=actor(id), player=new G.Player(set,grid,()=>false);
   player.place(0,0);
-  let acc=0;
+  let acc=0,tick=0;
+  const stick={x:0,y:0,run:false};
   p.group.userData.previousStep=player.previousStep;
   const out=[];
-  for(let i=1;i<=hz*2;i++){
+  for(let i=1;i<=hz*(turn?6:2);i++){
     acc+=1/hz;
-    while(acc>=G.STEP-1e-8){player.step(run);acc-=G.STEP}
+    while(acc>=G.STEP-1e-8){
+      // Change speed midway through a corner. At tick 215 the stick
+      // restarts on the second of two steps in a 30 Hz draw.
+      const pause=tick<22 || (tick>=195&&tick<215) || tick>=312;
+      const yaw=Math.max(0,Math.min(Math.PI*.5,(tick-82)*.04));
+      stick.x=pause?0:Math.sin(yaw);
+      stick.y=pause?0:Math.cos(yaw);
+      stick.run=tick>=91&&tick<259;
+      player.step(turn?stick:run);
+      tick++;acc-=G.STEP;
+    }
     p.group.position.set(player.x,player.y,player.z);
     p.group.rotation.y=player.heading;
     p.anim.play(player.speed>.15?'walk':'idle');
@@ -55,11 +66,11 @@ function drive(id,hz) {
   }
   return out;
 }
-for(const id of cast){
- const ref=drive(id,60);
+for(const turn of [false,true])for(const id of cast){
+ const ref=drive(id,60,turn);
  for(const hz of [30,120]) {
   let peak=0,mm=0,at=[];
-  const trial=drive(id,hz);
+  const trial=drive(id,hz,turn);
   for(let k=0;k<ref.length;k++) {
     mm=Math.max(mm,trial[k].root.distanceTo(ref[k].root)*1000);
     for(let j=0;j<BONES.length;j++) {
@@ -67,7 +78,7 @@ for(const id of cast){
       if(a>peak){peak=a;at=[k,BONES[j]]}
     }
   }
-  console.log(id,hz,'Hz, peak',peak.toFixed(3),'degrees,',mm.toFixed(3),'mm',at);
+  console.log(turn?'turn/stop/restart':'run',id,hz,'Hz, peak',peak.toFixed(3),'degrees,',mm.toFixed(3),'mm',at);
   assert(mm<1 && peak<1,'Running depends on draw rate');
  }
 }
