@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## 2026-12-31, 5:01 PM PT: live179, Heat 5 and Unstoppable Heat harder, two new police moves
+
+The owner asked for each to be about 20% harder, and for new ways. For the next upload (Build 2), not the version in review.
+
+- **Heat 5** (`src/game/pursuit/table.ts`, `HEAT5_TRAFFIC` 1.8 to 2): more traffic, units 5% faster, reinforcements sooner, the Busted meter
+  quicker and from further off, the truck brakes later and harder. **New, `Cutter.ts`:** an interceptor passes you, swings in front and
+  brakes, only where a lane beside you is free. Measured with `tests/heat5-runs.mjs`: runs ended a minute, average driver 0.81 to 1.01
+  (+25%), strong 0.59 to 0.76 (+29%); drivers who reach Unstoppable Heat, average 43% to 37%, strong 58% to 48%.
+- **Unstoppable Heat:** rows closer together, more traffic. **New, `Parked.ts` `charge`:** half the rows drive at you the wrong way, and one
+  car may swing into your lane. `tests/unstoppable-heat-first.mjs` (time to the first crash, 100 runs each): average 1.79 to 2.19 crashes a
+  minute (+22%), strong 1.79 to 2.08 (+16%). Two lanes stay open at every row.
+- The red words fade out softly, 1 s after each comes.
+- **Tests:** unstoppable-heat 13/13, app shell 20/20, types clean, toured with no page errors. pursuit-crazier keeps the 4 reds ("reading
+  'label'") it had on live178. **Two checks in unstoppable-heat.mjs changed with the request:** rows may be 2.3 s apart (was 2.8), and the
+  average speed is taken up to the first crash over four runs (one run before). The 200-run Heat proofs (`max-heat-runs.mjs`) were not
+  finished at this entry. The new radio lines have no recorded voice (ElevenLabs is out of credits).
+- Sunday's list is in `owner-refs/briefs/sunday-2027-01-03.md`.
+
 ## 2026-12-31, about 4 PM PT: version 1.0 submitted to App Review
 
 The owner's word. Manual release: nothing is public until the owner presses Release. Still to confirm: both items are in the submission, and 10 minutes of Pursuit on the iPhone. A fix during review means Build 2 from the Mac. Next project: the Ultra graphics upgrade.
