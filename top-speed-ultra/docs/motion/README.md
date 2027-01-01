@@ -8,6 +8,19 @@ Run `node tools/motion/build.mjs tests/out/motion/site` from `top-speed-ultra`. 
 
 Choose a person, action, camera, step rate and playback rate. Pause and press Step to advance exactly one simulation tick. Each floor interval is 10 cm. The speed slider selects a straight path to test different paces. Turn on the skeleton or contact dots to check where a foot takes weight. The studio uses level-one bodies. It cannot show every effect added by a venue, an actual device's performance, or differences in crowd update frequency.
 
+### Compare the new stride
+
+Select **Front + side**, then move **Travel speed**. This switches the viewer to **Free speed**. Watch the hands and opposite shoes in the side view. Switch to **¼×** to see where the elbow changes direction. The normal outdoor controls reach 3 m/s.
+
+| m/s | What to watch |
+| ---: | --- |
+| 1.35 | The wrist follows a wide, relaxed shoulder swing. |
+| 2.30 | Elbows fold as the jog starts. |
+| 3.00 | Watch the feet leave the floor and the rear heel lift. |
+| 4.30 | Check sprint reach, then slide to zero to see the arms finish the stroke. |
+
+For a stop with player input, select **Stop**. **Recover** shows the change in breathing after a longer run. Use **Clap** on Tyrone to check how the wrists meet and release.
+
 ## Review samples
 
 * [Standing](review/standing.mp4) and [sheet](review/rest-3.jpg). Compare hand and shoulder timing on the front and side cameras.

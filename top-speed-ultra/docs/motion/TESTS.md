@@ -23,6 +23,8 @@ All names below refer to `tests/motion-<name>.mjs`. The [runner](../../tools/mot
 | blend | Pass, [fault detected](review/negative-walk.log) | 49 base pairs and 500 seeded switches. Overlay combinations remain incomplete |
 | variety | Pass, fault detected | 20 standing traces and 20 equal-speed walks, each 60 seconds. The neighbor check uses groups of five |
 | rate | Pass, fault detected | 30, 60 and 120 Hz common output times on seven rigs |
+| stride | [Pass](review/stride-27.txt), [fault detected](review/palm-27.txt) | Seven characters at four paces. Compares forward separation of the wrists with the opposite ankles, shoulder sweep, hip rise and abrupt sprint release |
+| clap | [Pass and fault detected](review/palm-27.txt) | Block palm contact planes for seven body shapes at three rates. Wrist displacement by 4 cm removes all measured contacts |
 | contact | Pass, [fault detected](review/wave-negative.txt) | Rig markers. Separately see the [skinned handshake](review/contact-mesh-d.log). Actual door contact is unverified |
 | talk | [Pass](review/speech-timing-3.txt), fault detected | Synthetic dialogue and cue timing, no recorded voice test |
 | input and run | [Pass](review/stick.txt) | Simulation stick through the Player, with no device or screen latency |
@@ -63,3 +65,9 @@ The [31-file check](review/checked-types.txt) reported zero diagnostics. It chec
 | Solver 97964951f | 28,192,583 | `0b205ca49cf7275d29e7a1a495d5a3acabeec48ff406fa63d203fc51c3eada47` |
 
 The raw page grew 34,597 bytes. This measures HTML, not the installed app. The last game source change for this build was 97964951f. The later documentation and measurement tools are excluded.
+
+### Arcade gait and hand contact
+
+At `6ab56dc9c`, [all 31 checked sources](review/types-6ab.txt) had zero TypeScript diagnostics. The [earlier gait checkpoint](review/stride-27.txt) includes a 30 Hz frame in which the second step crosses the idle threshold. Keeping the intermediate step's state corrected a visible timing difference. All seven actors matched the 60 Hz reference to 0.001 mm and 0.001° on the straight and turning controller runs. The standing comparison used 273,000 bone samples. Its largest differences were 0.088 mm and 0.312°.
+
+For the shoulder test, the wrist and ankle scores are the normalized dot products of the two forward separation traces. The opposite hand leads when the score approaches +1. The current walk, jog and run scores range from 0.96 to 0.98. At 4.30 m/s, the wider sprint scores 0.91 to 0.96. The walk sweeps through 45° to 62° across the seven rigs. The faster outdoor run sweeps through 86° to 94°.
