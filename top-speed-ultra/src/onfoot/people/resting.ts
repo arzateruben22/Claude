@@ -50,12 +50,14 @@ export function socialAct(t: number, slot: number) {
 export function socialStart(ph: number[], epoch: number) {
   return epoch*18 + 6.5 + 5.8*Math.sin(epoch*1.83+ph[9]);
 }
-export function fidget(q: Quaternion[], ph: number[], t: number, k: number, left: Vector3, right: Vector3, looking: boolean, slot: number) {
+export function fidget(q: Quaternion[], ph: number[], t: number, k: number, left: Vector3, right: Vector3, looking: boolean, slot: number, sinceStop: number) {
   if (k < .001) return;
   const clock = slot < 0 ? t + ph[10]*3.9 : t, period = slot < 0 ? 13.7 + .64*ph[8] : 18;
   const n = Math.floor(clock/period);
   const u = slot < 0 ? clock - n*period - 3.1 - 3*Math.sin(n*2.1+ph[9]) : clock - socialStart(ph,n);
-  if (u < 0 || u > 3.8) return;
+  // Do not enter a scheduled scratch or cuff check halfway through it
+  // when a walk ends. First let the arms hang after the settling step.
+  if (u < 0 || u > 3.8 || u+.65 > sinceStop) return;
   const act = slot < 0 ? (n*5 + Math.floor(ph[6]*10))%6 : socialAct(clock,slot);
   const side = Math.sin(n*1.8+ph[5]) > 0 ? 1 : -1;
   const gaze = looking ? 0 : k*envelope(u,.32,1.43,.8);

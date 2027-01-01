@@ -14,7 +14,9 @@ export async function loadRig(src = root) {
     ${src===root ? "export {strideStyle,regularSeed} from './src/onfoot/people/strideStyle';export {NAME_INFO} from './src/onfoot/guests/names';export {startBeat,stopBeat,advanceBeat} from './src/onfoot/engine/dance-clock'; export {DANCES,STAFF_CLIPS} from './src/onfoot/engine/sim/clips'; export { signals } from './src/onfoot/people/gesture'; export { Utterance } from './src/onfoot/people/utterance'; export { meet, handPoint, reachPalm } from './src/onfoot/people/meeting'; export { socialAct, socialStart } from './src/onfoot/people/resting';" : ""}
     export { castPerson } from './src/onfoot/cast';
     export { LOOKS } from './src/onfoot/blocky/spec';
-    export { blockyRig, layout } from './src/onfoot/blocky/figure';
+    export { blockyRig, layout, HAND_GROW, inSuit } from './src/onfoot/blocky/figure';
+    export { HandRig } from './src/onfoot/blocky/figure-hands';
+    export { SUIT_GROW } from './src/onfoot/blocky/shape';
     export { ClipLayer, CLIP_SECONDS } from './src/onfoot/engine/sim/clips';
   `,resolveDir:src},format:'esm',platform:'node',bundle:true,outfile:out,loader:{'.glb':'dataurl','.webp':'empty'}});
   return import(pathToFileURL(out).href);

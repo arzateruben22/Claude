@@ -50,4 +50,25 @@ for(const id of cast) {
     'elbow max degrees per 60Hz tick',peak.toFixed(2));
   if(!good)failures.push(id);
 }
+// The idle clock continues during travel. A scheduled fidget must not
+// enter at full height just because the walk ended during its hold.
+for(const id of cast){
+  const p=actor(id),b=p.sk.bones;
+  const v=new Three.Vector3(),w=v.clone();
+  let below=Infinity;
+  for(let i=0;i<108;i++){
+    const moving=i>=15&&i<69;
+    if(moving)p.group.position.z+=1.4/60;
+    p.anim.play(moving?'walk':'idle');
+    p.update(1/60);
+    if(i<81)continue;
+    if(broken&&i===89)b[B.handL].position.y+=.6;
+    for(const [a,h] of [[B.armL,B.handL],[B.armR,B.handR]]){
+      const drop=b[a].getWorldPosition(v).y-b[h].getWorldPosition(w).y;
+      below=Math.min(below,drop);
+    }
+  }
+  console.log(id,'minimum wrist drop below shoulder after walk cm',(100*below).toFixed(1));
+  if(below<.2)failures.push(id);
+}
 assert.deepEqual(failures,[],'Gait opposition, spring or release');

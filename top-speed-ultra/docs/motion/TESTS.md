@@ -68,6 +68,6 @@ The raw page grew 34,597 bytes. This measures HTML, not the installed app. The l
 
 ### Arcade gait and hand contact
 
-At `6ab56dc9c`, [all 31 checked sources](review/types-6ab.txt) had zero TypeScript diagnostics. The [earlier gait checkpoint](review/stride-27.txt) includes a 30 Hz frame in which the second step crosses the idle threshold. Keeping the intermediate step's state corrected a visible timing difference. All seven actors matched the 60 Hz reference to 0.001 mm and 0.001° on the straight and turning controller runs. The standing comparison used 273,000 bone samples. Its largest differences were 0.088 mm and 0.312°.
+At `6ab56dc9c`, [all 31 checked sources](review/types-6ab.txt) had zero TypeScript diagnostics. The [earlier gait checkpoint](review/stride-27.txt) includes a 30 Hz frame in which the second step crosses the idle threshold. Keeping the intermediate step's state corrected a measurable timing difference. All seven actors matched the 60 Hz reference to 0.001 mm and 0.001° on the straight and turning controller runs. The standing comparison used 273,000 bone samples. Its largest differences were 0.088 mm and 0.312°.
 
 For the shoulder test, the wrist and ankle scores are the normalized dot products of the two forward separation traces. The opposite hand leads when the score approaches +1. The current walk, jog and run scores range from 0.96 to 0.98. At 4.30 m/s, the wider sprint scores 0.91 to 0.96. The walk sweeps through 45° to 62° across the seven rigs. The faster outdoor run sweeps through 86° to 94°.

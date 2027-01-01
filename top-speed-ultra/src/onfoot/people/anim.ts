@@ -115,6 +115,7 @@ export function carryStep(group: THREE.Object3D, dt: number) {
 export class Animator {
   anim: AnimName = 'idle';
   private restSlot = -1; private restClock = 0;
+  private lastStop = -Infinity;
   private prev: AnimName = 'idle';
   private blend = 1;
   private holdBlend = false;
@@ -253,6 +254,7 @@ export class Animator {
       n = clock.walking ? 'walk' : 'idle';
     }
     if (n === this.anim) return;
+    if (this.anim === 'walk' && n === 'idle') this.lastStop = this.t;
     // If an unfinished action is interrupted, start at its displayed
     // pre-gait pose. Both animation buffers already exist.
     this.holdBlend = (this.blend < 1 || this.trans !== 0) && this.inited;
@@ -569,7 +571,9 @@ export class Animator {
     if (prev) {
       const count = prev.tick-this.lastStep;
       this.lastStep = prev.tick;
-      if (this.inited && dt > 0 && dt < .05 && !this.wasSit && !this.trans &&
+      // A paused redraw is also a duplicate tick. Re-solving the knees
+      // against the same contact moved the hips up to 23 mm on resume.
+      if (this.inited && (dt > 0 || (!count && dt === 0)) && dt < .05 && !this.wasSit && !this.trans &&
           (this.anim==='walk' || this.anim==='idle' || this.anim==='turn')) {
         if (!count && dt < 1/60) return this.gaze;
         if (count===2) this.advance(1/60,bones,rest,headWorld,group,prev);
@@ -1188,7 +1192,7 @@ export class Animator {
         rotate(P,B.armR, X, (hang + 1.4*Math.sin(t*.37+ph[10])) * DEG * k);
         rotate(P,B.handL, X, 4 * DEG * Math.sin(t*.29+ph[11]) * k);
         rotate(P,B.handR, X, 4 * DEG * Math.sin(t*.33+ph[0]) * k);
-        fidget(P.q, ph, this.restClock, k*sm((this.t-.65)/.75)*(1-this.signals.priority)*(1-sm(this.winded/.25))*(1-(this.voice?.lean ?? 0)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot);
+        fidget(P.q, ph, this.restClock, k*sm((this.t-.65)/.75)*(1-this.signals.priority)*(1-sm(this.winded/.25))*(1-(this.voice?.lean ?? 0)), this.armFlexL, this.armFlexR, !!this.lookTarget, this.restSlot, this.t-this.lastStop);
       }
     }
     if (n === 'talk' || n === 'laugh') {

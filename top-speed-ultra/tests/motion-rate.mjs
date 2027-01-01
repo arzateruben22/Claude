@@ -62,6 +62,12 @@ function drive(id,hz,turn) {
     p.group.rotation.y=player.heading;
     p.anim.play(player.speed>.15?'walk':'idle');
     p.update(1/hz);
+    // Freeze during a turn and again at full speed. Only the alternate
+    // renders see these extra draws. Their clocks and contacts must still
+    // agree with the uninterrupted 60 Hz drive before and after resuming.
+    if(turn&&hz!==60&&(i===2*hz||i===4*hz)){
+      for(let paused=0;paused<12;paused++)p.update(0);
+    }
     if(i%(hz/30)===0)out.push({q:p.sk.bones.map(b=>b.quaternion.clone()),root:p.sk.root.position.clone()});
   }
   return out;

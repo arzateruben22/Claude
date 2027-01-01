@@ -14,7 +14,9 @@ const [tag='patio', duration='60', mode='still', rate='15'] = process.argv.slice
 const fps=Number(rate), seconds=Number(duration), walk=mode==='walk';
 assert.match(tag,/^[a-z0-9-]+$/);
 assert(['walk','still'].includes(mode)&&Number.isInteger(fps)&&fps>=10&&fps<=30&&seconds>0);
-const site=resolve('dist/sportsbar/sportsbar.html');
+// A snapshot keeps capture independent of another production build's
+// cleanup of dist. The take manifest includes the exact page hash.
+const site=resolve(process.env.MOTION_VENUE_PAGE||'dist/sportsbar/sportsbar.html');
 const dir=resolve('tests/out/motion',tag);
 mkdirSync(dir,{recursive:true});
 const meta={siteSHA256:createHash('sha256').update(readFileSync(site)).digest('hex'),mode,fps,seconds,frames:0};
@@ -29,7 +31,11 @@ try {
   page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
   await page.addInitScript(()=>{ let seed=99173; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296); });
   await page.goto(pathToFileURL(site).href+'?quality=low&day=Sat&hour=21&hint=0',{timeout:600000});
-  await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError);
+  console.log(new Date(),'Waiting for venue setup and shader warm-up');
+  // Allow a cold software renderer to finish before starting the take.
+  // No setup time contributes to the film or its simulation clock.
+  await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,undefined,{timeout:1800000});
+  console.log(new Date(),'Venue ready');
   meta.camera=await page.evaluate(walk=>{
     if(window.__onfootError)throw Error(window.__onfootError);
     const o=window.__onfoot;
