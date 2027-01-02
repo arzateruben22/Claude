@@ -1,0 +1,23 @@
+Seven standard rigs, then the separately built dressed driver on both tiers
+mateo-reyes 394 draws 0.0000 mm 0.0000 degrees armL@468
+danny-tran 394 draws 0.0000 mm 0.0000 degrees armR@122
+marcus-bell 394 draws 0.0000 mm 0.0000 degrees foreR@232
+kate-morgan 394 draws 0.0000 mm 0.0000 degrees armR@440
+leila-farahani 394 draws 0.0000 mm 0.0000 degrees armR@430
+jas-cruz 394 draws 0.0000 mm 0.0000 degrees chest@146
+chad 394 draws 0.0000 mm 0.0000 degrees chest@116
+driver-ultra 394 draws 0.0000 mm 0.0000 degrees handL@115
+driver-retro 394 draws 0.0000 mm 0.0000 degrees handL@115
+
+Intentional 35 mm root displacement after step 125, failures expected
+mateo-reyes 394 draws 35.0000 mm 0.0000 degrees armL@468
+danny-tran 394 draws 35.0000 mm 0.0000 degrees armR@122
+marcus-bell 394 draws 35.0000 mm 0.0000 degrees foreR@232
+kate-morgan 394 draws 35.0000 mm 0.0000 degrees armR@440
+leila-farahani 394 draws 35.0000 mm 0.0000 degrees armR@430
+jas-cruz 394 draws 35.0000 mm 0.0000 degrees chest@146
+chad 394 draws 35.0000 mm 0.0000 degrees chest@116
+driver-ultra 394 draws 35.0000 mm 0.0000 degrees handL@115
+driver-retro 394 draws 35.0000 mm 0.0000 degrees handL@115
+AssertionError [ERR_ASSERTION]: Varying frame interval changed a displayed player pose
+9 !== 0

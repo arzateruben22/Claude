@@ -29,3 +29,9 @@ sh tools/motion/turn-pair.sh tests/out/motion/driver-take tests/out/motion/regul
 ```
 
 The paired film used the earlier Danny take from the 15-second run reel. The script checks finite joint readings, identical input phases, sample times and measured speeds at all 150 frames. It requires FFmpeg with drawtext and DejaVu Sans Bold. It does not interpolate poses. The review capture uses fixed simulation time, two steps per frame. It cannot measure an iPhone frame rate.
+
+## Mixed refresh rates
+
+Run `node tests/motion-cadence.mjs` for the regular cast. Add `--chad=/path/to/od-chad/top-speed-ultra` to also run the dressed driver in Ultra and Retro using the Part 4 controller. Append `--break` to displace the root by 35 mm after step 125.
+
+[Recorded results](review/cadence.txt) compare each displayed pose to the same moment of its own 60 Hz reference on an unobstructed flat road. The eight-second test includes 30, 60 and 120 Hz intervals in one run, irregular tick boundaries, up to four controller steps per draw, paused redraws and a stop, reversal and restart. All 3,546 comparisons were inside 1 mm and 1 degree. Deliberate displacement failed for every rig. These figures measure consistency across draw schedules. They do not measure display latency or actual frame rate.
