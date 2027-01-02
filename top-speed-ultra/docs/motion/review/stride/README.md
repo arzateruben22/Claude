@@ -41,3 +41,9 @@ The expanded contact suite now has 162 trials. One problem only appeared after a
 The mixed-rate check compared 394 displayed poses per rig against a single-step replay on seven ordinary figures and the dressed driver in both settings. All differences rounded to 0.0000 mm and 0.0000°. This verifies animation state under irregular drawing, separate from throughput or battery use.
 
 [Play the walk from the front and side](OC-Ultra-Walk.mp4) • [six points along the walk](Walk.jpg). The paired 1.4 m/s walk uses the same 240 positions on both sides, from a short launch to the release. Compare 6e2283408 to 83d8febd2. Pass `--walk` to both stride-film and stride-pair to reproduce the second example.
+
+## Follow through with the elbows
+
+The rear view in the second recording shows daylight between the elbows and the body. In the first paired film the elbow returned close to the ribs, particularly as the hand passed the belt. The new pass opens the shoulder by up to 8° more at full speed, adds up to 4° of elbow bend and lets the rear elbow go another 4° back. Those offsets build up with speed. They do not change the walk, the crowd, the separately fitted Chad or a standing pose.
+
+[Acceleration](steady.jpg) • [full run](turn.jpg) • [turn and side view](front.jpg). In each sheet the upper row uses the previous arm swing. The new swing is below. The frames are sampled at matching simulation ticks. The original 83d8febd2 animation on seven regular rigs gave a mean elbow span between 1.176 and 1.208 times the shoulder span during the straight. That rose to 1.281 through 1.332. Danny's highest wrist rose another 16 mm while his leg tests, period and speed stayed the same. The new 1.24 to 1.42 check tests the chosen silhouette on these bodies. The numbers are studio measurements of our characters, not joint data from the recording.

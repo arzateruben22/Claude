@@ -1044,7 +1044,7 @@ export class Animator {
     // Carry the front wrist to collar height and let the rear hand
     // fall past the waist. Keep a visible space at the elbows.
     const reach = 36 + 6*drive + 5*sprint + 2.4*start + 6*express;
-    const elbow = 62 + 6*drive + 4*sprint + 9*express;
+    const elbow = 62 + 6*drive + 4*sprint + 13*express;
     const amp = mix((29 + 3.2*amble) * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
     const lag = this.followSwing, bend = DEG*(style.elbow*walk + amble*(3.5+2.5*(1-sw*sw)));
@@ -1064,7 +1064,7 @@ export class Animator {
     this.rotPost(B.handR,X,DEG*(-lag*3.3 + (sw-lag)*10));
     // Let the elbow pass the ribs. Ease the extra backward pull in,
     // rather than pausing the hand at the middle of each stroke.
-    const recoil = 12-3*loose;
+    const recoil = 12-3*loose+4*express;
     this.rotPost(B.armL,X,-amp*fl*post + run*DEG*(-2.5 + recoil*sm(-fl)));
     this.rotPost(B.armR,X,-amp*fr*post + run*DEG*(-2.5 + recoil*sm(-fr)));
     this.rotPost(B.foreL, this.armFlexL, -(mix(2 + 12 * Math.max(0, lag), elbow + 7*fl + 4*lag, run)) * DEG * g); this.rotPost(B.foreR, this.armFlexR, -(mix(2 + 12 * Math.max(0, -lag), elbow + 7*fr - 4*lag, run)) * DEG * g);
@@ -1079,8 +1079,8 @@ export class Animator {
     this.rotPost(B.handR,Y,-set*(8-3*lag));
     this.rotPost(B.handL,X,-set*(sw-lag)*8);
     this.rotPost(B.handR,X,set*(sw-lag)*9);
-    this.rotPost(B.armL,Z,set*(2.1*loose-2.5*fl + 5*express));
-    this.rotPost(B.armR,Z,-set*(2.0*loose-2.5*fr + 5*express));
+    this.rotPost(B.armL,Z,set*(2.1*loose-2.5*fl + 13*express));
+    this.rotPost(B.armR,Z,-set*(2.0*loose-2.5*fr + 13*express));
     this.rotPost(B.foreL,this.armFlexL,-bend);
     this.rotPost(B.foreR,this.armFlexR,-bend - 9*DEG*carry);
     this.rotPost(B.clavL, Y, -3 * DEG * fl * g); this.rotPost(B.clavR, Y, -3 * DEG * fr * g);

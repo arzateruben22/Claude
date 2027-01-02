@@ -488,3 +488,9 @@ NEXT. Verify overlapping blinks and vowels, then measure the latest rig cost and
 The [blink comparison](review/speech/BLINK.md) caught all 15 of the disappearing open mouth poses in the control. The revised material reuses the original closed eyelids without replacing the speaking mouth. All 45 software-rendered comparisons across seven printed faces passed. The camera, expression state and lighting were held constant. The full body used one draw per isolated model. The separate guest and sculpted systems remain outside that evidence.
 
 NEXT. Review the wider arm stroke against the phone recording. Record the three rig cost trials including the over-budget sample. Recheck the new source and the separate production build, which predates these face edits.
+
+### 1 January 2027, 18:47 Pacific • rear arm stroke
+
+A second visual review flagged the narrower elbows in the first run. [Three paired views](review/stride/README.md) show the added room on each side of the ribs. All seven regular figures cleared the joint and launch checks in the isolated trial. First render resolved an original module through a link. The bundle was checked and that control was kept separately from the second render, which contains the widened stride. Both used 240 matching inputs.
+
+NEXT. Re-run the full movement checks and the width control against the earlier revision. Check the updated standalone viewer, repeated CPU samples and production builds.
