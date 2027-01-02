@@ -79,3 +79,16 @@ node tools/motion/replay.mjs play28 30
 ```
 
 The replay uses the first four takes, keeps their original timing and confirms all 480 output pictures. The separate [Tyrone applause sample](review/clap-28.jpg) shows a full hand separation and return in 12 successive images.
+
+### Matched comparison
+
+The [source record](review/OC-Ultra-motion-comparison.json) identifies the archived reference and both newer builds. The viewer from 6ab56dc9c recorded the wave, conversation, seat transfer and dance. The four locomotion chapters use the db219b0c7 viewer and the newer 30 fps recordings above. All the original shots on the left are from the same 55addddc6 baseline.
+
+Run the standard comparison first with the earlier viewer and then specify the newer reel folder as the final argument.
+
+```sh
+node tools/motion/compare.mjs tests/out/motion/studio27 compare27
+node tools/motion/compare.mjs tests/out/motion/studio27 compare27 play28
+```
+
+The 15 fps camera first samples after four ticks of the 60 Hz simulation. The 30 fps camera reaches that instant in its second picture. The comparison therefore uses pictures 2, 4, 6 and so on from the faster camera. Both sides run at quarter speed. The file has eight 15 second chapters and a 24 fps playback clock.

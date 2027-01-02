@@ -352,3 +352,9 @@ Version db219b0c7 built to tests/out/motion/stride28-studio/index.html. Size 2,0
 ## Jan 1 · 16:13 PT · Real-speed proof
 
 The 30 fps reel runs 16 seconds over 480 frames. Checked all four movement samples at one-second intervals and successive frames during each action. I also inspected Tyrone's new clap at frames 26 through 37. The inner edges of the hands now come together at chest height before separating again. Those takes use the db219b0c7 viewer and the ordinary character bodies. The separate Part 4 actor is excluded. A 30 fps capture does not establish that a phone sustains that rate.
+
+## Jan 1 · 16:17 PT · Matched comparison and small screens
+
+The [two-minute reel](review/OC-Ultra-motion-comparison.mp4) is now recut with the four corrected db219b0c7 gait takes. The remaining four chapters keep the reviewed 6ab56dc9c footage. The record includes both viewer hashes. The encoded file is 5,331,463 bytes, H.264, 928 × 416 at 24 fps with 2,880 pictures. I checked the updated side-by-side frame at 36.2 seconds. Danny ends with his hands by his sides on the new take.
+
+In touch-enabled desktop Chromium I ran the downloaded studio at 375 × 667 and 667 × 375 and inspected both [portrait](review/phone-portrait.png) and [landscape](review/phone-landscape.png) images. No controls overflowed horizontally. There were 233 people, 77 movements, no external requests and no page errors. Stepping at 30 Hz advanced the expected interval. The dark suit still shows small flecks in this viewer. Phone hardware remains untested. The real patio camera has restarted. Next check its frames, finish the game and Lot 57 builds and rerun the fault tests.
