@@ -747,3 +747,9 @@ The isolated game build subsequently passed with the large chunk warning. The [p
 The [latest night study](review/face-58/three.jpg) keeps the face response and adds a separate strand reflection. I reviewed noon, sunset and night for both settings, then checked the records and the source mask. I chose the third image. The two downloads in the review are under 20 MB each. Each entry was unpacked and checked byte for byte.
 
 NEXT. Finish the final game59 build and package fault checks. Do not open the preview by default. Independent likeness, movement, phone and integration checks remain outstanding.
+
+## 2 January, 02:03 Pacific. Eye movement and source master
+
+The [revised viewer](review/face-58/Chad-3D.zip) includes the procedural master. The [new tests](review/face-58/gaze.txt) verify that a glance leaves the position buffer alone and a blink changes it. Earlier actor means exceeded one millisecond under load. The next run was below one millisecond on average, with slower batches remaining. Seven head shots match the last viewer exactly. I reviewed both full-body shots as well. The archive now has 75 members and remains below 16 MB.
+
+NEXT. Collect prod60 and keep the 81ca3b75a build record too. The separate branches do not establish cross-game parity, release memory, a cold phone load or a sustained 1 ms per frame.

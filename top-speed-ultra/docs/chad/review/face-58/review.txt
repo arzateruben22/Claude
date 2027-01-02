@@ -80,5 +80,5 @@ Fresh GLB import and injected texture faults
 {"tier":"Chad__far","calls":1,"triangles":2496,"atlases":1,"textured":1,"width":1024}
 PASS four neutral GLB scenes, shared decoded skin textures, triangle and draw limits
 
-Chad-3D.zip 7 members verified 14255310 a40e3f50e55501ff1c3db60279dbb7549ac8d10d9404d4ee783523f19da4181c
+Chad-3D.zip 75 members verified 15565911 c03940236979639bdacfeaa56ef2a7b826f3f07515b7a54c09961fe13201576d
 Chad-Portraits.zip 19 members verified 19825901 5034e8be88db9c35ac9f1ab6267b2f94dbc18eacf27230db764335be59ef2863

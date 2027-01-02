@@ -62,3 +62,13 @@ The final shader samples the packed strand area only. No extra material, image, 
 These are actual standalone venue renders with cached maps. For the final comparison the candidate shader text was substituted directly in the compiled club and the same change applied to the source. The Retro renderer process recorded success. Its surrounding shell reported an inconsistent exit status, so the saved records were independently checked for actor selection, time, feet, contacts, lamp response and errors. The corresponding night screenshots were inspected. Three delayed Retro starts and one delayed Ultra start during the study used the original driver as intended. None of the captures establishes a cold-start guarantee.
 
 The forelock is still tidier than the reference. The stylized cheek and ear read more clearly on the roof than in the club. Retro has a coarse hair part, the sunset is hot on the collar, and the lower suit remains dark at night. The original character is still the default.
+
+## Gaze and update cost
+
+The packed viewer and source include one more CPU change. Rows of the same eye share the same lid curves. The model evaluates the fixed parts once and sends only the changing attributes when the iris moves. Blinks, speech and facial expressions still update the shape.
+
+[Recorded checks](gaze.txt) include 360 poses each on Ultra, Retro and middle detail. Position, color and UV buffers matched the earlier code byte for byte. For each level, 140 of those poses avoided marking positions for upload. The viewer's seven face screenshots are identical down to the PNG bytes. The full-body pictures differ during the idle animation.
+
+The original host run exceeded the 1 ms mean on four Ultra actions. The revised sample averaged 0.140 to 0.825 ms in Ultra and 0.099 to 0.408 ms in Retro. Some 60-frame batches still averaged over 1 ms. Other jobs finished between samples, so these times do not isolate the effect of the change. They include the actor and matrices, excluding graphics uploads and rendering. No physical phone measurement was available.
+
+The Master folder inside the model ZIP contains the procedural character source, tools, textures and provenance. It depends on the surrounding project. Chad.html works independently.

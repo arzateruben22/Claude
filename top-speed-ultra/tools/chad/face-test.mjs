@@ -68,8 +68,14 @@ function test(level,cap){
   face.pose();const lifted=aperture();
   face.pose('calm','rest',0,1);assert(aperture()<lifted*.4);
   face.pose('calm','rest',0,0,[-1,0]);const left=c.slice(eye.start*3,eye.end*3);
+  const version=geo.attributes.position.version,stationary=p.slice();
   face.pose('calm','rest',0,0,[1,0]);assert.notDeepEqual(c.slice(eye.start*3,eye.end*3),left);
   assert(p.every(Number.isFinite)&&c.every(Number.isFinite));
+  assert.deepEqual(p,stationary,'Gaze alone moved the eyelids');
+  assert.equal(geo.attributes.position.version,version,'Gaze alone requested a full position upload');
+  face.pose('calm','rest',0,.6,[1,0]);
+  assert(geo.attributes.position.version>version,'Blink did not request new geometry');
+  assert.notDeepEqual(p,stationary,'Blink left eyes open');
   // Gaze must move both irises, without running off the reserved island.
   const eyes=ranges.filter(r=>r.part==='eye');
   assert.equal(eyes.length,2);

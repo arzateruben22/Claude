@@ -1,6 +1,10 @@
 # Chad in motion
 
-Start with [the new 12-second run](review/Chad-run.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
+Start with the [current head, night captures and downloads](review/face-58/README.md). The [viewer, source master and films](review/face-58/Chad-3D.zip) include the revised controls. The [portrait set](review/face-58/Chad-Portraits.zip) includes six original game views. Chad remains an opt-in preview.
+
+## Earlier movement review
+
+[The earlier 12-second run](review/Chad-run.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
 
 Watch the step from walking into a jog at four seconds. In the sprint around eight seconds the watch rises towards the shirt and the other arm opens behind him. The relaxed arms settle back against his sides at the stop. The new film was rendered at 24 fps from 60 simulation ticks per second. Its SHA-256 is 49a6e0f472e0af16098acd0762d8a90f09922701d02ec1453ccc8e70f8c6266f. See the [decode and edge checks](review/steps/film.txt) and [sixteen matching samples](review/steps/samples.txt).
 

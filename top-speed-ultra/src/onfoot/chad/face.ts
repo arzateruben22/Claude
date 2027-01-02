@@ -40,6 +40,18 @@ const aperture=(t:number)=>Math.max(0,1-t*t);
 // same shallow arc between the two original corners of the eye.
 const closedLid=(t:number)=>eyeAxis(t)-1.03*aperture(t);
 
+// Columns along the same eyelid share one curve across every row and
+// both eyes. Keep the static profile in doubles so the live pose rounds
+// only once, when it writes the display buffer.
+function eyeColumns(width:number){
+  return Array.from({length:width},(_,i)=>{
+    const t=2*i/(width-1)-1;
+    return {span:aperture(t),line:closedLid(t),lo:lidHeight(t,0),hi:lidHeight(t,1),
+      side:t*14.99+.62,corner:1-.35*step(.26,.97,t),inner:step(-.63,-.97,t)};
+  });
+}
+const nearEye=eyeColumns(33),smallEye=eyeColumns(13),lidProfile=eyeColumns(17);
+
 // Split a single existing row at the lip seam. Both lip borders and the
 // receding lining have exactly the same end points, including in a profile.
 export function mouth(s:Surface,q:Level){
@@ -153,7 +165,9 @@ export function attachFace(group:THREE.Group){
     const a=expression[mood]??expression.calm,b=speech[viseme]??speech.rest;
     const s=viseme==='rest'?0:unit(strength),close=unit(blink),gx=signed(gaze[0]),gy=signed(gaze[1]);
     const fresh=lastMood!==mood;
-    if(lower&&upper&&oral&&(fresh||lastV!==viseme||lastS!==s)){
+    const reshape=fresh||lastBlink!==close;
+    const speaking=lower&&upper&&oral&&(fresh||lastV!==viseme||lastS!==s);
+    if(speaking){
       const gap=a[0]*(1-s)+b[0]*s, stretch=a[1]*(1-.8*s)+b[1]*s, pout=a[2]*(1-s)+b[2]*s;
       const teeth=a[9]*(1-s)+b[3]*s, tongue=b[4]*s, tuck=b[5]*s;
       for(let k=0;k<w.length;k+=11){
@@ -191,43 +205,43 @@ export function attachFace(group:THREE.Group){
       const opened=(1-close)*a[8];
       for(let eye=0;eye<eyes.length;eye++){
         const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?33:13;
+        const curve=width===33?nearEye:smallEye;
         // His smile lifts one cheek. The eye above it narrows a touch.
         const open=Math.max(.012,opened*(mood==='smirk'&&sign>0?.963:1));
         for(let i=r.start;i<r.end;i++){
-          const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
-          const line=closedLid(t);
+          const j=i*3,{span,line,side,corner,inner,lo,hi}=curve[(i-r.start)%width];
           const y=line+(1000*base[j+1]-line)*open;
-          p[j+1]=y*.001;
-          p[j+2]=base[j+2]-.003*span*(1-open);
+          if(reshape){
+            p[j+1]=y*.001;
+            p[j+2]=base[j+2]-.003*span*(1-open);
+          }
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-110.62-2.3*gy;
+          const dx=side*sign-4.65*gx,dy=y-110.62-2.3*gy;
           uv.setXY(i,irisU(dx),irisV(dy));
           const shine=step(2.41,.11,square(dx+1.41)+square(dy-.34));
           // Leave the shadow on the lid while the iris moves underneath.
-          const lowerRim=step(.0,1.27,y-lidHeight(t,0));
-          const corner=1-.35*step(.26,.97,t);
+          const lowerRim=step(.0,1.27,y-lo);
           // A cooler bounce along the lower iris. Keep the whites
           // and pupil independent of the change of colour.
           const radius2=square(dx)+square(dy);
           const iris=step(5,10,radius2)*step(32,20,radius2)*step(1.5,-1.4,dy);
-          const lit=(.19+.70*step(.25,2.42,lidHeight(t,1)-y))*(.29+.71*span)*(.79+.21*lowerRim)*corner;
+          const lit=(.19+.70*step(.25,2.42,hi-y))*(.29+.71*span)*(.79+.21*lowerRim)*corner;
           // The tear duct belongs to the inner corner, even at full gaze.
-          const inner=step(-.63,-.97,t);
           c[j]=lit*(1+.13*iris)+.43*shine+.13*inner;
           c[j+1]=lit*(.91+.045*span-.54*inner+.26*iris)+.46*shine;
           c[j+2]=lit*(.86+.047*span-.51*inner+.32*iris)+.49*shine;
         }
-        for(let side=0;side<2;side++){
+        if(reshape)for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];
           if(!lid)continue;
           const ring=(lid.end-lid.start)/17;
           for(let i=lid.start;i<lid.end+2;i++){
             const id=i<lid.end?Math.floor((i-lid.start)/ring):i===lid.end?0:16;
-            const j=i*3,t=id/8-1;
-            p[j+1]=base[j+1]+.001*(lidHeight(t,side)-closedLid(t))*(open-1);
+            const j=i*3,{lo,hi,line,span}=lidProfile[id];
+            p[j+1]=base[j+1]+.001*((side?hi:lo)-line)*(open-1);
             // Bury the lower crease as the upper lid covers it.
-            p[j+2]=base[j+2]-.001*(side?.49:1.44)*aperture(t)*(1-open);
+            p[j+2]=base[j+2]-.001*(side?.49:1.44)*span*(1-open);
           }
         }
       }
@@ -236,7 +250,8 @@ export function attachFace(group:THREE.Group){
       uv.needsUpdate=true;
       lastMood=mood;lastBlink=close;lastX=gx;lastY=gy;
     }
-    position.needsUpdate=true;color.needsUpdate=true;
+    if(reshape||speaking)position.needsUpdate=true;
+    color.needsUpdate=true;
   }
   function dispose(){
     if(dead)return;
