@@ -471,3 +471,19 @@ The active figure was captured at the 1.42 m studio camera from front, three-qua
 The v13 archive passed verification of 271 distinct entries and all file CRCs. It contains the latest viewer, animated and neutral GLBs, paired film and a separate 30-second earlier scene. Its phone UI captures and initial four-view still predate the final neck refinement.
 
 NEXT. Review timing-aware button shots and the fresh four-tier comparison, complete the final production build and record the seated skirt check.
+
+## Jan 1, 16:57 PT · Touch controls and seating
+
+I reviewed all 19 timed screenshots at 390 × 844 and 844 × 390 plus the matched head study. The recording, standing camera and timed touch runs used the same HTML file. Wave now shows the raised hand after the motion test waited 32 actual frames. The pose is distinct from the jog. The arm and opposite foot read together in both orientations. The four levels preserve Chad's silhouette and his designer frames. From the front the part and the dense short hair below the lip are visible. He reads as an adult with or without sunglasses. His angular eye sockets and smooth lips are still stylized. The body looks long and broad. The coat holds its shape at the moving shoulders.
+
+The slower seat capture exposed both shoes against the bottom edge of the portrait canvas. The five concerns here are that crop, the slightly open palms at slow speed, a simplified smile, the vague knee break and the distant shoe shape. The new interactive camera follows part of the seated hip drop. The chair lens change is restricted to this standalone viewer. The production type check passed before the viewer-only edit and Vite is running.
+
+The original Luna cases command failed to resolve an extensionless import. Using an isolated resolver for that import, the supplemental unchanged file passed with the switch both on and off. The markup expectation still fails in the same place as before.
+
+NEXT. Verify the former crop, both seated orientations and the return to standing. Check the new paired frame samples against the original recording and inspect the four-level sheet. Collect the production packer and seated skirt status.
+
+## Jan 1, 17:04 PT · Matched before and after
+
+Re-rendered the full figure at four angles and the head at each of the four detail levels. I compared the older driver and new neutral one from the same camera and checked the portrait with and without the dark frames. Chad is recognizable from the brow line, low side part and silhouette. The stubble looks like individual marks. The body and face have adult proportions. The front pose holds a small smile. The jacket has a firm edge in the profile, though the neutral sleeves are quite straight. The timed controls show the separate moving poses. The five concerns are broad hair locks, angular eye openings, straight neutral wrists, lack of back-panel contrast and simplified fingers at the far level.
+
+NEXT. Check both orientations after the interactive seated-lens correction and test the packaged game after Vite finishes.

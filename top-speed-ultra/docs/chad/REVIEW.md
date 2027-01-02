@@ -361,3 +361,24 @@ The host timing check used twelve batches of sixty updates after warming a singl
 The game still needs a physical iPhone measurement of CPU, frame pacing, first appearance, thermal behaviour and total memory. Tap tests here use a mobile browser profile. The final rig uses the existing animation system on its own branch. Part 3 also revises `src/onfoot/people/anim.ts`. In a later integration keep the `driverStride` path exclusive to the real driver. It already eases his arms separately. Avoid applying the regular actor's arm easing to him a second time. The current Part 4 callbacks accept tuple axes. Part 3's `rotate` helper takes a Vector3. Preserve its reusable unit axes when combining the two. Retest the two-position 30 Hz path including the walking flag and the seat transfers. No merge between these worktrees is implied by the results above.
 
 The revised 3,641,872-byte [animated export was opened in an independent scene](review/Chad-GLB-poses.png). I reviewed eight actual poses spanning idle, walk, jog, sprint, brake and stop. The browser reported a 12-second clip with 27 tracks, 44,924 triangles and four calls. It raised no errors. The left wrist position ranged from 0.869 m to 1.228 m in these samples. The GLB carries the body, wrist and main knuckle tracks. The HTML also bends the middle joints of the fingers and animates the cloth, hair and face.
+
+## January 1 · Existing Luna checks
+
+Both unassisted runs of `tests/luna-cases.mjs` failed to load. Node cannot resolve the extensionless `../platform` import in `src/ultra/bridge.ts`. The same fault was present on the base revision. A separate test harness resolved only that specifier to the existing `../platform.ts` file. With this resolver the unaltered Node test file passed with the switch off and again with it on. The application, purchase rules and tests remained untouched. The output counts one test file per pass. This workaround does not fix the documented launch command.
+
+The supplemental resolver in the archive is `checks/platform-only.mjs`. To repeat the supplemental runs from the game directory, set `resolver` to its extracted path.
+
+```sh
+LUNA_SWITCH=off node --import "$resolver" --import ./tests/luna-on.mjs --experimental-strip-types --no-warnings --test tests/luna-cases.mjs
+LUNA_SWITCH=on node --import "$resolver" --import ./tests/luna-on.mjs --experimental-strip-types --no-warnings --test tests/luna-cases.mjs
+```
+
+The separate `luna-markup.mjs` check still fails the original `26 · 170 cm Locked` expectation. The screen uses feet and inches and a different lock placement. This discrepancy also appeared on the base revision.
+
+## January 1 · Matched cameras
+
+[Original above and current below](review/rooftop/Before-and-after.png) · [Equal head camera distances](review/rooftop/Head-comparison.png) · [Ultra and Retro together](review/rooftop/Ultra-Retro.png) · [Both eyewear states](review/rooftop/Matched-portraits.png) · [Ultra, Retro, Mid and Far](review/rooftop/Levels.png)
+
+The frozen neutral body uses the original 24-degree lens, 464 × 870 pixels per angle, at 5.07 m. The four binding poses let the arm length and shoulder breadth be compared directly. The old and current head comparison uses the same 1.344 m camera distance for both faces. The separate four-level and eyewear studies use their own closer lenses. The portrait pose has a slight smirk. No facial shapes or joints were changed between its glasses and no-glasses images.
+
+These stills are useful for comparing geometry. Use the chest-height studio and film to see his actual resting posture, wrist bend and stride. At the very lowest level the hand is a single simplified shape and the shoes and shoulders show their facets. The closer levels keep the separate fingers and the stubble.
