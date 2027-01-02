@@ -307,7 +307,7 @@ node tools/chad/walk.mjs walk-next --quarter
 python3 tools/chad/review-reel.py tests/out/chad/walk-next --paired
 ```
 
-[The chest-height review](review/fit/Chest-height.png) uses the active actor as he stands when the page opens. In all four views the camera is 1.42 m above the floor and the lens is 5.07 m from its aim point. The file [chest.json](review/fit/chest.json) records the angles, render costs and page hash. Use `node tools/chad/review.mjs --body --set=chest23 --chest` to reproduce it. Use the original unaltered camera for direct measurements against the old rig.
+[The chest-height review](review/fit/Chest-height.png) uses the active actor as he stands when the page opens. In all four views the camera is 1.42 m above the floor and the lens is 5.07 m from its aim point. The file [chest.json](review/fit/chest.json) records the angles, render costs and page hash. Use `node tools/chad/review.mjs --body --set=chest24 --chest` to reproduce it. Compare with [the preceding neck at the same height](review/fit/Chest-before-jaw.png). Use the original unaltered camera for direct measurements against the old rig.
 
 ## January 1 · Jaw, neck and quick changes of direction
 
@@ -359,3 +359,5 @@ The host timing check used twelve batches of sixty updates after warming a singl
 | Talk | 0.358 / 1.808 | 0.358 / 1.666 |
 
 The game still needs a physical iPhone measurement of CPU, frame pacing, first appearance, thermal behaviour and total memory. Tap tests here use a mobile browser profile. The final rig uses the existing animation system on its own branch. Part 3 also revises `src/onfoot/people/anim.ts`. In a later integration keep the `driverStride` path exclusive to the real driver. It already eases his arms separately. Avoid applying the regular actor's arm easing to him a second time. The current Part 4 callbacks accept tuple axes. Part 3's `rotate` helper takes a Vector3. Preserve its reusable unit axes when combining the two. Retest the two-position 30 Hz path including the walking flag and the seat transfers. No merge between these worktrees is implied by the results above.
+
+The revised 3,641,872-byte [animated export was opened in an independent scene](review/Chad-GLB-poses.png). I reviewed eight actual poses spanning idle, walk, jog, sprint, brake and stop. The browser reported a 12-second clip with 27 tracks, 44,924 triangles and four calls. It raised no errors. The left wrist position ranged from 0.869 m to 1.228 m in these samples. The GLB carries the body, wrist and main knuckle tracks. The HTML also bends the middle joints of the fingers and animates the cloth, hair and face.

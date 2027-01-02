@@ -457,3 +457,17 @@ I reviewed all 288 real source frames on six paired sheets and opened additional
 The old lower camera take is retained under review/fit. The latest paired movie, neutral and animated exports, viewer and source all use the revised body. The 30-second scene is identified separately as an earlier performance.
 
 NEXT. Check the animation export after reimport and inspect the new button captures. Save the final build status before packaging another archive.
+
+## Jan 1, 16:42 PT · Animation reimport
+
+I opened the final motion GLB in its independent viewer and reviewed all eight poses. The 12-second clip, 27 tracks, 44,924 triangles and four calls passed. His profile still reads as Chad. The proportions look adult and his suit holds its shape through the run. The part and stubble survive best in the angled close views. The five limitations in this exported study are the open hands, no extra middle-knuckle bend, static hair, static cloth and no facial motion. The interactive version adds these secondary motions.
+
+NEXT. Inspect the fresh chest-height and timing-aware button captures. Collect the production build on this geometry, and refresh the release evidence.
+
+## Jan 1, 16:45 PT · Current four views
+
+The active figure was captured at the 1.42 m studio camera from front, three-quarter, profile and back. I reviewed all four. The recording page, portable page, standing page and touch page have the same SHA-256. The standing comparison before this neckline remains beside it. The slope under the jaw is softer and the profile has the same stubble and sideburns. The forward lock and part still identify the adult driver. The body reads as a tall man with a structured coat. The preceding full motion study confirms the same shoulder and wrist action. Remaining visual concerns are the broad palm on the forward swing, very even dye across the back, mild elbow folds, stylized lips and shoe contact when leaving the car.
+
+The v13 archive passed verification of 271 distinct entries and all file CRCs. It contains the latest viewer, animated and neutral GLBs, paired film and a separate 30-second earlier scene. Its phone UI captures and initial four-view still predate the final neck refinement.
+
+NEXT. Review timing-aware button shots and the fresh four-tier comparison, complete the final production build and record the seated skirt check.

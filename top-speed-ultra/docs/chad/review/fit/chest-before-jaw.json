@@ -1,0 +1,79 @@
+{
+  "set": "chest23",
+  "level": "ultra",
+  "sha256": "cd2112a7033f49453519857a61a69fa3b520cb221341806bb8d1913c44383d8a",
+  "frames": [
+    {
+      "stem": "body-front",
+      "mode": "candidate",
+      "level": "ultra",
+      "angle": 0,
+      "tilt": 0,
+      "at": [
+        0,
+        0.94,
+        0
+      ],
+      "distance": 5.07,
+      "cameraHeight": 1.42,
+      "width": 464,
+      "height": 870,
+      "triangles": 44924,
+      "calls": 4
+    },
+    {
+      "stem": "body-three-quarter",
+      "mode": "candidate",
+      "level": "ultra",
+      "angle": 0.7,
+      "tilt": 0,
+      "at": [
+        0,
+        0.94,
+        0
+      ],
+      "distance": 5.07,
+      "cameraHeight": 1.42,
+      "width": 464,
+      "height": 870,
+      "triangles": 44924,
+      "calls": 4
+    },
+    {
+      "stem": "body-side",
+      "mode": "candidate",
+      "level": "ultra",
+      "angle": 1.5707963267948966,
+      "tilt": 0,
+      "at": [
+        0,
+        0.94,
+        0
+      ],
+      "distance": 5.07,
+      "cameraHeight": 1.42,
+      "width": 464,
+      "height": 870,
+      "triangles": 44924,
+      "calls": 4
+    },
+    {
+      "stem": "body-back",
+      "mode": "candidate",
+      "level": "ultra",
+      "angle": 3.141592653589793,
+      "tilt": 0,
+      "at": [
+        0,
+        0.94,
+        0
+      ],
+      "distance": 5.07,
+      "cameraHeight": 1.42,
+      "width": 464,
+      "height": 870,
+      "triangles": 44924,
+      "calls": 4
+    }
+  ]
+}
