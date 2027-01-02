@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="760" viewBox="0 0 1080 760">
+<rect width="1080" height="760" fill="#10202b"/>
+<g fill="#eff4f4" font-family="sans-serif">
+<text x="32" y="46" font-size="27" font-weight="bold">Diamond Boulevard  /  west frontage</text>
+<text x="32" y="76" font-size="16">Game map • north up • fictional businesses • 4 pixels per metre</text>
+<clipPath id="panel"><rect x="30" y="104" width="461" height="580"/></clipPath>
+<g clip-path="url(#panel)">
+<rect x="30" y="104" width="461" height="580" fill="#223745"/>
+<polyline points="331.6,49.6 340.4,122.4 340,187.2 342.8,451.6" stroke="#98b0bf" stroke-width="3" fill="none"/>
+<polyline points="342.8,451.6 342.4,506.8 342,663.2 342.4,784 342.4,798.8 341.6,954.8 341.6,981.2 350,1008 363.2,1024 382,1036.4 411.2,1045.2 439.2,1046.4 502,1047.2 680.4,1047.6 702,1048 718.8,1046.8 740,1041.6 757.2,1031.6 768,1019.6 782.8,989.2 811.6,873.6 831.6,795.2 854.8,704.4 863.2,670.8 864.4,514" stroke="#98b0bf" stroke-width="3" fill="none"/>
+<polyline points="342.8,451.6 376.4,452 425.2,452 424.4,188.4" stroke="#98b0bf" stroke-width="3" fill="none"/>
+<polygon points="222,175.2 221.6,470 222.8,472.4 85.2,472 85.6,174.8" fill="#5aa3ac"/><polygon points="213.35,195.87 213.05,451.47 94.65,451.33 94.95,195.73" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/><text x="146" y="330" font-size="26" fill="#07151e">1</text>
+<polygon points="299.6,526.4 299.6,622.4 143.2,622.4 142.8,526.8" fill="#d7904d"/><polygon points="288.71,615.43 153.91,615.77 153.69,533.37 288.49,533.03" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/><text x="212" y="585" font-size="26" fill="#07151e">2</text>
+</g>
+<g transform="translate(536 119)">
+<text y="0" font-size="17">Solid fill shows the source outlines.</text>
+<text y="28" font-size="17">Dashed lines show the fitted boxes in the game.</text>
+<text y="56" font-size="17">Grey lines show road centrelines.</text>
+<g transform="translate(0 119)">
+<text font-size="25" font-weight="bold" fill="#5aa3ac">1   Galería Prisma</text>
+<text y="34" font-size="18">Street face  73.7 m     /     Area  2533.69 m²</text>
+<text y="64" font-size="18">Mapped height  4.8 m</text>
+<text y="94" font-size="18">Maximum edge mismatch  5.77 m</text>
+<text y="124" font-size="18">Minimum gap to game paving  16.79 m</text>
+<text y="157" font-size="15" fill="#adc0c9">Slice 1590   /   Game 1413   /   2176 boundary samples</text></g>
+<g transform="translate(0 339)">
+<text font-size="25" font-weight="bold" fill="#d7904d">2   Café Azahar</text>
+<text y="34" font-size="18">Street face  24 m     /     Area  937.64 m²</text>
+<text y="64" font-size="18">Lidar height  4.6 m</text>
+<text y="94" font-size="18">Maximum edge mismatch  3.23 m</text>
+<text y="124" font-size="18">Minimum gap to game paving  2.81 m</text>
+<text y="157" font-size="15" fill="#adc0c9">Slice 1592   /   Game 1414   /   1264 boundary samples</text></g>
+</g>
+<text x="32" y="731" font-size="15">© OpenStreetMap contributors via Overture • ODbL 1.0 • USGS 3DEP • See SOURCES.md for attribution.</text>
+</g></svg>

@@ -1,0 +1,59 @@
+Harbor streaming, service52 assembly, January 2, 2027 UTC
+node tests/city-v2-corridor.mjs --self-test
+node tests/city-v2-corridor.mjs
+One Node 24 thread on a shared host. The timing includes CPU and elapsed time
+in streamDistrict only, after the initial 25-tile placement. The whole
+run includes that placement for inventory, lookahead and disposal checks.
+
+The unmodified street builders streamed all cells, including neighbours.
+At 30 samples per simulated second, the last lane of each link was
+sampled at the current position and at 20 m intervals up to 100 m ahead.
+The Harbor module was decoded in advance. Each leg used a new District.
+No WebGL, player physics, traffic collisions, venue graphics or GPU fences.
+This is neither a phone measurement nor the ten-minute soak.
+
+Inventory, continuity and release passed. The host exceeded 50 ms.
+Do not count this as a pass for the hitch or memory budgets.
+Active and standby peaks count completed tile vertex and index arrays.
+They exclude in-progress jobs, masks, other objects and GPU residency.
+The host thread CPU counter advances in coarse steps. A zero duration
+means no tick was observed during that sample. It does not mean free work.
+The maxima can occur on different ticks. Do not add them.
+
+Ultra
+  Position samples 7730 and tile checks 45141
+  Opened and released 510 510
+  Prepared survey arrivals 36 of 36
+  Active buffer peak 4486572 bytes. Standby buffer peak 2814618 bytes.
+  Stream CPU samples over 50 ms 39 including 0 when a surveyed tile entered.
+  Peak CPU 679.82 ms. Peak at a surveyed arrival 3.08 ms.
+
+Retro
+  Position samples 7730 and tile checks 45141
+  Opened and released 510 510
+  Prepared survey arrivals 0 of 36
+  Active buffer peak 2260863 bytes. Standby buffer peak 0 bytes.
+  Stream CPU samples over 50 ms 45 including 10 when a surveyed tile entered.
+  Peak CPU 339.01 ms. Peak at a surveyed arrival 339.01 ms.
+
+SHA-256 of inputs
+70ffc4abf0a8cd60165d715b46a5ece3bf107bd0207bbe000c81b1bb91c3ca3b src/game/anaheim/District.ts
+02a94a6715df58dd881aa0d67aa8f3339e6802aaa2d24354e21883664c960311 src/game/anaheim/StreetMesh.ts
+c6d7feefc40a40043a6bc24fa55066d62a0d4a739870211009232316e958f459 src/game/anaheim/city-v2/Forecourt.ts
+054914ac7dd1dc655676b7a567fa503c650d1e47b8474b0770eb85a2d06d5061 src/game/anaheim/city-v2/HarborSurface.ts
+c505a7a01f3d6ce966c653518da1908a96389253d88a265e7978a0e0dfa03b9c tests/city-v2-corridor.mjs
+
+Rejected 11 planted faults. No corridor run.
+{"direction":"north","mph":200,"quality":"Ultra","distanceM":1942.43,"sampledM":1942.43,"samples":653,"corridorChecks":3814,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2814618,"peakCpuMs":679.82,"peakWallMs":1996.21,"over50Cpu":13,"over50Wall":40,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":384.45,"slowestAdded":[-53052],"peakSurveyArrivalCpuMs":0,"over50SurveyArrivalCpu":0}
+{"direction":"south","mph":200,"quality":"Ultra","distanceM":1892.72,"sampledM":1892.72,"samples":637,"corridorChecks":3714,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2790057,"peakCpuMs":137.7,"peakWallMs":422,"over50Cpu":6,"over50Wall":21,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":494.72,"slowestAdded":[-55050],"peakSurveyArrivalCpuMs":0,"over50SurveyArrivalCpu":0}
+{"direction":"north","mph":200,"quality":"Retro","distanceM":1942.43,"sampledM":1942.43,"samples":653,"corridorChecks":3814,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":339.01,"peakWallMs":821.68,"over50Cpu":5,"over50Wall":16,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":229.48,"slowestAdded":[-52050],"peakSurveyArrivalCpuMs":339.01,"over50SurveyArrivalCpu":1}
+{"direction":"south","mph":200,"quality":"Retro","distanceM":1892.72,"sampledM":1892.72,"samples":637,"corridorChecks":3714,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":256.69,"peakWallMs":768.92,"over50Cpu":9,"over50Wall":20,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":14.9,"slowestAdded":[-58050],"peakSurveyArrivalCpuMs":150.49,"over50SurveyArrivalCpu":2}
+{"direction":"north","mph":120,"quality":"Ultra","distanceM":1942.43,"sampledM":1942.43,"samples":1088,"corridorChecks":6354,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2814618,"peakCpuMs":353.17,"peakWallMs":1048,"over50Cpu":14,"over50Wall":31,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":1189.13,"slowestAdded":[-58050],"peakSurveyArrivalCpuMs":0,"over50SurveyArrivalCpu":0}
+{"direction":"south","mph":120,"quality":"Ultra","distanceM":1892.72,"sampledM":1892.72,"samples":1060,"corridorChecks":6187,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2790057,"peakCpuMs":47.43,"peakWallMs":155.17,"over50Cpu":0,"over50Wall":6,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":656.25,"slowestAdded":[],"peakSurveyArrivalCpuMs":0,"over50SurveyArrivalCpu":0}
+{"direction":"north","mph":120,"quality":"Retro","distanceM":1942.43,"sampledM":1942.43,"samples":1088,"corridorChecks":6354,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":189.29,"peakWallMs":452.44,"over50Cpu":11,"over50Wall":15,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":225.31,"slowestAdded":[-52050],"peakSurveyArrivalCpuMs":189.29,"over50SurveyArrivalCpu":4}
+{"direction":"south","mph":120,"quality":"Retro","distanceM":1892.72,"sampledM":1892.72,"samples":1060,"corridorChecks":6187,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":155.71,"peakWallMs":811.03,"over50Cpu":5,"over50Wall":16,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":10.73,"slowestAdded":[-58050],"peakSurveyArrivalCpuMs":55.48,"over50SurveyArrivalCpu":1}
+{"direction":"north","mph":60,"quality":"Ultra","distanceM":1942.43,"sampledM":1942.43,"samples":2174,"corridorChecks":12703,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2814618,"peakCpuMs":141.21,"peakWallMs":420.89,"over50Cpu":2,"over50Wall":19,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":381.77,"slowestAdded":[-53052],"peakSurveyArrivalCpuMs":0,"over50SurveyArrivalCpu":0}
+{"direction":"south","mph":60,"quality":"Ultra","distanceM":1892.72,"sampledM":1892.72,"samples":2118,"corridorChecks":12369,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":4,"peakBytes":4486572,"peakSurveyBytes":3324417,"peakStandbyBytes":2790057,"peakCpuMs":151.5,"peakWallMs":363.9,"over50Cpu":4,"over50Wall":25,"surveyArrivals":6,"readyArrivals":6,"slowestMetres":172.56,"slowestAdded":[],"peakSurveyArrivalCpuMs":3.08,"over50SurveyArrivalCpu":0}
+{"direction":"north","mph":60,"quality":"Retro","distanceM":1942.43,"sampledM":1942.43,"samples":2174,"corridorChecks":12703,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":245.65,"peakWallMs":1078.08,"over50Cpu":8,"over50Wall":22,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":1186.44,"slowestAdded":[-58050],"peakSurveyArrivalCpuMs":177.84,"over50SurveyArrivalCpu":1}
+{"direction":"south","mph":60,"quality":"Retro","distanceM":1892.72,"sampledM":1892.72,"samples":2118,"corridorChecks":12369,"opened":85,"released":85,"found":6,"crossed":true,"pending":0,"maxTiles":25,"maxJobs":0,"peakBytes":2260863,"peakSurveyBytes":804552,"peakStandbyBytes":0,"peakCpuMs":114.46,"peakWallMs":490.16,"over50Cpu":7,"over50Wall":12,"surveyArrivals":6,"readyArrivals":0,"slowestMetres":329.02,"slowestAdded":[-56050],"peakSurveyArrivalCpuMs":82.82,"over50SurveyArrivalCpu":1}
+PASS CPU corridor continuity and buffer release. Timing samples diagnostic only.

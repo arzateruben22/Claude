@@ -1,6 +1,6 @@
 # City v2 sources
 
-South Harbor Boulevard at West Orangewood Avenue, first 300 m. Offline extraction on 2026-12-30 Pacific from the project at `55addddc679ca500d1060b7f3c93c81a285117d2`. Dates below identify the versions actually read. A commit date does not say when someone surveyed a road.
+South Harbor Boulevard at West Orangewood Avenue, first 300 m. The [Diamond west survey](DIAMOND.md) adds two outlines extracted on 2027-01-02 Pacific. Offline extraction on 2026-12-30 Pacific from the project at `55addddc679ca500d1060b7f3c93c81a285117d2`. Dates below identify the versions actually read. A commit date does not say when someone surveyed a road.
 
 ## Attribution for this extract and the overlays
 
@@ -13,6 +13,7 @@ Retain the credit with the published data, in the game's map credits and with in
 | Project path | Data date and checked-in revision | Rights and use |
 | --- | --- | --- |
 | `src/data/anaheim/streets-city.json` | Overture 2026-09-23.1, 2026-10-13 `6dfacc568` | OpenStreetMap contributors via Overture, ODbL 1.0. Road geometry, one-way directions, connectors and street names. The extract explicitly lacks lane counts. |
+| `src/data/anaheim/slice.json` | Overture 2026-09-23.1, 2026-10-13 `6dfacc568` | Diamond west frontage only. Building outlines and height fields, OpenStreetMap contributors and Microsoft ML Buildings via Overture under ODbL 1.0. USGS 3DEP lidar heights are US public domain. No venue records used. |
 | `src/data/anaheim/resort-slice.json` | Overture 2026-11-18.0, 2026-12-13 `c412dd30d` | Streets and connectors from OpenStreetMap contributors, with some transportation segments also crediting TomTom, ODbL 1.0. OpenStreetMap infrastructure, ODbL 1.0. Building records list OpenStreetMap and Microsoft ML Buildings under ODbL 1.0, Esri Community Maps under CC BY 4.0 and USGS Lidar under LicenseRef-Public-Domain-US. Used the outer and inner rings, floor and height fields, service connections, crossing and signal points, walk paths, bus stops, kerbs and parking polygons. |
 | `src/data/anaheim/drive.json` | Derived game export, 2026-12-25 `a63b31970` | Above Overture and OpenStreetMap sources. Existing game keys, extent, fitted-box comparison, road widths inferred from street class, observed-signal join and speed limits. |
 | `src/data/oc-network.json`, terrain only | 2026-10-09 `76bfc3ea0`, USGS acquisition dates unavailable | USGS 3DEP and National Elevation Dataset, US public domain, via AWS Terrain Tiles Terrarium zoom 13. Existing 60 m resample, quarter-metre quantisation, bilinear interpolation. See [network builder](../../tools/oc-network/README.md). |

@@ -21,6 +21,10 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
         // The diner and reception desk share the shop ray. Rear teak
         // boards, a lit service pass and a lower foreground booth slide
         // at independent depths. No extra pass, atlas or program.
+        // East return of lot 3869. Stop before the next full-height
+        // pane. Both the pickup window and the little door light use
+        // their physical frames instead of the generic 35 cm kick plate.
+        bool serviceH=hbCafe && cityPos.x > -7823.2 && cityPos.z > -8433. && abs(wn.x) > .98;
         if (hbRoom && hbHall) {
           // Use metre coordinates spanning the entire glazing run. A timber
           // wall, abstract seascapes, pendant globes and a stone desk sit
@@ -178,6 +182,17 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
             float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
             float seat=cHash(vec2(bay,12.)), dir=mix(-1.,1.,step(.48,seat));
             float seated=step(.33,fract(seat*4.));
+            // The order counter has one attendant behind the left
+            // sliding pane. Their head, shoulder and cap move with the
+            // same pose as the booth guests. Use the actual ray into
+            // the recess so the body passes behind the door jamb.
+            if(serviceH){
+              ux=-(cityPos.z+8431.14+offset.x*.62)-.65;
+              fore.y=cityPos.y+offset.y*.62-.26;
+              seat=.48;
+              dir=1.;
+              seated=1.;
+            }
             float closeH=1.-smoothstep(.036,.098,aa);
             float clockH=urbanClock*urbanMotion;
             float nod=0.;
@@ -203,6 +218,7 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
             vec3 shirt=mix(vec3(.019,.072,.086),vec3(.19,.046,.018),seat);
             if(cutH>.68)shirt=vec3(.027,.128,.109);
             if(cutH<.14)shirt=vec3(.234,.145,.068);
+            if(serviceH)shirt=vec3(.025,.18,.16);
             vec3 figure=mix(shirt,vec3(.25,.091,.038),step(faceH,.0));
             figure=mix(figure,vec3(.043,.021,.014),step(hair,.0)*step(person.x,.039+person.y*.71));
             wall=mix(wall,figure,(1.-smoothstep(-.01,aa,min(faceH,min(shoulder,hair))))*seated);
@@ -216,6 +232,11 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
               wall+=vec3(.117,.062,.032)*rimH*smoothstep(.052,.173,person.y)*closeH;
               float brow=length((person-vec2(.072,.011))*vec2(.69,1.));
               wall=mix(wall,vec3(.019,.016,.015),closeH*(1.-smoothstep(.006,.006+aa,brow)));
+              if(serviceH){
+                float cap=max(abs(person.x+.02)-.114+.16*person.y,abs(person.y-.128)-.053);
+                float brim=rBox(person-vec2(.031,.09),vec2(.152,.013));
+                wall=mix(wall,vec3(.88,.65,.37),closeH*(1.-smoothstep(.0,aa,min(cap,brim))));
+              }
               vec2 elbow=person-vec2(.109,-.433);
               float cuff=rBox(elbow,vec2(.078,.045));
               wall=mix(wall,shirt,(1.-smoothstep(.0,aa,cuff))*closeH);
@@ -226,7 +247,8 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
             float table=rBox(vec2(ux,fore.y-.899),vec2(.47,.041));
             float mug=max(1.-seated,rBox(cup,vec2(.051,.088)));
             shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),1.-smoothstep(.0,aa,min(table,mug)));
-            if(seated>.5 && closeH>0. && abs(cup.x)<.19){
+            if(serviceH)shop=mix(wall,steel*.55,booth);
+            if(!serviceH && seated>.5 && closeH>0. && abs(cup.x)<.19){
               float handle=abs(length((cup-vec2(-.056,.014))*vec2(1.19,1.))-.037);
               shop=mix(shop,vec3(.89,.673,.417),closeH*(1.-smoothstep(.008,.008+aa,handle)));
               float wisp=cup.y-.087;
@@ -241,6 +263,8 @@ export const HARBOR_ROOMS = STREETS_CLOSED ? '' : /* glsl */ `
           shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
         }
         if (hbRoom) {
+          if(serviceH)
+            bars = 1.-smoothstep(.012,.012+fw,min(side,min(p.y,wh-p.y)));
           float hazeR=smoothstep(55.,99.,length(vViewPosition));
           harborRoom=mix(shop*.59+vec3(.007,.013,.019),vec3(.12,.093,.073),hazeR);
         }
@@ -258,6 +282,39 @@ export const HARBOR_FINISH = STREETS_CLOSED ? '' : /* glsl */ `
       // this surveyed area. The original sky and lighting own the distance.
       vec2 orange = abs(cityPos.xz - vec2(-7879.2,-8413.75));
       float coastal = urbanHarbor ? 1. - smoothstep(150.,183.,max(orange.x,orange.y)) : 0.;
+      // Cometa's existing warm strip runs under the east visor. Only
+      // the service recess, ledge and its apron receive the reflected
+      // light. Fold the noon shade and night spill into this material.
+      if (coastal > 0. && urbanDetail && urbanRetro < .5 && cityPos.y < 2.75 &&
+          cityPos.x > -7823.25 && cityPos.x < -7820. && abs(cityPos.z+8430.8) < 3.6) {
+        vec2 hatch = cityPos.xz+vec2(7822.8,8428.3);
+        float uH = -hatch.y-.01271*hatch.x;
+        float dH = hatch.x-.01271*hatch.y;
+        float edgeH = abs(uH-2.515);
+        float underH = (1.-smoothstep(2.13,2.86,edgeH))*
+             (1.-smoothstep(2.28+.283*dH,2.43+.283*dH,cityPos.y));
+        float lampH = (1.-smoothstep(1.36,2.94,edgeH))*
+             (1.-smoothstep(.25,2.21,abs(dH-.54)));
+        float nearH = 1.-smoothstep(16.,43.,length(vViewPosition));
+        float darkH = 1.-smoothstep(.02,.79,urbanDay);
+        float shadeH = (1.-smoothstep(.86,1.34,dH))*underH;
+        outgoingLight *= 1.-.36*urbanDay*nearH*shadeH;
+        vec3 spillH = vec3(.161,.088,.039)*(.21+max(.0,cityNor.y)*.45+
+          .79*smoothstep(.12,2.52,cityPos.y));
+        outgoingLight += spillH*darkH*nearH*lampH*underH;
+        // Scored concrete beneath the hatch. Keep the shadow at the toe
+        // and filter the shallow saw cuts as the camera recedes.
+        if(cityPos.y < .04 && cityNor.y > .8 && dH > .0){
+          vec2 apronH=vec2(uH-.84,dH);
+          vec2 seamH=abs(fract(apronH/1.34+.5)-.5)*1.34;
+          float filterH=.006+.0019*length(vViewPosition);
+          float cutH=(1.-smoothstep(.005,.005+filterH,min(seamH.x,seamH.y)))*.014/(.014+filterH);
+          float toeH=1.-smoothstep(.03,.48,dH);
+          float wearH=cNoise(apronH*4.23)-.5;
+          float padH=(1.-smoothstep(2.,2.22,dH))*(1.-smoothstep(3.8,4.52,abs(apronH.x)));
+          outgoingLight*=1.+nearH*padH*(.21*wearH-.62*cutH-.54*toeH);
+        }
+      }
       // Surface colour used to disappear with the daytime atlas. Retain
       // a low frequency wear pattern on dry paving after sundown, without
       // binding a texture at night. Work in local metres for stability.

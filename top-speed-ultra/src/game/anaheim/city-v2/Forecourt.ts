@@ -130,7 +130,7 @@ export function dinerWalk(b:Batch,ultra:boolean) {
   b.box(-7852.5,.51,-8430.18,.54,.9,.53,0,0x797d78);
   b.box(-7852.5,.986,-8430.18,.61,.064,.59,0,0x394740);
   b.box(-7851.12,.64,-8433.34,.64,1.16,.13,-.73,0x93643d);
-  // Catch up outside the entrance. A second pair waits past the teal
+  // Catch up outside the entrance. One guest waits past the teal
   // parasol. Keep the two walks on opposite faces, outside the V supports.
   const door:[number,number]=[-7848.2,-8436.1],south:[number,number]=[-7832.3,-8427.35];
   visitor(b,-7849.8,-8436.1,.078,-1.17,15,{pose:'talk',lamp:door});
@@ -138,8 +138,10 @@ export function dinerWalk(b:Batch,ultra:boolean) {
   visitor(b,-7852.84,-8440.67,.074,2.19,51,{pose:'phone',nightOnly:true,lamp:door});
   visitor(b,-7849.86,-8449.41,.078,0,45,{walk:7.66,bag:'tote',lamp:[-7848.48,-8445.96]});
   visitor(b,-7840.2,-8425.69,.065,Math.PI/2,7,{walk:3.1,fairOnly:true,lamp:[-7838.12,-8427.35]});
-  visitor(b,-7832.94,-8426.48,.068,.89,34,{pose:'talk',fairOnly:true,lamp:south});
-  visitor(b,-7831.82,-8425.58,.065,-2.29,20,{pose:'wait',fairOnly:true,lamp:south});
+  visitor(b,-7832.94,-8426.48,.068,-2.82,34,{pose:'wait',fairOnly:true,lamp:south});
+  // The apron is 84 mm below datum. Leave the whole service door and
+  // the southern approach open. Keep this guest in the same crowd batch.
+  visitor(b,-7821.73,-8432.11,-.084,-1.07,20,{pose:'talk',fairOnly:true,lamp:[-7821.99,-8431.46]});
 }
 
 export function* motelCourt(b:Batch,ultra:boolean,idle:boolean) {
