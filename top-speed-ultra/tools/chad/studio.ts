@@ -1,6 +1,7 @@
 // The cast selector's own Chad, geometry and fully painted face atlas.
 import * as THREE from 'three';
 import {inkStudy} from './ink';
+import {terraceBackdrop} from './terrace';
 import {buildPerson,type Person} from '../../src/onfoot/people';
 import {armPose} from '../../src/onfoot/lot57/npcs';
 import {gesture} from '../../src/onfoot/chad/gesture';
@@ -16,6 +17,7 @@ const hasHead=typeof chadHead==='function';
 type Level='ultra'|'retro'|'mid'|'far';
 type Mode='original'|'candidate';
 const args=new URLSearchParams(location.search), capture=args.has('capture');
+const cover=capture&&args.has('cover');
 const whole=!capture||args.has('body');
 const canvas=document.querySelector('canvas')!, stats=document.querySelector('small')!;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:capture});
@@ -35,7 +37,7 @@ const facePage=!!document.querySelector('main[data-face]');
 let sunset=facePage,pen=false;
 let ink:ReturnType<typeof inkStudy>|undefined;
 function portraitRender(useInk:boolean){
-  if(useInk)return (ink??=inkStudy(renderer))(scene,camera);
+  if(useInk)return (ink??=inkStudy(renderer,cover))(scene,camera);
   renderer.render(scene,camera);
   return renderer.info.render;
 }
@@ -44,7 +46,7 @@ const headTilt=new THREE.Euler(.021,.008,.034);
 function lightPortrait(on:boolean){
   if(on===terrace.visible)return;
   if(on&&!backdrop){
-    terrace.add(new THREE.HemisphereLight(0xbcc6ff,0x8c758f,.87));
+    terrace.add(new THREE.HemisphereLight(0xbcc6ff,0x8c758f,cover?.69:.87));
     for(const [color,power,x,y,z] of [
       [0xffd6c7,1.91,.62,1.05,2.4], // bounced warmth from the terrace
       [0xffa441,5.8,-1.16,.36,-2.58], // setting sun behind his right temple
@@ -52,7 +54,28 @@ function lightPortrait(on:boolean){
       [0xffd5ad,.42,-1.8,-.45,1.5],
       [0xe2d8ff,.56,-.74,2.65,-.84],
     ]){
-      const lamp=new THREE.DirectionalLight(color,power);lamp.position.set(x,y,z);terrace.add(lamp);
+      const lamp=new THREE.DirectionalLight(color,power);
+      lamp.position.set(x,y,z);
+      if(cover){
+        if(color===0xffd6c7){
+          lamp.position.set(.21,3.46,2.17);
+          lamp.target.position.set(0,1.64,0);
+          terrace.add(lamp.target);
+          lamp.color.setHex(0xffdfd3);
+          lamp.intensity=1.96;
+          lamp.castShadow=true;
+          lamp.shadow.mapSize.set(2048,2048);
+          Object.assign(lamp.shadow.camera,{left:-.43,right:.43,top:.43,bottom:-.43,near:2.1,far:4.6});
+          lamp.shadow.camera.updateProjectionMatrix();
+          lamp.shadow.bias=-.00019;
+          lamp.shadow.normalBias=.00076;
+          lamp.shadow.radius=4;
+        }
+        if(color===0xffa441){lamp.position.set(-2.12,.54,-2.25);lamp.intensity=7.9}
+        if(color===0xa4baff){lamp.position.set(2.2,1.36,-1.42);lamp.intensity=1.52}
+        if(color===0xffd5ad){lamp.position.set(1.8,-.4,1.9);lamp.intensity=.61}
+      }
+      terrace.add(lamp);
     }
     const strip=document.createElement('canvas');
     strip.width=1;strip.height=512;
@@ -60,10 +83,35 @@ function lightPortrait(on:boolean){
     g.addColorStop(0,'#20294a');g.addColorStop(.17,'#706788');g.addColorStop(.34,'#e29766');
     g.addColorStop(.43,'#844e62');g.addColorStop(.84,'#131d36');
     ctx.fillStyle=g;ctx.fillRect(0,0,1,512);
-    backdrop=new THREE.CanvasTexture(strip);backdrop.colorSpace=THREE.SRGBColorSpace;
+    backdrop=new THREE.CanvasTexture(cover?terraceBackdrop():strip);backdrop.colorSpace=THREE.SRGBColorSpace;
+    if(cover){
+      renderer.shadowMap.enabled=true;
+      renderer.shadowMap.type=THREE.PCFShadowMap;
+      model.traverse(obj=>{
+        if(obj instanceof THREE.Mesh){
+          obj.castShadow=true;obj.receiveShadow=true;
+          if(obj.name==='Lenses')reflectHorizon(obj.material,backdrop!);
+        }
+      });
+    }
   }
   studio.visible=!on;terrace.visible=on;
   scene.background=on?backdrop!:new THREE.Color(args.has('portrait')?0xcac8d0:0xc9ccd2);
+}
+// The same painted sky in both lenses. Use each curved surface's actual
+// reflection vector so the light rolls off toward the edge of the frame.
+function reflectHorizon(material:THREE.MeshStandardMaterial,sky:THREE.Texture){
+  material.roughness=.54;
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.sky={value:sky};
+    shader.fragmentShader='uniform sampler2D sky;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 ray=reflect(-normalize(vViewPosition),normal);
+      vec2 uv=vec2(.52-.67*ray.x,.78+.23*ray.y);
+      vec3 reflection=texture2D(sky,clamp(uv,vec2(.01),vec2(.99)),.8).rgb;
+      outgoingLight=.45*outgoingLight+.076*reflection;
+      #include <opaque_fragment>
+    `);
+  };
 }
 terrace.visible=false;
 const camera=new THREE.PerspectiveCamera(24,1,.026,30);
@@ -257,7 +305,7 @@ async function begin(){
       Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean,evening=false,drawInk=false)=>{
         lightPortrait(evening);
         const rooftop=!inspection&&name==='smirk'&&Math.abs(angle)<.2;
-        const h=inspection?720:rooftop?1350:close?800:1024,w=inspection?600:rooftop?900:close?700:820;
+        const h=cover?1800:inspection?720:rooftop?1350:close?800:1024,w=cover?1200:inspection?600:rooftop?900:close?700:820;
         renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
         glasses=shades;lenses();
         expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.94)),.035]);
@@ -272,6 +320,17 @@ async function begin(){
             skull.rotation.copy(headTilt);
             look.set(.005,1.601,.008);camera.position.set(.005,1.675,2.2);
           }
+        }
+        if(cover){
+          // A single pivot near the base of the neck distributes the lean
+          // across the jacket, collar and head. World lighting stays fixed.
+          const lean=.143,base=1.592;
+          rig.rotation.set(-.136,-.155,lean,'ZXY');
+          rig.position.set(0,-base,0).applyQuaternion(rig.quaternion);
+          rig.position.y+=base;
+          model.getObjectByName('neck')!.rotation.x=.255;
+          skull.rotation.set(-.088,.156,.034);
+          look.set(-.018,1.599,.008);camera.position.set(-.018,1.65,2.23);
         }
         if(inspection){
           // Fixed, level head for the full turn. The lens and the pivot

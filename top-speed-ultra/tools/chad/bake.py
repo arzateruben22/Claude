@@ -82,12 +82,12 @@ paint([115,60,46],.24*fore*g(y-104+.1*fleck-.16*(x-31)-.016*(x-31)**2,.85)*g(x-3
 paint([112,60,46],.13*fore*g(y-100.3+.13*fleck-.12*(x-31)-.018*(x-31)**2,.51)*g(x-39,9))
 paint([134,68,47],.20*fore*g(y-113,7.8)*g(x-45,8.4))
 paint([177,90,67],.12*fore*g(y-80,10)*g(x-26,12))
-paint([111,63,43],.14*fore*g(y-64-.35*(x-47),14)*g(x-53,12))
+paint([111,63,43],.19*fore*g(y-64-.35*(x-47),14)*g(x-53,12))
 paint([248,186,139],.16*fore*g(y-135,18)*g(x-21,19))
 # A tapered bed beneath individual brow hairs, with a break at the nose.
 arch=sat((x-8.3)/48.7)
-ridge=119.28+6.45*np.sin(2.04*arch)-4.08*arch**6+.57*arch*np.sign(X)
-paint([46,29,26],.82*fore*s(6,12,x)*s(59,50,x)*g(y-ridge,3.8-.66*arch))
+ridge=118.51+7.84*np.sin(2.04*arch)-5.31*arch**6+.86*arch*np.sign(X)
+paint([46,29,26],.82*fore*s(6,12,x)*s(59,50,x)*g(y-ridge,4.19-.94*arch))
 # Pigment follows the actual concavity of each nasal wing. A
 # narrower dark crescent sits just inside its lower rim.
 wing=y-68.45-.31*(x-10)+.051*(x-10)**2
@@ -97,7 +97,7 @@ paint([244,166,116],.29*g(wing+1.68,.82)*g(x-10,4.8)*fore)
 paint([242,165,117],.36*g(y-75,2.15)*g(x-14.3,3.6)*fore)
 paint([139,69,45],.32*g(y-65+.5*g(x,3),1.45)*g(x,5)*fore)
 # Extend the occluded shadow of the upper lid into the orbital corners.
-lid=113.95+.02*(x-31)-.019*(x-31)**2
+lid=113.71+.026*(x-31)-.019*(x-31)**2
 paint([79,45,34],.38*g(y-lid,1.4)*g(x-31,17)*fore)
 paint([129,64,45],.23*g(y-lid+1.26,3.51)*g(x-32,20)*fore)
 paint([141,72,48],.24*g(y-104.9-.062*(x-31)-.021*(x-32)**2,.97)*outer)
@@ -118,7 +118,7 @@ paint([103,49,35],.24*fore*g(y-115.6-.105*(x-30)+.023*(x-30)**2,.52)*g(x-32,15))
 paint([75,31,24],.26*fore*g(y-110.8+.13*(x-44),.98)*g(x-46,3.8))
 paint([109,45,25],.08*fore*g(x-48-.5*(y-80),10.5)*g(y-76,12))
 paint([245,175,132],.26*fore*g(x-49,10)*g(y-90-.4*(x-48),7.3))
-paint([92,47,38],.16*fore*g(x-18.8-(69-y)*.52+.06*fleck,.62)*g(y-57,10))
+paint([92,47,38],.22*fore*g(x-18.8-(69-y)*.52+.06*fleck,.62)*g(y-57,10))
 paint([96,43,32],.36*fore*g(x-15.1+.65*(y-70)+.075*(y-70)**2-.08*fleck,.58)*g(y-70,4))
 paint([126,62,40],.23*fore*g(x-4,1.05)*g(y-60,4.9))
 # Shape of the relaxed smirk, cupid's bow and lower vermilion.
@@ -126,11 +126,16 @@ seam=44.2+1.05*(x/27)**2+.021*X+.38*np.cos(X/4)-.33*g(x-15,5)
 width=g(x,28.6)*s(34,26,x)
 lip=fore*s(1.62,-1.35,np.abs(y-seam)-np.where(y>seam,4.52+2.67*g(x-5.7,4.25),8.85)*width)*s(32,24,x)
 paint([124,52,41],.81*lip)
-paint([206,129,106],.86*lip*s(seam+1,seam-5,y))
+paint([214,142,116],.88*lip*s(seam+1,seam-5,y))
 paint([237,167,126],.48*lip*g(y-seam+4.9,1.19)*g(x-5,7)*sat(.7+fleck*.37))
 paint([121,56,40],.16*lip*g(y-seam+5,3.1)*sat(.56*fleck+.17*tone+.28*np.cos(3.24*X-.14*y+1.24*fleck)))
-paint([55,19,16],.86*fore*g(y-seam,.64)*s(32,26,x))
+paint([52,17,14],.93*fore*g(y-seam,.85)*s(32,26,x))
 paint([75,31,23],.64*fore*g(y-seam-.4,1.51)*g(x-27.5,3.4))
+# Two fine horizontal folds catch the raking light above the brow.
+for mid,span in [(138.,25.),(144.,18.)]:
+    fold=y-mid-.071*X-.79*np.sin(.21*X+.017*mid)-.15*fleck
+    paint([109,54,39],.19*fore*g(X+3,span)*g(fold,.38))
+    paint([254,180,126],.13*fore*g(X+3,span)*g(fold+.64,.48))
 paint([156,86,58],.35*fore*g(y-seam-6.9,3.25)*g(x,25))
 paint([82,40,29],.44*fore*g(y-seam-.58,1.7)*g(x-28,1.84))
 paint([99,44,31],.19*fore*g(x-29.3+.45*(y-48)+.08*fleck,.65)*g(y-48,3.51)*s(-33,18,X))
@@ -153,14 +158,14 @@ beard=np.maximum(beard,fore*.93*g(y-54.7+.01*x*x,5.7)*s(27,16,x))
 beard=np.maximum(beard,fore*.55*g(x,11)*g(y-32,4.6))
 beard*=1-s(.29,.94,lip)
 # A lighter cheek with an uneven weight of growth along the mandible.
-beard*=1-.39*g(x-13,17)*g(y-20,10)-.24*g(y-66,22)*g(x-41,19)
+beard*=1-.4*g(x-13,17)*g(y-20,10)-.29*g(y-66,22)*g(x-41,19)
 beard*=1+.18*tone+.13*fleck
 beard*=1-.31*g(x,3.2)*g(y-57,6)
 beard=np.maximum(beard,.85*fore*g(y-57.25+.006*x*x,3.1)*s(28,16,x)*(1-.5*g(x,3)))
 beard*=s(0,5,y)
 beard*=1-.31*g(y-46,9)*g(x-39,13)
 beard=np.maximum(beard,.89*fore*g(y-54.8+.009*x*x,3.4)*s(26,19,x)*(1-.3*g(x,3)))
-paint([69,54,45],beard*.295)
+paint([69,54,45],beard*.271)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
@@ -204,17 +209,20 @@ relief+=cap*(16*strands+12*stream)-part*38
 cross=(angle+np.pi)*W/(2*np.pi)
 length=(y-98)/73
 band=s(10,40,cross)*s(420,374,cross)*s(89,99,y)*s(180,170,y)
-fiber=cross+2.22*np.sin(5*length+cross*.048)+1.12*np.sin(9*length+cross*.024)+.11*fleck
-bundle=.43+.32*np.cos(fiber*.154+1.6*np.cos(fiber*.07))+.25*np.cos(fiber*.48)
-ribbon=.56+.32*np.cos(fiber*1.93+.6*np.sin(fiber*.8))+.12*np.cos(.72*fiber)
-flash=g(length-.399-.091*np.sin(cross*.047),.17)+.68*g(length-.75+.047*np.sin(cross*.035),.088)
-# Broken highlights, with some individual fibres catching the light
-# past the main sheen. The same phase is used for the relief below.
-stray=s(.37,.88,np.cos(fiber*.914+1.2*np.sin(fiber*.37)+.31*length))
-value=5+12*bundle+4*ribbon+flash*(36*bundle+39*ribbon+27*stray-21)+2.08*pore
-paint(np.stack((value*1.01,value*.905,value*.983+1.4),2),band)
-rough=rough*(1-band)+band*(186-49*bundle+12*ribbon-19*stray)
-relief=relief*(1-band)+band*(41*ribbon+22*bundle-30)
+# Lines follow the local fibre direction. Shift the centre of each band
+# along the lock instead of painting the same flash across every strand.
+phase=cross+2.82*np.sin(4.1*length+cross*.031)+1.53*np.sin(8*length+cross*.062)+.076*fleck
+sweep=phase+.8*np.sin(.156*phase+length*3)
+ridges=.48+.28*np.cos(.143*sweep+1.32*np.sin(.062*sweep))+.24*np.cos(.317*phase)
+fibres=.48+.26*np.cos(phase*1.84+.6*np.sin(.68*phase))+.16*np.cos(.87*sweep)+.10*np.cos(2.73*sweep)
+wisp=s(.55,.99,np.cos(phase*.71+2.3*np.sin(phase*.253)+.62*length))
+light=.366+.13*np.sin(cross*.066)+.053*np.cos(phase*.232)
+gloss=g(length-light,.174)+.58*g(length-.76-.106*np.sin(.043*sweep),.093)
+tone=3.2+8.9*ridges+10*fibres+1.65*pore+gloss*(28*ridges+37*fibres-9)
+tone+=wisp*(g(length-.44-.19*np.cos(.049*sweep),.28)*42+9)
+paint(np.stack((tone*.968,tone*.896,tone*.982+1.48),2),band)
+rough=rough*(1-band)+band*(199-30*ridges-18*fibres-16*wisp)
+relief=relief*(1-band)+band*(58*fibres+21*ridges-36+24*wisp)
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
 dots=ImageDraw.Draw(hairimg,'RGBA')
@@ -233,7 +241,7 @@ def fringe(mask,count,alpha,length,comb=0.):
             dx+=comb*dy*np.sign(u0-W/2)*(direction+.16*math.sin(u0*.03))
         shade=int(21+21*t)
         dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,2]))
-fringe(beard,25100,(82,171),5.36,.65)
+fringe(beard,25050,(70,147),7.54,.65)
 fringe(s(-5,4,border)*s(30,0,border)*side,17000,(84,202),2.8)
 fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
 # Tapered top comb lanes, from the part over the front towards his right.
@@ -265,7 +273,7 @@ for sign in [-1,1]:
     for j in range(910):
         f=r.random()
         mm=8.3+48.7*f
-        z=118.65+6.45*math.sin(2.04*f)-4.08*f**6+sign*.57*f+r.gauss(0,1.81)*(1-.56*f)
+        z=117.88+7.84*math.sin(2.04*f)-5.31*f**6+sign*.86*f+r.gauss(0,1.81)*(1-.56*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
         dots.line((pos,h,pos+sign*(3+f*8+r.random()*4),h-9.4*(1-f)+f*6+r.uniform(-2.1,2.1)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
@@ -286,9 +294,9 @@ rays=np.sin(fibres*44)+.71*np.sin(fibres*81+.33*distance)+.44*np.cos(fibres*131)
 collar=2.98+.24*np.sin(angle*8)+.18*np.cos(angle*19)
 ring=.72+.14*rays+.16*np.sin(distance*4+np.sin(angle*14))+.2*g(distance-collar,.25)
 light=(.82-.22*np.tanh(dy/2))*ring*s(5.56,4.39,distance)
-blue=np.array([16,24,36])+light[:,:,None]*np.array([89,135,177])
+blue=np.array([16,24,36])+light[:,:,None]*np.array([92,130,161])
 blue+=g(distance-collar,.42)[:,:,None]*np.array([15,12,5])
-blue=blue+(np.array([8,10,16])-blue)*s(2.63,2.24,distance)[:,:,None]
+blue=blue+(np.array([8,10,16])-blue)*s(2.43,2.18,distance)[:,:,None]
 sclera=np.array([226,211,201])-s(6.5,19,distance)[:,:,None]*np.array([28,37,37])
 eye=sclera+(blue-sclera)*s(5.88,5.44,distance)[:,:,None]
 eye+=g(dx+1.45,2.58)[:,:,None]*g(dy-1.6,.99)[:,:,None]*np.array([25,27,32])

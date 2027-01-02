@@ -619,3 +619,15 @@ Face, mesh, skin, twelve silhouettes, 704 poses in the original suit, 120 outfit
 The checked-in viewer ZIP is 4,950,968 bytes with SHA-256 d68969273bd1820a06eac8386946633ef24fc60dad4414cb55c495f7a4930805. The larger local archive tests/out/chad/face51/OC-Ultra-Chad-51.zip contains 30 verified files including the film, viewer, GLB and extra stills.
 
 NEXT. Check the remaining rim glints between the grouped curls, the gaze in conversation, and the lower-detail collar on an actual phone. Leave the switch alone pending owner review.
+
+## Jan 1, 20:28 PT · Portrait 52
+
+[Rooftop pair](review/face-52/pair.jpg) · [Level comparison](review/face-52/comparison.jpg) · [Turn](review/face-52/Chad.mp4) · [Portraits, viewer and GLB](review/face-52/Chad-3D.zip) · [Review](review/face-52/README.md)
+
+Started at 326e36090. Reworked the upper waves, loose curl, nape and hair texture, jaw angles, eyes, brows, smile, stubble and sunglasses against the two owner drawings. A closed-eye failure exposed a mismatch at the lid corners. The same axis now drives the open and closed shapes. I checked four stages of the blink and twelve decoded film samples. The camera lean, terrace, reflections, ink and shadow map are for portrait capture. The playable replacement is still opt-in.
+
+The unchanged face test, geometry, skin, 12 silhouettes, 704 poses, 120 outfit poses, fallback, static budgets, touch viewer and targeted TypeScript checks passed. The isolated npm build, game TypeScript and package verification passed with the existing Vite chunk warning. Maximum silhouette difference was 1.206%. Ultra uses 44,926 triangles. The five WebPs occupy 1,199,228 bytes. I did not verify a physical phone or repeat all venues and motion tests.
+
+Chad-3D.zip contains seven verified entries at 17,531,506 bytes. SHA-256 bf3170a157e55b4543060ebe5d05978a2c3962c98ae42d367765df7e6c81ba43. The larger local archive tests/out/chad/face52/OC-Ultra-Chad-52.zip includes additional studio and phone views.
+
+NEXT. Check hair highlights in moving light and the contrast of the stubble and folded collar on a physical phone. Keep the current game default pending owner review.

@@ -31,9 +31,9 @@ function headSurface(s:Surface,q:Level) {
   // Additional angular samples across mouth and nose and contour rows at the
   // vermilion borders, orbital margin and nostrils.
   const rows=[0,2,5,9,14,19,24,28,31,34,36,38,40,42,43.5,44.5,46,48,50,52,55,59,63,65,67,69,71,73,76,79,82,86,91,96,100,104,108,112,116,120,124,128,133,139,147,155,161,166,170,174,178,183,188,193,198,203,208,213,217,220,222.5,224,225.4,225.96];
-  // Four stations beneath the layered crown can share the surrounding
+  // Eight stations beneath the layered crown can share the surrounding
   // spans. Keep every sample along the lids, nose, mouth and hairline.
-  const heights=q==='ultra'?rows.filter(y=>y!==183&&y!==193&&y!==208&&y!==222.5):rows.filter((_,i)=>i===rows.length-1||i%budget(q,1,2,2,4)===0);
+  const heights=q==='ultra'?rows.filter(y=>![178,183,193,203,208,217,222.5,225.4].includes(y)):rows.filter((_,i)=>i===rows.length-1||i%budget(q,1,2,2,4)===0);
   const theta=(u:number)=>tau*(u-.5)+.54*Math.sin(tau*u);
   const y=(v:number)=>heights[Math.round(v*(heights.length-1))];
   const first=s.patch('skin',n,heights.length-1,(u,v)=>portrait(theta(u),y(v)),0xffffff,false,true,(u,v)=>[theta(u)/tau+.5,y(v)/226]);
@@ -126,24 +126,24 @@ function features(s:Surface,sd:number,q:Level) {
 
 function glasses(s:Surface,lens:Surface,q:Level) {
   const black=0x0a0a10, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
-  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.38);
+  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.41);
   for(const d of [-1,1]){
     const shape=(u:number,dr:number,depth:number):Point=>{
       const a=u*tau,x=exp(Math.cos(a)),y=exp(Math.sin(a));
-      const t=35.7+(23+dr)*x+3.1*x*y;
-      return [d*t,105.8+(12.85+dr)*y+2.17*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
+      const t=35.7+(24.32+dr)*x+3.36*x*y;
+      return [d*t,106.15+(14.21+dr)*y+1.71*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
     };
-    const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.85,4.15],[6.55,4.15],[7.78,2.85],[7.78,-3.55],[6.84,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[7.7,3],[7.7,-3],[0,-3]];
+    const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.23,4.15],[5.31,4.15],[6.52,2.85],[6.52,-3.55],[5.46,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[6.52,3],[6.52,-3],[0,-3]];
     s.patch('frame',n,sections.length-1,(u,v)=>{
       const [a,b]=sections[Math.round(v*(sections.length-1))];return shape(u,a,b);
     },black,d>0);
-    const center:Point=[35.7*d,105.8,96.3];
+    const center:Point=[35.7*d,106.15,96.3];
     const bands=q==='ultra'?5:2;
     const p=lens.patch('glass',n,bands,(u,v)=>{
       const [x,y]=shape(u,.65,.55);
-      return [center[0]+v*(x-center[0]),105.8+v*(y-105.8),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-105.8)/15*v-2.4*sq((y-105.8)/15*v)];
+      return [center[0]+v*(x-center[0]),106.15+v*(y-106.15),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-106.15)/15*v-2.4*sq((y-106.15)/15*v)];
     },0x1e2430,d>0);
-    lens.cap(p+bands*(n+1),n,[35.7*d,105.8,92.7],0x101419,d>0);
+    lens.cap(p+bands*(n+1),n,[35.7*d,106.15,92.7],0x101419,d>0);
     const arm:Point[]=[[65*d,115,87],[70*d,115,83],[73*d,115,70],[76*d,116,36],[78*d,116,7],[78*d,113,-14],[77*d,106,-32]];
     if(q==='far')s.cord('arm',arm.slice(0,5),3,6,black,sides);
     else{

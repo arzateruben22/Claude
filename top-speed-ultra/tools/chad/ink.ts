@@ -2,7 +2,7 @@
 // offline studio. It never enters a game bundle or changes the saved mesh.
 import * as T from 'three';
 
-export function inkStudy(renderer:T.WebGLRenderer){
+export function inkStudy(renderer:T.WebGLRenderer,cover=false){
   // Only the explicit Ink control allocates a second colour and depth buffer.
   const frame=new T.WebGLRenderTarget(1,1,{
     type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
@@ -11,6 +11,7 @@ export function inkStudy(renderer:T.WebGLRenderer){
   const sheet=new T.Scene(),view=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const pixel=new T.Vector2(),clip=new T.Vector2();
   const ink=new T.ShaderMaterial({
+    defines:cover?{ILLUSTRATION:1}:{},
     uniforms:{photo:{value:frame.texture},depths:{value:frame.depthTexture},pixel:{value:pixel},clip:{value:clip}},
     depthTest:false,depthWrite:false,
     vertexShader:`
@@ -61,10 +62,41 @@ export function inkStudy(renderer:T.WebGLRenderer){
         if(surface){
           dye=(dye-.36)*1.055+.37;
           dye+=vec3(.035,.012,.014)*smoothstep(.16,.7,l);
-          dye=mix(dye,line,max(.74*key*(1.-smoothstep(.42,.95,l)),shade));
+          #ifdef ILLUSTRATION
+            // Ink follows the direction of the plane. Etch a second set
+            // of strokes in shadows, letting the paper show in the light.
+            float slope=(rangeAt(coord+dx*3.)-rangeAt(coord-dx*3.));
+            float axis=mix(-1.,1.,step(.001,slope));
+            float cut=dot(p,vec2(1.17,axis*.94))+2.3*sin(.033*p.y)+1.71*sin(.027*p.x)+grain*1.25;
+            float hatchA=smoothstep(.68,1.,cos(cut));
+            float hatchB=smoothstep(.76,1.,cos(dot(p,vec2(-.65*axis,1.2))+grain*1.25));
+            float pressure=.76+.22*sin(.065*p.x+.077*p.y)+.17*sin(.106*p.y-.042*p.x);
+            float shadeA=.41*pressure*hatchA*(1.-smoothstep(.26,.76,l));
+            float shadeB=.27*hatchB*(1.-smoothstep(.19,.45,l));
+            float density=max(shadeA,shadeB);
+            vec2 ox=1.85*dx,oy=1.85*dy;
+            float layer=length(vec2(lightAt(coord+ox)-lightAt(coord-ox),
+                                    lightAt(coord+oy)-lightAt(coord-oy)));
+            float etch=.79*smoothstep(.073,.234,layer)*(1.-smoothstep(.3,.69,l));
+            float outline=smoothstep(.0017,.016,abs(4.*z-rangeAt(coord+ox)-rangeAt(coord-ox)
+                                                      -rangeAt(coord+oy)-rangeAt(coord-oy))/z);
+            outline*=smoothstep(.026,.135,layer);
+            // Prevent bright specular transitions from reading as scars.
+            float edgeDepth=1.-smoothstep(.34,.67,l);
+            outline*=max(edgeDepth,.62);
+            dye+=vec3(.012,.022,.052)*(1.-smoothstep(.12,.28,l));
+            contour*=max(.09,edgeDepth);
+            dye=mix(dye,line,max(max(.85*outline,etch),density));
+          #else
+            dye=mix(dye,line,max(.74*key*(1.-smoothstep(.42,.95,l)),shade));
+          #endif
         }
         dye=mix(dye,line,.86*contour);
-        gl_FragColor=vec4(dye+grain*.043,1.);
+        #ifdef ILLUSTRATION
+          gl_FragColor=vec4(dye+grain*(surface?.047:.026),1.);
+        #else
+          gl_FragColor=vec4(dye+grain*.043,1.);
+        #endif
       }
     `
   });

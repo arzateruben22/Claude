@@ -1,0 +1,75 @@
+Touch viewer
+New head 3662765 bytes
+portrait Chad study · 42,750 triangles
+frames Chad study · 44,926 triangles
+landscape Chad study · 42,750 triangles
+studio Chad study · 42,750 triangles
+ink Chad study · 42,750 triangles
+expression Chad study · 42,750 triangles
+mouth Chad study · 42,750 triangles
+full Chad study · 42,750 triangles
+portrait 390 by 844 overflow 0
+frames 390 by 844 overflow 0
+landscape 667 by 375 overflow 0
+studio 667 by 375 overflow 0
+ink 667 by 375 overflow 0
+expression 667 by 375 overflow 0
+mouth 667 by 375 overflow 0
+full 667 by 375 overflow 0
+
+Portraits and additional blink probe
+New head 3662755 bytes
+ink
+ink-frames
+rooftop
+rooftop-frames
+designer
+no-frames
+chad
+clear
+eyes
+front
+profile
+laugh
+New head 3662766 bytes
+0
+1
+2
+3
+
+Rooftop pair and targeted TypeScript checks
+New head 3662755 bytes
+cover
+cover-frames
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+tools/chad/terrace.ts
+0 diagnostics
+
+Turn and FFprobe
+New head 3662755 bytes
+retro
+ultra
+Bare 0
+Bare 12
+Bare 24
+Bare 36
+Glasses 0
+Glasses 12
+Glasses 24
+Glasses 36
+144 frames at 24 fps
+codec_name=h264
+width=600
+height=720
+r_frame_rate=24/1
+duration=6.000000
+nb_read_frames=144
+
+Chad-3D.zip 7 members verified 17531506 bf3170a157e55b4543060ebe5d05978a2c3962c98ae42d367765df7e6c81ba43

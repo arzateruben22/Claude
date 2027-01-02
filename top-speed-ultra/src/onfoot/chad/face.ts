@@ -2,7 +2,7 @@
 // mouth lining use the existing Portrait material and its plain UV island.
 import type * as THREE from 'three';
 import type {Surface, Level} from './mesh';
-import {g,irisU,irisV,lidHeight,lipSeam,portrait,step,tau} from './sculpt';
+import {g,irisU,irisV,eyeAxis,lidHeight,lipSeam,portrait,step,tau} from './sculpt';
 
 export const MOODS=['calm','smirk','laugh','focus','annoyed','surprised','pain','tired'] as const;
 export const VISEMES=['rest','mbp','fv','th','dt','kg','ch','s','l','ah','ee','oh','oo'] as const;
@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,1.93,0,1.01,1.21,1.16,-.92,-.24,.973,0],
+  smirk:    [0,2.12,0,1.23,1.64,1.23,-.78,-.18,.973,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.73,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -38,7 +38,7 @@ const square=(x:number)=>x*x;
 const aperture=(t:number)=>Math.max(0,1-t*t);
 // The upper lid travels further than the lower. Both arrive at the
 // same shallow arc between the two original corners of the eye.
-const closedLid=(t:number)=>110+1.54*t-1.19*aperture(t);
+const closedLid=(t:number)=>eyeAxis(t)-1.03*aperture(t);
 
 // Split a single existing row at the lip seam. Both lip borders and the
 // receding lining have exactly the same end points, including in a profile.
@@ -198,7 +198,7 @@ export function attachFace(group:THREE.Group){
           const shine=step(2.87,.12,square(dx+1.55)+square(dy-.86));
           // Leave the shadow on the lid while the iris moves underneath.
           const lowerRim=step(.0,1.27,y-lidHeight(t,0));
-          const lit=(.14+.64*step(.42,3.48,lidHeight(t,1)-y))*(.28+.72*span)*(.53+.47*lowerRim);
+          const lit=(.16+.64*step(.4,3.18,lidHeight(t,1)-y))*(.28+.72*span)*(.53+.47*lowerRim);
           c[j]=lit+.36*shine;
           c[j+1]=lit*(.91+.045*span)+.42*shine;
           c[j+2]=lit*(.86+.047*span)+.48*shine;
