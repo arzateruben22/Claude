@@ -441,3 +441,19 @@ I kept the starting camera and tried two upper-throat shapes in isolation. A dar
 A new hard interruption test caught deliberate arm, wrist and elbow faults at 30, 60 and 120 Hz. The measured poses, 12 outlines, static costs and kit consistency check passed on the new geometry. The matching viewer and recorder page hash is cf12a8db08c6d98e636b71ab142d0eeda45e81f972eb1f06f7ea869c3b9a6115. Both exported rigs use the refined throat. The new 12-second recording is underway. The first production check finished before this small change. The 100-pose hand check cleared. The first skin check could not launch its local Python decoder. The same command ran with subprocess access and passed the Ultra, Retro and all 30 deliberate grey-material checks.
 
 NEXT. Check the complete revised recording and the reimported animation, repeat the remaining load and pose checks and the production build, save the consistent kit and continue the live-surface matrix.
+
+## Jan 1, 16:32 PT · Refined body in motion
+
+The corrected neck and shirt passed 125,312 projected samples. The full 704-pose check, 120 outfit cases and 13 fallback cases passed. See REVIEW.md for the failed decoder launch, superseded arm process, negative controls and CPU table. The run still uses one opt-in Chad. No game setting changed. The new production build is on 456971d32.
+
+I inspected standing, long steps and jogging in the new two-angle take. The shaded throat restores depth in profile. Chad's swept locks, dark brows and stubble remain legible. From a distance the part is subtle and the chin still has a strong edge. The face and the body both read as adult. The sleeves move with the forearms, the jacket hem lifts at the thigh and the fingers curl into the jog. At the long step one broad palm is visible to the side observer for a few frames. The five concerns are this palm exposure, the sharp underside of the jaw, close hair highlights, imperfect contact on the earlier car exit and soft cloth detail at the knees. The isolated straight-line study cannot settle all camera angles.
+
+NEXT. Complete the latest 288-frame review, check reimport and phone controls and collect the final build. Keep the game opt-in until device and release checks are complete.
+
+## Jan 1, 16:40 PT · Matched movement film
+
+I reviewed all 288 real source frames on six paired sheets and opened additional full-resolution images through the walk, acceleration, jog, sprint and stop. The new 2,781,997-byte file decodes completely. The smallest silhouette clearance is 8 pixels. Both views show the refined jaw at the game scale, the watch and cuffs moving separately from the upper arms, the heel rollover and the soft stop. The head and body read as an adult man, the dark glasses stay seated and the part and stubble show best at closer range. His jacket keeps its shape over the lifted knee. The wide frame still reads as Chad. The five remaining visible concerns are an open palm at the forward walk peak, very even suit dye in the back view, some sculpted hair clumps, the directed car exit and the simplified button interaction in the December movie.
+
+The old lower camera take is retained under review/fit. The latest paired movie, neutral and animated exports, viewer and source all use the revised body. The 30-second scene is identified separately as an earlier performance.
+
+NEXT. Check the animation export after reimport and inspect the new button captures. Save the final build status before packaging another archive.

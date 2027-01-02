@@ -1,5 +1,11 @@
 # Chad in motion
 
+Start with [the chest-height two-angle film](review/Chad-three-quarter.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
+
+The latest paired recording uses the 1.42 m camera and the same self-contained HTML as the portable turntable. Its 288 source frames were distinct. Both complete silhouettes stayed inside their windows. The closest clearance was 8 pixels below the shoe in the three-quarter view and 30 pixels at the right edge of the side view. The silent film decoded as a single 816 × 608 H.264 stream, 24 fps for 12.000 seconds. SHA-256 is 4de37cd4f16f536cb5599a560ddc5fd8a522b7b0447701512eed5c552f702e45 for 2,781,997 bytes.
+
+The palm opens to the side camera as the arm comes forward in a walk. The wrist pitch ranges through 10 degrees on the left and 10.64 degrees on the right at a 60 Hz walk. The jog and run close the fingers. The broad open palm at the slowest pace still looks slightly posed in profile.
+
 [Earlier sprint at 60 fps](review/Chad-sprint-cycle.mp4) · [Slow motion](review/Chad-sprint-slow.mp4) · [Landing and toe-off](review/Recovery.jpg)
 
 [Three-quarter and profile, synced](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
@@ -286,9 +292,9 @@ The original stop at 120 Hz failed the existing 30 m/s² limit. Frame 118 after 
 
 Reproduce with `node tools/chad/stride-check.mjs --self-test` and `node tools/chad/stance.mjs --self-test`. Both now cover 30, 60 and 120 Hz. The opposition test measures wrist and foot timing in the actual skeleton. The contact test evaluates all qualifying vertices of both shoes, including the toe during roll. The deliberate slide, frozen joints, lost opposition, missing sprint drive, lost shoulder turn, sudden hip movement and incomplete stop were rejected. Sampling at 120 Hz is a simulation check. It does not establish a phone rendering rate.
 
-## January 1 · Two cameras and the portable studio
+## January 1 · Lower camera comparison and portable studio
 
-The [paired film](review/Chad-three-quarter.mp4) uses the January sleeve, hands, shoulder and braking changes. Its two angles share a 60 Hz animation clock. It predates the last 1.5 degrees of sprint heel lift. The studio render is a review of the moving actor under neutral light. There is no speed ramp in the video. The earlier 60 fps sprint loop and the 30-second car scene are separate studies.
+The [lower camera reference](review/fit/Chad-wrist-preview.mp4) uses the January sleeve, hands, shoulder and braking changes. Its two angles share a 60 Hz animation clock. It predates the last 1.5 degrees of sprint heel lift. The studio render is a review of the moving actor under neutral light. There is no speed ramp in the video. The earlier 60 fps sprint loop and the 30-second car scene are separate studies.
 
 All 288 source images were reviewed on six two-second sheets. Each shows both views. Every source image has a distinct file hash and a full-height figure on each side. Per-edge minimum clearances are 57, 35, 89, 11 pixels on the left and 38, 37, 31, 30 on the right, ordered left, top, right, bottom. The silent 816 × 608 H.264 clip decoded completely at 24 fps for 12.000 s. Its 2,790,604 bytes have SHA-256 5f0b0043e637289c25e7252f436547f9c06a95f19ceaf83e2bccc588abc4c1d2.
 
@@ -324,3 +330,32 @@ Run `node tools/chad/interruptions.mjs --self-test` for the same path and three 
 The consistency check rejected the old neutral body paired with the refined moving body even though the neutral files had equal lengths. The matching exports have identical Ultra vertex and skin data, 26 joint names, inverse bind transforms and two portrait images. The moving export contains 721 keys on each of 27 tracks. The test also rejected altered geometry and a missing track in memory. The portable HTML and recording pages were byte-identical. Reproduce with `node tools/chad/kit-check.mjs tests/out/chad/viewer23 tests/out/chad/walk24 --self-test` after generating both pages and both GLBs.
 
 Before the throat correction the browser touch run traversed 19 states in portrait and landscape, including both eyewear choices. The layouts fit. On this host the fixed wall-clock delay sometimes captured a movement before the requested one had begun. In particular, Wave still showed the preceding Run. The optional `--settled` flag for turntable-check.mjs counts time in actual rendered frames so gestures have time to start on a slow host.
+
+## January 1 · Refined body checks
+
+| Command or check | Result on the refined figure |
+| --- | --- |
+| `node tests/chad-body.mjs` | Passed at all four detail levels. The earlier negative-control run caught 14 deliberately damaged properties. |
+| `node tests/chad-looks.mjs` | Passed all 12 bind outlines, 0.699 to 1.209 percent disagreement. The deliberately broadened Retro version failed in the earlier test. |
+| `node tests/chad-cost.mjs --self-test` | Passed all static limits and rejected a missing level, larger far geometry, another far draw and the wrong Retro maps. |
+| `node tests/chad-bend.mjs --self-test` | Passed 704 actual poses in 1,868 ticks at 60 Hz. All four deliberate faults detected. |
+| `node tests/chad-outfits.mjs --self-test` | Passed 120 poses. Broken sleeves and missing glove coverage were rejected. |
+| `node tests/chad-skin.mjs --self-test` | Passed in Ultra and Retro and rejected all 30 grey-material samples. The first invocation could not launch its Python decoder. See skin24retry for the unchanged rerun with subprocess access. |
+| `node tests/chad-fallback.mjs --self-test` | Passed 13 cases and detected eight deliberate failures. This simulates resource failures. |
+| `node tools/chad/contact.mjs --self-test` | Passed 100 close poses and all deliberate contact errors. |
+| `node tools/chad/braking.mjs --self-test` | Passed five release times per rate at 30, 60 and 120 Hz on the final stride before the throat change. All 15 final ankle speeds printed as 0.000 m/s. Peak relative hip acceleration was 25.65 m/s². |
+| `node tools/chad/interruptions.mjs --self-test` | All three rates passed. The injected shoulder, elbow and wrist snaps were detected. |
+
+The bend test made 125,312 projected neck and shirt checks plus 42,240 wrist and cuff checks. The worst signed gap was −1.93 mm. None of the 1,220 exposed hand points per pose entered the coat or trousers. The most compressed sampled section retained 59.2 percent of the bind area. The lowest sole reached 0.63 mm below the floor. A vertex within 4 mm of the ground travelled up to 31.53 mm across samples. This last measure includes rolling and movement off the ground. It is separate from the flat-plant test. The earlier process labelled arm22 still held the previous body and was cancelled. See arm24 for the completed run.
+
+The host timing check used twelve batches of sixty updates after warming a single actor. The table gives mean / slowest batch, in milliseconds of process CPU per update. Uploads and drawing are excluded. Several batches exceed 1 ms.
+
+| Action | Ultra | Retro |
+| --- | ---: | ---: |
+| Idle | 0.462 / 0.965 | 0.821 / 5.078 |
+| Walk | 0.888 / 3.646 | 0.271 / 0.699 |
+| Jog | 0.117 / 0.194 | 0.268 / 0.902 |
+| Sprint | 0.363 / 2.051 | 0.115 / 0.200 |
+| Talk | 0.358 / 1.808 | 0.358 / 1.666 |
+
+The game still needs a physical iPhone measurement of CPU, frame pacing, first appearance, thermal behaviour and total memory. Tap tests here use a mobile browser profile. The final rig uses the existing animation system on its own branch. Part 3 also revises `src/onfoot/people/anim.ts`. In a later integration keep the `driverStride` path exclusive to the real driver. It already eases his arms separately. Avoid applying the regular actor's arm easing to him a second time. The current Part 4 callbacks accept tuple axes. Part 3's `rotate` helper takes a Vector3. Preserve its reusable unit axes when combining the two. Retest the two-position 30 Hz path including the walking flag and the seat transfers. No merge between these worktrees is implied by the results above.
