@@ -134,7 +134,7 @@ Object.assign(window,{__sequence:(i:number)=>{
     camera.position.set(x+Math.sin(angle)*d,y,z+Math.cos(angle)*d);camera.lookAt(x,h,z);
   }
   car.visible=t<4.71;
-  if(t<3.08)frame(1.33+.45*f(.03,2.81),6.04-.58*f(1.08,2.9),1.11,.94+.06*f(1.63,2.65),-1.18+.88*f(.91,2.96));
+  if(t<3.08)frame(1.33+.45*f(.03,2.81),6.83-.59*f(1.08,2.9),1.11,.97+.03*f(1.63,2.65),-1.28+.77*f(.91,2.96));
   else if(t<4.71)frame(.17,2.63,1.46,1.376);
   else if(t<9.3)frame(1.12-.71*f(4.7,9.33),5.07,1.07,.94);
   else if(t<12.37)frame(.23-.35*f(9.3,12.2),2.85,1.72,1.32);

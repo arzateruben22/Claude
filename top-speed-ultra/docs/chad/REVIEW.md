@@ -1,6 +1,6 @@
 # Chad in motion
 
-[Current sprint at 60 fps](review/Chad-sprint-cycle.mp4) · [Slow motion](review/Chad-sprint-slow.mp4) · [Landing and toe-off](review/Recovery.jpg)
+[Earlier sprint at 60 fps](review/Chad-sprint-cycle.mp4) · [Slow motion](review/Chad-sprint-slow.mp4) · [Landing and toe-off](review/Recovery.jpg)
 
 [Three-quarter and profile, synced](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
 
@@ -10,7 +10,7 @@ The two rooftop drawings are concept art. The review folder shows the actual 3D 
 
 ## What to look for
 
-Watch [the motion study](review/rooftop/Chad-walk-jog.mp4) with the front and profile in sync. He starts walking at 0.35 s, eases into a jog around 4 s, accelerates to a sprint around 7 s, slows near 10 s and settles at 11 s. The speeds on the straight are 1.3, 2.7 and 4.1 m/s. Each image is a real pose of the same actor. The moving camera keeps him centred. The shaded floor is part of the studio.
+Watch [the two-camera review](review/Chad-three-quarter.mp4) with the three-quarter view and profile in sync. He starts walking at 0.35 s, eases into a jog around 4 s, accelerates to a sprint around 7 s, slows near 10 s and settles at 11 s. The speeds on the straight are 1.3, 2.7 and 4.1 m/s. Each image is a real pose of the same actor. The moving camera keeps him centred. The shaded floor is part of the studio.
 
 [The shoulder comparison](review/rooftop/Chad-shoulders-before-after.png) shows the previous shape on the left and the fuller traps on the right. The new slope adds up to 13 mm beside the collar, easing out before the sleeve. It leaves the shoulder span, face and height intact.
 
@@ -27,7 +27,7 @@ node tools/chad/movement.mjs
 node tools/chad/reimport.mjs
 ```
 
-The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag the image to rotate. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
+The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag sideways to rotate, or up and down to change the view height. The studio starts at a camera height of 1.42 m. Walk, Jog and Run now ease between speeds, with a final step before a gesture. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
 For an animated file, the third command produces Chad-motion.glb. This separate 3,641,880-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
 
@@ -45,7 +45,7 @@ For a game preview, serve the production dist directory including od-chad/ from 
 
 The extra Ultra passes separate the textured face, tailored suit, reflective rims and tinted lenses. The last two can be toggled together. Retro folds the eyewear into the portrait. The existing one-call check stays unchanged. See [original limits and baseline](BASELINE.md) for the conflict. All scenes and fallback images in the review GLB occupy 4,780,640 bytes. The four runtime WebPs total 1,229,182 bytes. Estimated RGBA plus mips are 13,981,016 bytes in Ultra and 3,495,256 in Retro. Actual phone CPU/GPU costs, compressed transfer and total working memory remain unverified.
 
-## Results and limits
+## December results and limits
 
 - The unmodified geometry assertions now pass across the four levels. The test catches 14 deliberate faults. The tallest neutral point measures 1,879.31 mm. The 448 mm shoulder joint spacing and 188 mm hand reach are common to the close models.
 - The body test covers the mesh at rest. The separate bend check sampled 704 skinned poses in the Ultra suit over 1,868 ticks. None of the 1,220 sampled hand vertices per pose were inside the coat or trousers. Worst projected skin clearance was 1.94 mm inside the garment. Four planted failures were caught. The lowest shoe point reached 9.90 mm below floor at a seat transition. Rise showed 14.91 mm of low heel/toe midpoint travel, which may include slip.
@@ -59,7 +59,7 @@ The extra Ultra passes separate the textured face, tailored suit, reflective rim
 - The production build completed with a large-chunk warning. All three packaged script blocks parsed, the production actor chunk contains the final forward shift and the four packed maps match their sources. The unchanged cabin and door test passed 32 cases. The fan core passed 26. The default motion studio passed 42 dances and 14 turns after a Chromium launch retry. These default tests do not exercise the opt-in rig.
 - At both 30 and 60 Hz the new stride check rejected a locked wrist, frozen elbow, same-side foot timing, lost shoulder rotation, loss of sprint drive and movement after settling. The original and replacement faces are compared in [the equal-distance head study](review/rooftop/Head-comparison.png).
 
-## Still open
+## December observations
 
 A small dip at jogging contact and a very steady front view of the sprint are still noticeable. The roughly 0.6-second hard stop has a brief hip acceleration spike at 60 Hz. The chair transfer needs better shoe contact. The hair still reads as sculpted in places. Sleeve and lapel deformation, long-walk variation and the gaze need more work. The study is a straight-line studio test. It does not cover turning in a venue, getting out of a car or fastening the jacket.
 
@@ -104,9 +104,9 @@ node tools/chad/place.mjs dist/sportsbar/sportsbar.html retro low
 
 The second argument after the page specifies actor tier. The last argument is world quality. The standalone venue page serves the four maps and portrait over a controlled local origin. A WebGL capture on a shared host cannot establish the 1 ms phone limit.
 
-## Contact corrections after the film
+## December contact corrections
 
-The full movie shows the first directed exit. The later source removes a 488 mm discontinuity in that shot. Its gesture now closes much nearer the coat. The underlying buttons stay attached to the garment. These measures use actual skinned surfaces in the original Ultra suit.
+The first directed exit had a 488 mm discontinuity. The replacement movie includes the correction. Its gesture now closes much nearer the coat. The underlying buttons stay attached to the garment. These measures use actual skinned surfaces in the original Ultra suit.
 
 | Measurement | First pass | Revised pass |
 | --- | ---: | ---: |
@@ -232,15 +232,15 @@ Each recording used the standalone V&V page and the same 390 × 844 camera. The 
 
 These images predate the subsequent adjustment to the returning leg. The Ultra entry was cold and followed the preflight scheduling change. The earlier Retro entry used the first server setup. The pair cannot measure the relative cost of the two tiers.
 
-## Current sprint
+## December sprint
 
-The new clips cover one second at 4.1 m/s. They show the same sixty consecutive simulation poses from two cameras, at normal speed and 40 percent speed. The earlier twelve-second clip and the thirty-second car scene predate these corrections. In [the comparison](review/Recovery.jpg) the earlier pose is on the left, the latest on the right. The top row is the landing. The second row is five ticks later as the heel lifts.
+The new clips cover one second at 4.1 m/s. They show the same sixty consecutive simulation poses from two cameras, at normal speed and 40 percent speed. The original front-and-profile clip predates these corrections. In [the comparison](review/Recovery.jpg) the earlier pose is on the left, the latest on the right. The top row is the landing. The second row is five ticks later as the heel lifts.
 
 The trailing knee now stays behind the front knee at landing. Their projected separation in profile increased from 3 to 176 mm. The change ends before the returning shoe touches down. The supporting ankle is unchanged. Tracking the shoe mesh gave 311 consecutive ground samples and a maximum movement of 1.59 mm in a tick. Over an entire flat contact, the largest distance from a vertex's starting position was 1.01 mm. These figures apply to flat ground in the straight-line study.
 
 All sixty source frames were distinct. Both 816 × 608 H.264 files decoded completely. The tightest visible margin was eleven pixels below the three-quarter figure. No clipping appeared in either view. The hard stop, turns on slopes, vehicle entry and real-time phone performance still need separate checks.
 
-## Stopping from a sprint
+## December stops
 
 Run `node tools/chad/braking.mjs --self-test` from the game directory to check the last 0.6 s of movement plus one second standing. It repeats the acceleration and cruising windows of the existing stride test, releases the stick at five points in the stride and samples the actual ankles and hip at 30 and 60 Hz. Late ankle speed includes the swing from 0.4 s into deceleration. It is different from travel while a foot is on the ground.
 
@@ -251,7 +251,7 @@ Run `node tools/chad/braking.mjs --self-test` from the game directory to check t
 | Current hip acceleration peak, first offset | 9.89 m/s² | 24.41 m/s² |
 | Ankle speed in the last 0.2 seconds at rest | 0.000 m/s | 0.000 m/s |
 
-The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The earlier 12- and 30-second films predate this correction.
+The five offsets cover part of one left-right cycle. A player can choose many more directions, stop times and step phases. The first 60 Hz stop still has a sharper vertical impulse than the remaining four. The early recordings predate this correction.
 
 ## The delivered animation in a fresh scene
 
@@ -259,7 +259,7 @@ The five offsets cover part of one left-right cycle. A player can choose many mo
 
 The importer read one 12-second clip on 27 tracks. The near model rendered 44,924 triangles in four calls. The console recorded no errors. The original GLB camera was at 5.25 m and a vertical 23° field of view. Production Vite and single-file packaging passed. The game chunk still triggers the large-chunk warning. All three embedded scripts parsed. The character chunk contained the final step and the host still referenced its callbacks. The portrait card and four map files matched their individual source bytes. The existing Rovente door geometry test passed 41 poses and tight-bay clearance on each of phone and high quality. That run did not select the optional locked garage card.
 
-## Front silhouette and sleeve trials
+## December silhouette and sleeve trials
 
 [Current front, three-quarter, side and back](review/fit/Standing.png) · [A, B and C for each standing view](review/fit/Sleeves.png) · [Measurements](review/fit/proportions.txt)
 
@@ -285,3 +285,20 @@ The original stop at 120 Hz failed the existing 30 m/s² limit. Frame 118 after 
 | Greatest movement per consecutive contact sample during sprint, mm | 1.17 | 1.59 | 3.51 |
 
 Reproduce with `node tools/chad/stride-check.mjs --self-test` and `node tools/chad/stance.mjs --self-test`. Both now cover 30, 60 and 120 Hz. The opposition test measures wrist and foot timing in the actual skeleton. The contact test evaluates all qualifying vertices of both shoes, including the toe during roll. The deliberate slide, frozen joints, lost opposition, missing sprint drive, lost shoulder turn, sudden hip movement and incomplete stop were rejected. Sampling at 120 Hz is a simulation check. It does not establish a phone rendering rate.
+
+## January 1 · Two cameras and the portable studio
+
+The [paired film](review/Chad-three-quarter.mp4) uses the January sleeve, hands, shoulder and braking changes. Its two angles share a 60 Hz animation clock. It predates the last 1.5 degrees of sprint heel lift. The studio render is a review of the moving actor under neutral light. There is no speed ramp in the video. The earlier 60 fps sprint loop and the 30-second car scene are separate studies.
+
+All 288 source images were reviewed on six two-second sheets. Each shows both views. Every source image has a distinct file hash and a full-height figure on each side. Per-edge minimum clearances are 57, 35, 89, 11 pixels on the left and 38, 37, 31, 30 on the right, ordered left, top, right, bottom. The silent 816 × 608 H.264 clip decoded completely at 24 fps for 12.000 s. Its 2,790,604 bytes have SHA-256 5f0b0043e637289c25e7252f436547f9c06a95f19ceaf83e2bccc588abc4c1d2.
+
+The new sleeve and wrist pose also passed the 100-pose contact check. The nearest fingertip was 8.4 mm from the right button centre and 8.5 mm from the left reference point. This tests proximity and rejects an intersection. It does not simulate a button passing through cloth.
+
+To capture the current revision with the final heel adjustment at the original review camera, run the following from the game directory. A fresh capture produces a new file. Add `--chest` to the first command for the portable viewer angle.
+
+```sh
+node tools/chad/walk.mjs walk-next --quarter
+python3 tools/chad/review-reel.py tests/out/chad/walk-next --paired
+```
+
+[The chest-height review](review/fit/Chest-height.png) uses the active actor as he stands when the page opens. In all four views the camera is 1.42 m above the floor and the lens is 5.07 m from its aim point. The file [chest.json](review/fit/chest.json) records the angles, render costs and page hash. Use `node tools/chad/review.mjs --body --set=chest23 --chest` to reproduce it. Use the original unaltered camera for direct measurements against the old rig.

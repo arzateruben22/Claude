@@ -33,7 +33,7 @@ let yaw=0, pitch=0, spin=false;
 const focus=new THREE.Vector3(), look=new THREE.Vector3();
 const track=new THREE.Group();
 rig.add(track);
-let action='idle',time=0;
+let action='idle',time=0,pace=0;
 let outfit:Outfit|null=null;
 let expression:ReturnType<typeof attachFace>|null=null,glasses=true;
 let mood=0,vowel=0;
@@ -58,10 +58,10 @@ async function load(next:Mode,q:Level){
       }
     });
   }
-  actor=undefined; mode=next; level=q;action="idle";time=0;track.position.set(0,0,0);
+  actor=undefined; mode=next; level=q;action="idle";time=pace=0;track.position.set(0,0,0);
   if(next==='candidate'){
     if(!hasHead)throw Error('Candidate unavailable');
-    if(whole&&(!capture||args.has('walk')||args.has('wardrobe'))){
+    if(whole&&(!capture||args.has('walk')||args.has('wardrobe')||args.has('chest'))){
       actor=realDriver({...castPerson('chad'),quality:'phone',lod:q==='far'?2:q==='mid'?1:0,
         wardrobe:outfit?change(defaults(),outfit,'classic'):undefined,wardrobePreview:!!outfit},q==='ultra'?'ultra':'retro');
       model=actor.group;
@@ -113,10 +113,14 @@ function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   }else if(headOnly)look.copy(focus).applyAxisAngle(axis.set(0,1,0),angle);
   else look.set(0,.94,0);
   const distance=headOnly?scale*3.36*Math.max(1,.84/camera.aspect):5.07*Math.max(1,.52/camera.aspect);
-  const elev=headOnly?tilt:.043;
+  // Keep the original measurement camera available for A/B comparisons.
+  // The portable page opens at a standing observer's chest height instead
+  // of looking up at the jaw. Vertical drag now works on the whole figure.
+  const chest=!capture||args.has('chest');
+  const elev=headOnly?tilt:chest?Math.asin((1.42-look.y)/distance)+tilt:.043;
   camera.position.set(look.x,look.y+distance*Math.sin(elev),look.z+distance*Math.cos(elev));
   camera.lookAt(look);renderer.render(scene,camera);
-  return {mode,level,angle,tilt,at:look.toArray(),distance,width:w,height:h,
+  return {mode,level,angle,tilt,at:look.toArray(),distance,cameraHeight:camera.position.y,width:w,height:h,
     triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};
 }
 async function begin(){
@@ -230,7 +234,7 @@ async function begin(){
     button('Original body',!head&&mode==='original',async()=>{if(mode!=='original')await load('original','ultra');head=false;pitch=0});
     button('Original head',mode==='original'&&head,async()=>{if(mode!=='original')await load('original','ultra');head=true});
     if(hasHead&&mode==='candidate')button(head?'Full body':'Face',false,()=>{
-      head=!head;pitch=0;mood=0;vowel=0;action='idle';time=0;
+      head=!head;pitch=0;mood=0;vowel=0;action='idle';time=pace=0;
       if(!head){expression?.pose();lenses()}
     });
     if(hasHead)for(const q of ['ultra','retro','mid','far'] as const)
@@ -264,7 +268,8 @@ async function begin(){
   canvas.onpointerdown=e=>{x=e.clientX;y=e.clientY;spin=false;canvas.setPointerCapture(e.pointerId);ui()};
   canvas.onpointermove=e=>{
     if(!canvas.hasPointerCapture(e.pointerId))return;
-    yaw+=(e.clientX-x)*.012; pitch=THREE.MathUtils.clamp(pitch+(e.clientY-y)*.008,-.23,1.22);
+    yaw+=(e.clientX-x)*.012;
+    pitch=THREE.MathUtils.clamp(pitch+(e.clientY-y)*(head?.008:.0012),head?-.23:-.16,head?1.22:.18);
     x=e.clientX;y=e.clientY; repaint();
   };
   let last=0, maps=-1;
@@ -273,9 +278,13 @@ async function begin(){
     const next=status.__chadMaps??0;
     if(spin)yaw+=dt*.72;
     if(actor && !head){
-      const pace=action==='walk'?1.28:action==='jog'?2.7:action==='run'?4.1:0;
-      time+=dt;
-      model.position.z+=pace*dt;
+      const goal=action==='walk'?1.28:action==='jog'?2.7:action==='run'?4.1:0;
+      // Model the forward input between button taps. Releasing a sprint
+      // now leaves him time to complete the planted step before a gesture.
+      const before=pace;
+      pace+=THREE.MathUtils.clamp(goal-pace,-6.8*dt,8.2*dt);
+      if(!pace||goal)time+=dt;
+      model.position.z+=(before+pace)*.5*dt;
       track.position.z=-model.position.z;
       actor.play(pace?'walk':action==='talk'?'talk':action==='sit'?'sit':'idle');
       actor.update(dt);

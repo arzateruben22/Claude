@@ -1,4 +1,4 @@
-// node tools/chad/walk.mjs [take] [--quarter | --poses | --cycle]  60 Hz actor, simultaneous cameras.
+// node tools/chad/walk.mjs [take] [--quarter | --poses | --cycle] [--chest]  60 Hz actor, simultaneous cameras.
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -8,7 +8,7 @@ import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
 const dir=resolve('tests/out/chad',process.argv[2]||'walk');
 const poses=process.argv.includes('--poses'),cycle=process.argv.includes('--cycle');
-const quarter=poses||cycle||process.argv.includes('--quarter');
+const quarter=poses||cycle||process.argv.includes('--quarter'),chest=process.argv.includes('--chest');
 const fps=cycle?60:quarter?24:30,frames=cycle?60:fps*12;
 // Match the full film exactly at heel strike, support and toe-off. Jump
 // through simulation ticks only. Avoid redrawing intervening poses.
@@ -22,7 +22,7 @@ try{
   const page=await browser.newPage();page.setDefaultTimeout(180000);
   const errors=[];
   page.on('pageerror',e=>{errors.push(String(e));console.log(String(e).slice(0,200))});
-  await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&walk=1'+(quarter?'&quarter=1':''));
+  await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&walk=1'+(quarter?'&quarter=1':'')+(chest?'&chest=1':''));
   await page.waitForFunction(()=>window.__walk&&window.__chadMaps===0);
   const end=i=>i<0?0:cycle?keys[i]:Math.round((keys[i]+1)*60/fps);
   for(let i=0;i<keys.length;i+=6){

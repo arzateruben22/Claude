@@ -415,3 +415,19 @@ The 30, 60 and 120 Hz stride, shoe and fault injection checks passed. The three 
 The first moving frames show an adult with Chad's black waves, dark brows, square frames and stubble. His sleeves sit closer in. His hands swing farther and the watch follows the elbow. The suit has a firm shoulder line. The part is clearest from above. At a narrow angle, the underside of the jaw still meets the neck abruptly. The remaining five visual concerns are the jaw transition, sculpted hair, arm spacing in profile, shoe contact on a car exit and an actual fastening gesture. The measured head ratio remains 7.87.
 
 NEXT. Finish the paired review film, validate the higher camera in the studio, refresh the portable turntable and motion file and collect the production build and remaining test results.
+
+## Jan 1, 16:03 PT · Paired movement review
+
+I reviewed all 288 paired source frames on six contact sheets plus individual hand and stop frames. The model reads as Chad in motion. His black comb-over, designer frames and high shoulder line stay recognizable. His face reads as an adult and the body alone has a long, human stride. The part is visible above the brow from the three-quarter angle. The stubble reads as shadow at this scale. The navy jacket hangs with weight and the hands curl as he gains speed. The elbows now bend and release through each stride. His walk has a raised chin and loose wrist. The five main visual risks are the neck seam in profile, almost identical suit tone on the back and legs, the hand briefly hidden at the rear of its arc, an especially upright walking posture and the contact on the directed car exit.
+
+The 12-second H.264 film decoded, both figures stayed inside every frame and all source images were distinct. The 30-second film keeps its earlier directed framing. The next full scene capture uses a wider lens for the door. The paired film predates the 1.5 degree sprint heel change. The portable page now blends speed requests and starts its full-figure camera at 1.42 m high, with vertical drag for the observer. Its frozen measuring camera remains available separately.
+
+NEXT. Check the chest-height captures, test releases and rapid restarts with the actual rig, refresh the viewer and motion export, and collect the build and outstanding checks.
+
+## Jan 1, 16:06 PT · Chest-height review
+
+All four frames of the live rig rendered at 1.42 m with 44,924 triangles and four draws. At this height the head reads closer to its physical proportion of 7.87 head lengths. The brow, heavy frames, lip line and swept hair still read as Chad. He looks like an adult. The close crop gives a better view of the scalp line and stubble than the wide version. The body reads as a long-legged man, with the jacket hanging down from the shoulders. The stills show the result of the new resting pose. The preceding paired film shows the gestures in motion.
+
+The five things that stand out are a sharp diagonal where jaw meets throat in profile, a very wide shoulder-to-head ratio, straight wrists from the side, a dark back vent and limited cloth breakup at the knees. A side-on stylized silhouette remains. The neutral comparison sheet in fit/Standing.png still uses the earlier sleeve.
+
+NEXT. Collect the phone control and production checks. The production type stage completed. Vite is transforming the game now.
