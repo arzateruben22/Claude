@@ -753,3 +753,9 @@ NEXT. Finish the final game59 build and package fault checks. Do not open the pr
 The [revised viewer](review/face-58/Chad-3D.zip) includes the procedural master. The [new tests](review/face-58/gaze.txt) verify that a glance leaves the position buffer alone and a blink changes it. Earlier actor means exceeded one millisecond under load. The next run was below one millisecond on average, with slower batches remaining. Seven head shots match the last viewer exactly. I reviewed both full-body shots as well. The archive now has 75 members and remains below 16 MB.
 
 NEXT. Collect prod60 and keep the 81ca3b75a build record too. The separate branches do not establish cross-game parity, release memory, a cold phone load or a sustained 1 ms per frame.
+
+## 2 January, 02:07 Pacific. Production check
+
+The final isolated game build and package check passed at f37bcb7da. [Log, hash and warning](review/face-58/build60.txt). The archived Master files match the working sources. I checked all entries in both archives again. The turntable reported zero horizontal overflow in all eight states.
+
+NEXT. Compare the open collar and crest under moving lights with the owner artwork. Test the real driver on a phone for the first load, hidden texture release, CPU spikes and memory. Retest the transitions, first-person hands, menus, wardrobe and all appearances against the developer branch before default activation. Keep the current driver available.

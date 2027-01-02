@@ -72,3 +72,7 @@ The packed viewer and source include one more CPU change. Rows of the same eye s
 The original host run exceeded the 1 ms mean on four Ultra actions. The revised sample averaged 0.140 to 0.825 ms in Ultra and 0.099 to 0.408 ms in Retro. Some 60-frame batches still averaged over 1 ms. Other jobs finished between samples, so these times do not isolate the effect of the change. They include the actor and matrices, excluding graphics uploads and rendering. No physical phone measurement was available.
 
 The Master folder inside the model ZIP contains the procedural character source, tools, textures and provenance. It depends on the surrounding project. Chad.html works independently.
+
+[Final production and package test](build60.txt) · [First build with the stronger hair reflection](build59.txt)
+
+The final TypeScript game build, isolated character check, production bundle and fault injection passed. The build retained the existing large chunk warning. The package check used the experimental VM module interface. The game page contains the optional driver request. The preview stays off by default.
