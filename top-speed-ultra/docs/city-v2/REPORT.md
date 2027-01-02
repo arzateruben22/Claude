@@ -21,7 +21,17 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 The buffer counts use the six surveyed tiles in assembly 25, before rendering. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
 
-In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The original control now covers [384 verified stations](before.csv). The new paint check rejects the four broken views. The replacement still needs a complete reflection readback. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
+The [384 original stations](before.csv) are the control. The first Harbor comparison had one position error and four black cars in daylight. The replacement [24 pairs of game captures](workshop/harbor-24.csv) matched all six Harbor positions in four lighting conditions. The [third noon view](workshop/paint-03.jpg) shows the paint correction. All six noon paint samples and 24 reflection readbacks passed. Six reflection keys still indicated the previous weather or time during the change.
+
+| 24 wide Ultra views | Original | Stride21 | Interpretation |
+| --- | ---: | ---: | --- |
+| Mean draws | 320.4 | 312.2 | Same cameras |
+| Mean triangles | 850,978 | 712,789 | Same cameras |
+| Mean textures | 98.3 | 101.8 | Increase |
+| Maximum estimated GPU memory | 239.4 MiB | 193.8 MiB | Sample only |
+| Lost contexts | 0 | 0 | During these captures |
+
+These images precede the driveway lighting, sightline and sidewalk tree revisions. They cover Harbor only. No physical phone has been measured. Frame rate, 200 mph streaming in the renderer, the 10-minute memory run, full drive tests, both films and the final cross-street contact sheets remain unverified.
 
 The game produced 997 Ultra and 258 Retro window panes across 24 buildings. Both passed the road and crossing probes. The CPU drive prepared all 24 requested sections before use across the two approaches and returns. In a later comparison with smaller hotel and motel steps, six preparation intervals exceeded 50 ms versus five on the reference. The peak fell from 168.93 to 138.43 ms. This is still a performance risk.
 
