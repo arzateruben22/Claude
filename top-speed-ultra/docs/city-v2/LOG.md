@@ -417,3 +417,9 @@ The [40-command repeat](workshop/node-comparison.csv) on the review26 snapshot e
 The open frontage regression was corrected at 393d03835. I repeated the unchanged open check on 94b5dd88b. It passed with 13,364 mirror faces and 15,482 slots. None of the 3,798 checked sight lines were blocked by a frontage. The source manifest for counter46 matched all 1,023 recorded hashes in the checkout. Ten earlier source entries changed since review26, so only the open frontage repeat applies to this later revision.
 
 NEXT. Record the counter46 production build and phone file. Complete the remaining on-road views, both sets of browser tests, the other city blocks and the hardware checks. The original grid-drive browser run is still on the first low traffic capture.
+
+### 1 January 2027, 18:49 Pacific • latest playable Harbor
+
+The isolated counter46 run from the 94b5dd88b sources finished the game TypeScript check, Vite build and single-file packaging. Vite transformed 1,008 modules and reported the large-chunk warning. The game HTML digest is 86be9faba3ea039b74052bd4517525fafbf300d30ed14317a18caf4a21aa8dc9. The separate 28,275,993-byte test page digest is c00db7bf28bbbf1a994ea6ba1d5ce13772ba2ffd609d45f58ca9d70a1e001cf7. The helper verified that removing the temporary street switch restored the original page exactly. This is a private development copy. The shipped closures are unchanged.
+
+NEXT. Evaluate the independent hero review, the outstanding street tests and the unfinished survey. Budget and image results on the earlier drive do not transfer to this build. The motion and driver branches are independent.

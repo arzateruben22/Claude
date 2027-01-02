@@ -4,6 +4,8 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
+[The diner's side wall and service path](workshop/cometa-side.jpg) and [pickup window](workshop/cometa-hatch.jpg) include the changes at 94b5dd88b. Its test copy is 28,275,993 bytes. The build and open frontage check passed. The earlier 40-command comparison and game drive cover different revisions.
+
 [Five seconds in the car at golden hour](workshop/Harbor-golden.mp4) • [15 samples](workshop/harbor-drive.jpg). A 36 mph drive along 80 m of South Harbor, 150 distinct frames and no collisions. This cockpit capture is from the comparison build, before the palm and motel improvements. The mirror masks the sign early in the shot. Playback speed is fixed by the simulation.
 
 1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg), [driveway corrections](workshop/driveways.jpg), [motel passage](workshop/motel-returns.jpg), [palm studies](workshop/harbor-palms.jpg), [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
