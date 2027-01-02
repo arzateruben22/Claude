@@ -60,7 +60,7 @@ The extra Ultra passes separate the textured face, tailored suit, reflective rim
 - The fallback test passed thirteen CPU cases with simulated decode and time. The run also caught eight deliberate failures. A timeout previously held four decoded images. Failed preflight now retains zero. The additional case verifies that the unsupported game file origin requests no external texture.
 - The earlier front-and-profile recording has 360 frames at 30 fps and uses a 60 Hz simulation. Its source page matches the interactive study byte for byte. The touch check exercised the viewer at 390 × 844 and 844 × 390, including Walk, Jog and Run at both sizes. It checked the controls and framing. The movie is the better way to judge motion.
 - The isolated in-game picker showed the complete 3D actor at four angles on Ultra and Retro. The smallest margin above or below the figure was 21 pixels in an 880-pixel image.
-- [The production picker](review/rooftop/Picker-game.png) on a cold local launch showed the original driver first. After preflight finished, switching away and back showed the replacement from all four angles. The software-rendered stage reported 397 ms to construct him. The first-selection delay and device cost remain open. No errors were recorded in that run.
+- [The earlier production picker](review/rooftop/Picker-game.png) on a cold local launch showed the original driver first. After preflight finished, switching away and back showed the replacement from all four angles. The software-rendered stage reported 397 ms to construct him. The first-selection delay and device cost remain open. No errors were recorded in that run.
 - The host measurements for Ultra averaged 0.282 ms walking, 0.053 ms jogging and 0.115 ms sprinting per update, excluding rendering and uploads. One 60-frame Ultra talk batch averaged 1.530 ms and a Retro jog batch reached 1.326 ms. The 1 ms phone budget has not been proved.
 - The production build completed with a large-chunk warning. All three packaged script blocks parsed, the production actor chunk contains the final forward shift and the four packed maps match their sources. The unchanged cabin and door test passed 32 cases. The fan core passed 26. The default motion studio passed 42 dances and 14 turns after a Chromium launch retry. These default tests do not exercise the opt-in rig.
 - At both 30 and 60 Hz the new stride check rejected a locked wrist, frozen elbow, same-side foot timing, lost shoulder rotation, loss of sprint drive and movement after settling. The original and replacement faces are compared in [the equal-distance head study](review/rooftop/Head-comparison.png).
@@ -89,8 +89,8 @@ Still open are action-by-action cloth fit, finer accessories, the camera match t
 
 | Surface | What was checked | Remaining work |
 | --- | --- | --- |
-| Driver page and model picker | Previous production capture, four angles after reselecting. Opt-in prefetch now starts when the menu sees Chad selected. | Verify first selection on a physical phone. |
-| Menu icon, garage, store and pack card | These all read the same portrait table. A new 320 × 400 still from the real 3D portrait only replaces Chad after the opt-in model and still are valid. | Portrait menu verified on the browser. Capture remaining surfaces and landscape orientation. |
+| Driver page and model picker | The production phone test opened the new driver on its first tap and recorded four angles. | Verify first selection on a physical phone. |
+| Menu icon, garage, store and pack card | These all read the same portrait table. A new 320 × 400 still from the real 3D portrait only replaces Chad after the opt-in model and still are valid. | The portrait menu and loaded offscreen pack asset passed the browser check. Capture the remaining surfaces and landscape menu. |
 | Menu film | No film replacement in this round. | Check visible driver identity in the published cut. |
 | Vega & Vinnie’s and Lot 57 | The selected third-person preview keeps one close model across camera switches. It receives the venue's fill. | Verify the complete production path at each tier and time. |
 | Wardrobe | Captured all ten Classic outfits in Ultra and Retro. Checked the core six poses and tier budgets. | Compare trims and gloves in each moving pose. |
@@ -413,7 +413,7 @@ node --experimental-vm-modules tools/chad/package-check.mjs --self-test
 
 ## January 1 · Release evidence
 
-The final seating page, four-tier comparison page and motion replay page are byte-identical at 3,694,089 bytes. SHA-256 is f6bb2e8f8884c3b29ae2ef4d0bc69d404982dce95ae55761961429f14cabd0d7. The movement replay advanced the same actor through all intermediate simulation ticks. Its 16 requested images matched the original paired recording source JPEGs exactly. This is a sample against the full film. The archive contains the original film and the 16 new images. The GLB geometry, inverse binds and motion channels passed their checks again.
+The v14 seating page, four-tier comparison page and motion replay page are byte-identical at 3,694,089 bytes. SHA-256 is f6bb2e8f8884c3b29ae2ef4d0bc69d404982dce95ae55761961429f14cabd0d7. The movement replay advanced the same actor through all intermediate simulation ticks. Its 16 requested images matched the original paired recording source JPEGs exactly. This is a sample against the full film. The archive contains the original film and the 16 new images. The GLB geometry, inverse binds and motion channels passed their checks again.
 
 ```sh
 node tools/chad/walk.mjs poses25 --poses --chest
@@ -452,10 +452,26 @@ The animated GLB rebuilt with exactly the same SHA-256 as before the corner chan
 
 The [portrait menu](review/rooftop/phone/menu.png) is a 390 × 844 phone-sized browser capture from the production code at 456971d32. That build predates the corner adjustment. It used the low-cost scene setting with the Ultra replacement explicitly requested. Without manually preloading or reselecting, the [image check](review/rooftop/phone/menu.json) recorded the new 320 × 400 asset as loaded when the menu opened. The upper-right circular control has a clear dark frame and hair silhouette. Some content below the navigation is visible at the bottom edge. The layout was left unchanged.
 
-The final-source reversal probe repeated the same 20.382 mm and 21.943° peaks and the seven delayed-draw measurements for both tiers after the separate display-clock correction. Its text results matched the preceding run byte for byte. The latest interactive page measures 3,695,453 bytes with SHA-256 e435cd4b7db21ee7c5e49530488f91f1bd6b3180f09c1e2d84af6bc6e7f7afd7.
+The latest reversal probe repeated the same 20.382 mm and 21.943° peaks and the seven delayed-draw measurements for both tiers after the separate display-clock correction. Its text results matched the preceding run byte for byte. The latest interactive page measures 3,695,453 bytes with SHA-256 e435cd4b7db21ee7c5e49530488f91f1bd6b3180f09c1e2d84af6bc6e7f7afd7.
 
 ## January 1 · Original cast movement
 
 Run `node tools/chad/cast-poses.mjs --self-test` in a checkout containing the original revision. The tool reads the reference Player and Animator from Git at 55addddc6 and compares them with the new classes running without the replacement stride. Each pair uses the same game skeleton and body settings. Luna uses her own rig. Each driver waits, walks, accelerates, reverses, changes direction, brakes and restarts over five seconds at 30, 60 and 120 Hz.
 
 The [recorded result](review/turn/cast.txt) covers all six base characters plus the original Chad, Chadaline and Luna. All 9,450 matched poses had identical finite positions, rotations and player state, 1,786,050 values in total. The comparator detected a millimetre of inserted hand displacement at each rate on every skeleton. The test stops at the animator, before the independent cloth, fingers, faces and renderer. Full-frame pixel equality and venue interactions remain unverified.
+
+
+## January 1 · Production picker and latest replay
+
+The [first selection](review/rooftop/phone/first-selection.png) opened the full model on one tap of the menu portrait. The [settled picker](review/rooftop/phone/picker.png) and [wide view](review/rooftop/phone/picker-wide.png) kept him. The 390 × 844 panel shows the full body. In the 844 × 390 viewport the stage extends below the fold at the initial scroll position. The pack portrait passed the 320 × 400 asset check but its card itself was below the viewport. The menu has not been redesigned. The remaining four pictures reposition the existing game canvas for an unobstructed view. The actor, lens settings and lighting stayed under game control.
+
+[Front](review/rooftop/phone/chad-front.png) · [Three-quarter](review/rooftop/phone/chad-three-quarter.png) · [Profile](review/rooftop/phone/chad-side.png) · [Back](review/rooftop/phone/chad-back.png) · [Capture data](review/rooftop/phone/capture.json)
+
+The previous initial-load issue did not reproduce in this test. All five WebP paths returned successfully. The observer saw one new Chad in four meshes, 44,924 triangles, on first appearance and after all four rotations. No page or recorded shader errors were reported. The picker reported 2,907 ms construction under heavy software-rendering load. This is still a hitch risk, with physical phone timing outstanding. The receipt checker rejected late replacement, a stale icon, an incorrect orientation and a changed triangle count in the back view.
+
+```sh
+node tools/chad/stage.mjs dist/top-speed-ultra.html tests/out/chad/phone low --model=ultra --phone
+node tools/chad/stage-check.mjs docs/chad/review/rooftop/phone --self-test
+```
+
+The updated viewer and the latest paired replay page were identical at SHA-256 e435cd4b7db21ee7c5e49530488f91f1bd6b3180f09c1e2d84af6bc6e7f7afd7. The same 16 sampled views matched the original film sources byte for byte. The neutral and moving assets shared their Ultra geometry, 26 joints, bind transforms and two images. All 27 tracks retained 721 keys. A deleted track and changed geometry were each rejected. The interactive viewer and the film show straight-line motion, with reversals checked separately against the game controller.

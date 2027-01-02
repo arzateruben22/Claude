@@ -1,0 +1,359 @@
+{
+  "mode": "picker",
+  "scheme": "http:",
+  "model": "ultra",
+  "quality": "low",
+  "time": "day",
+  "dpr": 1,
+  "preload": false,
+  "images": [
+    {
+      "phase": "request",
+      "path": "/od-chad/portrait.webp",
+      "ms": 208114
+    },
+    {
+      "phase": "request",
+      "path": "/od-chad/surface.webp",
+      "ms": 208114
+    },
+    {
+      "phase": "request",
+      "path": "/od-chad/portrait-lite.webp",
+      "ms": 208174
+    },
+    {
+      "phase": "request",
+      "path": "/od-chad/surface-lite.webp",
+      "ms": 208208
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/portrait.webp",
+      "ms": 224929
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/surface.webp",
+      "ms": 224945
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/portrait-lite.webp",
+      "ms": 225484
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/surface-lite.webp",
+      "ms": 225494
+    },
+    {
+      "phase": "request",
+      "path": "/od-chad/card.webp",
+      "ms": 258041
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/card.webp",
+      "ms": 258446
+    },
+    {
+      "phase": "request",
+      "path": "/od-chad/card.webp",
+      "ms": 433017
+    },
+    {
+      "phase": 200,
+      "path": "/od-chad/card.webp",
+      "ms": 433501
+    }
+  ],
+  "frames": [
+    {
+      "name": "chad-three-quarter",
+      "angle": 0.7,
+      "geometry": {
+        "scenes": 8,
+        "found": [
+          {
+            "name": "cast:chad",
+            "meshes": 4,
+            "tris": 44924
+          }
+        ],
+        "shown": 1,
+        "memory": 16,
+        "state": "ready",
+        "maps": 0
+      }
+    },
+    {
+      "name": "chad-side",
+      "angle": 1.5707963267948966,
+      "geometry": {
+        "scenes": 8,
+        "found": [
+          {
+            "name": "cast:chad",
+            "meshes": 4,
+            "tris": 44924
+          }
+        ],
+        "shown": 1,
+        "memory": 16,
+        "state": "ready",
+        "maps": 0
+      }
+    },
+    {
+      "name": "chad-back",
+      "angle": 3.141592653589793,
+      "geometry": {
+        "scenes": 8,
+        "found": [
+          {
+            "name": "cast:chad",
+            "meshes": 4,
+            "tris": 44924
+          }
+        ],
+        "shown": 1,
+        "memory": 16,
+        "state": "ready",
+        "maps": 0
+      }
+    },
+    {
+      "name": "chad-front",
+      "angle": 0,
+      "geometry": {
+        "scenes": 8,
+        "found": [
+          {
+            "name": "cast:chad",
+            "meshes": 4,
+            "tris": 44924
+          }
+        ],
+        "shown": 1,
+        "memory": 16,
+        "state": "ready",
+        "maps": 0
+      }
+    }
+  ],
+  "errors": [],
+  "progress": {
+    "menu": true,
+    "load": false,
+    "game": true,
+    "net": true,
+    "stage": "chad",
+    "percent": null,
+    "tier": "ultra",
+    "model": "ready",
+    "shown": 1,
+    "memory": 16
+  },
+  "settings": {
+    "quality": "low",
+    "style": "retro",
+    "character": "chad",
+    "time": "day",
+    "owner": true,
+    "packTest": true
+  },
+  "lighting": "Character picker. Fixed key, rim and fill, modified by outfit tier only.",
+  "phone": [
+    {
+      "name": "menu",
+      "width": 390,
+      "height": 844,
+      "state": "ready",
+      "menu": {
+        "newPortrait": true,
+        "loaded": true,
+        "width": 320,
+        "height": 400,
+        "box": {
+          "x": 340.3999938964844,
+          "y": 20.399999618530273,
+          "width": 15.20001220703125,
+          "height": 19.000001907348633,
+          "top": 20.399999618530273,
+          "right": 355.6000061035156,
+          "bottom": 39.400001525878906,
+          "left": 340.3999938964844
+        }
+      },
+      "cards": [],
+      "portraitReady": true
+    },
+    {
+      "name": "first-selection",
+      "width": 390,
+      "height": 844,
+      "state": "ready",
+      "menu": {
+        "newPortrait": true,
+        "loaded": true,
+        "width": 320,
+        "height": 400,
+        "box": {
+          "x": 329,
+          "y": 9,
+          "width": 38,
+          "height": 47.5,
+          "top": 9,
+          "right": 367,
+          "bottom": 56.5,
+          "left": 329
+        }
+      },
+      "cards": [
+        {
+          "newPortrait": true,
+          "loaded": true,
+          "width": 320,
+          "height": 400,
+          "box": {
+            "x": 38,
+            "y": 1057.09375,
+            "width": 90,
+            "height": 112.5,
+            "top": 1057.09375,
+            "right": 128,
+            "bottom": 1169.59375,
+            "left": 38
+          }
+        }
+      ],
+      "portraitReady": true,
+      "selected": "chad"
+    },
+    {
+      "name": "picker",
+      "width": 390,
+      "height": 844,
+      "state": "ready",
+      "menu": {
+        "newPortrait": true,
+        "loaded": true,
+        "width": 320,
+        "height": 400,
+        "box": {
+          "x": 329,
+          "y": 9,
+          "width": 38,
+          "height": 47.5,
+          "top": 9,
+          "right": 367,
+          "bottom": 56.5,
+          "left": 329
+        }
+      },
+      "cards": [
+        {
+          "newPortrait": true,
+          "loaded": true,
+          "width": 320,
+          "height": 400,
+          "box": {
+            "x": 38,
+            "y": 1057.09375,
+            "width": 90,
+            "height": 112.5,
+            "top": 1057.09375,
+            "right": 128,
+            "bottom": 1169.59375,
+            "left": 38
+          }
+        }
+      ],
+      "portraitReady": true,
+      "selected": "chad"
+    },
+    {
+      "name": "picker-wide",
+      "width": 844,
+      "height": 390,
+      "state": "ready",
+      "menu": {
+        "newPortrait": true,
+        "loaded": true,
+        "width": 320,
+        "height": 400,
+        "box": {
+          "x": 787,
+          "y": 9,
+          "width": 38,
+          "height": 47.5,
+          "top": 9,
+          "right": 825,
+          "bottom": 56.5,
+          "left": 787
+        }
+      },
+      "cards": [
+        {
+          "newPortrait": true,
+          "loaded": true,
+          "width": 320,
+          "height": 400,
+          "box": {
+            "x": 126,
+            "y": 1653.640625,
+            "width": 210.65625,
+            "height": 263.3125,
+            "top": 1653.640625,
+            "right": 336.65625,
+            "bottom": 1916.953125,
+            "left": 126
+          }
+        }
+      ],
+      "portraitReady": true,
+      "selected": "chad"
+    }
+  ],
+  "preflight": {
+    "scenes": 8,
+    "found": [
+      {
+        "name": "cast:chad",
+        "meshes": 4,
+        "tris": 44924
+      }
+    ],
+    "shown": 1,
+    "memory": 16,
+    "state": "ready",
+    "maps": 0
+  },
+  "stage": {
+    "id": "chad",
+    "lod": 0,
+    "tris": 44924,
+    "ms": 2907,
+    "turn": 0.45,
+    "hold": null,
+    "settled": true,
+    "effect": "",
+    "close": 0
+  },
+  "last": {
+    "scenes": 8,
+    "found": [
+      {
+        "name": "cast:chad",
+        "meshes": 4,
+        "tris": 44924
+      }
+    ],
+    "shown": 1,
+    "memory": 16,
+    "state": "ready",
+    "maps": 0
+  },
+  "complete": true
+}
