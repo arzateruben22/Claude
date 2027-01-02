@@ -36,7 +36,7 @@ select{min-width:130px}
 (()=>{
  const el=k=>document.getElementById(k),pad=el('pad'),view=el('stage'),thumb=el('thumb'),movie=el('movie');
  view.prepend(el('c'));document.querySelector('main').hidden=true;
- let auto=true,cam=-.68,stick=[0,0],clock=0,last=0,pending=0,checked=0,pid=null,orbit=null,priorX=0;
+ let auto=true,yaw=0,cam=-.68,stick=[0,0],clock=0,last=0,pending=0,checked=0,pid=null,orbit=null,priorX=0;
  const held=new Set();
  const S=window.__studio;
  let ready=false;
@@ -44,7 +44,7 @@ select{min-width:130px}
    auto=value;movie.setAttribute('aria-pressed',String(auto));movie.textContent=auto?'Stop demo':'Play demo';
  }
  function reset(){
-   clock=pending=last=checked=0;stick=[0,0];held.clear();
+   clock=pending=last=checked=yaw=0;stick=[0,0];held.clear();
    if(!ready)return;
    S.setup(el('driver').value,'walk','front',1);S.cmd({camYaw:cam,follow:true});S.tick(0,true);
  }
@@ -84,13 +84,20 @@ select{min-width:130px}
    const steps=Math.min(4,Math.floor(pending*60+1e-7));pending-=steps/60;
    for(let i=0;i<steps;i++){
      if(auto){
-       const u=clock%720,v=u%360;
-       const a=v<84?0:v<204?Math.PI*(v-84)/120:Math.PI;
-       const g=(u<360?1:-1)*(v<80?.79:v<238?1:v<315?.76:0);
-       move(g*Math.sin(a),-g*Math.cos(a));
+       // Display travel in screen space, but walk forwards along the
+       // curve. The player uses a backwards stick for a backpedal.
+       const v=clock%360;
+       yaw=(clock%720>=360?Math.PI:0)+Math.PI*Math.min(1,Math.max(0,(v-84)/120));
+       const g=v<80?.79:v<238?1:v<315?.76:0;
+       move(g*Math.sin(yaw-cam),-g*Math.cos(yaw-cam));
+       S.cmd({stick:[0,g],run:g>.83,camYaw:cam,follow:true,yaw});
+     }else{
+       // Keep the last bearing when the pad is centred so orbiting can
+       // inspect the front and sides of a stationary character.
+       const mag=Math.hypot(...stick);
+       if(mag>.02)yaw=cam+Math.PI;
+       S.cmd({stick,run:mag>.83,camYaw:cam,follow:true,yaw});
      }
-     const mag=Math.hypot(...stick),run=mag>.83;
-     S.cmd({stick:stick,run,camYaw:cam,follow:true,yaw:auto?Math.PI:cam+Math.PI});
      S.tick(1/60,i===steps-1);clock++;
    }
    if(!checked||t-checked>=140){

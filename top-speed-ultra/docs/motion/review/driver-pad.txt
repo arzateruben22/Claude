@@ -1,0 +1,35 @@
+Earlier review with camera-relative backward input, expected failure
+2027-01-02T01:42:43.393Z ready
+Opening 3.0668 [ -0, 0, 0.4667 ] 1.4
+AssertionError [ERR_ASSERTION]: Opening walk faces away from travel
+
+Corrected offline playback and simulated browser touch
+2027-01-02T01:43:23.656Z ready
+Opening 0 [ 0, 0, 0.4433 ] 1.4
+small { fit: true, at: 0.3667, speed: 1.4, center: [ 0, 0, 0.4433 ] } []
+run { fit: true, at: 1.35, speed: 3, center: [ 0.4182, 0, 0.8925 ] } []
+reverse { fit: true, at: 2.4833, speed: 3, center: [ 0.7012, 0, 0.5426 ] } []
+wide { fit: true, at: 0.0167, speed: 0, center: [ 0, 0, 0 ] } []
+orbit { fit: true, at: 1.2667, speed: 0, center: [ 0, 0, 0 ] } []
+long { fit: true, at: 15.1833, speed: 1.6667, center: [ 0, 0, 44.7944 ] } []
+driver { fit: true, at: 0.1167, speed: 0, center: [ 0, 0, 0 ] } []
+driver-run { fit: true, at: 0.7167, speed: 3, center: [ 0.3499, 0, 0.283 ] } []
+Opening 0 [ 0, 0, 0.4433 ] 1.4
+driver-walk { fit: true, at: 0.3667, speed: 1.4, center: [ 0, 0, 0.4433 ] } []
+return { fit: true, at: 0.1, speed: 1.2, center: [ 0, 0, 0.07 ] } []
+2027-01-02T01:46:06.260Z PASS touch [ 44.65, 3 ]
+[]
+
+Chad 515f255286a773afde219dbc357bed85d6c824e77d628787b68259e0c7194a88
+Danny dd73c977c0969c3c33b9d2a095b03b1c67bb083ae3266428433354c1e38a3d66
+[STREAM]
+codec_name=h264
+width=696
+height=1054
+r_frame_rate=30/1
+duration=5.000000
+nb_frames=150
+[/STREAM]
+fbbdfbfbec624899a5882d3e3d75b9e3eed81044be26d86e4348df722862a4e9  driver37/OC-Ultra-Move.html
+515f255286a773afde219dbc357bed85d6c824e77d628787b68259e0c7194a88  driver37/index.html
+e9f7113bad6a632d48af82230167bcf5f35abc164bf7b076c6d0e45914df372d  driver-reel35/OC-Ultra-Turns.mp4

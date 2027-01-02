@@ -1,0 +1,31 @@
+# Seven drivers on the same controller
+
+[Five-second test](review/OC-Ultra-Turns.mp4) · [15 paired samples](review/turns.jpg) · [Touch runs and recording hashes](review/driver-pad.txt)
+
+Chad is on top. Danny is below. Both receive the same 300 controller steps. Watch the reversal at 1.53 seconds, the sideways turn at 2.75 seconds and the change from running to standing at 3.30 seconds. Both cameras show the original rendered frames, with a shared input caption and speed below. The caption shows the input phase. Measured speed can still be changing after the input switches.
+
+The demo uses the Part 3 player for both. It builds six regular characters on Part 3 and loads the actual dressed Ultra character and his animator from Part 4. Both builds share the renderer and camera. Their production code is still on separate branches. This comparison does not resolve their overlapping Animator changes.
+
+## Build the touch page
+
+From this branch's top-speed-ultra folder, point the first argument at a separate installed copy of the Part 4 project. The reviewed sources used 2f3dc076f for the regular rig and c87186d02 for the driver.
+
+```sh
+node tools/motion/driver-review.mjs /path/to/od-chad/top-speed-ultra tests/out/motion/drivers --camera
+node tests/motion-thumbpad.mjs tests/out/motion/drivers --driver
+```
+
+Open OC-Ultra-Move.html in a browser with WebGL 2. The first walk is towards the viewer. Touch the pad to take over. The outside ring runs. Swipe over the character to orbit. Centering the pad lets the camera orbit without moving a stationary actor. Reset returns to the front three-quarter angle. The arrow keys and Shift also work.
+
+The test uses browser touch at 375 by 667, 667 by 375 and 390 by 844. An earlier version moved forward while giving the player a backward walking command. That version failed the new opening test at 3.0668 radians of heading error. The replacement sends a forward stick on a moving bearing. Both opening walks measured zero heading error. The long run is 900 simulation steps. Its reported 44.65 m and 3 m/s are measured at the end of those steps, before release.
+
+## Reproduce the paired film
+
+```sh
+node tools/motion/build.mjs tests/out/motion/ensemble
+node tools/motion/run-record.mjs tests/out/motion/ensemble tests/out/motion/regular-takes
+node tools/motion/run-record.mjs tests/out/motion/drivers tests/out/motion/driver-take --driver
+sh tools/motion/turn-pair.sh tests/out/motion/driver-take tests/out/motion/regular-takes
+```
+
+The paired film used the earlier Danny take from the 15-second run reel. The script checks finite joint readings, identical input phases, sample times and measured speeds at all 150 frames. It requires FFmpeg with drawtext and DejaVu Sans Bold. It does not interpolate poses. The review capture uses fixed simulation time, two steps per frame. It cannot measure an iPhone frame rate.

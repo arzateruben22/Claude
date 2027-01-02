@@ -23,6 +23,15 @@ const snap=async label=>{
 await p.goto(pathToFileURL(resolve(dir,'OC-Ultra-Move.html')).href,{timeout:420000});
 await p.waitForFunction(()=>window.__studio?.ready&&document.getElementById('now')?.textContent.length>2);
 console.log(new Date(),'ready');
+// A camera-relative backwards input moves forward in world coordinates
+// but makes the Player walk backwards until the run takes over.
+const checkIntro=async()=>{
+  await p.waitForFunction(()=>window.__studio.sample().t>=.34);
+  const {heading,pos,speed}=await p.evaluate(()=>window.__studio.sample());
+  console.log('Opening',heading,pos,speed);
+  assert(pos[2]>.24 && Math.abs(heading)<.01 && speed>=1.2,'Opening walk faces away from travel');
+};
+await checkIntro();
 await snap('small');
 const send=(type,x=0,y=0)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
 const pad=await p.locator('#pad').boundingBox(),x=pad.x+pad.width*.5,y=pad.y+pad.height*.5;
@@ -40,6 +49,18 @@ await p.waitForFunction(()=>window.__studio.sample().speed===0);
 await p.setViewportSize({width:667,height:375});
 await p.locator('#driver').selectOption('kate-morgan');
 await snap('wide');
+// Manual camera inspection must leave the body still after reset.
+const before=await p.evaluate(()=>window.__studio.sample());
+const stage=await p.locator('#stage').boundingBox();
+await send('touchStart',stage.x+90,stage.y+125);
+await send('touchMove',stage.x+250,stage.y+125);
+await send('touchEnd');
+await p.waitForFunction(t=>window.__studio.sample().t>t+.21,before.t);
+const inspected=await p.evaluate(()=>window.__studio.sample());
+assert.equal(inspected.heading,before.heading,'Orbit turned the body');
+assert.deepEqual(inspected.pos,before.pos);
+await snap('orbit');
+await p.locator('#resetStick').tap();
 await p.locator('#movie').tap();
 await p.waitForFunction(()=>window.__studio.sample().speed>.75);
 await p.locator('#resetStick').tap();
@@ -56,5 +77,24 @@ const distance=await p.evaluate(()=>{
 });
 assert(distance[0]>44 && distance[1]===3,'long run ended early');
 await snap('long');
+if(process.argv.includes('--driver')){
+  await p.locator('#driver').selectOption('chad');
+  await p.waitForFunction(()=>window.__studio.sample().speed===0);
+  await snap('driver');
+  const hand=await p.locator('#pad').boundingBox();
+  await send('touchStart',hand.x+hand.width*.96,hand.y+hand.height*.5);
+  await p.waitForFunction(()=>window.__studio.sample().speed>=2.97);
+  await snap('driver-run');
+  await send('touchEnd');
+  await p.waitForFunction(()=>window.__studio.sample().speed===0);
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('#movie').tap();
+  await p.waitForFunction(()=>window.__studio.sample().speed>1.2);
+  await checkIntro();
+  await snap('driver-walk');
+  await p.locator('#driver').selectOption('mateo-reyes');
+  await p.waitForFunction(()=>window.__studio.sample().speed>.6);
+  await snap('return');
+}
 assert(!errors.length);console.log(new Date(),'PASS touch',distance);
 }finally{console.log(errors);await b.close()}

@@ -1,4 +1,6 @@
 // node tools/motion/run-record.mjs [studio-directory] [output-directory]
+// Add --driver after the two paths to record Chad on the first route.
+// That uses index.html from driver-review.mjs with its --camera flag.
 // Same player adapter and paired cameras as the motion studio.
 import {chromium} from 'playwright';
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
@@ -7,9 +9,11 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const p=resolve(process.argv[2]||'tests/out/motion/site','index.html');
+const driver=process.argv.includes('--driver');
 const out=resolve(process.argv[3]||'tests/out/motion/run');
 mkdirSync(out,{recursive:true});
 process.chdir(out);
+if(driver)assert(readFileSync(p,'utf8').includes('Driver unavailable'),'Use the driver-review camera build');
 const version=createHash('sha256').update(readFileSync(p)).digest('hex');
 for(const f of ['0.json','1.json','2.json']){
  if(existsSync(f))assert.equal(JSON.parse(readFileSync(f,'utf8')).version,version,'Choose an empty output directory for a new build.');
@@ -22,7 +26,7 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,240))});
  await page.goto(pathToFileURL(p).href+'?capture=1&w=330&h=440');
  await page.waitForFunction(()=>window.__studio?.ready);
- await page.evaluate(()=>{
+ await page.evaluate(driver=>{
    const out=document.createElement('canvas');out.width=696;out.height=552;
    const ctx=out.getContext('2d',{alpha:false}),src=document.getElementById('c');
    const s=window.__studio;
@@ -30,13 +34,13 @@ try{
      ctx.fillStyle=col;ctx.font=weight+' '+size+'px system-ui,sans-serif';ctx.fillText(a,x,y);
    };
    window.sessionFrame=(id,f)=>{
-     const name=['DANNY','KATE','JORDY'][id];
+     const name=[driver?'CHAD':'DANNY','KATE','JORDY'][id];
      if(f===0){
-       const a=s.setup(['danny-tran','kate-morgan','mateo-reyes'][id],'walk','pair',1);
+       const a=s.setup([driver?'chad':'danny-tran','kate-morgan','mateo-reyes'][id],'walk','pair',1);
        if(a.mode!=='player')throw Error('unexpected controller');
        s.cmd({follow:true,camYaw:[0,.31,-.32][id]});
      }
-     let step;
+     let step,pressure;
      for(let k=0;k<2;k++){
        const t=f*2+k;
        let x=0,y=0,run=false;
@@ -53,6 +57,7 @@ try{
          y=run?1:.78;
        }
        step=!x&&!y?'Rest':run?'Run':'Walk';
+       pressure=Math.hypot(x,y);
        s.cmd({stick:[x,y],run});s.tick(1/60,k===1);
      }
      const z=s.sample();
@@ -63,14 +68,14 @@ try{
      label('OC ULTRA',18,35,19,'#eff5f7',820);
      label('0'+(id+1)+'     /     '+name,151,35,16,'#74e6cd');
      label(['Reversal','Running turn','Walk into run'][id],488,35,17,'#eff5f7');
-     label('Stick input',18,531,15,'#aab9ce');label(step,128,531,16,'#eff5f7');
+     label('Stick input',18,531,15,'#aab9ce');label(step==='Rest'?'Rest':pressure>.92?'Full':'Light',128,531,16,'#eff5f7');
      label(z.speed.toFixed(2)+' m/s',285,531,16,'#eff5f7');
      label('1×    /    30 fps',560,531,15,'#aab9ce');
      ctx.fillStyle='#74e6cd';ctx.fillRect(18,496,(f+1)*660/150,3);
      return {data:out.toDataURL('image/jpeg',.98).split(',')[1],t:z.t,v:z.speed,step,head:z.head,hips:z.hips,lh:z.handL,rh:z.handR,fl:z.footL,fr:z.footR};
    }
- });
- for(const i of [0,1,2]){
+ },driver);
+ for(const i of driver?[0]:[0,1,2]){
   if(existsSync(i+'.json'))continue;
   const rows=[];
   for(let f=0;f<150;f+=5){
