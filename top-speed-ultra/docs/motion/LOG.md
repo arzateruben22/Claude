@@ -538,3 +538,15 @@ I reviewed the [front view of the guest](review/speech/close/bubble.png) and the
 The [tests](review/lot49/checks.txt) include the three-process failures and three later passes. The targeted type, rates, tread, blend, speech and seat checks passed. I refreshed [the downloadable studio](review/Motion-Studio.zip) and compared the 375 and 667 layouts. Both touch tests passed. An additional byte comparison failed. 237 and 228 pixels respectively changed between captures. The layout and controls looked consistent. [Details](review/lot49/studio51.txt).
 
 NEXT. Collect game51 and crowd51 in tests/out/motion/live49. Keep the first live miss even if the follow-up is faster. No iOS performance claim.
+
+## 2 January, 02:19 Pacific. First complete pair after caching
+
+The [game build](review/lot51/production.txt) passed. The [paired Lot 57 runs](review/lot51/repeat.txt) match hashes and cameras. The median animation increase is now 0.45 ms. The mean and long frames still miss. The host was also drawing four Ultra street cameras.
+
+NEXT. Repeat on the same binaries once the other renderers exit. The unchanged venue-cost tool will save to tests/out/motion/quiet51-cost. Preserve both measurements.
+
+## 2 January, 02:30 Pacific. Isolated repeat
+
+[The second paired run](TESTS.md#repeat-without-concurrent-street-rendering) passed the build hash, seed, entry and error checks. I reviewed the screenshots and the peak timings. The median overhead was 0.30 ms. The mean missed again at +2.826 ms. Six bodies were in view at the revised peak, step 68. This sample retained all frames.
+
+NEXT. Trace animation in Lot 57 around steps 60 through 76 on the same route and compare the two binaries. Establish how much time is spent in pose evaluation, in browser pauses and in the rest of the crowd update. Check on a physical phone. The wider gesture, turn, interaction, audio sync, cast comparison and integration reviews are still open.

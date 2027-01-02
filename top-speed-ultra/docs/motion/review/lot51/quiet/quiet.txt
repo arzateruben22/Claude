@@ -1,0 +1,24 @@
+Lot 57, Saturday 21:00, Low, 667 x 375 touch Chromium, software rendering.
+90 steps at 30 Hz per build with matching seed and camera. The venue
+clock reports timings under no concurrent street renders. No page or worker errors.
+The revised build includes the stool adjustment and neutral pose cache. No claim
+of device memory or real-time performance. Only a few bodies were active.
+Each row below gives mean, median, p95, max. Times are milliseconds.
+                       Frozen                          Revised
+anim          1.29    0.50    5.10   14.50    4.11    0.80    6.10  205.90
+animN         5.34    5.00    6.00    6.00    5.33    5.00    6.00    6.00
+post          0.06    0.00    0.10    4.40    0.03    0.00    0.10    1.80
+postN         0.03    0.00    0.00    1.00    0.03    0.00    0.00    1.00
+crowdMs      56.62    1.15   11.50 4862.90   79.85    1.65   21.80 6617.40
+bodies        5.36    5.00    6.00    6.00    5.34    5.00    6.00    6.00
+drawCalls   102.36  102.00  103.00  103.00  102.34  102.00  103.00  103.00
+npcCalls     15.36   15.00   16.00   16.00   15.34   15.00   16.00   16.00
+triangles  139324.11 138607.00 142193.00 142193.00 139259.29 138607.00 142193.00 142193.00
+Mean anim difference in ms 2.826
+Median anim difference in ms 0.3
+heap 154889402 131219072 -23670330 bytes
+bytes 28157986 28201534 43548 bytes
+gzip 17077814 17094603 16789 bytes
+Heap is the value after forced collection and excludes native and GPU allocations.
+Built with neutral pose cache 28201534 bytes, 43548 more than baseline
+Game SHA-256 26b32cdf99f99ccb4aed3b8200597d5ebb76fdbee337ce40c4f0f3ea53977b00

@@ -1,0 +1,170 @@
+> top-speed-ultra@0.1.0 build
+> node scripts/levels.mjs && tsc --noEmit -p tsconfig.game.json && vite build && node scripts/single-file.mjs
+
+levels: 972 roads moved, 207597 samples, 87036 bytes, 3 roads cut back (passes 17698 ms under Node, of them trimEnds 60 ms)
+vite v5.4.10 building for production...
+transforming...
+✓ 994 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/shade-d-QI6SJ2YF.webp                       0.89 kB
+dist/index.html                                         1.33 kB │ gzip:     0.73 kB
+dist/assets/aurora-D7vXgeVM.webp                        1.55 kB
+dist/assets/shade-satin-CVpGqO7K.webp                   2.78 kB
+dist/assets/common-DdqBEBzl.webp                        3.18 kB
+dist/assets/v-cabin-B_MqhXpc.webp                       3.56 kB
+dist/assets/rare-M1KkeOq6.webp                          3.63 kB
+dist/assets/epic-DQP--TYS.webp                          3.75 kB
+dist/assets/ultra-gem-DJwWNeQl.webp                     3.78 kB
+dist/assets/ultra-UJ7KmDBR.webp                         3.88 kB
+dist/assets/style-credit-cShSvaBg.webp                  3.95 kB
+dist/assets/v-paint-DNL0LeTB.webp                       4.53 kB
+dist/assets/shade-s-5yaYuvJe.webp                       4.54 kB
+dist/assets/coastline_tee-BTcH5-nt.webp                 4.74 kB
+dist/assets/orange_grove_tee-DW_aheju.webp              4.82 kB
+dist/assets/nightwave_bomber-Du_FgJzQ.webp              5.28 kB
+dist/assets/pier_club_jacket-Du28H1oG.webp              5.32 kB
+dist/assets/nightfall_tailoring-kKCI8GRv.webp           5.42 kB
+dist/assets/santa_ana_set-Y11tvjFG.webp                 5.42 kB
+dist/assets/marcus-bell-vQ5PotHl.webp                   5.78 kB
+dist/assets/black-crown-D0ibSWwr.webp                   5.78 kB
+dist/assets/prism_street_set-DyOBKuvu.webp              5.82 kB
+dist/assets/silverline_racing-BbY2aMeD.webp             5.93 kB
+dist/assets/chad-CiN8J--b.webp                          5.94 kB
+dist/assets/aurora_shift_set-B-mdoLNE.webp              6.11 kB
+dist/assets/high_tide_set-ljFtPfDz.webp                 6.25 kB
+dist/assets/glacier-BZqKm6KF.webp                       6.35 kB
+dist/assets/jas-cruz-DxYcFYGO.webp                      7.01 kB
+dist/assets/kate-morgan-CcgoLUs3.webp                   7.15 kB
+dist/assets/v-wheel-D_vb2jB_.webp                       7.36 kB
+dist/assets/marcus-bell-DfhkJ_X9.webp                   7.63 kB
+dist/assets/mateo-reyes-Dl44hrGZ.webp                   7.65 kB
+dist/assets/danny-tran-B2i5QNvB.webp                    8.17 kB
+dist/assets/mystery-halo-CBKk6bXl.webp                  8.17 kB
+dist/assets/bubble-DVjJ_uAT.webp                        8.37 kB
+dist/assets/jas-cruz-3tKv44nX.webp                      9.00 kB
+dist/assets/mystery-vespera-VRBNbH8Z.webp               9.40 kB
+dist/assets/mateo-reyes-DxtEVqVV.webp                   9.44 kB
+dist/assets/chadaline-iYiQD5pU.webp                     9.59 kB
+dist/assets/luna-BHatfoyq.webp                          9.99 kB
+dist/assets/leila-farahani-B1JDEzle.webp               10.00 kB
+dist/assets/danny-tran-BPqzT3DY.webp                   10.89 kB
+dist/assets/kate-morgan-CsD9WEqZ.webp                  10.97 kB
+dist/assets/vela-e-paint-CrWTRjO6.webp                 11.49 kB
+dist/assets/chad-Ds-__DhD.webp                         12.15 kB
+dist/assets/chadaline-S40HuC9N.webp                    12.20 kB
+dist/assets/leila-farahani-DKSzyEi1.webp               12.30 kB
+dist/assets/oc-hyper-paint-QaULbqpy.webp               14.68 kB
+dist/assets/luna-C4nIw-rw.webp                         14.90 kB
+dist/assets/rossini-brio-paint-CR9qecaW.webp           15.09 kB
+dist/assets/vela-e-Bl8kykfr.webp                       15.66 kB
+dist/assets/mystery-luna-CHnMwojT.webp                 15.80 kB
+dist/assets/emblem-wheel-TvCYlGgH.webp                 16.41 kB
+dist/assets/shout-bubble-BA2HsdZT.webp                 16.46 kB
+dist/assets/after-hours-closed-C7Dk4uoF.webp           17.00 kB
+dist/assets/oc-mask-DKe0FclL.png                       17.25 kB
+dist/assets/splash-CJLLlXOk.webp                       17.29 kB
+dist/assets/jas-cruz-zRFWyDY9.webp                     17.37 kB
+dist/assets/rossini-corsa-paint-BW5ATyrs.webp          17.45 kB
+dist/assets/rossini-gt-paint-DA94Dhrw.webp             17.58 kB
+dist/assets/rossini-brio-Czfxe4uA.webp                 17.84 kB
+dist/assets/v-rear-COdX8pgy.webp                       18.06 kB
+dist/assets/lights-Cyyo2XEO.webp                       18.06 kB
+dist/assets/comic-slam-CGj-4F3c.mp3                    18.33 kB
+dist/assets/leila-farahani-BiUd1CZZ.webp               19.63 kB
+dist/assets/rossini-gt-qVE_ZdKc.webp                   20.21 kB
+dist/assets/brake-line-cut-pOjBCoW6.mp3                20.68 kB
+dist/assets/oc_halo-D7RheUyM.webp                      20.72 kB
+dist/assets/after-hours-open-ChsPQB88.webp             20.91 kB
+dist/assets/rossini-scarlatta-paint-RJQExPpB.webp      20.94 kB
+dist/assets/chadaline-DsN9b6Dp.webp                    23.07 kB
+dist/assets/oc_vespera-4T-F-2CF.webp                   23.69 kB
+dist/assets/v-doors-DMeTwI1F.webp                      23.75 kB
+dist/assets/oc-hyper-DaD71moE.webp                     23.85 kB
+dist/assets/rossini-corsa-BgI2u_6k.webp                24.48 kB
+dist/assets/banner-pursuit-DI2dGQO0.webp               24.84 kB
+dist/assets/hand-DIcrdFwB.webp                         25.38 kB
+dist/assets/danny-tran-CNsyTRYP.webp                   27.12 kB
+dist/assets/rossini-scarlatta-BFYH1oth.webp            27.12 kB
+dist/assets/oc-logo-480-t7E-ucyR.webp                  27.66 kB
+dist/assets/vv-loading-bg-7ATsQCXZ.webp                28.86 kB
+dist/assets/luna-BZbydOwV.jpg                          29.68 kB
+dist/assets/banner-free-DjwFG42v.webp                  30.73 kB
+dist/assets/heat5-BV-147Qs.mp3                         30.77 kB
+dist/assets/marcus-bell-mPPlFhJo.webp                  31.16 kB
+dist/assets/luna-open-DrxyUyoK.jpg                     31.66 kB
+dist/assets/chad-open-DeXIxmQx.jpg                     34.07 kB
+dist/assets/ultra-on-Au7a5XGE.webp                     36.97 kB
+dist/assets/mystery-D0nxraKf.webp                      38.85 kB
+dist/assets/heat6-riser-COZQI9_Q.mp3                   40.80 kB
+dist/assets/heat6-BCkQtrZ4.mp3                         41.42 kB
+dist/assets/vela-e-DAnzv-7q.webp                       41.55 kB
+dist/assets/ultra-off-B9GS3Qjd.webp                    42.71 kB
+dist/assets/loading-car-BGETMt7V.webp                  43.15 kB
+dist/assets/chad-3fmQJ7gl.webp                         44.21 kB
+dist/assets/rossini-gt-O45p-umC.webp                   44.36 kB
+dist/assets/rossini-brio-BAkVlNuf.webp                 44.89 kB
+dist/assets/oc_halo-Cd3fh3G-.webp                      45.22 kB
+dist/assets/chad-C9cGgpaw.jpg                          47.64 kB
+dist/assets/wallet-ob78wCgQ.webp                       47.65 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2     48.37 kB
+dist/assets/fire-ring-GI-LHLyF.webp                    50.07 kB
+dist/assets/fighter-flyover-CessRkXd.mp3               50.72 kB
+dist/assets/oc-hyper-standard-NPnakkTG.webp            52.53 kB
+dist/assets/oc-hyper-BbY1yuEN.webp                     54.24 kB
+dist/assets/rossini-scarlatta-CmlTlvnX.webp            54.62 kB
+dist/assets/oc_vespera-B-Qj7pSg.webp                   55.19 kB
+dist/assets/kate-morgan-BWZs8M-j.webp                  56.38 kB
+dist/assets/rossini-corsa-BMe7JWPn.webp                56.74 kB
+dist/assets/spyplane-overhead-CR2Z8lx4.mp3             80.76 kB
+dist/assets/street-Cn6N1Qpa.webp                      111.34 kB
+dist/assets/vv-loading-ultra-dZ_j6Fss.webp            134.98 kB
+dist/assets/loading-oc-CyfjXF2c.webp                  164.52 kB
+dist/assets/comic-portrait-CcXnBDXV.webp              178.65 kB
+dist/assets/comic-landscape-C42mRPdp.webp             179.23 kB
+dist/assets/bar-lounge-CME2AbLT.m4a                   642.31 kB
+dist/assets/bar-club-1evXoqQC.m4a                     668.20 kB
+dist/assets/heat6-edm-dqFJocC2.m4a                    844.54 kB
+dist/assets/street-loop-RD_fxrUR.webp                 915.05 kB
+dist/assets/heat5-edm-u8U0r8t1.m4a                    933.90 kB
+dist/assets/shadow-circuit-CaUaqVtL.m4a             1,471.15 kB
+dist/assets/midnight-grid-DIvSTtH7.m4a              1,474.30 kB
+dist/assets/shadow-briefing-EU3V_M7i.m4a            1,490.40 kB
+dist/assets/index-Bo0XXOj0.css                        488.58 kB │ gzip:    98.87 kB
+dist/assets/chad-Be3bdU7s.js                            0.08 kB │ gzip:     0.10 kB
+dist/assets/luna-DeU9lLLL.js                            0.08 kB │ gzip:     0.10 kB
+dist/assets/chad-open-O2kw1h2b.js                       0.09 kB │ gzip:     0.11 kB
+dist/assets/luna-open-CngCkJgJ.js                       0.09 kB │ gzip:     0.11 kB
+dist/assets/menuTrack-OUuTvN6d.js                       0.09 kB │ gzip:     0.11 kB
+dist/assets/heat5Track-DLqgQkae.js                      0.12 kB │ gzip:     0.13 kB
+dist/assets/heat6Track-CYl2gG5t.js                      0.13 kB │ gzip:     0.14 kB
+dist/assets/pursuitTracks-BNgmC7u1.js                   0.17 kB │ gzip:     0.14 kB
+dist/assets/barTrack-BSwUrMAZ.js                        0.17 kB │ gzip:     0.14 kB
+dist/assets/radioClips-BDqcbTxW.js                      0.75 kB │ gzip:     0.35 kB
+dist/assets/halo-driver-AS1q_Aaw.js                     4.22 kB │ gzip:     2.19 kB
+dist/assets/castStage-B1_co_Jz.js                       6.42 kB │ gzip:     2.99 kB
+dist/assets/crew-shot-11n7yABN.js                       7.57 kB │ gzip:     3.75 kB
+dist/assets/chatGlass-ny7WEL6M.js                      18.28 kB │ gzip:     4.49 kB
+dist/assets/index-N2hPiMvu.js                          22.77 kB │ gzip:     6.69 kB
+dist/assets/ProximityChat-ICeKKamC.js                  43.86 kB │ gzip:    15.86 kB
+dist/assets/luna-open-D3qniKIP.js                      58.94 kB │ gzip:    36.96 kB
+dist/assets/chad-open-BcxggEbL.js                      66.76 kB │ gzip:    39.85 kB
+dist/assets/luna-Ch-diDhD.js                           72.26 kB │ gzip:    45.71 kB
+dist/assets/driver-t5y9aUsl.js                         75.28 kB │ gzip:    28.09 kB
+dist/assets/sportsbar-BpFyoW4A.js                      78.57 kB │ gzip:    18.55 kB
+dist/assets/chad-D09hwq5S.js                           99.16 kB │ gzip:    65.18 kB
+dist/assets/broadcast-Cr9U0vvO.js                     200.43 kB │ gzip:    74.71 kB
+dist/assets/figure-Bd16nGDA.js                        443.71 kB │ gzip:   208.26 kB
+dist/assets/index-CVjGkZ-2.js                         610.51 kB │ gzip:   239.99 kB
+dist/assets/main-BTdDQn__.js                          737.05 kB │ gzip:   250.34 kB
+dist/assets/main-DeYrPPfv.js                        1,084.08 kB │ gzip:   403.92 kB
+dist/assets/index-FJ8zthpR.js                       8,475.96 kB │ gzip: 3,903.73 kB
+
+(!) Some chunks are larger than 4000 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3m 31s
+single-file: 12399 KB js (+ 27 chunks, 14328 KB, loaded on demand), 499.6 KB css, 14929.1 KB of images inlined; artifact page marked as the owner test build (owner mode on)
+28201534 tests/out/motion/production50/dist/top-speed-ultra.html
+26b32cdf99f99ccb4aed3b8200597d5ebb76fdbee337ce40c4f0f3ea53977b00  tests/out/motion/production50/dist/top-speed-ultra.html

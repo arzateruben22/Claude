@@ -56,3 +56,7 @@ The later [stool transfer](review/tread/transfer.txt) resolves the previously me
 [The first cue](review/speech/close/bubble.png) and [the second cue](review/speech/close/caption.png) show the same guest turning toward his partner. The mouth changes along with the text and returns to rest. The evidence is two measured lines from a fixed camera, without recorded audio. The [test record](TESTS.md) includes both misses in the close-up setup and the wider camera.
 
 The [new posture measurements](review/lot49/checks.txt) do not change the artistic scores. The [first live pair](review/lot49/pair.txt) missed the CPU allowance. After caching, all three isolated CPU runs passed. Device performance and every guest combination remain unverified.
+
+## Measured cost in Lot 57
+
+[See both pairs and limitations](TESTS.md#final-pose-cache-build-and-paired-scene). The revised median overhead was 0.45 ms with other renders running and 0.30 ms without them. Both means exceed 0.5 ms. A six-person frame took 205.9 ms in the second sample. Keep the performance check open.
