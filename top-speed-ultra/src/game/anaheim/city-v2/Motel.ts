@@ -241,7 +241,7 @@ function room(b:Batch,f:Face,l:number,r:number,y:number,seed:number) {
 
 // The court has wider, paired rooms and a shared rebate for the door
 // and its sidelight. Both openings are 120 mm back from the stucco.
-function courtFront(b:Batch,f:Face,w:number,eave:number,office:boolean,seed:number) {
+function* courtFront(b:Batch,f:Face,w:number,eave:number,office:boolean,seed:number,idle:boolean) {
   const half=w/2, count=Math.round(w/(office?3.9:5.8)), step=w/count;
   const {pt,face,slope}=f;
   if(!office)face(-half,half,-.10,floor,shadow);
@@ -250,6 +250,8 @@ function courtFront(b:Batch,f:Face,w:number,eave:number,office:boolean,seed:numb
     b.tone(.36,.89,.72,.32);
   };
   for(const y of office?[deck]:[floor,deck]) {
+    // Long courts have up to eight furnished bays on each floor.
+    if(idle && !office && y===deck)yield;
     const head=y+2.1;
     face(-half,half,head,y===deck?eave:deck,apricot);
     b.tone(.93,.93,.58,.58);
@@ -347,7 +349,9 @@ export function* motelParts(b:Batch,lot:Lot,ultra:boolean,idle:boolean) {
   roof(b,p,eave,high);
   passage(b,p,ultra);
   for(let i=0;i<p.length;i++){
-    if(idle && (i===0 || i===8 || i===13 || i===22 || i===23 || i===28 || i===34))yield;
+    // Separate long courts, the reception and the gallery returns.
+    // Leave the many tiny back-wall jogs together.
+    if(idle && (i===0 || i===8 || i===13 || i===14 || i===22 || (i>=23 && i<=37 && i%2===1)))yield;
     const [ax,az]=p[i],[cx,cz]=p[(i+1)%p.length];
     const w=Math.hypot(cx-ax,cz-az),half=w/2;
     const f=plane(b,(cx+ax)/2,(cz+az)/2,Math.atan2(cz-az,ax-cx));
@@ -380,7 +384,7 @@ export function* motelParts(b:Batch,lot:Lot,ultra:boolean,idle:boolean) {
       continue;
     }
     if(office)officeFront(b,f,w,ultra);
-    if(ultra && (office||court))courtFront(b,f,w,eave,office,i);
+    if(ultra && (office||court))yield* courtFront(b,f,w,eave,office,i,idle);
     else if(ultra && west) {
       f.face(-half,half,base,bridge?deck:floor,shadow);
       for(const y of bridge?[deck]:[floor,deck]){

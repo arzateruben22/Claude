@@ -4,8 +4,8 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
-1. [Crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
-2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The full game comparison remains separate.
+1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg) and [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
+2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The first game comparison uses the actual production renderer. Its navigation hint appears only in the new view.
 3. [Survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
 
 ## Measured so far
@@ -23,7 +23,7 @@ The buffer counts use the six surveyed tiles in assembly 25, before rendering. T
 
 In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The original control now covers [384 verified stations](before.csv). The new paint check rejects the four broken views. The replacement still needs a complete reflection readback. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
 
-The game produced 997 Ultra and 258 Retro window panes across 24 buildings. Both passed the road and crossing probes. The CPU drive prepared all 24 requested sections before use across the two approaches and returns. Fourteen preparation intervals exceeded 50 ms. The slowest took 193.51 ms. This is still a performance risk.
+The game produced 997 Ultra and 258 Retro window panes across 24 buildings. Both passed the road and crossing probes. The CPU drive prepared all 24 requested sections before use across the two approaches and returns. In a later comparison with smaller hotel and motel steps, six preparation intervals exceeded 50 ms versus five on the reference. The peak fell from 168.93 to 138.43 ms. This is still a performance risk.
 
 ## Movement
 

@@ -102,7 +102,7 @@ function canopy(w:Wall,y:number,trim:number,tile:boolean,detail:boolean,reach:nu
   });
 }
 
-function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
+function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean,from=0,to=lot.n){
   const W=w.width,front=i===lot.front,shutter=style.kind==='workshop'||style.kind==='service';
   const pass=lot.id===2545&&i>=10&&i<=12;
   const top=lot.h*.1,deck=top-.64,first=deck-3.16*(lot.n-1);
@@ -112,27 +112,29 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
   const rich=front||style.kind==='hotel'&&W>13&&(w.s>.7||w.c>.7);
   const {paint,trim}=style;
   const exposed=front||W>5.6;
-  if(lot.id===3883&&i===31){
-    w.face(0,W,base,top,-.038,paint);
-    return;
-  }
-  w.face(0,W,deck,top,0,paint);
-  w.b.quad(0xc2ac91,w.X(0,0),top,w.Z(0,0),w.X(W,0),top,w.Z(W,0),
-    w.X(W,-.13),top,w.Z(W,-.13),w.X(0,-.13),top,w.Z(0,-.13));
-  w.face(0,W,top-.14,top+.012,.018,style.top==='tile'?0xad5534:trim);
-  if(ultra&&exposed){
-    w.box(W/2,top-.052,-.036,W,.13,.21,style.top==='tile'?0xbd5833:0xd7c5a9);
-    if(front&&W>=7&&deck>4){
-      w.box(2,deck+.49,-2.6,2.66,.94,1.38,0x9e9887);
-      for(let k=0;k<5;k++)w.face(.87,3.13,deck+.29+k*.103,deck+.34+k*.103,-1.88,0x645b53);
+  if(!from){
+    if(lot.id===3883&&i===31){
+      w.face(0,W,base,top,-.038,paint);
+      return;
     }
+    w.face(0,W,deck,top,0,paint);
+    w.b.quad(0xc2ac91,w.X(0,0),top,w.Z(0,0),w.X(W,0),top,w.Z(W,0),
+      w.X(W,-.13),top,w.Z(W,-.13),w.X(0,-.13),top,w.Z(0,-.13));
+    w.face(0,W,top-.14,top+.012,.018,style.top==='tile'?0xad5534:trim);
+    if(ultra&&exposed){
+      w.box(W/2,top-.052,-.036,W,.13,.21,style.top==='tile'?0xbd5833:0xd7c5a9);
+      if(front&&W>=7&&deck>4){
+        w.box(2,deck+.49,-2.6,2.66,.94,1.38,0x9e9887);
+        for(let k=0;k<5;k++)w.face(.87,3.13,deck+.29+k*.103,deck+.34+k*.103,-1.88,0x645b53);
+      }
+    }
+    if(!exposed) {w.face(0,W,base,deck,0,paint);return;}
+    if(!pass)w.face(0,W,base,.12,0,0x846751);
   }
-  if(!exposed) {w.face(0,W,base,deck,0,paint);return;}
-  if(!pass)w.face(0,W,base,.12,0,0x846751);
   const count=Math.max(1,Math.round(W/(rich?3.84:ultra?5.1:7.9))),pitch=W/count;
   const door=front&&!pass&&pitch>2.17?Math.floor((count-1)*.5):-1;
   const awning=front&&!pass&&first>=3.25&&![5637,2541,3873,2544].includes(lot.id);
-  for(let floor=0;floor<lot.n;floor++){
+  for(let floor=from;floor<to;floor++){
     const low=floor?first+(floor-1)*3.16:pass?base:.12,high=floor?low+3.16:first;
     const sill=pass?base+.16:floor?low+.74:low+.40;
     const head=pass?deck-.21:floor?high-.36:Math.min(3.07,first-.45);
@@ -165,7 +167,7 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
       }
     }
   }
-  if(!front)return;
+  if(!front || to<lot.n)return;
   if(ultra&&style.kind==='market')produce(w);
   if(awning)canopy(w,3.04,style.top==='tile'?0xb94c2c:trim,style.top==='tile',ultra,style.kind==='hotel'?3.2:.97);
   if(pass)return;
@@ -187,17 +189,25 @@ function frontage(w:Wall,lot:Lot,i:number,style:Style,ultra:boolean){
   }
 }
 
-// Build the longest frontage one survey edge at a time. A district
+// Build one edge at a time. On long walls finish one floor per step. A district
 // owns at most one scratch shell. It owns no GPU resources. The
 // complete shell is consumed once and never kept as a second copy.
-type Work={shell:Batch,wall:number};
+type Work={shell:Batch,wall:number,floor:number};
 const hotels=new WeakMap<StreetGraph,Work>();
 const inn=survey.lots.find(lot=>lot.id===3867)!;
 const palette=finishOf(inn);
 function advance(work:Work){
   const {shell,wall}=work;
   if(wall===-1)roofDeck(shell,inn,inn.h*.1-.64);
-  else if(wall<inn.p.length/2)frontage(edge(shell,inn,wall),inn,wall,palette,true);
+  else if(wall<inn.p.length/2){
+    const w=edge(shell,inn,wall);
+    // Keep the same corner order and the short walls intact. The 65 m
+    // front has 17 bays per floor. Its sign and canopy follow the rooms.
+    const to=w.width>=32?work.floor+1:inn.n;
+    frontage(w,inn,wall,palette,true,work.floor,to);
+    if(to<inn.n){work.floor=to;return true;}
+    work.floor=0;
+  }
   else if(wall===inn.p.length/2)miramar(shell,inn,true);
   else return false;
   work.wall++;
@@ -208,7 +218,7 @@ export function prepareHotel(graph:StreetGraph,ctor:typeof Batch,needed:boolean)
   if(!needed){hotels.delete(graph);return;}
   let work=hotels.get(graph);
   if(!work){
-    work={shell:new ctor(),wall:-1};
+    work={shell:new ctor(),wall:-1,floor:0};
     work.shell.harborDetail=true;
     hotels.set(graph,work);
   }

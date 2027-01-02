@@ -305,3 +305,21 @@ The first paint sample mistakenly read the dim glass of the driver's mirror in c
 NEXT. Finish release25-build and release25-qa. Compare the closed street shader with the untouched game and the open shader with release25. Test shorter hotel preparation against the same geometry. Continue the original and integrated Anaheim suites in their separate folders. The 384-view baseline is complete, the full matched after run is NOT RUN.
 
 Assembly 25 completed all 12 selected checks including the Retro and Ultra buffer comparisons. Together with the five on review26, 17 focused checks passed on the runtime sources. All complete rendering, browser, game regression and hardware checks remain separate. The original game source and camera folders are unchanged.
+
+### 1 January 2027, 16:41 Pacific • shader scope and smaller geometry steps
+
+In the normal closed game there is no need to compile the hotel and diner interiors. Moved the surfaces into one gated source. `node tests/city-v2-closed-surface.mjs --closed=tests/out/city-v2/frozen-agents --open=tests/out/city-v2/release25` passed with identical Lambert vertex and fragment code after stripping comments and normalising spacing, and identical uniform names. Closed and open fragment source lengths were 84,130 and 120,103 bytes. Injecting the extra uniform with `--break-gate` failed. This is source coverage. Shader time and device FPS remain unmeasured.
+
+Split the three longest hotel walls by floor. The 22,959 vertices matched in all eight raw comparisons. The largest single emission fell from 8,642 to 2,654 vertices. On the motel, grouping returns in fours helped a little. Grouping by separate west galleries and splitting the three long courtyard fronts by floor worked better. The motel still emits exactly 13,272 vertices. The largest chunk fell from 2,800 to 1,260 and three successive chunks from 6,276 to 2,687. The new motel check rejected a changed index order. Both the direct and split output have the same geometry, lamp data, trim and paint.
+
+On the coast27 assembly, paving detail, customers, shade, the hotel and the motel passed. Against assembly 25 on another 200 mph CPU run, all 24 handoffs were ready with identical output. The reference had five samples over 50 ms and a 168.934 ms peak. The candidate had six and a 138.428 ms peak. North improved. South got worse. Keep the smaller maximum chunk but do not claim a smooth drive. The phone budget is still open.
+
+Independent reflection diagnostics found that a single finite maximum could hide a negative infinite colour channel. Check each channel and the latest cube face even when the filtered result still looks clean. The artificial readback passed nonfinite values, recentering and failure recovery. This instrumentation runs after the screenshot and only with --probe-log. The current proof21 run started on the previous reader. Keep that limitation in mind.
+
+NEXT. Check the two builds, the actual wide captures and the real Harbor drive in tests/out/city-v2. Verify the phone file and run the paint checks. Inspect the worst plates and frame times before scoring Harbor. The original street regression and new Node comparison are still running. Exclude the dropped mode from every action.
+
+### 1 January 2027, 16:45 Pacific • first matched camera
+
+Compared the original and stride21 wide Ultra frame at golden hour at Harbor 01. The position and heading matched exactly. Draws went from 380 to 366, triangles from 1,127,177 to 983,909. No nonfinite pixels appeared in the filtered map. A temporary navigation hint appeared in the new picture. The replacement removed the canyon of vertical signs and the wet sheen from this dry shot. The cross street is dark and the forecourt is still sparse. The first frame of the 36 mph cockpit drive shows the roofline and mirror cut across the diner sign. Look again as the car passes. Nothing in this comparison proves the daylight problem is fixed.
+
+NEXT. Inspect proof21, film21 and release25-build. The open shader equivalence and cumulative direct geometry checks passed. The queued coast27 build uses all 1,023 game files byte-identical to this revision. Continue verification in parallel with the frozen original suite.
