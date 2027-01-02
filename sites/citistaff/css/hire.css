@@ -5,7 +5,7 @@ html{scroll-padding-bottom:7rem} /* what has the focus is never under the bar at
 .many{position:relative;overflow:hidden}
 .many__field{position:absolute;inset:0;width:100%;height:100%}
 .many::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(7,11,16,.8),transparent 38%),linear-gradient(transparent 58%,rgba(7,11,16,.92) 82%)}
-.many__in{position:relative;z-index:2;display:flex;flex-direction:column;min-height:max(calc(100svh - 2.2rem),40rem);padding:calc(var(--bar) + clamp(1.25rem,5svh,4rem)) 0 max(2.25rem,env(safe-area-inset-bottom))}
+.many__in{position:relative;z-index:2;display:flex;flex-direction:column;min-height:max(100svh,40rem);padding:calc(var(--bar) + clamp(1.25rem,5svh,4rem)) 0 max(2.25rem,env(safe-area-inset-bottom))}
 .many .h1{font-size:clamp(min(2.75rem,12.4vw),6vw,6rem)}
 .many__room{position:relative;flex:1;min-height:12rem;margin:clamp(.75rem,2svh,1.5rem) 0;cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .many__set{display:grid;grid-template-columns:1fr 1fr;gap:2rem 4rem;align-items:end}
@@ -122,7 +122,7 @@ html{scroll-padding-bottom:7rem} /* what has the focus is never under the bar at
   .before__who{width:170%;margin:0 0 -13% -35%}
 }
 @media (max-width:47.99rem){
-  .many__in{min-height:max(calc(100svh - 2.25rem),39rem)}
+  .many__in{min-height:max(100svh,39rem)}
   .many__set{grid-template-columns:minmax(0,1fr);gap:1.4rem}
   .hire .q--job .h2{font-size:min(2.125rem,8.6vw)}
   .slide{--thumb:3rem}
@@ -138,13 +138,13 @@ html{scroll-padding-bottom:7rem} /* what has the focus is never under the bar at
 }
 /* A phone with the browser's own bars on screen, or on its side: the button still has to be there. */
 @media (max-width:47.99rem) and (max-height:47rem),(max-height:34rem){
-  .many__in{min-height:calc(100svh - 2.25rem);padding-top:calc(var(--bar) + min(1rem,2.4svh));padding-bottom:1.25rem}
+  .many__in{min-height:100svh;padding-top:calc(var(--bar) + min(1rem,2.4svh));padding-bottom:1.25rem}
   .many__room{min-height:min(10.5rem,45svh - 8rem);margin:.5rem 0}
   .many__set{row-gap:.9rem}
   .slide{margin:.4rem 0 .9rem}
 }
-@media (min-width:48rem) and (max-height:42rem){.many__in{min-height:calc(100svh - 2.2rem)}.many__room{min-height:5rem}}
-@media (min-width:40rem) and (max-height:34rem){.many__set{grid-template-columns:1fr 1.25fr}.many__in{min-height:calc(100svh - 2.2rem);padding-top:calc(var(--bar) + 1rem)}.many .h1{font-size:min(5vw,11svh)}.many__n{font-size:min(3vw,7.4svh)}.many__room{min-height:0;margin:0}}
+@media (min-width:48rem) and (max-height:42rem){.many__in{min-height:100svh}.many__room{min-height:5rem}}
+@media (min-width:40rem) and (max-height:34rem){.many__set{grid-template-columns:1fr 1.25fr}.many__in{min-height:100svh;padding-top:calc(var(--bar) + 1rem)}.many .h1{font-size:min(5vw,11svh)}.many__n{font-size:min(3vw,7.4svh)}.many__room{min-height:0;margin:0}}
 /* A low window on a laptop: the last line of the letter stays in sight. */
 @media (min-width:48rem) and (max-height:45rem){.letter__in{padding-top:1.5rem}.letter__t{margin:1rem 0 1.25rem;font-size:1.0625rem}.letter__foot{padding:1rem 0 1.5rem}}
 

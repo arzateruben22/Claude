@@ -30,16 +30,16 @@ html:not(.js) .find__ask{display:none}
 .else__pic{position:relative;align-self:stretch}
 .else__pic img{position:absolute;left:52%;top:50%;width:min(74vw,62rem);max-width:none;height:auto;transform:translate(-50%,-50%);mix-blend-mode:screen}
 
-/* on a phone a card is wide and low, and the line comes in from the right */
+/* on a phone a card is wide and low, and the line is short: the same sign as in the key above the list */
 @media (max-width:47.99rem){
   .find .h1{font-size:min(13.8vw,8rem)}.ask{font-size:min(1.5rem,.85rem + 2.7vw)}
   .find__ask{display:block}.count{justify-items:start;margin-top:1.1rem}
   .job{aspect-ratio:auto}
-  .job__a{position:relative;min-height:9.75rem;padding:1.15rem 1.25rem 1.1rem}
+  .job__a{position:relative;min-height:8.25rem;padding:1.15rem 1.25rem 1.1rem}
   .job__name{font-size:min(1.375rem,5.9vw)}.job__meta{margin-top:.35rem}
-  .job__gap{left:auto;width:52%;bottom:2.9rem}.job__gap i:first-child:not(:last-child){display:none}
-  .job__you{margin:0 .6rem 0 auto;font-size:min(4rem,16.5vw)}.job__you~i{flex:0 0 1.5rem}
-  .job[data-state=filled] .job__gap{-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%);height:1.5rem;bottom:1.6rem}
+  .job[data-state=filled] .job__name{max-width:calc(100% - 8.25rem)}      /* clear of the person */
+  .job__gap{left:auto;right:1.25rem;width:2.75rem;bottom:50%;gap:.85rem}
+  .job[data-state=filled] .job__gap{right:0;width:52%;-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%);height:1.5rem;bottom:1.6rem}
   .job__who{left:auto;right:-1.75rem;bottom:0;top:auto;width:14.5rem;height:9.25rem;object-fit:cover;object-position:50% 0;transform:none}
   .job.redwall,.job.redwall:nth-child(n){background-size:140%;background-position:100% 72%}
   .else__in{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:clamp(4rem,16vw,6rem)}
@@ -61,10 +61,9 @@ html:not(.js) .find__ask{display:none}
 .one__name{position:relative;z-index:1;max-width:11em;font-family:var(--display);font-weight:340;font-stretch:118%;font-size:clamp(1.625rem,8cqw - .3rem,4rem);line-height:1.04;letter-spacing:-.034em;text-wrap:balance}
 .one__name:focus,.q__h:focus{outline:0}
 .one__meta{position:relative;z-index:1;margin-top:.8rem;font-weight:500;font-size:1.25rem;line-height:1.42}
-/* the same line as on the card. In here there is room, so the word opens. */
-.one__gap{position:absolute;left:0;right:0;bottom:min(24cqw,24vh);height:0;display:flex;align-items:center}
-.one__l{flex:1 1 0;min-width:0;height:3px;background:var(--rail);box-shadow:var(--glow)}.one__l:first-child:not(:last-child){flex:0 0 calc(var(--in) - .75rem)}
-.one__you{position:relative;top:-.045em;flex:none;margin:0 1rem 0 .75rem;font-family:var(--display);font-weight:260;font-size:min(35cqw,40vh);line-height:.8;letter-spacing:-.035em;font-stretch:100%;transform-origin:0 100%}
+/* the same line as on the card */
+.one__gap{position:absolute;left:0;right:0;bottom:min(24cqw,24vh);height:0;display:flex;align-items:center;gap:28%}
+.one__l{flex:1 1 0;min-width:0;height:3px;background:var(--rail);box-shadow:var(--glow)}
 .one__who{position:absolute;right:0;bottom:0;width:min(92%,64vh);height:auto;max-width:none;max-height:84%;object-fit:contain;object-position:50% 100%}
 [data-state=filled] .one__wall{background:var(--night)}[data-state=filled] .one__gap{bottom:calc(var(--in) + 1rem)}
 [data-state=filled] .one__meta{color:var(--silver)}.one__meta b{color:#fff}
@@ -84,10 +83,10 @@ html:not(.js) .find__ask{display:none}
 @media (max-width:47.99rem){
   .one__sheet{--in:var(--pad);--side:var(--pad);display:flex;flex-direction:column;width:100%;height:100%}
   .one__scroll{position:relative;display:block;flex:1;overflow:auto;overscroll-behavior:contain}
-  .one__front{height:clamp(18rem,40svh,22rem)}.one__wall.redwall{background-size:cover;background-position:50% 62%}
+  .one__front{height:clamp(18rem,40svh,22rem)}[data-state=open] .one__front{height:12.5rem}.one__wall.redwall{background-size:cover;background-position:50% 62%}
   .one__name{padding-right:3rem;font-size:min(1.875rem,5.4vw + .5rem)}
   .one__meta{margin-top:.5rem;font-size:1.125rem}
-  .one__gap{bottom:5.25rem}.one__you{font-size:min(31cqw,17svh)}
+  .one__gap{bottom:2.25rem}
   .one__who{width:min(66%,32svh);right:4%}[data-state=filled] .one__gap{bottom:2rem}
   .one__facts{overflow:visible;padding-top:1.6rem;padding-bottom:1.5rem}
   .one__when{padding:0}
@@ -112,7 +111,7 @@ html:not(.js) :is(.one__dim,.one__x,[data-share],[data-share]~.seg){display:none
 .apply__pic{position:relative;overflow:hidden;background:var(--night)}
 .apply__pic>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% 56%;opacity:0;transition:opacity .4s var(--ease)}
 .apply__pic::after{content:"";position:absolute;inset:0 0 auto;height:8rem;background:linear-gradient(rgba(7,11,16,.75),transparent)}
-.has-film>video,.is-still>img{opacity:1}
+.has-film>canvas,.is-still>img{opacity:1}
 .apply__form{display:flex;flex-direction:column;min-width:0;padding:clamp(5rem,46vh - 15.3rem,11rem) max(var(--pad),50vw - 42rem) 1.75rem clamp(2rem,4.6vw,5rem)}
 .apply__qs{position:relative;display:grid;align-content:start;min-height:0;margin:0 -.5rem;padding:0 .5rem .5rem;overflow:auto;overscroll-behavior:contain}
 /* all as tall as the longest: Next stays put */

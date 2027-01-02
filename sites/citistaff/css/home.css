@@ -106,8 +106,8 @@ html:not(.js) .rail__ctl{display:none}
 .way__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(1.5rem,4vw,4rem)}
 .way__stage{grid-column:2;grid-row:1;position:relative}
 .way__pic{position:sticky;top:max(4rem,calc(50vh - 22rem));aspect-ratio:1;max-height:calc(100vh - 5rem);margin-right:calc(var(--side)*-1);overflow:hidden;mix-blend-mode:lighten;-webkit-mask:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.1) 12%,rgba(0,0,0,.42) 26%,#000 50%),linear-gradient(transparent,#000 16% 80%,transparent);mask:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.1) 12%,rgba(0,0,0,.42) 26%,#000 50%),linear-gradient(transparent,#000 16% 80%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
-.way__pic img,.way__pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.way__pic video{opacity:0}.way__pic.has-film video{opacity:1}
+.way__pic img,.way__pic canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.way__pic canvas{opacity:0}.way__pic.has-film canvas{opacity:1}
 .way__steps{padding:clamp(2rem,8vh,6rem) 0 clamp(5rem,16vh,10rem)}
 .way__steps li{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:min(46vh,24rem);max-width:31rem;padding-left:clamp(2rem,3.4vw,3rem)}
 .way__steps li::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--rail);box-shadow:var(--glow)}

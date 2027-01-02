@@ -17,7 +17,8 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;background:var(--night);scroll-padding-top:5.5rem}
-body{margin:0;font:400 1.0625rem/1.53 var(--text);letter-spacing:-.006em;color:var(--ink);background:var(--ice);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow-x:clip}
+body{margin:0;font:400 1.0625rem/1.53 var(--text);letter-spacing:-.006em;color:var(--ink);background:var(--night);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow-x:clip}      /* a phone colors the strip behind its clock like the page, so the page is dark where its top is dark */
+main,.work{background:var(--ice)}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote,fieldset,legend{margin:0;padding:0;border:0;font:inherit;letter-spacing:inherit}
 ul,ol{list-style:none}
 img,video,svg{display:block;max-width:100%}
@@ -112,8 +113,6 @@ button{cursor:pointer}
 .js .rails.is-open i{transform:none}.js .rails.is-open::after{clip-path:inset(0)}
 
 /* ---- the bar. Its lower edge is the line, and a red piece lies in it under the page you are on. */
-.strip{position:relative;z-index:31;padding:.45rem var(--pad);background:var(--steel);color:var(--silver);font-size:.8125rem;line-height:1.45;text-align:center}
-.strip a{color:var(--ice)}
 .top{position:sticky;top:0;z-index:30;height:var(--bar);margin-bottom:calc(var(--bar)*-1);color:var(--ink);--edge:rgba(11,17,24,.2);--lit:var(--ink);--act:var(--red);transition:color .3s}
 .top::before{content:"";position:absolute;inset:0;background:rgba(237,242,247,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background-color .3s,opacity .3s}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--edge);transition:background-color .3s}

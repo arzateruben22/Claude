@@ -12,20 +12,21 @@
   });
 
   /* the piece and the steps */
-  var way = document.getElementById("way"), pic = way.querySelector(".way__pic"), video = pic.querySelector("video"), steps = [].slice.call(way.querySelectorAll(".way__steps li")), at = 0, tick = 0, ready = false, N = 64, FPS = 30;
-  function wanted() { var r = way.querySelector(".way__steps").getBoundingClientRect(), y = innerHeight * (innerWidth < 768 ? .72 : .5); return Math.min(1, Math.max(0, (y - r.top) / (r.height - innerHeight * .24))); }
+  var way = document.getElementById("way"), pic = way.querySelector(".way__pic"), list = way.querySelector(".way__steps"), steps = [].slice.call(list.querySelectorAll("li")), dock = docked(pic), at = -1, tick = 0, was = 0, M = null;
+  /* Measured once. The bars of a phone's browser come and go while you scroll, and that is not a new size. */
+  function measure() { var small = innerWidth < 768, h = M && M.w === innerWidth && navigator.maxTouchPoints ? M.h : innerHeight, r = list.getBoundingClientRect(); M = { w: innerWidth, h: h, top: r.top + scrollY, tall: r.height, y: h * (small ? .72 : .5), line: h * (small ? .68 : .52), at: steps.map(function (li) { return li.offsetTop; }) }; }
+  function wanted() { return Math.min(1, Math.max(0, (M.y + scrollY - M.top) / (M.tall - M.h * .24))); }
   function draw() {
-    var y = innerHeight * (innerWidth < 768 ? .68 : .52), now = 0; steps.forEach(function (li, i) { if (li.getBoundingClientRect().top <= y) now = i; }); steps.forEach(function (li, i) { li.classList.toggle("is-now", i === now); });
-    if (ready && !video.seeking) { var t = (Math.round(at * (N - 1)) + .5) / FPS; if (Math.abs(video.currentTime - t) > .5 / FPS) video.currentTime = t; }
+    var y = M.line + scrollY - M.top + M.at[0], now = 0; M.at.forEach(function (t, i) { if (t <= y) now = i; }); if (draw.now !== now) { draw.now = now; steps.forEach(function (li, i) { li.classList.toggle("is-now", i === now); }); }
+    dock.to(at);
   }
-  function step() { var far = wanted() - at; if (Math.abs(far) < .0008) { at += far; tick = 0; draw(); return; } at += far * .13; draw(); tick = requestAnimationFrame(step); }
-  function wake() { if (!tick) tick = requestAnimationFrame(step); }
+  /* The piece follows a moment behind, so the clicks of a mouse wheel melt together as well. */
+  function step(t) { var far = wanted() - at, dt = Math.min(50, Math.max(4, t - was)); was = t; if (at < 0 || Math.abs(far) < .0003) { at += far; tick = 0; draw(); return; } at += far * (1 - Math.exp(-dt / 95)); draw(); tick = requestAnimationFrame(step); }
+  function wake() { if (!tick) { was = performance.now(); tick = requestAnimationFrame(step); } }
+  function again() { measure(); wake(); }
   if (!calm.matches) {
-    way.classList.add("has-dock"); addEventListener("scroll", wake, { passive: true }); addEventListener("resize", wake); video.addEventListener("seeked", draw); draw();
-    if (!saves && "IntersectionObserver" in window && video.canPlayType("video/mp4")) new IntersectionObserver(function (l, o) {
-      if (!l[0].isIntersecting) return; o.disconnect();
-      whole(video.dataset.src).then(function (url) { searched(video, url, function () { return (Math.round(at * (N - 1)) + .5) / FPS + .001; }, function () { ready = true; pic.classList.add("has-film"); draw(); }); }).catch(function () {});
-    }, { rootMargin: "120% 0px" }).observe(way);
+    way.classList.add("has-dock"); measure(); at = wanted(); draw(); addEventListener("scroll", wake, { passive: true }); addEventListener("resize", again); addEventListener("load", again); if (window.ResizeObserver) new ResizeObserver(again).observe(document.body);
+    if (!saves && "IntersectionObserver" in window && dock.can) new IntersectionObserver(function (l, o) { if (!l[0].isIntersecting) return; o.disconnect(); dock.load().then(wake, function () {}); }, { rootMargin: "150% 0px" }).observe(way);
   }
 
 

@@ -38,20 +38,6 @@
     seen.forEach(function (el) { eye.observe(el); });
   } else seen.forEach(function (el) { el.classList.add("is-open"); });
 
-  /* A film comes whole, so it can be searched forwards and backwards. Opened from a folder on somebody's disk, the browser reads it straight. */
-  window.whole = function (path) {
-    if (location.protocol === "file:") return Promise.resolve(path);
-    return fetch(path).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return URL.createObjectURL(b); });
-  };
-  /* Shows the picture at the time the page wants, then says so. An iPhone draws nothing until a film has run once, so on a touch screen it runs for a moment. */
-  window.searched = function (video, url, time, there) {
-    video.addEventListener("loadedmetadata", function () {
-      video.addEventListener("seeked", there, { once: true }); video.currentTime = time();
-      var run = navigator.maxTouchPoints ? video.play() : null; if (run) run.then(function () { video.pause(); video.currentTime = time(); }, function () {});
-    }, { once: true });
-    video.preload = "auto"; video.src = url; video.load();
-  };
-
   /* A double tap is one tap: the second must not land in a window that has just opened under the finger. */
   var tap = { t: -1e3 };
   document.addEventListener("click", function (e) {

@@ -87,19 +87,17 @@
     function size(el) { return parseFloat(getComputedStyle(el).fontSize); }
     function part(el, away, late) { if (el) parts.push({ el: el, away: away, late: late || 0 }); }
     function lay(x, y, sx, sy) { return { transform: "translate(" + x + "px," + y + "px) scale(" + sx + "," + (sy || sx) + ")", opacity: 1 }; }
-    var els = $$(".one__dim,.one__plate,.one__wall,.one__name,.one__meta,.one__you,.one__who,.one__l,.one__facts,.one__do,.one__x,.one__sheet", d);
+    var els = $$(".one__dim,.one__plate,.one__wall,.one__name,.one__meta,.one__who,.one__l,.one__facts,.one__do,.one__x,.one__sheet", d);
     var from = els.map(function (el) { var a = el.getAnimations(), s = getComputedStyle(el), v = a.length ? { transform: s.transform, opacity: s.opacity } : null; return [v, a]; });
     from.forEach(function (x) { x[1].forEach(function (a) { a.cancel(); }); });
     part(f(".one__dim"), { opacity: 0 });
     if (!on) part(f(".one__sheet"), calm.matches ? { opacity: 0 } : { opacity: 0, transform: "translateY(2rem)" });
     else {
       [f(".one__plate"), f(".one__wall")].forEach(function (el) { var b = el.getBoundingClientRect(); part(el, lay(r.left - b.left, r.top - b.top, r.width / b.width, r.height / b.height)); });
-      [["name", 0], ["meta", 0], ["you", 1], ["who", 0]].forEach(function (x) {
-        var el = f(".one__" + x[0]), was = $(".job__" + x[0], card); if (!el || !was) return;
-        var a = was.getBoundingClientRect(), b = el.getBoundingClientRect(), k = x[0] === "who" ? a.width / b.width : size(was) / size(el);
-        part(el, lay(a.left - b.left, x[1] ? a.bottom - b.bottom : a.top - b.top, k));
-        /* The word sets off as wide as it stands on the card, and opens while the red grows. Closing takes it back. */
-        if (x[1]) { var w = [{ fontStretch: getComputedStyle(was).fontStretch }, {}]; el.animate(opening ? w : w.reverse(), { duration: opening ? 900 : ms, easing: OUT, fill: opening ? "none" : "forwards" }); }
+      ["name", "meta", "who"].forEach(function (x) {
+        var el = f(".one__" + x), was = $(".job__" + x, card); if (!el || !was) return;
+        var a = was.getBoundingClientRect(), b = el.getBoundingClientRect(), k = x === "who" ? a.width / b.width : size(was) / size(el);
+        part(el, lay(a.left - b.left, a.top - b.top, k));
       });
       $$(".one__l", d).forEach(function (el) { part(el, { opacity: 0, transform: "none" }, opening ? 260 : -1); });
       [[".one__facts", 160], [".one__do", 160], [".one__x", 300]].forEach(function (x) { part(f(x[0]), { opacity: 0, transform: x[0] === ".one__facts" ? "translateY(1.25rem)" : "none" }, opening ? x[1] : -1); });
@@ -168,13 +166,11 @@
     if (navigator.share) navigator.share({ title: b.dataset.share, url: url }).catch(function (e) { if (e.name !== "AbortError") link(); }); else link();
   }
 
-  /* ---- the missing piece. One answer, one move; with the last one it is in place, and the light goes through. The film comes whole and is searched, forwards and backwards.
-     It starts where all of the piece has come into the picture. Places are shares of the film, so a longer one works too. */
-  var pic = $(".apply__pic"), video = $("video", pic), ready = false, asked = false, seen = .14, tick = 0;
-  function stop(i, n) { var first = .14; return i === n ? 1 : first + (.70 - first) * i / (n - 1); }
-  function time() { return .017 + seen * (video.duration - .034); }
-  function seek() { if (ready && !video.seeking && Math.abs(video.currentTime - time()) > .012) video.currentTime = time(); }
-  video.addEventListener("seeked", seek);
+  /* ---- the missing piece. One answer, one move; with the last one it is in place, and the light goes through.
+     It starts where all of the piece has come into the picture. Places are shares of the whole way. */
+  var pic = $(".apply__pic"), dock = docked(pic), ready = false, asked = false, seen = .2, tick = 0;
+  function stop(i, n) { var first = .2; return i === n ? 1 : first + (.70 - first) * i / (n - 1); }
+  function seek() { if (ready) dock.to(seen); }
   function roll(to, cut) {
     cancelAnimationFrame(tick); if (cut || !ready) { seen = to; seek(); return; }
     var a = seen, t0 = performance.now(), ms = Math.min(1500, 480 + Math.abs(to - a) * 1000);
@@ -185,10 +181,8 @@
   function still(on) { pic.classList.toggle("is-still", on); }
   function film() {
     if (asked) return; asked = true;
-    if (calm.matches || (navigator.connection && navigator.connection.saveData) || !video.canPlayType("video/mp4")) { still(true); return; }
-    whole(video.dataset.src).then(function (url) {
-      searched(video, url, time, function () { ready = true; still(false); pic.classList.add("has-film"); seek(); });
-    }).catch(function () { still(true); });
+    if (calm.matches || (navigator.connection && navigator.connection.saveData) || !dock.can) { still(true); return; }
+    dock.load().then(function () { ready = true; still(false); seek(); }, function () { still(true); });
   }
   new IntersectionObserver(function (hits, eye) { if (hits[0].isIntersecting) { film(); eye.disconnect(); } }).observe($(".else"));
 
