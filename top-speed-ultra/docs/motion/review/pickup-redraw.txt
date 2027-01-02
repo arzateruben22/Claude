@@ -1,0 +1,42 @@
+Before change. Motion ticks 1 to 65. One 120 Hz redraw then two paused redraws.
+mateo-reyes duplicate palm shift mm 234.8487 elbow degrees 28.7031
+danny-tran duplicate palm shift mm 226.2391 elbow degrees 29.6263
+marcus-bell duplicate palm shift mm 277.4911 elbow degrees 30.0890
+kate-morgan duplicate palm shift mm 211.7078 elbow degrees 30.2650
+leila-farahani duplicate palm shift mm 204.2422 elbow degrees 31.0437
+jas-cruz duplicate palm shift mm 215.4806 elbow degrees 29.3874
+chad duplicate palm shift mm 330.9584 elbow degrees 29.2257
+
+Working copy on c375ac158. Motion ticks 0 to 65, including startup.
+mateo-reyes duplicate palm shift mm 0.0000 elbow degrees 0.0000
+danny-tran duplicate palm shift mm 0.0000 elbow degrees 0.0000
+marcus-bell duplicate palm shift mm 0.0000 elbow degrees 0.0000
+kate-morgan duplicate palm shift mm 0.0000 elbow degrees 0.0000
+leila-farahani duplicate palm shift mm 0.0000 elbow degrees 0.0000
+jas-cruz duplicate palm shift mm 0.0000 elbow degrees 0.0000
+chad duplicate palm shift mm 0.0000 elbow degrees 0.0000
+redraw PASS 42.89s
+
+Deliberate extra holdArm on each redraw
+mateo-reyes duplicate palm shift mm 135.0908 elbow degrees 15.8514
+danny-tran duplicate palm shift mm 129.9029 elbow degrees 16.3611
+marcus-bell duplicate palm shift mm 160.1845 elbow degrees 16.6155
+kate-morgan duplicate palm shift mm 121.3334 elbow degrees 16.7148
+leila-farahani duplicate palm shift mm 117.0943 elbow degrees 17.1427
+jas-cruz duplicate palm shift mm 123.6348 elbow degrees 16.2281
+chad duplicate palm shift mm 190.8875 elbow degrees 16.1388
+AssertionError A duplicate draw reapplied an arm blend
++ actual - expected
+
++ [
++   'mateo-reyes',
++   'danny-tran',
++   'marcus-bell',
++   'kate-morgan',
++   'leila-farahani',
++   'jas-cruz',
++   'chad'
++ ]
+- []
+
+redraw CAUGHT 30.20s

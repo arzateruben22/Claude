@@ -55,6 +55,10 @@ import { BENCH_TREAD, BENCH_SECONDS, benchPose, STOOL_TREAD, mountPose, MOUNT_SE
 export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn' | 'counter';
 
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
+function saveDraw(bones:THREE.Bone[],drawn:Float64Array) {
+  bones[0].position.toArray(drawn);
+  for (let i=0,j=3; i<BONES.length; i++,j+=4) bones[i].quaternion.toArray(drawn,j);
+}
 const LEG_BONES = [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR];
 const newPose = (): Pose => ({ q: BONES.map(() => new THREE.Quaternion()), root: new THREE.Vector3() });
 const _q = new THREE.Quaternion();
@@ -315,7 +319,7 @@ export class Animator {
   private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
-  private playerClock?: {tick:number; walking:boolean};
+  private playerClock?: {tick:number; walking:boolean; drawn:Float64Array};
   private nextStepPose: 'walk'|'idle'|null = null;
   private forward = 1; private lateral = 0;
   private locomote(dt: number, g: THREE.Object3D, mid?: { x: number; y: number; z: number; heading: number }) {
@@ -566,7 +570,7 @@ export class Animator {
     // high-refresh display can show a tick twice, while a 30 Hz display
     // receives two different positions per draw. Process each position's
     // dynamics once and copy to the visible skeleton only on the last.
-    const prev = group.userData.previousStep;
+    const prev = group.userData.previousStep, repeated = prev===this.playerClock;
     this.playerClock = prev;
     if (prev) {
       const count = prev.tick-this.lastStep;
@@ -575,7 +579,23 @@ export class Animator {
       // against the same contact moved the hips up to 23 mm on resume.
       if (this.inited && (dt > 0 || (!count && dt === 0)) && dt < .05 && !this.wasSit && !this.trans &&
           (this.anim==='walk' || this.anim==='idle' || this.anim==='turn')) {
-        if (!count && dt < 1/60) return this.gaze;
+        if (!count && dt < 1/60) {
+          // The first draw can precede even the first simulation tick.
+          if (!repeated) {
+            saveDraw(bones,prev.drawn);
+            return this.gaze;
+          }
+          // The venue blends in pickups after this call. Start a duplicate
+          // draw from the same pose so a half-raised cup stays half-raised.
+          const drawn = prev.drawn;
+          bones[0].position.fromArray(drawn);
+          for (let i=0,j=3; i<BONES.length; i++,j+=4) {
+            const q=bones[i].quaternion;
+            if (q.x!==drawn[j] || q.y!==drawn[j+1] || q.z!==drawn[j+2] || q.w!==drawn[j+3])
+              q.fromArray(drawn,j);
+          }
+          return this.gaze;
+        }
         if (count===2) this.advance(1/60,bones,rest,headWorld,group,prev);
         if (count===1 || count===2) dt = 1/60;
       }
@@ -699,6 +719,7 @@ export class Animator {
     if (this.signals.name) this.signals.step(bones,dt+this.signalLag,(this.moving&&!hints.witness)||!!this.trans);
     this.signals.rain(bones,dt+this.signalLag,!!hints.raining&&!this.sitW&&!this.trans);
     this.signalLag=0;
+    if (this.playerClock) saveDraw(bones,this.playerClock.drawn);
     this.gaze.yaw = ty - this.yaw * .95; this.gaze.pitch = tp - this.pitch * .9;
     return this.gaze;
   }

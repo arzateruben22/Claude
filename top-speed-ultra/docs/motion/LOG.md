@@ -358,3 +358,9 @@ The 30 fps reel runs 16 seconds over 480 frames. Checked all four movement sampl
 The [two-minute reel](review/OC-Ultra-motion-comparison.mp4) is now recut with the four corrected db219b0c7 gait takes. The remaining four chapters keep the reviewed 6ab56dc9c footage. The record includes both viewer hashes. The encoded file is 5,331,463 bytes, H.264, 928 × 416 at 24 fps with 2,880 pictures. I checked the updated side-by-side frame at 36.2 seconds. Danny ends with his hands by his sides on the new take.
 
 In touch-enabled desktop Chromium I ran the downloaded studio at 375 × 667 and 667 × 375 and inspected both [portrait](review/phone-portrait.png) and [landscape](review/phone-landscape.png) images. No controls overflowed horizontally. There were 233 people, 77 movements, no external requests and no page errors. Stepping at 30 Hz advanced the expected interval. The dark suit still shows small flecks in this viewer. Phone hardware remains untested. The real patio camera has restarted. Next check its frames, finish the game and Lot 57 builds and rerun the fault tests.
+
+## Jan 1 · 16:22 PT · Smooth pickups at high refresh
+
+I found a way to move a character's arm while the simulation was completely stopped. During a pickup the venue blends the hand toward a carry pose after animation. Repeated frames applied that blend to an already moved hand. The new [test](../../tests/motion-redraw.mjs) measured up to 331 mm of drift after three redraws. It now measures zero to 0.0001 mm and catches the extra blend when it is put back deliberately. This fix only runs on the player controller. The standalone comparison and viewer do not use its pickup path.
+
+The game compiler passed and Vite is still building. The patio remains in its cold setup phase. Next check the production and venue output, the full set of 21 checks, the negative controls and the camera proof.

@@ -13,6 +13,7 @@ import type { Seat } from './venue';
 import { BENCH_SECONDS, benchPose, isStool, mountPose, MOUNT_SECONDS } from '../people/furniture';
 import { boothDuration, boothPose } from '../people/booth';
 import type { Person } from '../people';
+import { BONES } from '../people/body';
 
 export const WALK = 1.4, JOG = 3.0, ACCEL = JOG / 0.25, DECEL = JOG / 0.15;
 /** (Vega & Vinnie's, owner 2026-12-09: "Make walking faster an option while inside too") the faster pace indoors: a
@@ -30,7 +31,10 @@ export class Player {
   vx = 0; vz = 0;
   // At 30 Hz the renderer sees every other fixed step. Retain the intermediate
   // one so the gait can plant a shoe before a turn, even on the slower draw.
-  readonly previousStep = { x: 0, y: 0, z: 0, heading: 0, tick: 0, walking:false };
+  // The player alone needs a clean pose for duplicated draws. Save the
+  // root translation and one quaternion per bone, before venue overlays.
+  readonly previousStep = { x: 0, y: 0, z: 0, heading: 0, tick: 0, walking:false,
+    drawn:new Float64Array(3 + 4 * BONES.length) };
   heading = 0;                       // which way the body faces (radians, atan2(dx, dz))
   yaw = 0; pitch = -0.05;            // the look
   view: View = 'first';
