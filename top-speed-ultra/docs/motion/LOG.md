@@ -482,3 +482,9 @@ NEXT. Record the result of the independent production build from 83d8febd2, upda
 At 2.2 m the top edge of the moving decal displaced 124 pixels above Jordy's mouth when he spoke. [New and old shapes](review/speech/README.md) show the smaller vertical window. All three test distances now have zero changing pixels above the mouth and byte-identical resting faces. At the middle distance the two most similar cues now differ in 116 pixels. The updated timing test found all six cues plus silence at 30, 60 and 120 Hz. Removing an individual cue and breaking the original timing each failed as intended. These are stills of text-timed speech.
 
 NEXT. Verify overlapping blinks and vowels, then measure the latest rig cost and record the production build for the walk and run. That build started before the printed speech changes.
+
+### 1 January 2027, 18:46 Pacific • speech during a blink
+
+The [blink comparison](review/speech/BLINK.md) caught all 15 of the disappearing open mouth poses in the control. The revised material reuses the original closed eyelids without replacing the speaking mouth. All 45 software-rendered comparisons across seven printed faces passed. The camera, expression state and lighting were held constant. The full body used one draw per isolated model. The separate guest and sculpted systems remain outside that evidence.
+
+NEXT. Review the wider arm stroke against the phone recording. Record the three rig cost trials including the over-budget sample. Recheck the new source and the separate production build, which predates these face edits.

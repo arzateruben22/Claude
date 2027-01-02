@@ -1,0 +1,17 @@
+blink atlas [ 256, 1536 ] calls 1 programs 1 ticks first blink/back 208 215
+1.6 metres, lip changed px 0,0,0,0,0,0,0 min eye change 1758 max seam 0
+2.2 metres, lip changed px 0,0,0,0,0,0,0 min eye change 943 max seam 0
+3 metres, lip changed px 0,0,0,0,0,0,0 min eye change 511 max seam 0
+Cases 21 failed 0
+danny-tran lip changes 0,0,0,0 min visible eye change 885 calls 1 programs 1 blink 206 to 213
+marcus-bell lip changes 0,0,0,0 min visible eye change 906 calls 1 programs 1 blink 200 to 207
+leila-farahani lip changes 0,0,0,0 min visible eye change 1363 calls 1 programs 1 blink 182 to 189
+kate-morgan lip changes 0,0,0,0 min visible eye change 1564 calls 1 programs 1 blink 138 to 145
+jas-cruz lip changes 0,0,0,0 min visible eye change 1291 calls 1 programs 1 blink 140 to 147
+chadaline lip changes 0,0,0,0 min visible eye change 1008 calls 1 programs 1 blink 286 to 293
+cases 24 failed 0
+v2 atlas [ 256, 1536 ] calls 1 programs 1 ticks first blink/back 208 215
+1.6 metres, lip changed px 0,502,435,291,196,301,0 min eye change 1758 max seam 0
+2.2 metres, lip changed px 0,276,236,162,116,166,0 min eye change 943 max seam 0
+3 metres, lip changed px 0,158,153,99,50,100,0 min eye change 511 max seam 0
+Cases 21 failed 15

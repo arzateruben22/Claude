@@ -16,6 +16,7 @@ export class SpeechWindow {
   private box = {value:new THREE.Vector4()};
   private scale = {value:new THREE.Vector2()};
   private eyes = {value:new THREE.Vector4()};
+  private lids = {value:0};
   private y: number;
   constructor(x: number,y: number,w: number,h: number,private compact = false) {
     this.y=y;
@@ -26,7 +27,8 @@ export class SpeechWindow {
     if (this.compact) this.scale.value.set(compactX[shape]-1,compactY[shape]-1);
     else speakScale(shape,this.scale.value);
   }
-  look(glance: number, lift: number, y: number, h: number) {
+  look(glance: number, lift: number, y: number, h: number, lids=0) {
+    this.lids.value=lids;
     this.eyes.value.set(glance,lift,y,h);
   }
   bind(mat: THREE.Material) {
@@ -36,12 +38,14 @@ export class SpeechWindow {
       shader.uniforms.voiceBox=this.box;
       shader.uniforms.voiceScale=this.scale;
       shader.uniforms.voiceEyes=this.eyes;
+      shader.uniforms.voiceLids=this.lids;
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>', /* glsl */`
 #include <common>
 uniform vec4 voiceBox;
 uniform vec2 voiceScale;
 uniform vec4 voiceEyes;
+uniform float voiceLids;
 vec2 voiceUv(vec2 uv) {
   vec2 delta = uv - voiceBox.xy;
   vec2 f = abs(delta)*voiceBox.zw;
@@ -57,8 +61,15 @@ vec2 voiceUv(vec2 uv) {
     result.y -= .019*voiceEyes.y*brow*voiceEyes.w;
   }
   return result;
+}
+// During a spoken blink take only the upper face from the blink row.
+// Use derivatives before the row jump to avoid a blurred horizontal seam.
+vec4 voiceMap(sampler2D tex, vec2 uv) {
+  vec2 at = voiceUv(uv);
+  float lids = voiceLids * step((voiceEyes.z+voiceBox.y)*.5, uv.y);
+  return textureGrad(tex,at+vec2(0.,lids),dFdx(at),dFdy(at));
 }`)
-        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('vMapUv','voiceUv(vMapUv)'))
+        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D','voiceMap'))
         .replace('vec2 lu = vMapUv,','vec2 lu = voiceUv(vMapUv),');
     };
     mat.customProgramCacheKey=()=>key+'|speech';

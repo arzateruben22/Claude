@@ -16,4 +16,4 @@ The resting image matched byte for byte at each distance. All 21 test frames use
 
 The existing speech test passes at 30, 60 and 120 Hz. Its question has no open A, so it covers five active shapes plus rest. The updated test also verifies “Move it, fall back.” across those rates and checks each speaking cue separately. Replacing only open A with E fails the new assertion. Replaying the old motion material fails the image comparison on pixels above the lips.
 
-This is a controlled WebGL render using Chromium software graphics, not a physical device or a recording of a voice. Each pose was sampled with the head still. The existing printed blink row still has a closed mouth. The test does not cover an overlapping blink and vowel.
+This is a controlled WebGL render using Chromium software graphics, not a physical device or a recording of a voice. Each pose was sampled with the head still. A [separate check](BLINK.md) covers an overlapping blink and vowel.
