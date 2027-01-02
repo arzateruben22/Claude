@@ -11,6 +11,7 @@
 // The unit is the verge's own slot (Blocks.streetside: one every 19 m from s = 17). A slot takes fronts in place of its
 // low planting, or keeps it, by hash. The shade trees of step 1 all stay where they stand: in a slot with a tree the
 // fronts stand to its left and right and its trunk comes up between them.
+import { STREETS_CLOSED } from '../streets-open';
 import type { Batch } from './StreetMesh';
 import { harborApproach, harborRange, inHarbor } from './city-v2/HarborZone';
 import { key, TILE, type Link, type StreetGraph } from './StreetGraph';
@@ -59,19 +60,50 @@ export const WALLED = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|Anaheim Bo
  * V&V (its window is the phone's fullest) nor on a road the nine cross only by a ramp.
  */
 const LOW_REACH = 260, VV = [-6597, -9306, 620];
-interface Lows { grid:Map<number, number[]>; far:Map<Link, Float32Array | null> }
+interface Lows {
+  grid:Map<number, number[]>;
+  far:Map<Link, Float32Array | null>;
+  lazy?:{scanned:Set<number>; included:Set<Link>};
+}
 const LOWS = new WeakMap<StreetGraph, Lows>(), CELL = 130;
+function sampleWall(m:Lows,o:Link){
+  const p=o.path();
+  for(let s=0;s<=p.len;s+=40){
+    const q=p.at(s,0),k=Math.floor(q.x/CELL)+1000*Math.floor(q.z/CELL);
+    let c=m.grid.get(k);
+    if(!c)m.grid.set(k,c=[]);
+    c.push(q.x,q.z);
+  }
+}
+// The nearest-wall probe reads five 130 m cells on each axis. Index only
+// roads intersecting that box, using the graph's existing 24 m margins.
+// A long road may enter through several cells. Sample it exactly once.
+function nearbyWalls(g:StreetGraph,m:Lows,index:NonNullable<Lows['lazy']>,a:number,b:number){
+  const bucket=a+1000*b;
+  if(index.scanned.has(bucket))return;
+  index.scanned.add(bucket);
+  const right=Math.floor((a+3)*CELL/TILE),bottom=Math.floor((b+3)*CELL/TILE);
+  for(let i=Math.floor((a-2)*CELL/TILE);i<=right;i++)for(let j=Math.floor((b-2)*CELL/TILE);j<=bottom;j++){
+    const links=g.cells.get(i+1000*j);
+    if(!links)continue;
+    for(const o of links)if(!index.included.has(o)&&!o.departure&&!o.arrival&&WALLED.test(o.label)){
+      index.included.add(o);
+      sampleWall(m,o);
+    }
+  }
+}
 function wallGrid(cells: Iterable<Link[]>) {
   const m:Lows={ grid: new Map(), far: new Map() };
   const all = new Set<Link>(); for (const l of cells) for (const o of l) all.add(o);
-  for (const o of all) if (WALLED.test(o.label) && !o.departure && !o.arrival) { const p = o.path();
-    for (let s = 0; s <= p.len; s += 40) { const q = p.at(s, 0), k = Math.floor(q.x / CELL) + 1000 * Math.floor(q.z / CELL); let c = m.grid.get(k); if (!c) m.grid.set(k, c = []); c.push(q.x, q.z); } }
+  for(const o of all)if(WALLED.test(o.label)&&!o.departure&&!o.arrival)sampleWall(m,o);
   return m;
 }
 /** how far the nearest walled street is, every 20 m along a side street (null: never within LOW_REACH); worked out as it is asked for */
 function lows(g:StreetGraph, r:Link, m=LOWS.get(g)) {
   if (!m) {
-    m = wallGrid(g.cells.values());
+    m = !STREETS_CLOSED && harborRange(r.data[2]/10,r.data[3]/10)<1900
+      ? {grid:new Map(),far:new Map(),lazy:{scanned:new Set(),included:new Set()}}
+      : wallGrid(g.cells.values());
     LOWS.set(g, m);
   }
   let d = m.far.get(r); if (d !== undefined) return d;
@@ -81,6 +113,7 @@ function lows(g:StreetGraph, r:Link, m=LOWS.get(g)) {
     const p = r.path(); d = new Float32Array(Math.floor(p.len / 20) + 1); let any = false;
     for (let i = 0; i < d.length; i++) {
       const q = p.at(i * 20, 0), a = Math.floor(q.x / CELL), b = Math.floor(q.z / CELL); let best = Infinity;
+      if(m.lazy)nearbyWalls(g,m,m.lazy,a,b);
       if (Math.hypot(q.x - VV[0], q.z - VV[1]) > VV[2]) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const c = m.grid.get(a + u + 1000 * (b + v)); if (c) for (let n = 0; n < c.length; n += 2) best = Math.min(best, Math.hypot(c[n] - q.x, c[n + 1] - q.z)); }
       d[i] = best; any ||= best < LOW_REACH;
     }

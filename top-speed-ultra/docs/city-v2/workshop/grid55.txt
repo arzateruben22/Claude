@@ -1,0 +1,58 @@
+Harbor low-rise wall distances, 2 January
+
+In the private street test, a first query near Harbor now samples the
+existing street graph on demand. It remembers which cells it has visited
+and which long roads it has already sampled. The closed game and starts
+outside this area continue to use the complete index.
+
+node tests/city-v2-low-grid.mjs --self-test
+
+Open normal 1535 roads 2543 samples 44 initial buckets of 729 445 after traversal
+Open reverse 1535 roads 2543 samples 44 initial buckets of 729 445 after traversal
+Open away 1535 roads 2543 samples 729 initial buckets of 729 729 after traversal
+Closed normal 1535 roads 2543 samples 729 initial buckets of 729 729 after traversal
+Rejected an altered side-street distance.
+
+Timing of only the first 1.3 km of low-rise distance queries. One Node
+process, same list in distance order, three warm-ups, then 12 alternating
+pairs. A new District for every row. The timer starts after creating the
+district and selecting the roads. It includes building the index. The
+reference primes LOWS with wallGrid on all graph cells before the first
+lows call. The candidate begins with an empty cache.
+
+whole 123 roads, 12 new graphs, median CPU 283.885 ms, median elapsed 693.584 ms
+local 123 roads, 12 new graphs, median CPU 23.216 ms, median elapsed 60.201 ms
+
+Full corridor. Same builder and map, with and without the lookup change.
+In a copy of tests/city-v2-corridor.mjs, recorded every tile opened at
+200 mph, both directions, both settings. Compared sorted attribute names
+and array bytes, index buffers, geometry and mesh user data, banner data,
+and junctions with path IDs. All 340 ordered entries match. This compares
+generated data. It does not cover shading or the screen.
+
+Both lists SHA-256 8aac17bc32fde5485366248cc17ef8c6b30014adb3896e2c808d96f76f29d2b4
+
+Build   mph  direction  tier     peak CPU ms    over 50 ms   survey arrivals >50 ms
+old     200  north      Ultra        272.86            14                       0
+old     200  south      Ultra        199.26             9                       0
+old     200  north      Retro        355.91             7                       1
+old     200  south      Retro         66.51             2                       0
+new     200  north      Ultra        404.29            16                       0
+new     200  south      Ultra        158.89             7                       0
+new     200  north      Retro        303.52            17                       5
+new     200  south      Retro        426.32             5                       1
+new     120  north      Ultra        172.46            13                       0
+new     120  south      Ultra        253.83             9                       0
+new     120  north      Retro        379.48             8                       1
+new     120  south      Retro        180.17             9                       2
+new      60  north      Ultra        582.38            13                       0
+new      60  south      Ultra        161.48             5                       0
+new      60  north      Retro       1060.12             8                       2
+new      60  south      Retro        474.34             3                       1
+
+All twelve new routes passed continuity and release. The 50 ms goal
+still fails. The old and new runs were separate under changing load on
+a shared software renderer host. Peaks vary widely. Some of the new
+routes are slower. Do not claim a full-frame or iPhone gain from the
+index microbenchmark. The on-demand sets live with the graph and count
+towards CPU heap, outside the geometry byte totals.
