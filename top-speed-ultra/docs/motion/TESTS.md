@@ -127,3 +127,11 @@ The [unmodified checks on 6d143e11e](review/release-30.txt) now pass. Peak right
 ### Fixed camera in Vega & Vinnie's
 
 The [60-second recording](review/patio-60.mp4) and [camera proof](review/patio-60.json) passed at f4954e774. The recorder measured zero camera displacement across 600 distinct JPEG frames. The encoded H.264 file contains 600 frames at 10 fps and runs for exactly 60 seconds. The final sampled Low frame reported 82 draw calls, 120,770 triangles and 127 programs. A single render sample gives no frame-rate, memory or shader regression verdict. All movement comes from the game running on its fixed simulation clock.
+
+### Regular motion studio on two phone layouts
+
+The [pinned studio](review/standalone-30.json) at 6d143e11e passed the [touch and layout checks](review/phone-30.txt) in desktop Chromium. I inspected the full-page [375 × 667 portrait](review/latest-portrait.png) and [667 × 375 landscape](review/latest-landscape.png) pictures. All 233 people and 77 movements were available in each selector. A single tap advanced the paused jog by exactly 1/30 second. Skeleton and shoe contacts were on in the second view. The landscape notes extend below the initial viewport. All controls fit horizontally, and the checks saw no page error or external request. Physical device testing remains open.
+
+### Luna module resolution diagnostic
+
+The [unchanged cases and markup commands](review/luna-failures-31.txt) still fail. A separate [Node diagnostic](review/luna-diagnostic-31.txt) supplies the missing `.ts` extension only for the `../platform` import in `src/ultra/bridge.ts`. The shipped and forced-on runs each passed 11 checks and skipped one. The forced-off run passed 4 and skipped 8. No assertions failed under this resolver. It is a test-only hook. The game, server, switch and assertions are unchanged. The separate markup failure remains.

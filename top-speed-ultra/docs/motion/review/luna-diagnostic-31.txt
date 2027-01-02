@@ -1,0 +1,71 @@
+Import-only diagnostic. Node v24.22.1. Tests and production files left unchanged.
+import {registerHooks} from 'node:module';
+registerHooks({resolve(i,c,n){return n(i==='../platform'&&c.parentURL?.endsWith('/src/ultra/bridge.ts')?'../platform.ts':i,c)}});
+
+shipped
+# drawn: Luna 1.77%, Tempesta 1.79% (shown 1.8% each)
+✔ the server copy is the same file, and her switch is one line (41.378313ms)
+﹣ off: in no pool, draw, price or list; a ledger that names her still loads and never draws her (0.24043ms) # switch is on
+✔ on: an ordinary Epic, at any Epic's price; looks only (139.26916ms)
+✔ each Epic item, without her and with her: 2.25% to 1.8% on a case from now, whatever an old save counts; a case from before keeps its Epic promise (24.75% to 19.8%; past 12 misses 22.5% to 18%) (3076.270999ms)
+✔ on: what the table shows is what the draw does, 200,000 opens (71013.713141ms)
+✔ on: no number of cases is sure to bring her: 300 of the worst luck leave her at 1.8% (212.433434ms)
+✔ on: cases issued before 2026-12-23 still bring the Tempesta by case 4, whatever their pool, owning Luna or not (32059.727157ms)
+✔ on: bought once, by gems or Style Credits; a drop after that follows today's rule for duplicates (37.255403ms)
+✔ on: old saves, waiting cases and an unfinished quote (49.436399ms)
+✔ on: ages and places as today (0.957024ms)
+✔ server: her purchase and an old wallet with a waiting case (5101.013625ms)
+✔ locked until owned: the one rule the menu, the cockpit and the venues read (2971.836917ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 138946.925501
+
+on
+# drawn: Luna 1.77%, Tempesta 1.79% (shown 1.8% each)
+✔ the server copy is the same file, and her switch is one line (12.222973ms)
+﹣ off: in no pool, draw, price or list; a ledger that names her still loads and never draws her (0.293912ms) # switch is on
+✔ on: an ordinary Epic, at any Epic's price; looks only (11.926737ms)
+✔ each Epic item, without her and with her: 2.25% to 1.8% on a case from now, whatever an old save counts; a case from before keeps its Epic promise (24.75% to 19.8%; past 12 misses 22.5% to 18%) (21.191559ms)
+✔ on: what the table shows is what the draw does, 200,000 opens (55686.689261ms)
+✔ on: no number of cases is sure to bring her: 300 of the worst luck leave her at 1.8% (275.50317ms)
+✔ on: cases issued before 2026-12-23 still bring the Tempesta by case 4, whatever their pool, owning Luna or not (18836.110788ms)
+✔ on: bought once, by gems or Style Credits; a drop after that follows today's rule for duplicates (51.469074ms)
+✔ on: old saves, waiting cases and an unfinished quote (124.440382ms)
+✔ on: ages and places as today (49.50072ms)
+✔ server: her purchase and an old wallet with a waiting case (1673.63175ms)
+✔ locked until owned: the one rule the menu, the cockpit and the venues read (4032.799022ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 90058.999565
+
+off
+✔ the server copy is the same file, and her switch is one line (10.660628ms)
+✔ off: in no pool, draw, price or list; a ledger that names her still loads and never draws her (56.865143ms)
+﹣ on: an ordinary Epic, at any Epic's price; looks only (0.197008ms) # switch is off
+﹣ each Epic item, without her and with her: 2.25% to 1.8% on a case from now, whatever an old save counts; a case from before keeps its Epic promise (24.75% to 19.8%; past 12 misses 22.5% to 18%) (0.104528ms) # switch is off
+﹣ on: what the table shows is what the draw does, 200,000 opens (0.09273ms) # switch is off
+﹣ on: no number of cases is sure to bring her: 300 of the worst luck leave her at 1.8% (9.221176ms) # switch is off
+﹣ on: cases issued before 2026-12-23 still bring the Tempesta by case 4, whatever their pool, owning Luna or not (0.142896ms) # switch is off
+﹣ on: bought once, by gems or Style Credits; a drop after that follows today's rule for duplicates (0.074712ms) # switch is off
+﹣ on: old saves, waiting cases and an unfinished quote (0.16617ms) # switch is off
+﹣ on: ages and places as today (0.15268ms) # switch is off
+✔ server: her purchase and an old wallet with a waiting case (349.850015ms)
+✔ locked until owned: the one rule the menu, the cockpit and the venues read (2977.567104ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 8
+ℹ todo 0
+ℹ duration_ms 12052.925337

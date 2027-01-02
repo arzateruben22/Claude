@@ -68,7 +68,7 @@ if(venue){
     add(join(page,src),'review/'+dst);
   }
 }
-const pages=['REVIEW.md','TESTS.md','BASELINE.md','SOURCES.md','INTEGRATION.md','WORST-30.md','LOG.md'];
+const pages=['README.md','REVIEW.md','TESTS.md','BASELINE.md','SOURCES.md','INTEGRATION.md','WORST-30.md','LOG.md'];
 const repo='https://github.com/arzateruben22/Claude/blob/'+rev+'/';
 for(const name of pages){
   const md=readFileSync(join(notes,name),'utf8');

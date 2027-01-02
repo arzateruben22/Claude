@@ -438,3 +438,7 @@ NEXT. Verify this controller inside the combined production scene after the sepa
 The [minute on the patio](review/patio-60.mp4) passed the [camera and file checks](review/patio-60.json) with 600 distinct frames and no camera displacement. I reviewed selected frames and [the five-second strip](review/patio-60.jpg). Guests in the aisle and the near table change places and turn. Faces and hands are too small in the Low 640 × 360 view for a close assessment. The camera used the existing production venue built at f4954e774. The later releases remain separate.
 
 [Three CPU runs](review/costs-31.txt) and [the 31-file type check](review/types-31.txt) passed at 2f3dc076f. The original Luna checks still fail on [the import and the menu wording](review/luna-failures-31.txt). Next verify the regular studio in both phone layouts and document the separate import diagnostic.
+
+## Jan 1 · 17:51 PT · Regular phone review
+
+The [two screen checks](review/phone-30.txt) passed using the archived 6d143e11e studio. I reviewed both full page captures at [375 × 667](review/latest-portrait.png) and [667 × 375](review/latest-landscape.png). Step advanced exactly one tick. The landscape note continues below the first screen. The separate [Luna import diagnostic](review/luna-diagnostic-31.txt) found no failing assertions in any switch state once Node resolved the existing TypeScript file. The stock command remains broken. Next finish the original dance and turn studio and repeat the heavier venue and device checks under controlled load.

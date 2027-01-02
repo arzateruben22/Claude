@@ -1,0 +1,2 @@
+portrait { offscreen: [], width: 375, pageWidth: 375, people: 233, moves: 77 }
+landscape { offscreen: [], width: 667, pageWidth: 667, people: 233, moves: 77 }
