@@ -106,3 +106,7 @@ In [the diagnostic before this fix](review/reversal-peaks-before.txt), Danny dro
 The [full 8f72d2394 run](review/normal-29.txt) passed 21 of 22 checks. The [wave check](review/wave-before-29.txt) included interrupting a hand against the face. Its arm moved 1,120°/s at 30 Hz, over the unchanged 1,100°/s cap. Four trial release times showed a tradeoff. The [trial at 304 ms](review/wave-times-29.txt) stayed below both caps at 30, 60 and 120 Hz. The next longer release at 310 ms took 325 ms to finish at 120 Hz once the first movement was included, exceeding the 320 ms limit. Only the hand-to-face action has the new release. Travel responds immediately.
 
 The [control record](review/control-29.txt) shows the first simulated stick response after 33.3 ms at 30 Hz and 16.7 ms at 60 and 120 Hz. Vertical eye travel was 29.79 mm normally and zero in reduced motion. The 48-rig CPU fixture at this checkpoint measured 1.318 ms before and 1.155 ms after. The full rig and scene costs still need independent review.
+
+### Gesture release retest
+
+The [unmodified checks on 6d143e11e](review/release-30.txt) now pass. Peak right arm speed while interrupting a gesture was 1,051°/s at 30 Hz, 1,075°/s at 60 Hz and 1,069°/s at 120 Hz. The longest measured release was 317 ms. Hand placement and reactions passed again. Deliberately removing the response delay failed on the small wave. All [22 deliberate faults](review/injections-29.txt) had also been caught on the preceding revision. The 21 other passes and the later targeted retests came from separate runs.

@@ -390,3 +390,7 @@ The earlier experimental skin projection printed all 32 rows but kept its event 
 At 8f72d2394, 21 of 22 tests passed. One interruption peaked at 1,120°/s against a limit of 1,100°/s. The facepalm constrains the palm to the head on top of the shoulder movement. I tested its release at 290, 304, 310 and 315 ms. The two longer choices took more than the allowed 320 ms to release at 120 Hz, including the time to detect a step. The 304 ms trial satisfied both limits. I changed only this gesture and left the input response and thresholds intact.
 
 The standalone 8f72d2394 viewer passed a 108-module build. It is packaged with the comparison and 30 fps reel. The archive and all 74 listed files passed integrity verification. The game camera has captured 34 seconds. Next run the new release through the unmodified test, complete the fault checks and verify the new viewer and minute.
+
+## Jan 1 · 17:11 PT · Arm retest
+
+The unchanged wave test passed all three rates at 6d143e11e. Hand placement and reaction checks also passed, and removing the delayed response still tripped the small wave assertion. [Retest output](review/release-30.txt). Every deliberate fault in the earlier full [22-test injection run](review/injections-29.txt) was caught. These runs are separate from physical phone and full venue measurements. Next finish the final viewer build, the older regression cases and the real fixed camera. The phone exercise is queued to use the 6d143e11e viewer after the camera finishes.

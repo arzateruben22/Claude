@@ -95,4 +95,4 @@ The 15 fps camera first samples after four ticks of the 60 Hz simulation. The 30
 
 ### Review download
 
-Build the latest viewer, then run `node tools/motion/review-pack.mjs stride29-studio 8f72d2394`. The archive contains the standalone viewer, both movies with build records, review notes, the source list and measured checkpoints. Larger historical evidence links to the corresponding repository revision. The script validates the source revision and file integrity. Add `patio27b` as a third argument only after the minute and the camera proof are complete.
+Build the latest viewer, then run `node tools/motion/review-pack.mjs stride30-studio 6d143e11e`. The archive contains the standalone viewer, both movies with build records, review notes, the source list and measured checkpoints. Larger historical evidence links to the corresponding repository revision. The script validates the source revision and file integrity. Add `patio27b` as a third argument only after the minute and the camera proof are complete.

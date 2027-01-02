@@ -1,9 +1,9 @@
 // Run from top-speed-ultra. Assemble verified media and notes for review.
-// node tools/motion/review-pack.mjs stride29-studio 8f72d2394 [patio27b]
+// node tools/motion/review-pack.mjs stride30-studio 6d143e11e [patio27b]
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {dirname,join,relative,resolve} from 'node:path';
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync,renameSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync,readdirSync,renameSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const [viewer,source,venue]=process.argv.slice(2);
@@ -31,6 +31,8 @@ const version=execFileSync('git',['rev-parse',source],{encoding:'utf8'}).trim();
 const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['diff','--name-only',version,'--','src','tools/motion/studio'],{encoding:'utf8'}),'');
 add(site,'index.html');
+const checked=['portrait','landscape'].every(img=>existsSync(join(root,viewer,img+'.png')));
+if(checked)for(const img of ['portrait','landscape'])add(join(root,viewer,img+'.png'),'review/latest-'+img+'.png');
 for(const name of ['OC-Ultra-motion-comparison','stride-28']) {
   for(const ext of ['mp4','json'])add(join(notes,'review',name+'.'+ext),'review/'+name+'.'+ext);
 }
@@ -78,7 +80,8 @@ text('START-HERE.txt',[
   'The normal-speed reel and the first four comparison chapters use db219b0c7.',
   'The later chapters use 6ab56dc9c, with 55addddc6 as the original on the left.',
   'The patio uses f4954e774. The controller pickup and missed-draw fixes came later.',
-  'Viewer phone images show the earlier db219b0c7 build in desktop Chromium.',
+  checked?'The latest portrait and landscape images are from this viewer in desktop Chromium.':
+    'Viewer phone images show the earlier db219b0c7 build in desktop Chromium.',
   'Physical iPhone performance and the separate Part 4 character are outside this check.',
   'The full development record links to the private repository and requires access.',
   '',

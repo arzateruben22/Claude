@@ -1,0 +1,30 @@
+PASS mateo-reyes distinct 8 max wrist height 1.73 m
+PASS danny-tran distinct 8 max wrist height 1.71 m
+PASS marcus-bell distinct 8 max wrist height 1.86 m
+PASS kate-morgan distinct 8 max wrist height 1.73 m
+PASS leila-farahani distinct 8 max wrist height 1.66 m
+PASS jas-cruz distinct 8 max wrist height 1.58 m
+PASS chad distinct 8 max wrist height 1.95 m
+Interrupted gestures 30 Hz 1051 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1075 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1069 facepalm tick 110 deg/s, release 0.317 s
+wave PASS 59.31s
+PASS facepalm misses 0 peak 5.37 m/s
+PASS photo misses 0 peak 4.67 m/s
+PASS selfie misses 0 peak 4.63 m/s
+PASS watch misses 0 peak 4.10 m/s
+PASS sleeve misses 0 peak 3.43 m/s
+PASS fold misses 0 peak 3.76 m/s
+PASS pockets misses 0 peak 3.76 m/s
+hand PASS 19.25s
+mateo-reyes rain arm degrees 155 peak speed 510 sole delta 0.0000 residual 0.00000
+danny-tran rain arm degrees 152 peak speed 461 sole delta 0.0000 residual 0.00000
+marcus-bell rain arm degrees 158 peak speed 406 sole delta 0.0000 residual 0.00000
+kate-morgan rain arm degrees 155 peak speed 545 sole delta 0.0000 residual 0.00000
+leila-farahani rain arm degrees 151 peak speed 512 sole delta 0.0000 residual 0.00000
+jas-cruz rain arm degrees 159 peak speed 550 sole delta 0.0000 residual 0.00000
+chad rain arm degrees 161 peak speed 368 sole delta 0.0000 residual 0.00000
+react PASS 3.43s
+
+AssertionError Response timing small-wave
+wave CAUGHT 29.60s
