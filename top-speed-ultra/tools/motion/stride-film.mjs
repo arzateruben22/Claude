@@ -1,4 +1,4 @@
-// node tools/motion/stride-film.mjs source-root output-folder
+// node tools/motion/stride-film.mjs source-root output-folder [--walk]
 // Same collision grid, controls and model on each revision. Advance every
 // tick through the walk, acceleration, sustained run, turn and release.
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ import {chromium} from 'playwright';
 const root=resolve(process.argv[2]),out=resolve(process.argv[3]);
 mkdirSync(out,{recursive:true});
 const built=await build({stdin:{resolveDir:resolve(root,'src'),loader:'ts',contents:`
+const walking=${process.argv.includes('--walk')};
 import * as T from 'three';
 import {buildPerson} from './onfoot/people';
 import {B} from './onfoot/people/body';
@@ -60,9 +61,9 @@ window.ready=(async()=>{
   window.capture=(which,until)=>{
     while(t<=until){
       if(t){
-        const move=t>=6&&t<212, run=move&&t>=43;
+        const move=t>=6&&t<212, run=!walking&&move&&t>=43;
         const turn=Math.max(0,Math.min(1,(t-151)/46));
-        const a=turn*turn*(3-2*turn)*2.75;
+        const a=walking?0:turn*turn*(3-2*turn)*2.75;
         player.step({x:move?-Math.sin(a):0,y:move?(run?Math.cos(a):.75):0,run});
       }
       p.group.position.set(player.x,player.y,player.z);
@@ -72,7 +73,11 @@ window.ready=(async()=>{
     const {x,z}=player;
     shadow.position.set(x,.004,z);
     const lower=Math.max(0,Math.min(1,(until-80)/50)),angle=lower*lower*(3-2*lower);
-    cam.position.set(x-1.05*angle,1.99-1.38*angle,z-3.93);cam.lookAt(x,.805,z);
+    if(walking){
+      const u=Math.min(1,Math.max(0,(until-61)/112)), side=.25+u*u*(3-2*u)*1.46;
+      cam.position.set(x+4.05*Math.sin(side),1.26,z+4.05*Math.cos(side));
+    }else cam.position.set(x-1.05*angle,1.99-1.38*angle,z-3.93);
+    cam.lookAt(x,.805,z);
     r.render(scene,cam);
     return {data:r.domElement.toDataURL('image/jpeg',.98).split(',')[1],
       x,z,tick:until,hip:bones[B.hips].getWorldPosition(v).y,shoe:bones[B.footR].getWorldPosition(v).y};

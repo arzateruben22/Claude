@@ -1,0 +1,17 @@
+Standalone review with both animators 3805435 918d831d12d18b847da3a10ca98df2a11d37fd73d0014d6d815b2665e03e5438
+2027-01-02T02:32:37.496Z ready
+Opening 0 [ 0, 0, 0.4433 ] 1.4
+small { fit: true, at: 0.3667, speed: 1.4, center: [ 0, 0, 0.4433 ] } []
+run { fit: true, at: 1.6333, speed: 3, center: [ -0, 0, 2.3897 ] } []
+reverse { fit: true, at: 2.9667, speed: 3, center: [ -0, 0, 3.4397 ] } []
+wide { fit: true, at: 0.0167, speed: 0, center: [ 0, 0, 0 ] } []
+orbit { fit: true, at: 0.8833, speed: 0, center: [ 0, 0, 0 ] } []
+half { fit: true, at: 1.4833, speed: 0, center: [ 0, 0, 0 ] } []
+long { fit: true, at: 15.15, speed: 3, center: [ 0, 0, 44.65 ] } []
+driver { fit: true, at: 0.1, speed: 0, center: [ 0, 0, 0 ] } []
+driver-run { fit: true, at: 0.8333, speed: 3, center: [ -0.45, 0, -0 ] } []
+Opening 0 [ 0, 0, 0.4667 ] 1.4
+driver-walk { fit: true, at: 0.3833, speed: 1.4, center: [ 0, 0, 0.4667 ] } []
+return { fit: true, at: 0.15, speed: 1.4, center: [ 0, 0, 0.14 ] } []
+2027-01-02T02:36:06.348Z PASS touch [ 44.65, 3 ]
+[]

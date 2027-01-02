@@ -98,6 +98,20 @@ const markers=[0,1].map(i=>{
   const m=new THREE.Mesh(new THREE.RingGeometry(.068,.089,30),new THREE.MeshBasicMaterial({color:i?0xf77b30:0x00c4b1,side:THREE.DoubleSide,depthTest:false,transparent:true}));
   m.rotation.x=-Math.PI/2;m.renderOrder=900;scene.add(m);return m;
 });
+// Give each loaded foot a soft floor contact even in the low-angle
+// handheld view. Only the review page creates this texture and geometry.
+const prints=handheld?(()=>{
+  const cv=document.createElement('canvas');cv.width=cv.height=96;
+  const g=cv.getContext('2d')!,fade=g.createRadialGradient(48,48,0,48,48,48);
+  fade.addColorStop(0,'rgba(18,25,34,.64)');fade.addColorStop(.48,'rgba(18,25,34,.35)');
+  fade.addColorStop(1,'rgba(18,25,34,0)');g.fillStyle=fade;g.fillRect(0,0,96,96);
+  const map=new THREE.CanvasTexture(cv),plane=new THREE.PlaneGeometry(1,1);
+  plane.rotateX(-Math.PI/2);
+  return [0,1].map(()=>{
+    const m=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+    scene.add(m);return m;
+  });
+})():null;
 function draw(){
   const list=views[layout], cols=Math.min(list.length,2), rows=list.length/cols;
   if(canvas.width!==cols*W||canvas.height!==rows*H) renderer.setSize(cols*W,rows*H,false);
@@ -119,6 +133,15 @@ function draw(){
     nodes.setDrawRange(0,j);bonesPos.needsUpdate=true;
   }
   for(let i=0;i<2;i++){
+    if(prints){
+      const f=foot[i],m=prints[i];
+      f.bone.localToWorld(_a.copy(f.heel));f.bone.localToWorld(_b.copy(f.ball));
+      const lift=Math.min(1,Math.max(0,Math.min(_a.y,_b.y)*5));
+      m.position.set((_a.x+_b.x)*.5,.002,(_a.z+_b.z)*.5);
+      m.rotation.y=Math.atan2(_b.x-_a.x,_b.z-_a.z);
+      m.scale.set(.44+.2*lift,1,.65+.2*lift);
+      m.material.opacity=.85-.66*lift;
+    }
     const m=markers[i];m.visible=false;if(!contacts) continue;
     const f=foot[i];f.bone.localToWorld(_a.copy(f.heel));f.bone.localToWorld(_b.copy(f.ball));
     const lower=_a.y<_b.y?_a:_b; m.visible=lower.y<.019; m.position.set(lower.x,.006,lower.z);

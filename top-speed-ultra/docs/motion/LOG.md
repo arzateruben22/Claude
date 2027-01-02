@@ -470,3 +470,9 @@ NEXT. Verify the paired film and touch studio. Recheck the independently dressed
 [Walk, turn and grade results](review/stride/README.md). The original shoulder-height range was 5 to 9 mm across a walk. Tuned a looser alternating stroke and counterbalance. All seven deliberate walks passed and all seven one-draw wrist faults were detected. The contact suite now passes 162 cases including a 3.92 m offset that put the trim of a tilted shoe through a step. The updated normal rig and the fitted driver in both settings passed 3,546 mixed timing comparisons. Twelve movement checks passed in the combined run including recovery, reversal, foot, elbow, draw and timing tests. Grade correction and the first reference street build remain separate from release.
 
 NEXT. Inspect the complete walking film and latest paired studio, finish the source-specific cost and build checks and continue the outstanding non-locomotion work in REVIEW.md.
+
+### 1 January 2027, 18:38 Pacific • matched walk and interactive camera
+
+The [new walk film](review/stride/OC-Ultra-Walk.mp4) matched all 240 positions before encoding. The file is 840 by 712, with 720 frames in 12 seconds including half-speed replay. Reviewed front and side samples. [Viewer 47](TOUCH.md) includes both the different regular walks and the fitted driver. The browser passed both orientations and the sustained run. On-foot and studio type checks returned zero diagnostics. Failed earlier speed label lookup in viewer 43 is recorded. The corrected reader is tested.
+
+NEXT. Record the result of the independent production build from 83d8febd2, update the measured budget and finish the separate speech study. Phone timing and movement in all venues remain unconfirmed.
