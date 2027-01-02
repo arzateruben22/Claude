@@ -20,6 +20,7 @@ export const WALK = 1.4, JOG = 3.0, ACCEL = JOG / 0.25, DECEL = JOG / 0.15;
  *  brisk walk (a light jog for a blocky figure), not the 3 m/s jog outside, so it reads right among the tables */
 export const BRISK = 2.2;
 const STEP = 1 / 60;
+const stepSample = () => ({ x:0, y:0, z:0, heading:0, walking:false });
 
 export interface Stick { x: number; y: number; run: boolean }      // y forward, x right; |stick| <= 1
 /** where a tap-to-go walk is headed: a seat to sit in, a group to join, a counter to order at */
@@ -33,7 +34,9 @@ export class Player {
   // one so the gait can plant a shoe before a turn, even on the slower draw.
   // The player alone needs a clean pose for duplicated draws. Save the
   // root translation and one quaternion per bone, before venue overlays.
-  readonly previousStep = { x: 0, y: 0, z: 0, heading: 0, tick: 0, walking:false,
+  // Two older samples also cover one missed 30 Hz draw. Write over
+  // alternate slots as the fixed controller advances, with no allocation.
+  readonly previousStep = { ...stepSample(), tick:0, recent:[stepSample(),stepSample()],
     drawn:new Float64Array(3 + 4 * BONES.length) };
   heading = 0;                       // which way the body faces (radians, atan2(dx, dz))
   yaw = 0; pitch = -0.05;            // the look
@@ -168,6 +171,9 @@ export class Player {
   /** one fixed step of the simulation */
   step(stick: Stick) {
     const dt = STEP, prev = this.previousStep;
+    const older = prev.recent[prev.tick & 1];
+    older.x=prev.x; older.y=prev.y; older.z=prev.z;
+    older.heading=prev.heading; older.walking=prev.walking;
     prev.x = this.x; prev.y = this.y; prev.z = this.z; prev.heading = this.heading; prev.tick++;
     prev.walking = this.vx*this.vx+this.vz*this.vz > .15*.15;
     if (this.gl.t < this.gl.d) this.gl.t = Math.min(this.gl.d, this.gl.t + dt);

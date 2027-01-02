@@ -248,14 +248,15 @@ export class Animator {
   }
 
   play(n: AnimName) {
-    // On a double step the request describes tick two. The first tick
-    // may still be on the other side of the walk/idle threshold.
-    const clock = this.playerClock;
+    // The request describes the last tick. Earlier controller samples
+    // can still be on the other side of the walk/idle threshold.
+    const clock = this.playerClock, count = clock ? clock.tick-this.lastStep : 0;
     this.nextStepPose = null;
-    if (clock && clock.tick-this.lastStep===2 && !this.wasSit && !this.trans &&
+    if (clock && count>=2 && count<=4 && !this.wasSit && !this.trans &&
         (n==='walk'||n==='idle') && (this.anim==='walk'||this.anim==='idle')) {
       this.nextStepPose = n;
-      n = clock.walking ? 'walk' : 'idle';
+      const first = count===2 ? clock : clock.recent[this.lastStep & 1];
+      n = first.walking ? 'walk' : 'idle';
     }
     if (n === this.anim) return;
     if (this.anim === 'walk' && n === 'idle') this.lastStop = this.t;
@@ -319,7 +320,7 @@ export class Animator {
   private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
-  private playerClock?: {tick:number; walking:boolean; drawn:Float64Array};
+  private playerClock?: import('../lot57/player').Player['previousStep'];
   private nextStepPose: 'walk'|'idle'|null = null;
   private forward = 1; private lateral = 0;
   private locomote(dt: number, g: THREE.Object3D, mid?: { x: number; y: number; z: number; heading: number }) {
@@ -434,7 +435,10 @@ export class Animator {
     this.accel += ((this.spd - spd0) / dt - this.accel) * (1 - Math.exp(-dt / 0.18));
     this.yawRate += (wrap(this.vyaw - pyaw) / dt - this.yawRate) * (1 - Math.exp(-dt / 0.1));
     const spd = this.spd, was = this.moving;
-    this.moving = spd > (was ? 0.1 : 0.22) && this.sitW < 0.6;
+    // During a reversal the filtered velocity can cross zero while the
+    // body still moves. Keep the free shoe on its travelling arc.
+    const reversing = was && this.blocky && dist>.5*dt;
+    this.moving = (spd > (was ? 0.1 : 0.22) || reversing) && this.sitW < 0.6;
     this.wg += ((this.moving ? Math.min(1, spd / 0.6) : 0) - this.wg) * (1 - Math.exp(-dt / 0.12));
     this.runW = sm((spd - 1.58) / 1.04);
 
@@ -484,14 +488,23 @@ export class Animator {
         // A launching runner can push off before the other foot comes
         // down. Waiting for walking support overextends the rear knee.
         const launch = spd > 1.45 && this.accel > 2;
-        if (!f.down || !(o.down || o.s > (launch ? .48 : .64))) continue;
+        if (!f.down) continue;
         const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
+        // A reversal can leave the other shoe barely into its swing
+        // while this support runs out of reach. A runner can take off
+        // here. Waiting for the opposite shoe collapses the hips.
+        const waiting = !o.down && o.s <= (launch ? .48 : .64);
+        // On the pivot compare with this tick's travel. The smoothed
+        // speed can still point the other way for several ticks.
+        const pivot = Math.abs(this.yawRate)>2.5 && ex*dx+ez*dz < -.35*Lg*dist;
+        const late = waiting && this.blocky && ((this.runW>.2 && along < -.50*Lg) || pivot);
+        if (waiting && !late) continue;
         // (a blocky figure's foot steps sooner when the body turns off it: 0.3 leg lengths aside put a foot under the
         // other hip on a corner, the square legs crossed)
         // Let the cycle carry its fractional frame through an ordinary
         // straight, reserving early release for acceleration and corners.
         const early = this.blocky && (Math.abs(this.accel)>.35 || turn>.03 || this.forward<.9);
-        if (-along > stanceLen - lead + (early ? (launch ? -.035 : .025) : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+        if (late || -along > stanceLen - lead + (early ? (launch ? -.035 : .025) : .16)*Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
       }
     }
     for (let i = 0; i < 2; i++) {
@@ -577,7 +590,7 @@ export class Animator {
       this.lastStep = prev.tick;
       // A paused redraw is also a duplicate tick. Re-solving the knees
       // against the same contact moved the hips up to 23 mm on resume.
-      if (this.inited && (dt > 0 || (!count && dt === 0)) && dt < .05 && !this.wasSit && !this.trans &&
+      if (this.inited && (dt > 0 || (!count && dt === 0)) && dt < .085 && !this.wasSit && !this.trans &&
           (this.anim==='walk' || this.anim==='idle' || this.anim==='turn')) {
         if (!count && dt < 1/60) {
           // The first draw can precede even the first simulation tick.
@@ -596,8 +609,16 @@ export class Animator {
           }
           return this.gaze;
         }
-        if (count===2) this.advance(1/60,bones,rest,headWorld,group,prev);
-        if (count===1 || count===2) dt = 1/60;
+        if (count>0 && count<=4) {
+          const final=this.nextStepPose;
+          for (let left=count-1;left>0;left--) {
+            const sample=left===1 ? prev : prev.recent[(prev.tick-left+1)&1];
+            if (final) this.play(sample.walking?'walk':'idle');
+            this.advance(1/60,bones,rest,headWorld,group,sample);
+          }
+          this.nextStepPose=final;
+          dt = 1/60;
+        }
       }
     }
     if (this.nextStepPose) this.play(this.nextStepPose);
@@ -707,7 +728,7 @@ export class Animator {
     this.basis.copy(this.cur.root);
     this.dt = step;
     this.legs(rest);
-    if (mid) { this.signalLag = dt; return this.gaze; }
+    if (mid) { this.signalLag += dt; return this.gaze; }
     // A quaternion write also reconstructs the Euler angles. Leave
     // untouched channels alone, including the inactive finger joints.
     for (let i = 0; i < BONES.length; i++) {
@@ -998,6 +1019,9 @@ export class Animator {
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
         pitch *= this.forward >= 0 ? this.forward : 0.45 * this.forward;
+        // Flatten across zero speed. Flipping a raised heel directly
+        // into a raised toe can rotate the shin 30 degrees in a tick.
+        if (this.blocky) pitch *= sm(this.spd/.8);
         f.pitch = pitch;
       }
       const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);

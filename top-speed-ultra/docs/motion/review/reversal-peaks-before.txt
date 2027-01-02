@@ -1,0 +1,14 @@
+mateo-reyes regular 20.34 227 root 22.79 217
+mateo-reyes dropped 15.02 67 root 22.32 256
+danny-tran regular 190.65 136 shinL 180.00 134
+danny-tran dropped 12.88 64 root 22.32 256
+marcus-bell regular 13.76 67 root 22.79 217
+marcus-bell dropped 14.40 198 root 22.32 256
+kate-morgan regular 13.32 63 root 22.79 217
+kate-morgan dropped 13.52 66 root 22.32 256
+leila-farahani regular 39.46 119 root 22.79 217
+leila-farahani dropped 14.34 64 root 22.32 256
+jas-cruz regular 13.75 69 root 22.79 217
+jas-cruz dropped 13.75 69 root 22.32 256
+chad regular 15.06 47 root 22.79 217
+chad dropped 14.95 49 root 22.32 256
