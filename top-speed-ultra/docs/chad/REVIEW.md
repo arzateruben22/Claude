@@ -1,14 +1,16 @@
 # Chad in motion
 
-Start with [the chest-height two-angle film](review/Chad-three-quarter.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
+Start with [the new 12-second run](review/Chad-run.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
 
-The latest paired recording uses the 1.42 m lens. After the recording I changed the seated camera in the portable turntable. All 16 replayed walking, jogging, sprinting and stopping frames matched the original source images byte for byte. Its 288 source frames were distinct. Both complete silhouettes stayed inside their windows. The closest clearance was 8 pixels below the shoe in the three-quarter view and 30 pixels at the right edge of the side view. The silent film decoded as a single 816 × 608 H.264 stream, 24 fps for 12.000 seconds. SHA-256 is 4de37cd4f16f536cb5599a560ddc5fd8a522b7b0447701512eed5c552f702e45 for 2,781,997 bytes.
+Watch the step from walking into a jog at four seconds. In the sprint around eight seconds the watch rises towards the shirt and the other arm opens behind him. The relaxed arms settle back against his sides at the stop. The new film was rendered at 24 fps from 60 simulation ticks per second. Its SHA-256 is 49a6e0f472e0af16098acd0762d8a90f09922701d02ec1453ccc8e70f8c6266f. See the [decode and edge checks](review/steps/film.txt) and [sixteen matching samples](review/steps/samples.txt).
+
+The previous paired recording used the camera at a height of 1.42 m. After the recording I changed the seated camera in the portable turntable. All 16 replayed walking, jogging, sprinting and stopping frames matched the original source images byte for byte. Its 288 source frames were distinct. Both complete silhouettes stayed inside their windows. The closest clearance was 8 pixels below the shoe in the three-quarter view and 30 pixels at the right edge of the side view. The silent film decoded as a single 816 × 608 H.264 stream, 24 fps for 12.000 seconds. SHA-256 is 4de37cd4f16f536cb5599a560ddc5fd8a522b7b0447701512eed5c552f702e45 for 2,781,997 bytes.
 
 The palm opens to the side camera as the arm comes forward in a walk. The wrist pitch ranges through 10 degrees on the left and 10.64 degrees on the right at a 60 Hz walk. The jog and run close the fingers. The broad open palm at the slowest pace still looks slightly posed in profile.
 
 [Earlier sprint at 60 fps](review/Chad-sprint-cycle.mp4) · [Slow motion](review/Chad-sprint-slow.mp4) · [Landing and toe-off](review/Recovery.jpg)
 
-[Three-quarter and profile, synced](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
+[Earlier paired film](review/Chad-three-quarter.mp4) · [30-second car and movement study](review/Chad-30s.mp4) · [Ultra wardrobe](review/wardrobe/ultra.jpg) · [Retro wardrobe](review/wardrobe/retro.jpg)
 
 The silent scene uses the actual Rossini body and butterfly door, the revised hand contact, seat transfer and last step from the Dec 31 rig, and a purpose-built review set. At the start he turns out of the car. At three seconds his hands move across the jacket. He walks, raises his right hand, speaks, accelerates through a jog to a sprint and checks his watch after slowing. The gestures use the skeleton. Jacket buttons do not actually move through buttonholes. The exit uses a directed seat transfer and has imperfect shoe contact. This film does not test live player input, camera swaps or collision with a moving door.
 
@@ -520,3 +522,17 @@ The [new moving rig](review/steps/motion.txt) and [page check](review/steps/view
 In the [reversal test](review/steps/reversal.txt), ten different reversal timings reached 20.472 mm at the pelvis and 22.926° at the most mobile joint. Both stayed below the 24 mm and 24° limits for a single 60 Hz tick. Delaying seven draws by three or four ticks produced identical results to the displayed precision on both tiers.
 
 [Draw-rate comparisons](review/steps/rates.txt) covered 25 seconds standing, a straight run and the mixed turning and stopping route. All twelve comparisons with the 60 Hz presentation passed the existing bounds. The largest positional difference was 0.0155 mm and the largest angle difference was 0.2257°, both while standing. Paused and repeated frames were included.
+
+## January 1 · Paired film from the latest viewer
+
+The [new film](review/Chad-run.mp4) has one silent H.264 stream at 816 × 608, 24 fps for 12.000 seconds. I reviewed all 288 distinct frames on six sheets, plus selected poses at full resolution. Both silhouettes stayed within their panels. The nearest clearance was nine pixels below the three-quarter view and 22 pixels in front of the profile. The independent decode passed. All 16 matched samples from the earlier running trial were byte-identical after the final corrections for diagonal travel and heel clearance. This is a controlled studio performance on a flat surface. The separate kerb checks use a real Player on a synthetic grid.
+
+The face and suit still read as Chad. He looks like a stylised adult, particularly when the shoulders turn and the back elbow opens. The black side part remains clear in the three-quarter view. Fine stubble reads more as a shadow at film scale. When I cover the face, the long stride and rising heel convey weight. When I cover the body, the glasses frame, jaw and chin remain clear. The suit has visible weight through the shoulder and sleeve, with a more rigid lower hem. The running hand curls where the old version showed a wide flat palm. The five main visual reservations are the raised profile lapel, dark jaw shadow, slightly posed hand at the slowest walk, rigid lower hem and uniform hair sheen. The separate lapel trial is excluded.
+
+```sh
+node tools/chad/build.mjs --out tests/out/chad/viewer42
+node tools/chad/movement.mjs
+node tools/chad/walk.mjs walk42 --quarter --chest
+node tools/chad/kit-check.mjs tests/out/chad/viewer42 tests/out/chad/walk42 --self-test
+python3 tools/chad/review-reel.py tests/out/chad/walk42 --paired
+```

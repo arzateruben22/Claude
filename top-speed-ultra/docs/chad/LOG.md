@@ -561,3 +561,9 @@ NEXT. Complete both reversal and redraw rechecks, record the full paired movemen
 The final movement passed the full reversal and redraw tests in both tiers. The largest adjacent 60 Hz changes were 20.472 mm and 22.926°. All seven delayed draws agreed with the complete run to the recorded precision, and the injected displacement and knee errors failed. All twelve idle, running and turning comparisons passed at 30 and 120 Hz against the 60 Hz run. The maximum discrepancies were 0.0155 mm and 0.2257°. Saved the records in review/steps along with the animation file and page checks.
 
 NEXT. Finish the fresh production build, package checks, 288-frame paired capture, frame review and archive. Keep the previous kit until the replacement checks finish.
+
+## Jan 1, 18:49 PT · Current paired movement film
+
+The new 12-second two-angle film is review/Chad-run.mp4. I inspected six sheets covering all 288 frames and selected original frames at full size. No duplicate or clipped frame was detected. The closest margins were nine pixels at the bottom of the first camera and 22 pixels at the right of the second. The independent decode and 16 comparison samples passed. The file has 2,805,880 bytes and SHA-256 49a6e0f472e0af16098acd0762d8a90f09922701d02ec1453ccc8e70f8c6266f. All pictures use the new controller source at 9fe4fe58d. The gait is stronger in the sprint and the quieter walk is intact. The reservations about the lapel, jaw, walking palm, hem and hair remain in REVIEW.md.
+
+NEXT. Complete the production build, packed-script checks and independent host checks. Verify the version 17 handoff. The original Luna test is still running at 11 successful rows.

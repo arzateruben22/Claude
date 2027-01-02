@@ -1,0 +1,9 @@
+sheet-00.jpg 0 .. 47 distinct, complete
+sheet-02.jpg 48 .. 95 distinct, complete
+sheet-04.jpg 96 .. 143 distinct, complete
+sheet-06.jpg 144 .. 191 distinct, complete
+sheet-08.jpg 192 .. 239 distinct, complete
+sheet-10.jpg 240 .. 287 distinct, complete
+Minimum margins in pixels, left/top/right/bottom [[51, 35, 91, 9], [39, 36, 22, 31]]
+{"programs": [], "stream_groups": [], "streams": [{"codec_name": "h264", "width": 816, "height": 608, "r_frame_rate": "24/1", "duration": "12.000000", "nb_frames": "288", "side_data_list": [{}]}]}
+Decode passed. 2805880 49a6e0f472e0af16098acd0762d8a90f09922701d02ec1453ccc8e70f8c6266f
