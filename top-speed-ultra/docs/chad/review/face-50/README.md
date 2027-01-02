@@ -1,5 +1,9 @@
 # Chad on the terrace
 
+![Chad with and without sunglasses in the Ink view](Chad.jpg)
+
+[Watch the six-second turn in sunset lighting](Chad.mp4) · [Open the small JPEG](Chad.jpg)
+
 [Same light and camera](comparison.png) · [Sunset](rooftop.png) · [Sunglasses](rooftop-frames.png) · [Other angles](angles.jpg) · [Phone](phone.png)
 
 In the comparison the previous mesh from 024c08cf7 is on the left. The revision is on the right. Both columns are identical crops from the neutral studio. The two sunset pictures use the latest face, a camera closer to the drawing's angle and a warm light behind his right ear. The offline viewer also offers an optional Ink treatment. Only the revised model, materials and card go into the game.

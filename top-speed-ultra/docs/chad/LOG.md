@@ -603,3 +603,7 @@ Passed the pose and expression checks, body, silhouette, skin, cost, 120 outfit 
 Verified the 30 entries in tests/out/chad/face50/OC-Ultra-Chad-Rooftop.zip. It is 18,970,392 bytes with SHA-256 d726d680044d7a1ec3543b1676dc5cc6d7b72c70dee3c235b5710e7821ff4196. The four-scene neutral GLB is 4,767,808 bytes. The previous portrait package is unchanged.
 
 NEXT. Check the new curls in motion against street and venue lights on a physical phone. The strongest remaining difference from the drawing is the grouping of the hair, especially where the crown turns. Keep the current switch until the owner approves.
+
+## Jan 1, 19:32 PT · Mobile preview
+
+Added a [small JPEG](review/face-50/Chad.jpg) from the two Ink portraits and a [six-second MP4](review/face-50/Chad.mp4) showing the same model in the Sunset view. Both can be viewed without extracting a ZIP or running WebGL. The clip uses the actual 3D head and a fixed close camera. It turns back to the front before the glasses switch. Verified 144 H.264 frames at 540 by 648, viewed eight decoded samples and checked both files. No changes to the game or the viewer.
