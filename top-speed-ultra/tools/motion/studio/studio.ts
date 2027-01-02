@@ -80,7 +80,7 @@ let player = new Player(set as never, grid as never, () => false);
 let npc: Npc = { x: 0, y: 0, z: 0, heading: 0, path: null, pi: 0, speedK: 1, seat: null, goalSeat: null, talk: false };
 const clips = new ClipLayer();
 let stick = { x: 0, y: 0, run: false }, acc = 0, T = 0, who = 'mateo-reyes';
-let camYaw0 = 0, follow = true;
+let camYaw0 = 0, elevation = 1.33, follow = true;
 const camAt = new THREE.Vector3();
 let foot: { bone: THREE.Bone; heel: THREE.Vector3; ball: THREE.Vector3 }[] = [];
 let mesh: THREE.SkinnedMesh | null = null, lowVerts: number[] = [], footVerts: number[] = [];
@@ -132,7 +132,7 @@ function draw(){
     const a=camYaw0+yaw,d=move==='speak'?3.8:9.7;
     c.up.set(0,view===3?0:1,view===3?-1:0);
     if(view===3) c.position.set(camAt.x,d,camAt.z);
-    else c.position.set(camAt.x+Math.sin(a)*d,1.33,camAt.z+Math.cos(a)*d);
+    else c.position.set(camAt.x+Math.sin(a)*d,elevation,camAt.z+Math.cos(a)*d);
     c.lookAt(camAt.x,move==='speak'?1.48:.99,camAt.z); c.aspect=W/H;c.updateProjectionMatrix();
     const x=(i%cols)*W,y=(rows-1-Math.floor(i/cols))*H;
     renderer.setViewport(x,y,W,H);renderer.setScissor(x,y,W,H);
@@ -185,7 +185,7 @@ const hooks = {
     player = new Player(set as never, grid as never, () => false);
     player.view = 'third'; player.place(0, 0);
     npc = { x: 0, y: 0, z: 0, heading: 0, path: null, pi: 0, speedK: 1, seat: null, goalSeat: null, talk: false };
-    stick = { x: 0, y: 0, run: false }; acc = 0; T = 0; camYaw0 = 0; follow = true;
+    stick = { x: 0, y: 0, run: false }; acc = 0; T = 0; camYaw0 = 0; elevation = 1.33; follow = true;
     for(const m of props.children)(m as THREE.Mesh).geometry.dispose();
     props.clear();
     glass=null;holding=null;
@@ -195,12 +195,13 @@ const hooks = {
     return { who, mode, H: person.rig.H, leg: r4(person.rig.joints[18][1] - person.rig.joints[20][1]), hipY: r4(person.rig.joints[18][1]), ankleY: r4(person.rig.joints[20][1]) };
   },
   /** set the inputs: the stick (player), the look, a tap-to-go point or seat, a crowd path, a clip */
-  cmd(o: { stick?: [number, number]; run?: boolean; yaw?: number; goTo?: [number, number]; seat?: Seat; sit?: Seat; stand?: boolean; path?: [number, number][]; speedK?: number; clip?: ClipName | null; clipUpper?: boolean; play?: string; talk?: boolean; follow?: boolean; camYaw?: number; camAt?: [number, number]; lookAt?: [number, number, number] | null }) {
+  cmd(o: { stick?: [number, number]; run?: boolean; yaw?: number; goTo?: [number, number]; seat?: Seat; sit?: Seat; stand?: boolean; path?: [number, number][]; speedK?: number; clip?: ClipName | null; clipUpper?: boolean; play?: string; talk?: boolean; follow?: boolean; camYaw?: number; elevation?: number; camAt?: [number, number]; lookAt?: [number, number, number] | null }) {
     if (o.stick) { stick.x = o.stick[0]; stick.y = o.stick[1]; }
     if (o.run !== undefined) stick.run = o.run;
     if (o.yaw !== undefined) player.yaw = o.yaw;
     if (o.follow !== undefined) follow = o.follow;
     if (o.camYaw !== undefined) camYaw0 = o.camYaw;
+    if (o.elevation !== undefined) elevation=o.elevation;
     if (o.camAt) { follow = false; camAt.set(o.camAt[0], 0, o.camAt[1]); }
     if (o.lookAt !== undefined) person!.lookAt(o.lookAt ? new THREE.Vector3(...o.lookAt) : null);
     if (mode === 'player') {
@@ -268,6 +269,9 @@ const hooks = {
     return T;
   },
   /** where things are now (world metres): each foot's ankle, heel and ball; the hips, head and hands; the body */
+  // The touch readout only needs a scalar. Avoid a full matrix update,
+  // all bone quaternions and two sets of contact samples on every read.
+  liveSpeed() { return player.speed; },
   sample() {
     const p = person!;
     p.group.updateMatrixWorld(true);
@@ -282,7 +286,7 @@ const hooks = {
     const quat=BONES.map(n=>bone(n).quaternion.toArray().map(r4));
     return {
       quat, shoulderL:w('armL'),shoulderR:w('armR'),elbowL:w('foreL'),elbowR:w('foreR'),thighL:w('thighL'),thighR:w('thighR'),
-      t: r4(T), pos: [r4(g.x), r4(g.y), r4(g.z)], heading: r4(p.group.rotation.y),
+      elevation, orbit: camYaw0, t: r4(T), pos: [r4(g.x), r4(g.y), r4(g.z)], heading: r4(p.group.rotation.y),
       speed: r4(mode === 'player' ? player.speed : npc.path ? 1.25 * npc.speedK : 0),
       sitting: mode === 'player' ? !!player.seat : !!npc.seat, moving: mode === 'player' ? !!player.path : !!npc.path,
       footL: f[0], footR: f[1], hips: w('hips'), head: w('head'), chest: w('chest'), handL: w('handL'), handR: w('handR'), kneeL: w('shinL'), kneeR: w('shinR'),

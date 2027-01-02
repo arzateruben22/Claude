@@ -14,14 +14,16 @@ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,145))});
 const c=await p.context().newCDPSession(p);
 const snap=async label=>{
  const data=await p.evaluate(()=>{
-   const fit=['#desk','#pad','#stage','#movie','#driver','#readout','#resetStick'].map(k=>document.querySelector(k).getBoundingClientRect()).every(r=>r.top>=-.5&&r.left>=-.5&&r.bottom<=innerHeight+.5&&r.right<=innerWidth+.5);
+   const fit=['#desk','#pad','#stage','#movie','#driver','#readout','#slow','#resetStick'].map(k=>document.querySelector(k).getBoundingClientRect()).every(r=>r.top>=-.5&&r.left>=-.5&&r.bottom<=innerHeight+.5&&r.right<=innerWidth+.5);
    const z=window.__studio.sample(); return {fit,at:z.t,speed:z.speed,center:z.pos};
  });
  console.log(label,data,errors);assert(data.fit&& !errors.length);
  await p.screenshot({path:resolve(dir,label+'.png'),timeout:360000});
 };
 await p.goto(pathToFileURL(resolve(dir,'OC-Ultra-Move.html')).href,{timeout:420000});
-await p.waitForFunction(()=>window.__studio?.ready&&document.getElementById('now')?.textContent.length>2);
+await p.waitForFunction(()=>window.__studio?.ready);
+assert.equal(await p.evaluate(()=>typeof window.__studio.liveSpeed),'function');
+await p.waitForFunction(()=>document.getElementById('now')?.textContent.length>2);
 console.log(new Date(),'ready');
 // A camera-relative backwards input moves forward in world coordinates
 // but makes the Player walk backwards until the run takes over.
@@ -32,6 +34,7 @@ const checkIntro=async()=>{
   assert(pos[2]>.24 && Math.abs(heading)<.01 && speed>=1.2,'Opening walk faces away from travel');
 };
 await checkIntro();
+assert(Math.abs(await p.evaluate(()=>window.__studio.sample().orbit)-Math.PI)<.001);
 await snap('small');
 const send=(type,x=0,y=0)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
 const pad=await p.locator('#pad').boundingBox(),x=pad.x+pad.width*.5,y=pad.y+pad.height*.5;
@@ -53,14 +56,19 @@ await snap('wide');
 const before=await p.evaluate(()=>window.__studio.sample());
 const stage=await p.locator('#stage').boundingBox();
 await send('touchStart',stage.x+90,stage.y+125);
-await send('touchMove',stage.x+250,stage.y+125);
+await send('touchMove',stage.x+250,stage.y+35);
 await send('touchEnd');
 await p.waitForFunction(t=>window.__studio.sample().t>t+.21,before.t);
 const inspected=await p.evaluate(()=>window.__studio.sample());
 assert.equal(inspected.heading,before.heading,'Orbit turned the body');
 assert.deepEqual(inspected.pos,before.pos);
+assert(inspected.elevation < before.elevation-1 && inspected.orbit!==before.orbit,'Camera ignored a diagonal swipe');
 await snap('orbit');
+await p.locator('#slow').tap();
+assert.equal(await p.locator('#slow').getAttribute('aria-pressed'),'true');
+await snap('half');
 await p.locator('#resetStick').tap();
+assert.equal(await p.locator('#slow').getAttribute('aria-pressed'),'false');
 await p.locator('#movie').tap();
 await p.waitForFunction(()=>window.__studio.sample().speed>.75);
 await p.locator('#resetStick').tap();

@@ -48,3 +48,9 @@ Run `node tests/motion-cadence.mjs` for the regular cast. Add `--chad=/path/to/o
 | Diagonal run | 180° / 12.85° | 150.25 / 30.83 | 42.74 / 20.57 |
 
 To reproduce, run `node tools/motion/curb-film.mjs <source root> <output folder>` on each revision. Use separate folders under tests/out/motion. Each source tree must resolve this project's dependencies. Then use `node tools/motion/curb-pair.mjs <old output> <new output>` with FFmpeg and DejaVu Sans Bold installed. Omitting the second folder makes a before-only film. The studio disables anisotropic sampling for the preview to keep uniform clothing visible in Mesa. It does not modify the game.
+
+### Review camera and replay speed
+
+The standalone pad now opens behind the walker. Swipe horizontally to orbit, vertically to tilt, or do both together. The speed button toggles between full speed and half-speed playback. The controller always advances at 60 ticks per simulated second. Reset centres the figure and restores normal speed. The automatic demo includes a full-speed straight before the turn. The readout now reads a single scalar, avoiding a complete skeleton sample every 140 ms.
+
+The first build reused an existing setter name for that scalar. The touch test timed out because the speed text remained empty. Renamed the reader to liveSpeed, added an explicit test and reran the checks. Build 44 passed touch launch, run, reversal, orbit, elevation, playback rate selection, reset, the 44.65 m run, dressed driver and return to the cast. It includes the reference run on the six standard figures and the earlier dressed driver build. Testing covered 375 by 667, 667 by 375 and a 390 by 844 return. These were emulated touch events on a software renderer.

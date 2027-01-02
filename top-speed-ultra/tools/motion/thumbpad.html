@@ -8,7 +8,8 @@ select{min-width:130px}
 #stage #c{height:100%;width:100%;object-fit:cover;display:block;max-height:none}
 #stage:before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -28px 44px -40px #1e303e}
 #readout{position:absolute;top:12px;left:12px;background:#14212bea;color:#fff;padding:7px 10px;display:flex;align-items:center;gap:9px;border-radius:9px;font-size:13px;pointer-events:none;font-variant-numeric:tabular-nums}
-#paceLive{color:#91f5d8;font-weight:750}#resetStick{position:absolute;top:12px;right:12px;background:#14212bea;border:0;border-radius:10px;min-height:38px;font-size:14px}
+#paceLive{color:#91f5d8;font-weight:750}#inspect{position:absolute;top:12px;right:12px;display:flex;gap:6px}#inspect button{padding:0 12px;min-width:54px;background:#14212bea;border:0;border-radius:10px;min-height:38px;font-size:14px}
+#inspect #slow[aria-pressed=true]{color:#0b1d24;background:#90f1d7}
 #padRegion{display:grid;grid-template-columns:144px 1fr;align-items:center;gap:18px}
 #pad{touch-action:none;border-radius:50%;width:144px;aspect-ratio:1;border:2px solid #5a9087;background:radial-gradient(circle at center,#102129 0 52%,#30474e 53%,#1b3738 54%);display:grid;place-items:center;cursor:grab;position:relative}
 #pad:before,#pad:after{position:absolute;content:'';top:9px;bottom:9px;width:1px;background:#6ab4ab55}
@@ -28,15 +29,15 @@ select{min-width:130px}
 </style>
 <section id="desk">
 <header><strong>OC ULTRA</strong><select id="driver" aria-label="Driver"><option value="danny-tran">Danny</option><option value="mateo-reyes">Jordy</option><option value="kate-morgan">Kate</option><option value="marcus-bell">Tyrone</option><option value="leila-farahani">Leila</option><option value="jas-cruz">Jessica</option></select></header>
-<div id="stage"><div id="readout"><span id="paceLive">Loading</span><span id="now"></span></div><button id="resetStick">Reset</button></div>
+<div id="stage"><div id="readout"><span id="paceLive">Loading</span><span id="now"></span></div><div id="inspect"><button id="slow" aria-label="Half speed" aria-pressed="false">1×</button><button id="resetStick">Reset</button></div></div>
 <div id="padRegion"><div id="pad" role="group" aria-label="Move with the pad or arrow keys. Hold Shift to run."><span id="thumb"></span></div>
-<div><small>WALK &amp; RUN</small><div id="help">Drag to walk. Reach the outer ring to run. Swipe the view to orbit.</div><button id="movie" aria-pressed="true">Stop demo</button></div></div>
+<div><small>WALK &amp; RUN</small><div id="help">Drag to walk. Reach the outer ring to run. Swipe to orbit or tilt.</div><button id="movie" aria-pressed="true">Stop demo</button></div></div>
 </section>
 <script>
 (()=>{
  const el=k=>document.getElementById(k),pad=el('pad'),view=el('stage'),thumb=el('thumb'),movie=el('movie');
  view.prepend(el('c'));document.querySelector('main').hidden=true;
- let auto=true,yaw=0,cam=-.68,stick=[0,0],clock=0,last=0,pending=0,checked=0,pid=null,orbit=null,priorX=0;
+ let auto=true,yaw=0,cam=Math.PI,elevation=2.68,rate=1,stick=[0,0],clock=0,last=0,pending=0,checked=0,pid=null,orbit=null,priorX=0,priorY=0;
  const held=new Set();
  const S=window.__studio;
  let ready=false;
@@ -46,7 +47,7 @@ select{min-width:130px}
  function reset(){
    clock=pending=last=checked=yaw=0;stick=[0,0];held.clear();
    if(!ready)return;
-   S.setup(el('driver').value,'walk','front',1);S.cmd({camYaw:cam,follow:true});S.tick(0,true);
+   S.setup(el('driver').value,'walk','front',1);S.cmd({camYaw:cam,elevation,follow:true});S.tick(0,true);
  }
  function move(x,y){
    const d=Math.max(1,Math.hypot(x,y));stick=[x/d,y/d];
@@ -62,11 +63,16 @@ select{min-width:130px}
  pad.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;mode(false);pad.setPointerCapture(pid);point(e)};
  pad.onpointermove=e=>{if(pid===e.pointerId)point(e)};
  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(pid===e.pointerId)rest()};
- view.onpointerdown=e=>{if(e.target.closest('button'))return;orbit=e.pointerId;priorX=e.clientX;view.setPointerCapture(orbit)};
- view.onpointermove=e=>{if(e.pointerId===orbit){cam-=(e.clientX-priorX)*.013;priorX=e.clientX}};
+ view.onpointerdown=e=>{if(e.target.closest('button'))return;orbit=e.pointerId;priorX=e.clientX;priorY=e.clientY;view.setPointerCapture(orbit)};
+ view.onpointermove=e=>{if(e.pointerId===orbit){cam-=(e.clientX-priorX)*.013;elevation=Math.max(.35,Math.min(5.5,elevation+(e.clientY-priorY)*.022));priorX=e.clientX;priorY=e.clientY}};
  view.onlostpointercapture=()=>orbit=null;
  el('driver').onchange=()=>{rest();reset()};
- el('resetStick').onclick=()=>{cam=-.68;rest();mode(false);reset()};
+ function setRate(speed){
+   rate=speed;el('slow').textContent=speed===1?'1×':'0.5×';
+   el('slow').setAttribute('aria-pressed',String(speed===.5));
+ }
+ el('slow').onclick=()=>setRate(rate===1?.5:1);
+ el('resetStick').onclick=()=>{cam=Math.PI;elevation=2.68;setRate(1);rest();mode(false);reset()};
  movie.onclick=()=>{mode(!auto);rest();if(auto)reset()};
  function keys(e){
    const k=e.key;if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Shift'].includes(k)||e.target===el('driver'))return;
@@ -80,28 +86,28 @@ select{min-width:130px}
  function frame(t){
    if(!S?.ready){requestAnimationFrame(frame);return}
    if(!ready){ready=true;mode(true);reset()}
-   pending+=last?Math.min((t-last)*.001,.06666):1/60;last=t;
+   pending+=last?Math.min((t-last)*.001*rate,4/60):1/60;last=t;
    const steps=Math.min(4,Math.floor(pending*60+1e-7));pending-=steps/60;
    for(let i=0;i<steps;i++){
      if(auto){
        // Display travel in screen space, but walk forwards along the
        // curve. The player uses a backwards stick for a backpedal.
        const v=clock%360;
-       yaw=(clock%720>=360?Math.PI:0)+Math.PI*Math.min(1,Math.max(0,(v-84)/120));
-       const g=v<80?.79:v<238?1:v<315?.76:0;
+       yaw=(clock%720>=360?Math.PI:0)+Math.PI*Math.min(1,Math.max(0,(v-162)/88));
+       const g=v<80?.79:v<258?1:v<315?.76:0;
        move(g*Math.sin(yaw-cam),-g*Math.cos(yaw-cam));
-       S.cmd({stick:[0,g],run:g>.83,camYaw:cam,follow:true,yaw});
+       S.cmd({stick:[0,g],run:g>.83,camYaw:cam,elevation,follow:true,yaw});
      }else{
        // Keep the last bearing when the pad is centred so orbiting can
        // inspect the front and sides of a stationary character.
        const mag=Math.hypot(...stick);
        if(mag>.02)yaw=cam+Math.PI;
-       S.cmd({stick,run:mag>.83,camYaw:cam,follow:true,yaw});
+       S.cmd({stick,run:mag>.83,camYaw:cam,elevation,follow:true,yaw});
      }
      S.tick(1/60,i===steps-1);clock++;
    }
    if(!checked||t-checked>=140){
-     const z=S.sample();checked=t;const v=z.speed;
+     checked=t;const v=S.liveSpeed();
      el('now').textContent=v.toFixed(1)+' m/s';
      el('paceLive').textContent=v<.08?'Still':v>1.55?'Run':'Walk';
    }
