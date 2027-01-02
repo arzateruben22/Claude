@@ -495,3 +495,15 @@ The full build passed on the current game code. The levels step, TypeScript, 1,0
 The portrait seat test read zero pixels below the earlier shoes. With the camera following his actual hip height the same test measured 45 pixels below the shoes when seated in portrait and 29 in landscape. It returned to the normal 18 pixels after a tap on Idle. I reviewed the three new images. His face, thick frames, hair part, stubble and adult proportions read as the same Chad. The sleeves sit naturally at the elbow, although the pose keeps his hands raised momentarily when he stands. The five open concerns are the lack of a physical chair in the study, the tilted palms on rising, the wide shoulders from a low camera, the soft knee break and the separate in-car contact.
 
 NEXT. Compare the newly generated stride frames with the paired film after the lens-only change. Save the validated kit and account for the continuing seated skirt run.
+
+## Jan 1, 17:17 PT · Replay verification
+
+The same self-contained file powered the new seat, four-level comparison and movement replay. It measured 3,694,089 bytes. All 16 fresh paired poses matched the earlier 24 fps film sources exactly. The neutral and moving GLBs share their Ultra mesh, 26 joints, bind transforms and maps. All 27 motion tracks contain 721 keys. The malformed geometry and missing track were both rejected. The full seated skirt test has one completed row at this point, all 49 views of the level 0 lace dress on the bar stool.
+
+NEXT. Verify the release archive and check the latest production menu and picker on a phone-sized touch browser. Keep the replacement disabled by default.
+
+## Jan 1, 17:19 PT · Release 14
+
+The local handoff file is tests/out/chad/OC-Ultra-Chad-v14.zip, 62,829,884 bytes. SHA-256 is aca9ad590208d74eaf1bf938f9d9047d6819f57360def717bcc9ba3b4f505710. It contains 304 distinct entries. All CRC checks and the five listed file digests passed. Open-Chad.html includes the seated-camera fix. The December 30-second exercise remains separately identified. The January 12-second film is the current moving reference.
+
+NEXT. Check the production menu and picker and record the result. The unchanged full Luna skirt run continues separately. Physical iPhone timing, the complete room and surface list, and the live car transfer are still open.

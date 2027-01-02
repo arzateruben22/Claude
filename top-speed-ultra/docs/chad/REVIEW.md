@@ -2,7 +2,7 @@
 
 Start with [the chest-height two-angle film](review/Chad-three-quarter.mp4) and [the refined jaw](review/fit/Jaw.png). They show the current gait and profile. The [30-second staging exercise](review/Chad-30s.mp4) uses the earlier December rig. The older loops and lower camera remain in the folder to make comparisons possible. The current body tests and phone limitations appear at the end of this document.
 
-The latest paired recording uses the 1.42 m camera and the same self-contained HTML as the portable turntable. Its 288 source frames were distinct. Both complete silhouettes stayed inside their windows. The closest clearance was 8 pixels below the shoe in the three-quarter view and 30 pixels at the right edge of the side view. The silent film decoded as a single 816 × 608 H.264 stream, 24 fps for 12.000 seconds. SHA-256 is 4de37cd4f16f536cb5599a560ddc5fd8a522b7b0447701512eed5c552f702e45 for 2,781,997 bytes.
+The latest paired recording uses the 1.42 m lens. After the recording I changed the seated camera in the portable turntable. All 16 replayed walking, jogging, sprinting and stopping frames matched the original source images byte for byte. Its 288 source frames were distinct. Both complete silhouettes stayed inside their windows. The closest clearance was 8 pixels below the shoe in the three-quarter view and 30 pixels at the right edge of the side view. The silent film decoded as a single 816 × 608 H.264 stream, 24 fps for 12.000 seconds. SHA-256 is 4de37cd4f16f536cb5599a560ddc5fd8a522b7b0447701512eed5c552f702e45 for 2,781,997 bytes.
 
 The palm opens to the side camera as the arm comes forward in a walk. The wrist pitch ranges through 10 degrees on the left and 10.64 degrees on the right at a 60 Hz walk. The jog and run close the fingers. The broad open palm at the slowest pace still looks slightly posed in profile.
 
@@ -35,7 +35,7 @@ node tools/chad/reimport.mjs
 
 The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag sideways to rotate, or up and down to change the view height. The studio starts at a camera height of 1.42 m. Walk, Jog and Run now ease between speeds, with a final step before a gesture. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
-For an animated file, the third command produces Chad-motion.glb. This separate 3,641,872-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,872-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An independent Three.js import and eight sampled poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -409,3 +409,15 @@ The production package check parsed all three script sections. The optional driv
 ```sh
 node --experimental-vm-modules tools/chad/package-check.mjs --self-test
 ```
+
+
+## January 1 · Release evidence
+
+The final seating page, four-tier comparison page and motion replay page are byte-identical at 3,694,089 bytes. SHA-256 is f6bb2e8f8884c3b29ae2ef4d0bc69d404982dce95ae55761961429f14cabd0d7. The movement replay advanced the same actor through all intermediate simulation ticks. Its 16 requested images matched the original paired recording source JPEGs exactly. This is a sample against the full film. The archive contains the original film and the 16 new images. The GLB geometry, inverse binds and motion channels passed their checks again.
+
+```sh
+node tools/chad/walk.mjs poses25 --poses --chest
+node tools/chad/kit-check.mjs tests/out/chad/seat25 tests/out/chad/poses25 --self-test
+```
+
+The full unchanged seated skirt test was still running at this checkpoint. The level 0 lace dress passed the bar stool case with 49 views. This is one of 135 rows. Other unverified commands and device items remain open.
