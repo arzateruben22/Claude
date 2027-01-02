@@ -47,6 +47,12 @@ The [8f72d2394 trace](review/reversal-feet-29.txt) exercises a sudden reversal I
 
 ## Updated studio and actual shoe contacts
 
-[Download the studio and three films](review/Motion-Studio.zip). Extract and open Motion-Studio.html in a WebGL 2 browser. The studio uses the Part 3 cast at 95fb22204. The three films show earlier checkpoints. The Part 4 driver has a separate viewer. On Chromium with touch, 233 entries and 77 movements loaded locally. At 375 by 667 and 667 by 375 the controls stayed on screen. I tested movement selection, stepping and overlays. This does not certify every combination.
+[Download the studio and three films](review/Motion-Studio.zip). Extract and open Motion-Studio.html in a WebGL 2 browser. The studio uses the Part 3 cast with the cached neutral posture. The three films show earlier checkpoints. The Part 4 driver has a separate viewer. On Chromium with touch, 233 entries and 77 movements loaded locally. At 375 by 667 and 667 by 375 the controls stayed on screen. I tested movement selection, stepping and overlays. This does not certify every combination.
 
 The later [stool transfer](review/tread/transfer.txt) resolves the previously measured sliding ankle for the seven standard rigs. [Luna's shoes](review/tread/heels.txt) use a separate check on the default skinned mesh at all three detail levels. Each sample covers the final second at 60 Hz. Settled shoes sat 0.4 mm above the tread or floor. The largest penetration was 2.89 mm in a jog. On a flat walk at least one shoe stayed within 0.89 mm of the floor or slightly below. This check does not cover the transfer itself, uneven ground or other outfits.
+
+## Speaking on the patio
+
+[The first cue](review/speech/close/bubble.png) and [the second cue](review/speech/close/caption.png) show the same guest turning toward his partner. The mouth changes along with the text and returns to rest. The evidence is two measured lines from a fixed camera, without recorded audio. The [test record](TESTS.md) includes both misses in the close-up setup and the wider camera.
+
+The [new posture measurements](review/lot49/checks.txt) do not change the artistic scores. The [first live pair](review/lot49/pair.txt) missed the CPU allowance. After caching, all three isolated CPU runs passed. Device performance and every guest combination remain unverified.

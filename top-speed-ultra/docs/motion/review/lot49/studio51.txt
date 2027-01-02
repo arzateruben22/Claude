@@ -1,0 +1,7 @@
+portrait { offscreen: [], width: 375, pageWidth: 375, people: 233, moves: 77 }
+landscape { offscreen: [], width: 667, pageWidth: 667, people: 233, moves: 77 }
+patio-60.mp4   60.00 seconds
+stride-28.mp4   16.00 seconds
+
+9813129 a2002031d10361ca0bcc04919b47a7eb35a198daa9221df31fbd44f251560fb6
+Earlier vs current studio. 237 portrait pixels and 228 landscape pixels differed.

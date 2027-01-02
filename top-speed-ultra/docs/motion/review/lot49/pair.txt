@@ -1,0 +1,24 @@
+Lot 57, Saturday 21:00, Low, 667 x 375 touch Chromium, software rendering.
+90 steps at 30 Hz per build with matching seed and camera. The venue
+clock reports timings under variable shared CPU load. No page or worker errors.
+The revised build predates the last stool transfer adjustment. No claim
+of device memory or real-time performance. Only a few bodies were active.
+Each row below gives mean, median, p95, max. Times are milliseconds.
+                       Frozen                          Revised
+anim          3.33    0.60   15.50   41.10    8.88    1.90   36.10   80.70
+animN         5.33    5.00    6.00    6.00    5.33    5.00    6.00    6.00
+post          0.02    0.00    0.10    0.50    0.02    0.00    0.10    0.40
+postN         0.03    0.00    0.00    1.00    0.03    0.00    0.00    1.00
+crowdMs    1043.32    1.40   37.50 93138.50  350.98    5.65   69.90 29771.50
+bodies        5.34    5.00    6.00    6.00    5.34    5.00    6.00    6.00
+drawCalls   102.34  102.00  103.00  103.00  102.34  102.00  103.00  103.00
+npcCalls     15.34   15.00   16.00   16.00   15.34   15.00   16.00   16.00
+triangles  139259.29 138607.00 142193.00 142193.00 139259.29 138607.00 142193.00 142193.00
+Mean anim difference in ms 5.551
+Median anim difference in ms 1.3
+heap 129132128 131940789 2808661 bytes
+bytes 28157986 28200738 42752 bytes
+gzip 17077814 17093906 16092 bytes
+Heap is the value after forced collection and excludes native and GPU allocations.
+Built with foot adjustment 28201025 bytes, 43039 more than baseline
+Game SHA-256 18f04c8753cc63d18e3a6f454edfcc428e5d4214bd2fa6e685480471e85195f1

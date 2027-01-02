@@ -530,3 +530,11 @@ The fresh standalone venue build succeeded after the foot change and contains bo
 The [studio archive](review/Motion-Studio.zip) passed a CRC check and byte comparison against the originals. I reviewed both phone layouts. FFprobe reported 120, 60 and 16 seconds for the included earlier films. The [shoe test](review/tread/heels.txt) passed all three draw levels and rejected the injected displacement. See the review for the exact scope.
 
 NEXT. Check the second patio still and the saved conversation samples, then the production50 build and the Lot 57 paired measurement.
+
+## 2 January, 02:05 Pacific. Speaker and neutral posture
+
+I reviewed the [front view of the guest](review/speech/close/bubble.png) and the follow-up line in the built club. The initial Lot 57 performance check failed. For the next pass I kept the neutral joint angles in doubles and recompute them when the stance or posture changes. This removes repeated trigonometry on the same fit while letting hands, shoulders and breathing change. The pre-change and revised roots and bone orientations matched exactly in all 3,360 sampled poses. Forcing fresh construction also matched. Injecting a corrupt posture failed at frame 40.
+
+The [tests](review/lot49/checks.txt) include the three-process failures and three later passes. The targeted type, rates, tread, blend, speech and seat checks passed. I refreshed [the downloadable studio](review/Motion-Studio.zip) and compared the 375 and 667 layouts. Both touch tests passed. An additional byte comparison failed. 237 and 228 pixels respectively changed between captures. The layout and controls looked consistent. [Details](review/lot49/studio51.txt).
+
+NEXT. Collect game51 and crowd51 in tests/out/motion/live49. Keep the first live miss even if the follow-up is faster. No iOS performance claim.

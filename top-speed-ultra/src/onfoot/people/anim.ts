@@ -858,7 +858,8 @@ export class Animator {
     if (!bones[0].quaternion.equals(this.cur.q[0])) bones[0].quaternion.copy(this.cur.q[0]);
     for (let i=0;i<LEG_BONES.length;i++) {
       const b = LEG_BONES[i];
-      bones[b].quaternion.copy(this.cur.q[b]);
+      const q=bones[b].quaternion;
+      if(!q.equals(this.cur.q[b]))q.copy(this.cur.q[b]);
     }
     this.place(bones,rest,group,wrap(this.vyaw-group.rotation.y));
   }
@@ -1350,26 +1351,43 @@ export class Animator {
   }
   private tgt = [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }];
 
+  // The same shoulder, arm and spine rotations start every action.
+  // Keep the neutral pose in doubles to avoid accumulating rounding
+  // error. Posture or a wardrobe fit can change after construction.
+  private neutral?:Float64Array;
+  private neutralDrop=0;
+  private neutralForward=0;
+  private neutralBend=0;
+  private neutralSoft=0;
+  private neutralPost=0;
+
   private pose(n: AnimName, P: Pose) {
-    for (let i=0;i<P.q.length;i++) P.q[i].identity();
-    P.root.set(0, 0, 0);
-    const bd = this.body, rig = this.rig, t = this.t, ph = this.ph;
-    const heavy = clamp((bd.fat - 0.55) / 0.45), post = bd.posture, soft = bd.soft;
-    // ---- the base stance: arms down (heavier arms rest a little out), posture. The legs are solved to the feet
-    // after the blend (legs()), so nothing here turns them.
-    const own = this.stance, armOut = (own ? own.hang : 7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
-    // the shoulder girdle takes a share of lowering the arms from the rest pose, so the shoulder line follows
-    const lower = rig.armAngle - armOut;
-    rotate(P,B.clavL, Z, -lower * 0.2); rotate(P,B.clavR, Z, lower * 0.2);
-    rotate(P,B.armL, Z, -lower * 0.8); rotate(P,B.armR, Z, lower * 0.8);
-    rotate(P,B.armL, X, -(own ? own.fwd : 4) * DEG); rotate(P,B.armR, X, -(own ? own.fwd : 4) * DEG);
-    rotate(P,B.foreL, this.armFlexL, -((own ? own.bend : 12) + 6 * soft) * DEG); rotate(P,B.foreR, this.armFlexR, -((own ? own.bend : 12) + 6 * soft) * DEG);
-    rotate(P,B.handL, Y, 8 * DEG); rotate(P,B.handR, Y, -8 * DEG);
-    // (2026-12-08) relaxed hands: the fingers curl a little at rest, breathing slowly in and out of the curl
+    P.root.set(0,0,0);
+    const bd=this.body,t=this.t,ph=this.ph,own=this.stance,post=bd.posture,soft=bd.soft;
+    const heavy=clamp((bd.fat-.55)/.45);
+    const lower=this.rig.armAngle-(own?own.hang:7+11*heavy+3*clamp(bd.muscle-.6)*2)*DEG;
+    const forward=own?own.fwd:4, bend=own?own.bend:12;
+    const base=this.neutral;
+    if(base&&lower===this.neutralDrop&&forward===this.neutralForward&&bend===this.neutralBend&&
+        soft===this.neutralSoft&&post===this.neutralPost){
+      for(let i=0;i<P.q.length;i++)P.q[i].fromArray(base,4*i);
+    }else{
+      for(let i=0;i<P.q.length;i++)P.q[i].identity();
+      rotate(P,B.clavL, Z, -lower * 0.2); rotate(P,B.clavR, Z, lower * 0.2);
+      rotate(P,B.armL, Z, -lower * 0.8); rotate(P,B.armR, Z, lower * 0.8);
+      rotate(P,B.armL, X, -forward * DEG); rotate(P,B.armR, X, -forward * DEG);
+      rotate(P,B.foreL, this.armFlexL, -(bend + 6 * soft) * DEG); rotate(P,B.foreR, this.armFlexR, -(bend + 6 * soft) * DEG);
+      rotate(P,B.handL, Y, 8 * DEG); rotate(P,B.handR, Y, -8 * DEG);
+      rotate(P,B.spine, X, (3 * post) * DEG); rotate(P,B.chest, X, (9 * post + 3 * soft) * DEG);
+      rotate(P,B.neck, X, (14 * post + 3 * soft) * DEG); rotate(P,B.head, X, -(16 * post + 2 * soft) * DEG);
+      rotate(P,B.clavL, Y, -(3 + 6 * soft) * DEG); rotate(P,B.clavR, Y, (3 + 6 * soft) * DEG);
+      const cache=this.neutral??=new Float64Array(P.q.length*4);
+      for(let i=0;i<P.q.length;i++)P.q[i].toArray(cache,4*i);
+      this.neutralDrop=lower;this.neutralForward=forward;this.neutralBend=bend;
+      this.neutralSoft=soft;this.neutralPost=post;
+    }
+    // Finger curl varies through the breath.
     rotate(P,B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); rotate(P,B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
-    rotate(P,B.spine, X, (3 * post) * DEG); rotate(P,B.chest, X, (9 * post + 3 * soft) * DEG);
-    rotate(P,B.neck, X, (14 * post + 3 * soft) * DEG); rotate(P,B.head, X, -(16 * post + 2 * soft) * DEG);
-    rotate(P,B.clavL, Y, -(3 + 6 * soft) * DEG); rotate(P,B.clavR, Y, (3 + 6 * soft) * DEG);
     // ---- breathing (always): the chest, the shoulders, and the arms riding them
     const cycle = t * Math.PI * 2 / (3.8 + ph[0] * .15) + ph[1] + .18*Math.sin(t*.48+ph[5]);
     const br = Math.sin(cycle + .14*Math.sin(cycle)), shoulders = Math.sin(cycle-.31);

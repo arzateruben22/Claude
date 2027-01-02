@@ -1,0 +1,147 @@
+{
+  "actor": {
+    "id": 16,
+    "name": "Cesar",
+    "spot": "patio",
+    "draw": "lod1"
+  },
+  "takes": [
+    {
+      "line": "Move it, fall back.",
+      "caption": false,
+      "shapes": [
+        6,
+        3,
+        3,
+        3,
+        3,
+        4,
+        2,
+        2,
+        2,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        1,
+        1,
+        1,
+        5,
+        6,
+        6,
+        1,
+        1,
+        1,
+        1,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "shown": [
+        {
+          "name": "Cesar",
+          "text": "Move it, fall back.",
+          "who": "n16",
+          "x": 157,
+          "y": 101,
+          "w": 158,
+          "h": 48,
+          "below": false,
+          "age": 45.46,
+          "far": false,
+          "dist": 4.41,
+          "tail": 79,
+          "face": {
+            "x": 231,
+            "y": 177,
+            "m": 71
+          }
+        }
+      ],
+      "bounds": {
+        "x": 157,
+        "y": 94.99468994140625,
+        "width": 158,
+        "height": 47.5
+      }
+    },
+    {
+      "line": "A very good night.",
+      "caption": true,
+      "shapes": [
+        1,
+        1,
+        1,
+        4,
+        4,
+        2,
+        2,
+        2,
+        2,
+        5,
+        2,
+        2,
+        2,
+        0,
+        5,
+        3,
+        3,
+        3,
+        5,
+        0,
+        5,
+        2,
+        2,
+        2,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "shown": [
+        {
+          "name": "Cesar",
+          "text": "A very good night.",
+          "who": "n16",
+          "x": 163,
+          "y": 95,
+          "w": 161,
+          "h": 48,
+          "below": false,
+          "age": 112.04,
+          "far": false,
+          "dist": 4.48,
+          "tail": 81,
+          "face": {
+            "x": 245,
+            "y": 177,
+            "m": 69.1
+          }
+        }
+      ],
+      "bounds": {
+        "x": 163,
+        "y": 95,
+        "width": 161,
+        "height": 47.5
+      }
+    }
+  ],
+  "errors": []
+}
