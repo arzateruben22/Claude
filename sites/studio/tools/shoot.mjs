@@ -153,9 +153,9 @@ if (wantsBoth) await (async () => {
     const core = Core.init(window.SHOP);
     await core.ready();
     const lines = [{ id: "haircut" }];
-    const list = (await core.slots({ lines, date: core.time.today() })).slots;
     const [, time, who] = /^Take ([\d:]+) with (\w+)/.exec(text);
     const person = core.shop.resources.find((r) => r.name === who);
+    const list = (await core.slots({ lines, date: core.time.today(), resourceId: person.id })).slots;
     const slot = list.find((s) => s.resourceId === person.id && core.time.label(s.start, "time").startsWith(time));
     if (!slot) return { error: "that time is not in the list" };
     const got = await core.book.start({ lines, slot, client: { name: "Marcus Webb", email: "marcus@example.com", phone: "(714) 555-0142" }, agreed: true, idem: core.idem() });

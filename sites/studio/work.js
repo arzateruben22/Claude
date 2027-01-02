@@ -61,7 +61,7 @@ window.STUDIO = {
     { id: "timetable", style: "Lamplight", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
       note: "Lamplight, sample shop", asks: "Can I get in today?", at: "11:20",
       leads: "A dark shop. A lamp is on over every chair that’s free, and the time stands in that barber’s mirror.",
-      try: "Pull the times along and watch the lamps",
+      try: "Pull the times along",
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
       palette: ["#0E0907", "#862329", "#FFDFA6", "#F1E8DA"], type: ["Manufacturing Consent", "Libre Franklin"],
       light: "#FFDFA6", ground: "#0E0907", strip: 120, mid: 120, slice: 132, band: 180,
