@@ -4,7 +4,7 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
-1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg) and [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
+1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg), [two driveway corrections](workshop/driveways.jpg), [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
 2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The first game comparison uses the actual production renderer. Its navigation hint appears only in the new view.
 3. [Independent review of the six golden hour views](workshop/harbor-review.md), [survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
 

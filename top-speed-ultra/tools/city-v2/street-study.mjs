@@ -9,6 +9,7 @@ import {chromium} from 'playwright';
 const flag=(k,d)=>process.argv.find(x=>x.startsWith('--'+k+'='))?.split('=')[1]||d;
 const dir=resolve('tests/out/city-v2',flag('out','study'));
 mkdirSync(dir,{recursive:true});
+const sight=process.argv.includes("--approach-row");
 const script=await build({stdin:{resolveDir:resolve(flag('src','.')),contents:`
 import * as T from 'three';
 import {StreetLights} from './src/game/anaheim/Signals';
@@ -23,7 +24,7 @@ await approachHarbor(-7879,-8414);
 const graph=new StreetGraph(),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 r.setSize(1080,540);r.toneMapping=T.ACESFilmicToneMapping;
 document.body.appendChild(r.domElement);
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(51,2,.14,290),
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(51,2,.14,${sight?510:290}),
   n={value:0},look=cityLook(()=>true),ultra={value:${flag('tier','ultra')==='ultra'}},
   mat=streetMaterial(n,ultra,look);
 look.retro.value=ultra.value?0:1;
@@ -34,7 +35,7 @@ const plants=detail?new Planting({...look,sunColor:{value:sun.color}}):null;
 const trees=detail?new Trees({night:n,look}):null;
 const kit=detail?new Kit({night:n,detail:ultra,look,signs:{value:null}}):null;
 if(kit)scene.add(kit.group,plants.group,trees.group);
-for(let j=-54;j<=-53;j++)for(let i=-50;i<=-49;i++) {
+for(let j=${sight?-56:-54};j<=-53;j++)for(let i=-50;i<=-49;i++) {
  const group=[],signs=[],id=i+1000*j;
  const mesh=tile(graph,i*TILE,j*TILE,mat,group,false,signs,ultra.value);
  approaches.set(id,group);banners.set(id,signs);
@@ -54,7 +55,7 @@ window.view=(v,t,shrubs=true,seconds=0,motion=1)=>{
   let d=t==='noon',night=t==='night'||t==='wet';
   look.dusk.value=d?0:night?1:.48;look.wet.value=t==='wet'?1:0;n.value=d?0:night?1:.26;
   scene.background=new T.Color(d?0x9fc7df:night?0x1a2243:0xde9c8b);
-  scene.fog=new T.Fog(scene.background,55,245);
+  scene.fog=new T.Fog(scene.background,${sight?170:55},${sight?480:245});
   hemi.color.set(d?0xe1efff:night?0x909aca:0xd7dbff);
   hemi.groundColor.set(night?0x4a3954:0xcb9976);
   hemi.intensity=d?1.8:night?.51:1.31;
@@ -100,6 +101,12 @@ const views={
  desk:[-7849.9,1.7,-8468.97,-7846.34,1.69,-8473.04],
  lobby:[-7854.6,1.7,-8463.01,-7846,2.6,-8472],
  diner:[-7868,1.7,-8426,-7835,3.8,-8440],
+ approach:[-7869.2,2.25,-8454.5,-7846.1,1.23,-8475.2],
+ checkin:[-7868.9,1.45,-8478.1,-7847.5,1.23,-8486.5],
+ north:[-7874.7,1.76,-8495.1,-7878,7.2,-8651],
+ boulevard:[-7878.5,2.1,-8437,-7879,5.7,-8526],
+ driveway:[-7868.5,1.46,-8444.9,-7855,.32,-8453.3],
+ verge:[-7869,9.7,-8469.4,-7855,.02,-8469.4],
  motel:[-7864,1.7,-8454,-7837,3.7,-8480],
  junction:[-7871,1.64,-8398,-7874,3.6,-8444],
  inn:[-7885,1.64,-8423,-7939,5.1,-8445],

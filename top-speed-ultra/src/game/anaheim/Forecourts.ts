@@ -1,4 +1,5 @@
 import data from '../../data/anaheim/forecourts.json';
+import { harborBuilding } from './city-v2/HarborLoader';
 import type { Batch } from './StreetMesh';
 import { TILE, type StreetGraph } from './StreetGraph';
 
@@ -25,6 +26,48 @@ export function drivewayAt(x:number,z:number,margin:number) {
   return false;
 }
 
+// Where two mapped drives meet the rebuilt court, the original slab
+// (9 cm below street grade) was buried under both the pavement and the
+// new lot. Reuse its three quads. Join the edge of link 13 to the covered
+// span on 1457 and the shared aisle on 3780. Flare and grade are estimates.
+function harborApron(b:Batch,graph:StreetGraph,p:number[],covered:boolean) {
+  const road=graph.links[13],path=road.path();
+  const x=p[1]/10,z=p[2]/10,s=road.nearest(x,z).s;
+  const edge=(ds:number)=>{
+    const pt=path.at(s+ds,road.halfWidth(s+ds)+.09);
+    return [pt.x,-.038,pt.z] as const;
+  };
+  const endX=covered?-7854.68:-7850.9;
+  const endZ=covered?-8484.48:-8454.4;
+  const dx=endX-x,dz=endZ-z,len=Math.hypot(dx,dz);
+  const station=(d:number,w:number,y:number)=>
+    [x+(dx*d+dz*w)/len,y,z+(dz*d-dx*w)/len] as const;
+  const a=edge(-mouth),b0=edge(mouth);
+  const c=station(3.48,-2.85,-.017),d=station(3.48,2.85,-.017);
+  const e=station(3.59,-2.85,-.017),f=station(3.59,2.85,-.017);
+  b.quad(0xd1bda0,...a,...c,...d,...b0);
+  b.quad(0x746757,...c,...e,...f,...d);
+  b.quad(0x938472,...e,...station(len,-2.85,-.015),...station(len,2.85,-.015),...f);
+  if(!b.harborDetail)return;
+  b.near(()=>{
+    for(const u of [-2.71,2.62]){
+      b.quad(0xbca789,...station(3.66,u,-.01),...station(len-.04,u,-.009),
+        ...station(len-.04,u+.09,-.009),...station(3.66,u+.09,-.01));
+    }
+    // The street edge is farther west than the original centre mark.
+    // Put both expansion joints on the sloping face, including its flare.
+    const joint=(t:number,u:number)=>{
+      const l=a[0]+(c[0]-a[0])*t,r=b0[0]+(d[0]-b0[0])*t;
+      const v=a[2]+(c[2]-a[2])*t,w=b0[2]+(d[2]-b0[2])*t;
+      return [l+(r-l)*u,a[1]+(c[1]-a[1])*t+.004,v+(w-v)*u] as const;
+    };
+    for(const t of [1/3,2/3]){
+      b.quad(0x9e8b75,...joint(t,.01),...joint(t+.006,.01),
+        ...joint(t+.006,.99),...joint(t,.99));
+    }
+  });
+}
+
 export function forecourts(b:Batch,graph:StreetGraph,id:number) {
   const rows=tiles[id];
   if(!rows) return;
@@ -47,6 +90,10 @@ export function forecourts(b:Batch,graph:StreetGraph,id:number) {
     if(kind===3) {
       // A temporary arrival can add a street that was absent at bake time.
       if(graph.entry && graph.entry.gap(x,z,true)<mouth) continue;
+      if(harborBuilding && ((p[1]===-78645 && p[2]===-84513) || (p[1]===-78653 && p[2]===-84844))){
+        harborApron(b,graph,p,p[1]===-78653);
+        continue;
+      }
       const dx=p[3]/10-x,dz=p[4]/10-z,length=Math.hypot(dx,dz);
       const u=dz/length,v=-dx/length;
       const slab=(a:number,c:number,w:number,r:number,color:number)=>{

@@ -5,7 +5,6 @@ import { rememberPanels } from './city-v2/PanelOrder';
 import { HARBOR_SHADE, HARBOR_CONTACT } from './city-v2/HarborShade';
 import { harborBuilding } from './city-v2/HarborLoader';
 import { HARBOR_GATE, HARBOR_PAVING } from './city-v2/HarborPaving';
-import { inHarbor,harborApproach } from './city-v2/HarborZone';
 import { courtNear, padRoom } from './LotSurface';
 import { roadblocks } from './Roadblocks';
 import { ROOMS_GLSL } from './Rooms';
@@ -746,11 +745,6 @@ export function* tileParts(graph:StreetGraph, x:number, z:number, mat:THREE.Mate
   if(!detail&&harborBuilding&&harborTiles.has(id))b.harborPanels=banners;
   const survey=detail && !!harborBuilding && harborTiles.has(id);
   b.fronts = idle ? yield* frontParts(b,graph,id,survey,true) : planFrontage(b,graph,id,survey);
-  // Remove the old procedurally added shops before allocating their props.
-  for(const [k,f] of b.fronts){
-    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
-    if(inHarbor(q.x,q.z) || (f.wall && harborApproach(q.x,q.z)))b.fronts.delete(k);
-  }
   for (const road of graph.cells.get(id) ?? []) {
     if(idle)yield;
     const arms=road.departure ? [] : approaches(graph,road);

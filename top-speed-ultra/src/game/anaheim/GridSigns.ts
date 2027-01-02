@@ -1,5 +1,6 @@
 // Route confirmation after a crossing, on the driver's right. These panels share
 // the existing junction atlas and draw. Speeds come only from the matched road.
+import { STREETS_CLOSED } from '../streets-open';
 import { key, type Link, type StreetGraph } from './StreetGraph';
 import type { Path } from '../world/Path';
 
@@ -8,9 +9,19 @@ const arterial = /^(?:(?:East|West|North|South) )?(?:(?:La Palma|Lincoln|Katella
 export const strip = (name:string) => /La Palma Avenue|Ball Road|Euclid Street|Brookhurst Street/.test(name);
 export const onGrid = (name:string) => arterial.test(name);
 const PANEL0 = 38, PANEL = 350;
-/** whether a post beside a road at station s would stand in one of its route panels */
-export const atPanel = (road:Link, s:number) => { const len = road.path().len, near = (v:number) => len >= 94 && v < len - 46 && Math.abs((v - PANEL0 + 2.5) % PANEL - 2.5) < 2.5; return onGrid(road.label) && (near(s) || road.twoWay && near(len - s)); };
-export type GridPanel = { path:Path; s:number; offset:number; label:string; mph?:number };
+// A route panel has a regular station and a physical mounting point.
+// Keep the route spacing. The first northbound post after Orangewood goes
+// 9 m beyond its station to clear the shared driveway near Cometa.
+const mountStart = (road:Link,back:boolean) =>
+  !STREETS_CLOSED && !back && road.id===13 && road.label==='South Harbor Boulevard' ? PANEL0+9 : PANEL0;
+export const atPanel = (road:Link, s:number) => {
+  if(!onGrid(road.label))return false;
+  const len=road.path().len;
+  const near=(v:number,back:boolean)=>len>=94 && v<len-46 &&
+    Math.abs((v-mountStart(road,back)+2.5)%PANEL-2.5)<2.5;
+  return near(s,false) || road.twoWay && near(len-s,true);
+};
+export type GridPanel = { path:Path; s:number; mount:number; offset:number; label:string; mph?:number };
 // The graph already indexes every link into the tiles within 24 m of its
 // centre line. Find candidates there, then give the actual post to one tile.
 export function gridPanels(graph:StreetGraph, id:number) {
@@ -26,10 +37,11 @@ export function gridPanels(graph:StreetGraph, id:number) {
       // Leave room for the stop line and the approach to the next intersection.
       for (let s=PANEL0; s<length-48; s+=PANEL) {
         // Measure the setback from the paved edge, including a lane taper.
-        const offset=road.halfWidth(back ? length-s : s)+.92;
-        const pos=path.at(s,offset);
+        const mount=s===PANEL0?mountStart(road,back):s;
+        const offset=road.halfWidth(back ? length-mount : mount)+.92;
+        const pos=path.at(mount,offset);
         if (key(pos.x,pos.z)!==id || roads.some(r=>r!==road && r.gap(pos.x,pos.z,true)<1.45)) continue;
-        panels.push({path,s,offset,label:road.label,mph:road.speedLimit});
+        panels.push({path,s,mount,offset,label:road.label,mph:road.speedLimit});
       }
     }
   }
@@ -63,10 +75,10 @@ export function paintLimits(c:CanvasRenderingContext2D,speeds:StreetGraph['data'
 type Slot = {u:number;v:number;width:number};
 const front=[0,2,1,0,3,2], back=[0,1,2,0,2,3];
 export function gridPanelMesh(row:GridPanel[],names:Map<string,Slot>,limits:Map<number,number>,pos:number[],uv:number[]) {
-  for(const {path,s,offset,label,mph} of row) {
+  for(const {path,mount,offset,label,mph} of row) {
     const name=names.get(label);
     if (!name) continue;
-    const p=path.at(s,offset), sn=Math.sin(p.h), cs=Math.cos(p.h);
+    const p=path.at(mount,offset), sn=Math.sin(p.h), cs=Math.cos(p.h);
     function panel(half:number,low:number,high:number,u:number,v:number,du:number,dv:number) {
       // The reverse is unlettered galvanised sheet. Keep the support visible
       // from either direction and behind the face, including at night.

@@ -12,8 +12,8 @@
 // low planting, or keeps it, by hash. The shade trees of step 1 all stay where they stand: in a slot with a tree the
 // fronts stand to its left and right and its trunk comes up between them.
 import type { Batch } from './StreetMesh';
-import { harborApproach, inHarbor } from './city-v2/HarborZone';
-import { key, type Link, type StreetGraph } from './StreetGraph';
+import { harborApproach, harborRange, inHarbor } from './city-v2/HarborZone';
+import { key, TILE, type Link, type StreetGraph } from './StreetGraph';
 import { F_AWNING, F_BLOCK, K, pack565, signSeed } from './Kit';
 import { at, clearOut, CORR, ctxOf, tileCtx, piece, standHere, wallGap, type Ctx, type Face } from './KitRules';
 import { outlineOf } from './Footprints';
@@ -292,6 +292,12 @@ export function* frontParts(b:Batch,g:StreetGraph,id:number,survey:boolean,idle:
       out.set(frontKey(road.id, side, slot), { road, side, slot, s, runs, seed });
     }
   }
+  // Keep a single plan for planting, mesh emission and street inspections.
+  // The original shop walls inside the rebuild never receive signs or props.
+  for(const [k,f] of out){
+    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
+    if(inHarbor(q.x,q.z) || (f.wall && harborApproach(q.x,q.z)))out.delete(k);
+  }
   return out;
 }
 /** (the canyon) the walls of a street: every slot of it, and the short one each link leaves at its end */
@@ -471,6 +477,11 @@ function block(b:Batch, g:StreetGraph, ctx:Ctx, L:number[], round:Rect[], f:Face
  * 14 m of a junction, none at the venues or on the big signs' ground. 0.85 m high, 0.66 m off the kerb, no collider.
  */
 export const RAIL_OUT = 0.66;
+// From any point in the 300 m study, the five-cell view can see another
+// three tiles along Harbor. Only the invented shop walls on that street
+// need the longer sightline. This leaves mapped buildings untouched.
+const harborSightline = (road:Link, x:number, z:number) =>
+  road.label === 'South Harbor Boulevard' && harborRange(x, z) <= 150 + 3 * TILE;
 export function rails(b:Batch, g:StreetGraph, id:number) {
   if (id === CLAUDINA) return;
   for (const road of g.cells.get(id) ?? []) {
@@ -488,7 +499,8 @@ export function rails(b:Batch, g:StreetGraph, id:number) {
       for (let d = -9.5; d <= 9.5 && ok; d += 2.375) { const q = p.at(s + d, side * (w + RAIL_OUT)); ok = pavedGap(g, q.x, q.z) >= 0.6 && !drivewayAt(q.x, q.z, 2.2); }
       if (!ok) continue;
       const a = p.at(s - 9.5, side * (w + RAIL_OUT)), e = p.at(s + 9.5, side * (w + RAIL_OUT)), x = (a.x + e.x) / 2, z = (a.z + e.z) / 2, len = Math.hypot(e.x - a.x, e.z - a.z), yaw = Math.atan2(-(e.z - a.z), e.x - a.x);
-      b.kit.put(F_BLOCK, R0, x, 0.80, z, len, 0.055, 0.07, yaw, 0x20262b, K.RAIL, 1.15, 0, rim);
+      const steel = harborApproach(x, z) || harborSightline(road, x, z);
+      b.kit.put(F_BLOCK, R0, x, 0.80, z, len, 0.055, 0.07, yaw, 0x20262b, steel ? K.PIPE : K.RAIL, steel ? 0 : 1.15, 0, steel ? 0 : rim);
       b.kit.put(F_BLOCK, R2, x, 0.42, z, len, 0.05, 0.05, yaw, 0x3a434a, K.PIPE, 0, 0, rim);
       for (let k = 0; k < 4; k++) { const t = (k + 0.5) / 4 - 0.5; if (pavedGap(g, x + (e.x - a.x) * t, z + (e.z - a.z) * t) >= 0.57) b.kit.put(F_BLOCK, R2, x + (e.x - a.x) * t, 0.39, z + (e.z - a.z) * t, 0.08, 0.80, 0.08, yaw, 0x3a434a, K.MAST, 0, 0, rim); }
     }
@@ -515,7 +527,8 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
   const f:Face = { cx: q.x, cz: q.z, nx, nz, half: W / 2, span: W / 2, height: 4, floors: 1, step: 3.2, main: true, shop: true,
     tall: true, industrial: false, flats: false, house: false, near: true, entry: 0, depth: deep / 2, seed: seed % 9973, rim: 0 };
   const h = (k:number) => mix(seed + k * 131), hue = (k:number) => NIGHT[h(k) % NIGHT.length];
-  const n = plan.wall!.low || STOREYS[(seed >>> 2) % STOREYS.length], G = [4.4, 4.6, 5.2, 4.4, 4.8][(seed >>> 17) % 5], paint = DARK[(seed >>> 5) % DARK.length], rim = pack565(hue(1));
+  const coast = harborSightline(road, q.x, q.z);
+  const n = coast ? 1 : plan.wall!.low || STOREYS[(seed >>> 2) % STOREYS.length], G = [4.4, 4.6, 5.2, 4.4, 4.8][(seed >>> 17) % 5], paint = DARK[(seed >>> 5) % DARK.length], rim = pack565(hue(1));
   const flip = (seed >>> 9) & 1 ? 1 : -1, yaw = Math.atan2(nx, nz);
   // which of its two side walls stand free (the neighbour along the street is not there, or stops short of it)
   // (the outline's own u runs against the face's)
@@ -563,6 +576,7 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
     piece(b, g, f, R2, um + w / 2 - 0.02, 0, 0, 0.36, G, 0.24, 0x343a42, K.PILASTER);
   });
   piece(b, g, f, R0, 0, base + 0.02, -0.05, W, 0.2, 0.5, paint, K.CORNICE);
+  if (coast) return;   // keep the shop, its canopy and one storey above it, without a stack of signs
   dress(b, g, f, W, base, H1, 5.0, seed, plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0), rim, deep, ends,
     shopEnds, arcade);
   // the roof: a tank or a condenser, a mast, and on some a name standing on a frame
@@ -654,7 +668,7 @@ function dress(b:Batch, g:StreetGraph | null, f:Face, W:number, G:number, H1:num
  * beside them. Nothing new on the ground, so every collider, driveway and door stays. `roof`: where the house ends now.
  */
 export function grow(b:Batch, g:StreetGraph, data:number[], up:Growth | null) {
-  if (!up) return;
+  if (!up || harborSightline(g.links[up.id], up.x, up.z)) return;
   const { x, z, c, s, roof, W, D, end, sg, near, id } = up;
   const seed = mix(Math.abs((data[0] * 57 + data[1] * 13) | 0) + 77), hue = NIGHT[seed % NIGHT.length], rim = pack565(hue);
   b.kit.slim = !!up.low;

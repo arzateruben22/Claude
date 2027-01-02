@@ -103,9 +103,10 @@ export function dinerWalk(b:Batch,ultra:boolean) {
     for(let i=1;i<14;i++)slab(b,-7858.69,-8449.8+i*1.36,6.76,.022,-.018,0x907a64);
     for(let i=1;i<5;i++)slab(b,-7862.1+i*1.35,-8440.51,.019,18.68,-.017,0x967f66);
   });
-  b.box(-7850.6,-.039,-8440.25,6.03,.22,21.5,0,0xc4a585);
+  // Hold the south edge. The angled apron on 3780 passes the north corner.
+  b.box(-7850.6,-.039,-8440.11,6.03,.22,21.22,0,0xc4a585);
   b.box(-7835.2,-.034,-8426.25,24.58,.19,4.09,0,0xc7ac8e);
-  slab(b,-7849.05,-8440.21,2.87,21.44,.075,0x937662);
+  slab(b,-7849.05,-8440.07,2.87,21.16,.075,0x937662);
   slab(b,-7835.16,-8427.43,24.55,1.71,.065,0x9b755e);
   if(ultra)b.near(()=>{
     for(let i=1;i<16;i++)slab(b,-7850.6,-8451+i*1.34,6.01,.022,.079,0x78604d);
@@ -143,8 +144,10 @@ export function dinerWalk(b:Batch,ultra:boolean) {
 
 export function* motelCourt(b:Batch,ultra:boolean,idle:boolean) {
   slab(b,-7821.15,-8491,39.6,70.22,-.018,0x6e6460);
-  slab(b,-7846.42,-8463.8,14.88,16.02,-.021,0xa4917b);
-  slab(b,-7856.97,-8463.7,9.08,15.93,-.025,0x8e8277);
+  // Bridge the old grass seam under the shared driveway. Both slabs
+  // end at the diner terrace, keeping their original north edges.
+  slab(b,-7846.42,-8460.6,14.88,22.42,-.021,0xa4917b);
+  slab(b,-7856.97,-8460.52,9.08,22.29,-.025,0x8e8277);
   slab(b,-7858.57,-8497.12,7.75,50.93,-.024,0x857d72);
   slab(b,-7844.31,-8465.39,19.96,2.22,-.012,0xba9879);
   if(ultra)b.near(()=>{
