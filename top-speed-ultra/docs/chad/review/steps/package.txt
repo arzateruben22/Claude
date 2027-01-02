@@ -1,0 +1,11 @@
+Parsed all three folded scripts 40085a7eb6c3f5ccfaa3d1baeaeca58955c4edd91ece2e1409c4f60bff2a6c1f
+Found opt-in driver, load and fallback hooks, foot solver, controller history, pose replay, pavement contacts and lamp contacts actor-CrCBuvlP.js 0b1c5ffcf20f6676a81d38ea43ef20d48cf5692019edd957a8f296196fdea350
+card.webp 13252 649aabf456cb760954531f40f8431a35a7a4dabbb345fe109bdb1b179c379602
+portrait-lite.webp 134292 a7f80521ec5839d5a140f3680358f044bad192bd2edb329091d2467903b5090d
+portrait.webp 887228 69a7c85e2d0132960609500173eacca20332dd7fbf8bfb7492d11c548a9dcceb
+surface-lite.webp 33270 4cd6a9415314559e0edefa6619c5ce0c54631bf1a56f94123be921243ba1454d
+surface.webp 174392 389cf4c6e2a96234b1b9ed4f518eb4201a71fbba231fe426afd407b4113c3e21
+Five identical WebP files including card 1242434 bytes
+Caught a missing driver request, deleted controller history, missing pose cache, disconnected foot height, absent elevation solver and changed portrait byte in memory.
+(node:94153) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

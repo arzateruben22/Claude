@@ -567,3 +567,15 @@ NEXT. Finish the fresh production build, package checks, 288-frame paired captur
 The new 12-second two-angle film is review/Chad-run.mp4. I inspected six sheets covering all 288 frames and selected original frames at full size. No duplicate or clipped frame was detected. The closest margins were nine pixels at the bottom of the first camera and 22 pixels at the right of the second. The independent decode and 16 comparison samples passed. The file has 2,805,880 bytes and SHA-256 49a6e0f472e0af16098acd0762d8a90f09922701d02ec1453ccc8e70f8c6266f. All pictures use the new controller source at 9fe4fe58d. The gait is stronger in the sprint and the quieter walk is intact. The reservations about the lapel, jaw, walking palm, hem and hair remain in REVIEW.md.
 
 NEXT. Complete the production build, packed-script checks and independent host checks. Verify the version 17 handoff. The original Luna test is still running at 11 successful rows.
+
+## Jan 1, 18:58 PT · Current running build
+
+The game at 9fe4fe58d built successfully. The command ran the level bake, game TypeScript check, 1,008-module Vite build and one-file packer. The updated package check found the separate shoe support solver, original controller replay and lamp hooks. All five WebP files are identical to the originals. The negative checks rejected the old package as well as six deliberately damaged copies in memory. The film at f10089a90 and portable page use this same movement. There are 14 completed Luna seating rows at this checkpoint. The 704-pose clothing and 9,450-pose original-cast tables are from the prior runs. They were not repeated after this last timing change.
+
+NEXT. Verify the v17 ZIP, keep the v16 copy and hand the separate face work to the next pass. The physical device and scene checks listed in REVIEW.md remain open.
+
+## Jan 1, 18:59 PT · Release 17
+
+Verified tests/out/chad/OC-Ultra-Chad-v17.zip with 391 distinct entries and 69,003,513 bytes. SHA-256 is 53e755cd481162a4928f86b68cc6c6eed1a2780dae33c5fab7f5d23530a98e21. Every ZIP entry passed CRC and the five manifest digests matched. The updated page, both GLBs, new 12-second running film, older staged 30-second study and six sheets covering the entire new film are included. The Vite large chunk warning remains. I ended the supplemental queue after the packed-page check to hand off the requested face update. Its extra interruption pass did not complete. No new bend, host CPU or whole-cast result is claimed for this last timing change. The version 16 archive is unchanged.
+
+NEXT. The separate portrait pass can proceed from this pinned motion build. Keep the model opt-in and recheck the package after any further artwork changes.

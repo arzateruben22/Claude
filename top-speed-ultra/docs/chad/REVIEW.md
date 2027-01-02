@@ -536,3 +536,16 @@ node tools/chad/walk.mjs walk42 --quarter --chest
 node tools/chad/kit-check.mjs tests/out/chad/viewer42 tests/out/chad/walk42 --self-test
 python3 tools/chad/review-reel.py tests/out/chad/walk42 --paired
 ```
+
+## January 1 · Production package with pavement contacts
+
+The [new game package](review/steps/package.txt) was built from the movement at 9fe4fe58d. Its HTML SHA-256 is 40085a7eb6c3f5ccfaa3d1baeaeca58955c4edd91ece2e1409c4f60bff2a6c1f. The unchanged command ran the level bake, TypeScript, Vite with 1,008 transformed modules and the single-file packer. The optional driver and its fallback are present. All five graphics files including the card match their sources. Together they occupy 1,242,434 bytes. The model remains off by default.
+
+The [prior package](review/steps/prior-package.txt) correctly failed because it did not include the new elevation method. In the fresh package the checks also detected a removed driver request, missing controller history, missing redraw cache, disconnected foot height callback, omitted height solver and one changed portrait byte.
+
+```sh
+npm run build
+node --experimental-vm-modules tools/chad/package-check.mjs --self-test
+```
+
+The movement and step tests above use the last change. The earlier wardrobe, original-cast and device caveats still apply. No physical iPhone measurements or live car transfer are claimed. The unmodified Luna seating test has recorded 14 passing rows out of 135 so far.

@@ -1,0 +1,2 @@
+Parsed all three folded scripts e99e16339ed90647b395284cbe4affde9edba7d866f6e7bb14fd290f579bdfc8
+AssertionError [ERR_ASSERTION]: Missing driver export or stride method elevation(
