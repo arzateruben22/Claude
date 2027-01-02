@@ -26,3 +26,15 @@ The left side is revision `55addddc6`. The right side is the shared actor work. 
 [Original audit](WORST-30.md) · [Measured checkpoints](TESTS.md) · [Source and license notes](SOURCES.md) · [Changes in order](LOG.md)
 
 These results do not establish a game-wide minimum of 8. The short in-venue walk leaves the lower legs off-screen and has visible dithering. It is a camera diagnostic.
+
+## Jan 1, 2027 · Revised movement samples
+
+I compared consecutive front and side images on the original cast bodies in the viewer built from db219b0c7. These are my assessments of these clips at 30 captured frames per second. A phone performance score still needs a device.
+
+* [Jordy walking](review/walk-28.jpg). The front shoe arrives with the opposite arm, and the heel comes up behind him. His torso stays quiet in profile.
+* [Regular Chad running and releasing](review/jog-28.jpg). The arms take a final stroke into the stop. His open palm still stands out from the side. The separate Part 4 body is outside this comparison.
+* [Danny stopping](review/stop-settled.jpg). The knee relaxes and both arms settle. The unrelated hand lift seen in [the first take](review/stop-early-fidget.jpg) is gone.
+* [Kate turning](review/turn-28.jpg). Her head starts the turn. The trailing shoe stays under its own hip, though the legs briefly share a silhouette in one camera.
+* [Tyrone clapping](review/clap-28.jpg). His palms meet at chest height in the middle row and separate in the last. The earlier empty space is gone.
+
+I now rate timing in these gait samples 8/10. I would still keep arms and hands at 7.5 overall because the stock runner's hand looks flat and the other grips have not had the same review. Tyrone's clap moves off the five weakest list. The five I would review next are Luna getting onto the stool, Jordy's speech, Kate's recoil, Jordy standing up and the regular runner's hand posture. The earlier lower numbers elsewhere remain open.

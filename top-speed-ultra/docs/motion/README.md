@@ -10,6 +10,8 @@ Choose a person, action, camera, step rate and playback rate. Pause and press St
 
 ### Compare the new stride
 
+[Watch the four 30 fps takes](review/stride-28.mp4) or [check one image per second](review/stride-28.jpg). The reel runs at normal speed for 16 seconds on the shared character bodies. See [the release check](review/stop-pause-28.txt) for what changed when the stick went back to center.
+
 Select **Front + side**, then move **Travel speed**. This switches the viewer to **Free speed**. Watch the hands and opposite shoes in the side view. Switch to **¼×** to see where the elbow changes direction. The normal outdoor controls reach 3 m/s.
 
 | m/s | What to watch |
@@ -66,3 +68,14 @@ After a complete minute run `node tools/motion/venue-proof.mjs patio` with the s
 Use two folders with game and Lot 57 builds of the same respective revisions. The original baseline archive contains both. From the project, run `node tools/motion/venue-cost.mjs lot57-cost tests/out/motion/frozen .` to compare it to the local builds. The recorder uses the two venues' own `crowdParts.anim` counters at the same Diamond Boulevard viewpoint on Low. Each recording starts a fresh browser, settles for 24 ticks, then captures 90 samples at 30 simulation ticks per second. It records worker errors, animation time, how many people were posed, draw calls, triangles, JavaScript heap after garbage collection, and the raw and compressed game sizes. Keep the photographs beside the record to check the scene.
 
 Run `node tests/motion-scene.mjs tests/out/motion/lot57-cost/measurement.json` to check the result and add `--break` to inject a 50 ms delay. The check reports the median, 95th percentile and peak. It uses the median for differences in frame measurements. The script records the JavaScript heap separately because it excludes GPU storage and does not establish the device's memory footprint. No claims about physical iPhone performance can be made from these samples.
+
+### Reproduce the real-speed reel
+
+With the offline viewer built under `tests/out/motion/stride28-studio`, run these in the game folder. The motion capture tool skips completed takes only when their source metadata match.
+
+```sh
+node tools/motion/film.mjs tests/out/motion/stride28-studio play28 --all --fps=30 '--match=^(mateo-reyes-walk|chad-jog|danny-tran-stop|kate-morgan-corner|marcus-bell-clap)$'
+node tools/motion/replay.mjs play28 30
+```
+
+The replay uses the first four takes, keeps their original timing and confirms all 480 output pictures. The separate [Tyrone applause sample](review/clap-28.jpg) shows a full hand separation and return in 12 successive images.

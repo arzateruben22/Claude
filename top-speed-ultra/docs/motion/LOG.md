@@ -348,3 +348,7 @@ The patio scene's first cold start timed out after 600 s before the first frame.
 ## Jan 1 · 16:09 PT · Review capture
 
 Version db219b0c7 built to tests/out/motion/stride28-studio/index.html. Size 2,034,696 bytes. SHA-256 `ce68d86e53e0e9c530a7ef0ec84e044e6a60346c24ef6c0aa239ce14667933be`. I watched consecutive sampled frames for Jordy, regular Chad and Danny. Danny now finishes the step with his hands at his sides. All three updated fault checks were caught. The first cut under compare27 runs 120 seconds at 24 fps, with 2,880 frames. It uses the earlier 6ab56dc9c take of the stop. I also checked the eight chapter samples in the finished file and the camera sequences for Kate, Tyrone and Luna. None of those samples is a full frame-by-frame review of the entire catalog. Next, replace the first four chapters with the new gait takes, watch the last clap and check touch playback on the updated viewer. Production and patio remain unverified at this checkpoint.
+
+## Jan 1 · 16:13 PT · Real-speed proof
+
+The 30 fps reel runs 16 seconds over 480 frames. Checked all four movement samples at one-second intervals and successive frames during each action. I also inspected Tyrone's new clap at frames 26 through 37. The inner edges of the hands now come together at chest height before separating again. Those takes use the db219b0c7 viewer and the ordinary character bodies. The separate Part 4 actor is excluded. A 30 fps capture does not establish that a phone sustains that rate.

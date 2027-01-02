@@ -1,0 +1,39 @@
+{
+  "version": "ce68d86e53e0e9c530a7ef0ec84e044e6a60346c24ef6c0aa239ce14667933be",
+  "shots": [
+    [
+      "mateo-reyes",
+      "walk",
+      "JORDY",
+      "WALK"
+    ],
+    [
+      "chad",
+      "jog",
+      "CHAD",
+      "RUN"
+    ],
+    [
+      "danny-tran",
+      "stop",
+      "DANNY",
+      "STOP"
+    ],
+    [
+      "kate-morgan",
+      "corner",
+      "KATE",
+      "TURN"
+    ]
+  ],
+  "info": {
+    "width": 460,
+    "height": 388,
+    "r_frame_rate": "30/1",
+    "duration": "16.000000",
+    "nb_frames": "480",
+    "side_data_list": [
+      {}
+    ]
+  }
+}
