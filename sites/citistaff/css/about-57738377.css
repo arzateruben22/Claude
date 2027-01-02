@@ -1,0 +1,80 @@
+/* The branches: a list, and beside it the map with a light for each. The name you are at has a line that runs to its place. */
+.find{position:relative;--road:9px}
+.since{position:relative;z-index:2;padding-top:calc(var(--bar) + clamp(2.5rem,9svh,6rem));pointer-events:none}
+.since>*{pointer-events:auto}
+.since .say{max-width:33rem;margin-top:clamp(1.25rem,2.6vw,2rem)}
+.since .say b{display:block;margin-bottom:.35em}
+.jump{display:flex;flex-wrap:wrap;gap:.25rem 1.75rem;margin-top:1.5rem}
+.jump a{display:inline-flex;align-items:baseline;gap:.45em;min-height:2.75rem;padding:.7rem 0;font-weight:600;text-decoration:none}
+.jump span{font-weight:400;color:var(--silver)}
+.jump a:hover{text-decoration:underline}
+
+.run{position:relative;z-index:2;padding-bottom:var(--gap);pointer-events:none}
+.run__s{scroll-margin-top:6rem;padding-top:clamp(3rem,6vw,4.5rem)}
+.run__s h2{color:var(--silver)}
+.br{position:relative;padding:1.6rem 0 1.15rem;border-bottom:1px solid var(--rule);pointer-events:auto}
+.br a{display:inline-block;padding:.65rem 0;color:inherit;text-decoration:none}
+.br a:hover{text-decoration:underline;text-underline-offset:.2em}
+.br__a,.br__t{line-height:1.35}
+.br__t a{font-weight:600}
+.br h3{transition:color .3s}
+/* the two lines of light under the name you are at */
+.br::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--road)/-2 - .5px);height:var(--road);border:solid var(--beam);border-width:1.5px 0;background:var(--night);box-shadow:0 0 .8rem rgba(150,200,255,.35);opacity:0;transform:scaleX(0);transform-origin:0 50%;transition:transform .45s var(--out),opacity .2s}
+.js .br.is-on::after{opacity:1;transform:none}
+
+.map{position:sticky;top:0;height:100svh;overflow:hidden;pointer-events:none}
+.map svg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.map__fill{fill:url(#hatch)}.map__near .map__fill{fill:url(#hatch-near)}#hatch path{stroke:rgba(174,199,224,.24);stroke-width:1}
+.map__edge,.map__coast{fill:none;stroke:rgba(174,199,224,.32);stroke-width:1;vector-effect:non-scaling-stroke}
+.map__coast{stroke:rgba(207,230,255,.8);stroke-width:1.25}
+.map__road,.map__lane{fill:none;stroke-linejoin:round;stroke-dasharray:1.002;stroke-dashoffset:0}
+.map__road{stroke:var(--beam);stroke-width:var(--road);filter:drop-shadow(0 0 5px rgba(150,200,255,.5))}
+.map__lane{stroke:var(--night);stroke-width:calc(var(--road) - 3px)}
+.map__way.is-new path{animation:way .7s .12s var(--ease) backwards}
+@keyframes way{from{stroke-dashoffset:1.002}}
+.map__pts{position:absolute;left:0;top:0}
+.pt{position:absolute;left:0;top:0;width:0;height:0;color:var(--silver);font-size:.8125rem;line-height:1;white-space:nowrap;transition:opacity .3s}
+.pt i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--beam);box-shadow:0 0 .75rem .15rem rgba(150,200,255,.75);transition:background-color .2s}
+.pt span{position:absolute;top:-.5em;left:.8rem;transition:opacity .25s,color .25s}
+.pt--l span{left:auto;right:.8rem}.pt--t span{top:auto;bottom:.7rem;left:-.4rem}.pt--b span{top:.7rem;left:0;translate:-50% 0}
+.is-far .pt:not(.pt--far) span,.map:not(.is-far) .pt--far span{opacity:0}
+.pt.is-quiet span{opacity:0}
+/* the branch itself is the red piece, in its place in the line */
+.pt.is-on{z-index:2;color:#fff}
+.pt.is-on i{left:-15px;top:calc(var(--road)/-2 - 1px);width:30px;height:calc(var(--road) + 2px);border-radius:1px;background:linear-gradient(#FFD3CC,#FFD3CC) 0 1px/100% 1.5px no-repeat,linear-gradient(#FFD3CC,#FFD3CC) 0 calc(100% - 1px)/100% 1.5px no-repeat,linear-gradient(#FF3B2C,#D31E13);box-shadow:0 0 1.5rem .2rem rgba(255,60,40,.65);rotate:var(--turn,0deg)}
+.pt.is-on span{top:auto;bottom:auto;right:auto;left:1.9rem;top:-.62em;translate:none;font:460 1.25rem/1.2 var(--display);font-stretch:108%;letter-spacing:-.012em;opacity:1;text-shadow:0 0 .6rem var(--night),0 0 .3rem var(--night),0 0 1.2rem var(--night)}
+.run__note{margin-top:2rem}
+/* no room to the right: the name goes over its place, or under it when the line comes from above */
+.pt.is-on.is-tight span{left:auto;right:-1rem;top:auto;bottom:1.35rem}.pt.is-on.is-tight.is-under span{bottom:auto;top:1.35rem}
+html:not(.js) .map{display:none}
+
+@media (min-width:62rem){
+  .find{display:grid;grid-template-columns:minmax(0,1fr)}
+  .since{grid-area:1/1}.run{grid-area:2/1}.map{grid-area:1/1/3/1;align-self:start}
+  .map::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night) 26%,rgba(7,11,16,.72) 40%,transparent 52%)}
+  .map__way,.map__pts{z-index:1}
+  .run__l,.run__s h2{width:min(33rem,41vw)}
+  .br{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5rem;align-items:center}
+  .br h3{grid-column:1/-1}
+}
+@media (max-width:61.99rem){
+  .since{padding-bottom:1.5rem}
+  .map{height:calc(var(--bar) + min(42svh,26rem));z-index:3;background:var(--night);border-bottom:1px solid var(--rule)}
+  .pt:not(.is-on) span{opacity:0!important}
+  .run__s{scroll-margin-top:calc(var(--bar) + min(42svh,26rem));padding-top:2.25rem}
+  .br{scroll-margin-top:calc(var(--bar) + min(42svh,26rem))}
+}
+/* a phone on its side has no room for a map that stays */
+@media (max-height:30rem){.map{display:none}.run__s,.br{scroll-margin-top:6rem}}
+
+/* ---- the head office */
+.place{position:relative;display:grid;grid-template-columns:1fr;overflow:hidden}
+.place__in{position:relative;z-index:1;display:flex;align-items:center;min-height:max(78svh,40rem);padding:var(--gap) 0}
+.place__t{width:min(34rem,46%)}
+.place .say{margin:1.5rem 0 2.25rem}.place .say a{text-decoration:none}.place .say a:hover{text-decoration:underline}
+.place__pic{position:absolute;right:0;top:0;width:46vw;height:100%;object-fit:cover}
+@media (max-width:61.99rem){
+  .place__in{min-height:0;padding:var(--gap) 0 3rem}.place__t{width:100%}
+  .place__pic{position:static;width:100%;height:auto;max-height:120vw}
+}
+.br .h3{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.5em}.br__far{font-size:.7em;font-weight:400;color:var(--silver)}.br__far:empty{display:none}.since .near{margin-top:.75rem}

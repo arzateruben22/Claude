@@ -1,0 +1,155 @@
+html{scroll-padding-bottom:7rem} /* what has the focus is never under the bar at the bottom */
+.hire main{overflow-wrap:break-word}
+
+/* ---- how many. The field lies under everything, on the same dark. */
+.many{position:relative;overflow:hidden}
+.many__field{position:absolute;inset:0;width:100%;height:100%}
+.many::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(7,11,16,.8),transparent 38%),linear-gradient(transparent 58%,rgba(7,11,16,.92) 82%)}
+.many__in{position:relative;z-index:2;display:flex;flex-direction:column;min-height:max(100svh,40rem);padding:calc(var(--bar) + clamp(1.25rem,5svh,4rem)) 0 max(2.25rem,env(safe-area-inset-bottom))}
+.many .h1{font-size:clamp(min(2.75rem,12.4vw),6vw,6rem)}
+.many__room{position:relative;flex:1;min-height:12rem;margin:clamp(.75rem,2svh,1.5rem) 0;cursor:ew-resize;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.many__set{display:grid;grid-template-columns:1fr 1fr;gap:2rem 4rem;align-items:end}
+.many__n{display:flex;align-items:baseline;gap:.35em;font-family:var(--display);font-weight:330;font-stretch:118%;font-size:clamp(min(1.875rem,8.4vw),3.1vw,3rem);line-height:.8;letter-spacing:-.03em;white-space:nowrap}
+.many__n b{font-weight:260;font-stretch:104%;font-size:3.5em;letter-spacing:-.05em}
+.many__ctl label{font-weight:500}
+/* the slider is the bridge, and the piece you hold is the missing one */
+.slide{--thumb:3.5rem;display:flex;align-items:center;gap:min(.875rem,4vw);margin:.6rem 0 1.25rem}
+.slide .round{flex:none;width:min(3rem,14vw);height:min(3rem,14vw);color:#fff;touch-action:manipulation} /* two quick taps count as two, they don't zoom */
+.slide .round[aria-disabled=true]{color:rgba(255,255,255,.4);cursor:default}
+.slide input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:3rem;margin:0;background:none;cursor:pointer;touch-action:pan-y;--fill:calc(var(--p,0)*(100% - var(--thumb)) + var(--thumb)/2);--lit:linear-gradient(var(--beam),var(--beam));--off:linear-gradient(rgba(207,230,255,.32),rgba(207,230,255,.32))}
+.slide input::-webkit-slider-runnable-track{height:1.5rem;background:var(--lit) 0 .1875rem/var(--fill) 2px no-repeat,var(--lit) 0 calc(100% - .1875rem)/var(--fill) 2px no-repeat,var(--off) 0 .1875rem/100% 1.5px no-repeat,var(--off) 0 calc(100% - .1875rem)/100% 1.5px no-repeat}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:1.5rem;border:0;border-radius:1px;background:linear-gradient(#FFD3CC,#FFD3CC) 0 .1875rem/100% 1.5px no-repeat,linear-gradient(#FFD3CC,#FFD3CC) 0 calc(100% - .1875rem)/100% 1.5px no-repeat,linear-gradient(#E4261A,#BE160C);box-shadow:0 0 1.6rem rgba(255,60,40,.6)}
+.slide input::-moz-range-track{height:1.5rem;background:var(--off) 0 .1875rem/100% 1.5px no-repeat,var(--off) 0 calc(100% - .1875rem)/100% 1.5px no-repeat}
+.slide input::-moz-range-progress{height:1.5rem;background:var(--lit) 0 .1875rem/100% 2px no-repeat,var(--lit) 0 calc(100% - .1875rem)/100% 2px no-repeat}
+.slide input::-moz-range-thumb{width:var(--thumb);height:1.5rem;border:0;border-radius:1px;background:linear-gradient(#FFD3CC,#FFD3CC) 0 .1875rem/100% 1.5px no-repeat,linear-gradient(#FFD3CC,#FFD3CC) 0 calc(100% - .1875rem)/100% 1.5px no-repeat,linear-gradient(#E4261A,#BE160C);box-shadow:0 0 1.6rem rgba(255,60,40,.6)}
+
+/* ---- the request */
+.ask{padding:0 0 clamp(2.5rem,5vw,4.5rem);scroll-margin-top:0}
+.ask:focus{outline:none}
+.q{min-width:0;padding-bottom:var(--gap)}
+.hire .q .h2{font-size:clamp(min(2.125rem,9.4vw),3.9vw,3.625rem)}
+.q--job{--fg:var(--ice);--fg2:var(--silver);--seg:rgba(207,230,255,.3);--act:var(--red-hi);--focus:#fff;position:relative;width:100vw;margin:0 0 var(--gap) calc(50% - 50vw);padding:calc(var(--bar) + clamp(2.5rem,5vw,4.5rem)) 45vw clamp(3.5rem,6vw,5.5rem) var(--side);background:var(--night);border-top:1px solid rgba(207,230,255,.2);color:#fff;overflow:hidden}
+.q--job .lead{margin:clamp(1.75rem,3.4vw,2.75rem) 0 1.1rem}
+.q__card .h2,.q--job>.h2,.q--job legend{position:relative;z-index:1}
+.q__rest{display:contents}
+.q__who img{position:absolute;right:max(-3rem,50vw - 47rem);bottom:0;width:47vw;height:min(100% - var(--bar) - 1.5rem,47rem);object-fit:contain;object-position:50% 100%;opacity:0;transform:scale(1.03);transition:opacity .28s linear,transform .8s var(--out);pointer-events:none}
+.q__who img.is-on{opacity:1;transform:none}
+/* the job that isn't on the list is written into its place */
+.pill--own input:not([type]){position:relative;width:13rem;max-width:100%;height:2.875rem;padding:0 .95rem;border:solid var(--fg);border-width:0 1.5px;border-radius:0;background:none;color:inherit;font-weight:500;font-size:1.125rem;letter-spacing:-.01em}
+.pill--own input::placeholder{color:var(--fg);opacity:1}.pill--own input:not(:placeholder-shown){border-color:transparent;background:linear-gradient(#FFD3CC,#FFD3CC) 0 .25rem/100% 1px no-repeat,linear-gradient(#FFD3CC,#FFD3CC) 0 calc(100% - .25rem)/100% 1px no-repeat,linear-gradient(#E4261A,#BE160C)}
+.pill--own input:disabled{opacity:.4}.pill--own input:focus{outline:2px solid var(--focus);outline-offset:3px}
+.field{display:block}
+.field>span{position:absolute;left:0;top:.5rem;font-size:.875rem;color:var(--fg2);pointer-events:none}
+.field input{font-weight:500;font-size:1.25rem}
+.date{height:2.875rem;padding:0 .95rem;border:solid var(--fg);border-width:0 1.5px;border-radius:0;background:none;font-weight:500;font-size:1.0625rem}
+.set p{margin-bottom:.7rem;font-weight:600}
+.q--side{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:2rem 4rem;align-items:start}
+.q--side:last-of-type{padding-bottom:clamp(2rem,4vw,3.5rem)}
+.q__a{display:grid;grid-template-columns:minmax(0,1fr);gap:2.25rem}
+.q__a .lead{font-size:1.0625rem}
+
+/* three ways, and the dark lies under the one you choose */
+.how{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;margin-top:clamp(1.75rem,3.4vw,3rem)}
+.how__on,.how__b:nth-of-type(1){grid-area:1/1}
+.how__on{position:relative;z-index:1;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);background:var(--night);forced-color-adjust:none;transform:translateY(calc(var(--at,0)*100%));transition:transform .6s var(--out)}
+.how__on img{position:absolute;right:var(--side);top:50%;width:auto;height:150%;transform:translateY(-51%);mix-blend-mode:screen}
+.how__b{position:relative;display:grid;grid-template-columns:5fr 6fr 3fr;gap:.5rem 2rem;align-items:center;min-height:10.5rem;padding:1.5rem 0;cursor:pointer}
+.how__b+.how__b::before{content:"";position:absolute;left:calc(50% - 50vw);width:100vw;top:0;height:1px;background:var(--rule)}
+.how__b .h3{font-size:clamp(1.5rem,2.05vw,1.8125rem)}
+.how__b input{position:absolute;opacity:0}
+.how__b>*{z-index:2;transition:color .3s var(--ease)}
+.how__b b::after{content:"";position:absolute;inset:0}
+.how__b input:focus-visible~b::after{outline:2px solid var(--focus);outline-offset:-4px}
+.how__b input:checked~b{color:#fff}.how__b input:checked~.lead{color:var(--silver)}
+
+/* ---- the request in one line, at the bottom edge while you are answering. With very large text it would cover the questions, so there it waits at the end. */
+.sum{position:sticky;bottom:min(0px,(100vw - 17rem)*99);z-index:20;border-top:1px solid var(--rule);background:rgba(237,242,247,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.sum__in{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;padding:.75rem 0 max(.75rem,env(safe-area-inset-bottom))}
+.sum__line{color:#36424E;line-height:1.4} /* darker than --ink-2: the dark panel passes under it */
+.sum__line b{color:var(--ink)}
+.sum .btn{flex:none}
+.sum__short{display:none}
+
+/* ---- the letter */
+.letter{width:min(100%,45rem);max-width:none;max-height:100dvh;margin:auto;padding:0;border:0;background:var(--ice);color:var(--ink);overscroll-behavior:contain}
+.letter::backdrop{background:rgba(7,11,16,.72)}
+.letter[open]{animation:letter .5s var(--out)}
+@keyframes letter{from{opacity:0;transform:translateY(2.5rem)}}
+.letter__in{padding:clamp(1.5rem,4vw,2.75rem) clamp(1.5rem,4vw,2.75rem) 0}
+.letter__top{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.letter__top h2:focus{outline:none}
+.letter__top .round{flex:none}
+.letter__t{margin:clamp(1.25rem,2.2vw,1.875rem) 0 1.75rem;font-size:clamp(1.125rem,1.05rem + .35vw,1.25rem);line-height:1.55;letter-spacing:-.01em}
+.letter__t p{white-space:pre-line}
+.letter__t p+p{margin-top:1em}
+.letter__t button{padding:0;border:0;background:none;color:var(--red-lo);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.letter__foot{padding:1.25rem 0 clamp(1.5rem,4vw,2.75rem);border-top:1px solid var(--rule);background:var(--ice);position:sticky;bottom:min(0px,(100svh - 38rem)*99)} /* stays in sight, unless there is no room for it */
+.letter__foot .row{margin-top:1.25rem}
+.letter__foot p [href^=tel]{white-space:nowrap}
+
+/* ---- before they start */
+.before{overflow:hidden}
+.before__in{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;min-height:max(80svh,42rem)}
+.before__t{padding:var(--gap) 0}
+.before .say{margin-top:1.5rem}
+.before__who{align-self:end;width:min(128%,58rem);max-width:none;height:auto;margin:0 0 -13% -8%}
+
+/* ---- the rest of it */
+.words{padding:var(--gap) 0}
+.words__l{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:0 3rem;margin-top:clamp(2rem,4vw,3.5rem)}
+.words__l li{padding:1.35rem 0 1.45rem;border-top:1px solid var(--rule)}
+
+/* the number stands in the last opening */
+.call{padding:0 0 var(--gap)}
+.call .wrap{container-type:inline-size}
+.call__n{display:flex;align-items:center;gap:clamp(.75rem,2.4cqw,2rem);width:100vw;margin:1.5rem 0 1.25rem calc(50% - 50vw);font-family:var(--display);font-weight:300;font-stretch:112%;font-size:11.6cqw;line-height:1;letter-spacing:-.045em}
+.call__n::before,.call__n::after{content:"";flex:1;height:2px;background:var(--ink)}.call__n::before{flex:0 0 calc(var(--side) - clamp(.75rem,2.4cqw,2rem))}
+.call__n a{text-decoration:none;white-space:nowrap;font-stretch:104%;transition:font-stretch .7s var(--out)}
+@media (hover:hover){.call__n a:hover{font-stretch:124%}}
+.call .more{font-size:min(1.25rem,1rem + .6vw,6cqw)}
+
+@media (max-width:61.99rem){
+  .q--side{grid-template-columns:minmax(0,1fr)}
+  .q--job{width:100%;margin-left:0;padding:0 var(--pad);--fg:var(--ink);--fg2:var(--ink-2);--seg:var(--ice-3);--act:var(--red-lo);--focus:#0B5CFF;border:0;background:none;color:inherit;overflow:visible}
+  .q__card{position:relative;overflow:hidden;color:#fff;height:min(30rem,118vw);width:100vw;margin-left:calc(50% - 50vw);padding:calc(var(--bar) + 2rem) var(--pad) 0;background:var(--night);border-top:1px solid rgba(207,230,255,.2)}
+  .q__rest{display:block}
+  .q__who img{width:min(38rem,140vw);height:auto;max-width:none;right:50%;bottom:-48%;translate:50% 0}
+  .q--job .lead{margin:1.5rem 0 1rem}
+  .how__b{grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;padding:1.25rem 0 1.5rem}
+  .how__b b{display:flex;align-items:center;min-height:min(3.75rem,17vw);padding-right:min(6rem,24vw)}
+  .how__on img{height:min(7.25rem,28vw);top:-.2rem;right:.5rem;transform:none}
+  .before__in{grid-template-columns:3fr 2fr;gap:1rem}
+  .before__who{width:170%;margin:0 0 -13% -35%}
+}
+@media (max-width:47.99rem){
+  .many__in{min-height:max(100svh,39rem)}
+  .many__set{grid-template-columns:minmax(0,1fr);gap:1.4rem}
+  .hire .q--job .h2{font-size:min(2.125rem,8.6vw)}
+  .slide{--thumb:3rem}
+  .how__b b{font-size:min(1.5rem,6.2vw)}
+  .sum__in{flex-wrap:wrap;gap:.5rem 1rem}
+  .sum__line{flex:1 1 8.5rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:.9375rem}
+  .sum__long,.sum__line span{display:none}.sum__short{display:inline}
+  .letter{margin:auto 0 0}
+  .before__in{grid-template-columns:minmax(0,1fr);gap:0}
+  .before__t{padding-bottom:1rem}
+  .before__who{width:128%;margin:0 0 -26% -14%}
+  .call__n{font-size:15cqw}.call__n a{font-stretch:92%}
+}
+/* A phone with the browser's own bars on screen, or on its side: the button still has to be there. */
+@media (max-width:47.99rem) and (max-height:47rem),(max-height:34rem){
+  .many__in{min-height:100svh;padding-top:calc(var(--bar) + min(1rem,2.4svh));padding-bottom:1.25rem}
+  .many__room{min-height:min(10.5rem,45svh - 8rem);margin:.5rem 0}
+  .many__set{row-gap:.9rem}
+  .slide{margin:.4rem 0 .9rem}
+}
+@media (min-width:48rem) and (max-height:42rem){.many__in{min-height:100svh}.many__room{min-height:5rem}}
+@media (min-width:40rem) and (max-height:34rem){.many__set{grid-template-columns:1fr 1.25fr}.many__in{min-height:100svh;padding-top:calc(var(--bar) + 1rem)}.many .h1{font-size:min(5vw,11svh)}.many__n{font-size:min(3vw,7.4svh)}.many__room{min-height:0;margin:0}}
+/* A low window on a laptop: the last line of the letter stays in sight. */
+@media (min-width:48rem) and (max-height:45rem){.letter__in{padding-top:1.5rem}.letter__t{margin:1rem 0 1.25rem;font-size:1.0625rem}.letter__foot{padding:1rem 0 1.5rem}}
+
+/* Without scripts the number and the letter can't work. The phone number and the email do, and the field is a picture. */
+.many__room img{position:absolute;left:calc(50% - 50vw);width:100vw;max-width:none;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 80%,transparent)}
+html:not(.js) :is(.many__n,.many__ctl label,.slide,.many .btn:not(.many__tel),.many .seg:not(.seg--end),.ask){display:none}
+@media (max-width:17rem){.sum__line{display:block}} /* very large text: nothing is cut */
+@media (forced-colors:active){.slide .round{background:ButtonFace;color:ButtonText}}

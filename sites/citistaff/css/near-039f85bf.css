@@ -1,0 +1,15 @@
+/* Where somebody starts from: the line that asks, and the small window */
+.near{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;min-height:2.75rem}
+.near a{color:inherit;font-weight:600}.near__t:empty,.near__t:empty~.lk{display:none}.near__t:not(:empty)~.more{display:none}
+.lk{min-height:2.75rem;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;cursor:pointer}.lk:hover{text-decoration-thickness:2px}
+button.more{padding:0;border:0;background:none;font:inherit;font-weight:600;cursor:pointer}
+.from{width:min(100% - 2.5rem,30rem);max-height:calc(100dvh - 2.5rem);padding:2rem;border:0;border-radius:0;background:var(--ice);color:var(--ink);overflow:auto}
+.from::backdrop{background:rgba(7,11,16,.72)}
+.from .h3{padding-right:2.5rem}.from .round{position:absolute;right:1rem;top:1.25rem}
+.from__use{margin-top:1.5rem}.from__use[hidden]{display:none}
+.from .field{margin-top:1.25rem}.from .field label{position:absolute;left:0;top:.6rem;font-size:.875rem;line-height:1.2;color:var(--ink-2);pointer-events:none}
+.from__say{min-height:2.8em;margin-top:.85rem;font-size:.9375rem;line-height:1.4;color:var(--ink-2)}.from__say.is-loud{color:var(--ink);font-weight:600}
+.from ul{margin:0;padding:0;list-style:none}.from li{border-top:1px solid var(--ice-3)}
+.from li button{display:block;width:100%;min-height:3.5rem;padding:.6rem 0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}.from li small{display:block;font-weight:400;font-size:.9375rem;color:var(--ink-2)}.from li button:hover{color:var(--red-lo)}
+@media (max-width:47.99rem){.from{margin-top:5.5rem;padding:1.5rem 1.35rem}.from .round{right:.5rem;top:.75rem}}
+html:not(.js) .near{display:none}
