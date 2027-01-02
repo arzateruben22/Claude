@@ -1,0 +1,56 @@
+{
+  "siteSHA256": "2a2432973e1aadc41d6520bbad4e03b4dbafc58997954cdee6ad7917742b4f6e",
+  "mode": "still",
+  "fps": 10,
+  "seconds": 60,
+  "frames": 600,
+  "camera": {
+    "pose": "patio",
+    "camera": {
+      "p": {
+        "x": -6630.25,
+        "z": -9337.05
+      },
+      "y": 1.78625,
+      "near": 0.3
+    },
+    "clock": {
+      "day": 6,
+      "hour": 21,
+      "label": "Sat 21:00",
+      "open": true,
+      "level": "Open",
+      "share": 0.462,
+      "night": 1,
+      "business": {
+        "day": 6,
+        "hour": 21
+      }
+    },
+    "view": "first"
+  },
+  "maxDrift": 0,
+  "last": {
+    "quality": "low",
+    "view": "first",
+    "calls": 82,
+    "triangles": 120770,
+    "textures": 77,
+    "geometries": 181,
+    "programs": 127,
+    "simMs": 0
+  },
+  "stream": {
+    "codec_name": "h264",
+    "width": 640,
+    "height": 360,
+    "r_frame_rate": "10/1",
+    "duration": "60.000000",
+    "nb_frames": "600",
+    "side_data_list": [
+      {}
+    ]
+  },
+  "unique": 600,
+  "videoSHA256": "ecd35e8cc54ca4d4c5fc5b452a43ab5b883cbf172acddd1fb8816947fa1aea95"
+}

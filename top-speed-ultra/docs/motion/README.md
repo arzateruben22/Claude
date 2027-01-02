@@ -1,6 +1,6 @@
 # OC Ultra motion review
 
-[Two-minute comparison](review/OC-Ultra-motion-comparison.mp4) · [Original movement reel](before/OC-Ultra-motion-clean.mp4) · [Before measurements](METRICS-BEFORE.md) · [Priority list](WORST-30.md) · [Original tests](BASELINE.md) · [New checks](TESTS.md) · [Chronology](LOG.md) · [Sources](SOURCES.md) · [Provisional review](REVIEW.md) · [Integration and remaining gaps](INTEGRATION.md)
+[Two-minute comparison](review/OC-Ultra-motion-comparison.mp4) · [One minute on the patio](review/patio-60.mp4) · [Original movement reel](before/OC-Ultra-motion-clean.mp4) · [Before measurements](METRICS-BEFORE.md) · [Priority list](WORST-30.md) · [Original tests](BASELINE.md) · [New checks](TESTS.md) · [Chronology](LOG.md) · [Sources](SOURCES.md) · [Provisional review](REVIEW.md) · [Integration and remaining gaps](INTEGRATION.md)
 
 ## Open the studio
 
@@ -53,7 +53,11 @@ Run the full CPU suite with `node --expose-gc tools/motion/checks.mjs`. Start an
 
 For the skinned pair check, run `node tools/motion/contacts.mjs tests/out/motion/site handshake` after building the studio. To record the matched comparison, put the archived camera clips under `tests/out/motion/audit/clips` and run `node tools/motion/compare.mjs tests/out/motion/site compare`. The script verifies actor, action, duration and sampling clocks from both exports. Reusing an existing tag after changing the build fails deliberately.
 
-The patio recorder uses the real venue's camera and fixed simulation clock. Build the venue using `npx vite build --config src/onfoot/vite.sportsbar.config.ts` and run `node tools/motion/venue.mjs patio 60 still 10`. The recorder checks camera drift and retains the individual frames and metadata even if interrupted.
+### One minute on the patio
+
+[Watch the patio](review/patio-60.mp4), [see a frame every five seconds](review/patio-60.jpg) or [inspect the camera record](review/patio-60.json). The camera stays at the same point in Vega & Vinnie's at 9 p.m. on Saturday. This uses the earlier f4954e774 venue build on Low, before the later control and seated motion fixes. The fixed 10 fps capture shows crowd behavior at 640 × 360. Use the 30 fps studio take for the walk and jog.
+
+To recreate the capture on another revision, build the venue with `npx vite build --config src/onfoot/vite.sportsbar.config.ts`, then run `node tools/motion/venue.mjs patio27b 60 still 10` and `node tools/motion/venue-proof.mjs patio27b`. Use a fresh folder name to keep an earlier recording. The camera record includes a hash of the source HTML and the final MP4. A take needs its own matching HTML to reproduce the scene.
 
 ## Phone controls
 
@@ -95,4 +99,4 @@ The 15 fps camera first samples after four ticks of the 60 Hz simulation. The 30
 
 ### Review download
 
-Build the latest viewer, then run `node tools/motion/review-pack.mjs stride30-studio 6d143e11e`. The archive contains the standalone viewer, both movies with build records, review notes, the source list and measured checkpoints. Larger historical evidence links to the corresponding repository revision. The script validates the source revision and file integrity. Add `patio27b` as a third argument only after the minute and the camera proof are complete.
+With the archived studio at 6d143e11e and verified patio frames available locally, run `node tools/motion/review-pack.mjs stride30-studio 6d143e11e patio27b`. The archive includes the regular motion studio, the normal-speed reel, the paired comparison, the patio minute, build records, review notes, the source list and measured checkpoints. The script validates the source revision and file integrity. Larger historical evidence and the separate manual touch review link to their corresponding repository revision.

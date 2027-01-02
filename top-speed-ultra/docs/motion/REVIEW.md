@@ -2,7 +2,7 @@
 
 Watch the [16-second reel at normal speed](review/stride-28.mp4) and the [paired two-minute reel at quarter speed](review/OC-Ultra-motion-comparison.mp4). The reference is 55addddc6. The locomotion footage is db219b0c7. The four other chapters are 6ab56dc9c. These show the shared characters. The separate Real Chad branch changes Chad's body and movement.
 
-These provisional ratings combine what I saw with the measured checks. The [night patio sample](review/patio-7s.jpg) is gameplay from the earlier f4954e774 build on Low at Saturday 21:00. The guests are seated mostly facing away. That view cannot establish speaking accuracy, sole contact or fine hand detail. The [pickup correction](review/pickup-redraw.txt) is a later controller check and does not appear in the studio reel.
+These provisional ratings combine what I saw with the measured checks. The [patio minute](review/patio-60.mp4) uses the earlier f4954e774 build on Low at Saturday 21:00. I reviewed selected full frames and the [five-second intervals](review/patio-60.jpg). At 10 seconds a guest in red moves down the aisle. Between 25 and 30 seconds the two guests on the left turn to face each other. Their hands and most shoes are hard to see behind the furniture. This camera is too far away to judge speech, finger placement or foot contact. The [pickup correction](review/pickup-redraw.txt) is a later controller check and does not appear in the studio reel.
 
 | Measure | Original | New sample | What I saw and what still needs work |
 | --- | ---: | ---: | --- |

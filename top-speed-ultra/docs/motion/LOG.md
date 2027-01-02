@@ -424,3 +424,17 @@ NEXT. Check the uninterrupted patio film and the actual phone under sustained lo
 The unmodified route test found a missing observer in the stripped replay. The new directed glance could read an absent observer. I guarded only the two checks that depend on an observer. [All 12 route assertions](review/walkers-31.txt) then passed at 30 and 60 Hz. Luna passed all 30 figure checks. The probe and sports bar crowd tests passed. I reviewed [successive frames through the original reversal fault](review/reversal-31.jpg) on Danny. The knee stays aligned through the step.
 
 The protected regular studio build and its film remain independent of the manual touch viewer. The last change affects only the Lot 57 crowd when an observer is absent. Next check the older Luna cases, source diagnostics, repeated timing and camera drift over the full minute.
+
+### 1 January 2027, 17:46 Pacific • shared touch review
+
+The [paired film and touch instructions](TOUCH.md) use both source branches with the Lot 57 controller. The dressed driver exposed missed and repeated draw problems specific to Part 4. Its fix is in c87186d02. The regular controller and the driver now run the same reversal course in review, with all 150 pairs of speed and time readings equal.
+
+The new opening test failed the former demo at 3.0668 radians. Changed the automatic walk to send forward input and the correct changing bearing, with the pad showing the corresponding screen direction. Kept idle camera orbit independent. Both bodies now start the demo at zero heading error. The 375 by 667, 667 by 375 and 390 by 844 browser checks passed with simulated touch. The compiled seven-character page is 3,797,926 bytes, separate from the production download. Rebuilt the six-character review with a fresh studio after an old copy correctly rejected the missing pad hook.
+
+NEXT. Verify this controller inside the combined production scene after the separate branches have been reconciled by the owner. Include seated transitions and grip layers after repeated draws. Phone frame timing and thermal behavior remain unverified.
+
+## Jan 1 · 17:48 PT · Fixed patio camera and repeat costs
+
+The [minute on the patio](review/patio-60.mp4) passed the [camera and file checks](review/patio-60.json) with 600 distinct frames and no camera displacement. I reviewed selected frames and [the five-second strip](review/patio-60.jpg). Guests in the aisle and the near table change places and turn. Faces and hands are too small in the Low 640 × 360 view for a close assessment. The camera used the existing production venue built at f4954e774. The later releases remain separate.
+
+[Three CPU runs](review/costs-31.txt) and [the 31-file type check](review/types-31.txt) passed at 2f3dc076f. The original Luna checks still fail on [the import and the menu wording](review/luna-failures-31.txt). Next verify the regular studio in both phone layouts and document the separate import diagnostic.

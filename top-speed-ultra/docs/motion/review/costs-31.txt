@@ -1,0 +1,48 @@
+node tools/motion/cost-series.mjs 3
+{
+  "revision": "2f3dc076f",
+  "rows": [
+    {
+      "trial": 1,
+      "status": "PASS",
+      "before": 3.321,
+      "after": 1.799,
+      "delta": -1.522,
+      "heap": -2028744,
+      "gzip": 18920
+    },
+    {
+      "trial": 2,
+      "status": "PASS",
+      "before": 2.449,
+      "after": 2.822,
+      "delta": 0.373,
+      "heap": -2113364,
+      "gzip": 18920
+    },
+    {
+      "trial": 3,
+      "status": "PASS",
+      "before": 2.923,
+      "after": 2.223,
+      "delta": -0.7,
+      "heap": -2042592,
+      "gzip": 18920
+    }
+  ]
+}
+
+Trial 1
+Retained bytes per 48 rigs, baseline 4080336 current 2051592
+Rig preflight only. 48 actors. Median CPU ms/frame old 3.321 new 1.799 delta -1.522
+Retained rig delta -2028744 bytes. Gzip difference of measurement bundles 18920 bytes.
+
+Trial 2
+Retained bytes per 48 rigs, baseline 4169756 current 2056392
+Rig preflight only. 48 actors. Median CPU ms/frame old 2.449 new 2.822 delta 0.373
+Retained rig delta -2113364 bytes. Gzip difference of measurement bundles 18920 bytes.
+
+Trial 3
+Retained bytes per 48 rigs, baseline 4096268 current 2053676
+Rig preflight only. 48 actors. Median CPU ms/frame old 2.923 new 2.223 delta -0.700
+Retained rig delta -2042592 bytes. Gzip difference of measurement bundles 18920 bytes.

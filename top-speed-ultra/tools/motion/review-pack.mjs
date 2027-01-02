@@ -53,6 +53,8 @@ for(const name of ['OC-Ultra-motion-comparison','stride-28']) {
 const metadata=file=>JSON.parse(readFileSync(join(dir,'review',file+'.json'),'utf8'));
 assert.equal(metadata('OC-Ultra-motion-comparison').updates.chapters1to4,metadata('stride-28').version);
 for(const f of readdirSync(join(notes,'review'))){
+  // The optional thumb pad and the two-branch comparison have their own download.
+  if(f==='driver-pad.txt'||f==='thumbpad.txt')continue;
   if(/\.(txt|log)$/.test(f)||['stride-28.jpg','reversal-31.jpg','run-contact.jpg','phone-portrait.png','phone-landscape.png','walk-28.jpg','jog-28.jpg',
     'stop-settled.jpg','stop-early-fidget.jpg','turn-28.jpg','clap-28.jpg','patio-7s.jpg','handshake-final.png'].includes(f))
     add(join(notes,'review',f),'review/'+f);

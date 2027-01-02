@@ -1,0 +1,16 @@
+Shipped luna-cases. Node v24.22.1.
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/platform' imported from src/ultra/bridge.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+
+Shipped luna-markup. The full menu text is omitted.
+PASS off: no trace of her in the character menu or the cases, for a save that names her too
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /26 · 170 cm Locked/. Input:
+    at file://tests/luna-markup.mjs:40:167 {

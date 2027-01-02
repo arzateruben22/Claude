@@ -9,8 +9,9 @@ These are development checkpoints on this branch. A pass applies only to the lis
 | onfoot-walkers | Pass, High 42 m backwards movement up to 22.09 cm | [12/12 passed](review/walkers.log) after intermediate leg updates, peak backward ankle movement 0.00 cm at printed precision |
 | onfoot-motion, onfoot-stride-strip, onfoot-talkwalk | See baseline | Full comparison pending |
 | sportsbar-crowd | Pass | [Pass](review/sportsbar-after.log) on the updated crowd |
-| probe-motion, walk-light, cast-perf | See baseline | Full comparison pending |
-| Luna family | Two failures before changes, remaining cases incomplete | Recheck pending |
+| probe-motion | Pass | [Pass](review/probe-31.txt), a traffic reflection check |
+| walk-light, cast-perf | See baseline | Full comparison pending |
+| Luna family | Figure passed, two earlier failures, remaining cases incomplete | [Figure passed](review/luna-figure-31.txt). [Cases and markup failed again](review/luna-failures-31.txt). Other cases incomplete |
 
 ## Local animation tests
 
@@ -116,3 +117,13 @@ The [unmodified checks on 6d143e11e](review/release-30.txt) now pass. Peak right
 * [Lot 57 walkers](review/walkers-31.txt) passed 12 of 12 at 30 and 60 Hz after an [initial replay failure](review/no-observer-31.txt). The new player-directed glance assumed an observer was present. The standalone route builds a crowd without a player. Those walkers now use their normal route without looking for someone who is absent. No test setup, threshold or assertion was changed. Backward ankle movement printed as 0.00 cm at 24 m and 42 m.
 * [Luna figure](review/luna-figure-31.txt) passed all 30 assertions. Walking and jogging shoe lows were −2.8 mm and −2.7 mm. The timing note for the heavily loaded host is not a phone benchmark.
 * [Traffic probe](review/probe-31.txt) and [sports bar crowd](review/bar-crowd-31.txt) passed. The former tests reflection positions. It does not assess pedestrian motion.
+* The [stock Luna checks](review/luna-failures-31.txt) failed at the same two places as on the original tree. Node cannot resolve the extensionless platform import in the graphics bridge. The menu check expects a metric height followed immediately by the lock message, while the actual text uses feet and inches. The source and test expectations are unchanged.
+* The [source check](review/types-31.txt) at 2f3dc076f found zero diagnostics across 31 changed TypeScript files. This supplements the earlier full build.
+
+### Repeated CPU measurements
+
+[Three fresh runs](review/costs-31.txt) at 2f3dc076f passed. The 48-rig CPU deltas ranged from −1.522 to +0.373 ms per frame, with a median of −0.700 ms. Each pair of compressed measurement bundles differed by +18,920 bytes. This shared Linux host produced both faster and slower measurements. These data cannot establish sustained frame rate, input latency or memory headroom on an iPhone.
+
+### Fixed camera in Vega & Vinnie's
+
+The [60-second recording](review/patio-60.mp4) and [camera proof](review/patio-60.json) passed at f4954e774. The recorder measured zero camera displacement across 600 distinct JPEG frames. The encoded H.264 file contains 600 frames at 10 fps and runs for exactly 60 seconds. The final sampled Low frame reported 82 draw calls, 120,770 triangles and 127 programs. A single render sample gives no frame-rate, memory or shader regression verdict. All movement comes from the game running on its fixed simulation clock.
