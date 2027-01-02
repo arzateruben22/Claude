@@ -545,3 +545,19 @@ The verified archive is tests/out/chad/OC-Ultra-Chad-v16.zip. It has 344 unique 
 A separate inspection found the raised lapel and underlying jacket are both closed, with 1,488 paired lapel edges in Ultra and 444 in Retro. The raised lower fold sits away from the coat by up to 13.24 mm and 14.46 mm. The isolated fold test closes that gap to 0 and 0.39 mm in the 136 tested profile slices. All 24 detail views were reviewed. No experimental change to the verified release.
 
 NEXT. Record the separate controller and sole measurements for a 15 cm kerb. Check cadence, sole recovery and arm action against the owner's eight-second run reference. Keep the original kit.
+
+## Jan 1, 18:35 PT · Run timing and separate sole contacts
+
+Reviewed 24 samples of the owner's new clip. The earlier clothed rig ran at 2.708 steps per second. The revised Ultra and Retro versions measured 3.221, a 37.255-tick full stride at 60 Hz. The sole rolls to 61.72° in recovery. The hands come within 28 and 15 mm of collar height at the top. Walking stays at 1.669 steps per second at 1.3 m/s. The new controls caught the slow cadence, frozen shoulder, low hand, low heel and fixed elbow.
+
+The original raised-pavement study failed 12 of 16 60 Hz controller cases. The first repair still flipped the knee on ascent. A longer approach revealed a 55.89 mm downward hip jump, 21.8 mm of heel penetration and a 256 mm horizontal catch-up on the diagonal. I retained the 20 mm extra heel allowance and gave the shoe time to finish descending. Replaying the regular cast's 31% approach on Chad gave 35 to 40 mm of vertical hip travel in a single tick. The 22% version on this longer leg passed all targeted repeats. Both current clothed tiers passed all 96 further walking, running, straight, diagonal and level tests at 30, 60 and 120 Hz. The measurements and my review are in REVIEW.md and review/steps.
+
+The new 3,698,273-byte portable page matches the film source. I terminated a partial replay from before the last diagonal correction and started a fresh one. The new motion GLB matched all 721 keys on 27 tracks. Both deliberate mismatches failed. The prior production package failed on the newly required shoe-height method as expected. The studio and source remain separate from the verified version 16 archive. The unchanged Luna seating test has eight completed rows.
+
+NEXT. Complete both reversal and redraw rechecks, record the full paired movement, review all frames and confirm the new game build, package and archive. Leave the separate lapel experiment unshipped.
+
+## Jan 1, 18:36 PT · Reversal and high-refresh repeats
+
+The final movement passed the full reversal and redraw tests in both tiers. The largest adjacent 60 Hz changes were 20.472 mm and 22.926°. All seven delayed draws agreed with the complete run to the recorded precision, and the injected displacement and knee errors failed. All twelve idle, running and turning comparisons passed at 30 and 120 Hz against the 60 Hz run. The maximum discrepancies were 0.0155 mm and 0.2257°. Saved the records in review/steps along with the animation file and page checks.
+
+NEXT. Finish the fresh production build, package checks, 288-frame paired capture, frame review and archive. Keep the previous kit until the replacement checks finish.

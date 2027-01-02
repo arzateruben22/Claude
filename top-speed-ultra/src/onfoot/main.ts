@@ -1071,6 +1071,7 @@ async function main(page: Embed, o: MountOptions) {
     p.group.userData.floor = player.ground(player.x, player.z);
     p.group.userData.seatKind = player.seat?.stepOver ? 'stepOver' : player.seat?.kind;
     p.group.userData.previousStep = player.previousStep;
+    if (p.group.userData.realChad) p.group.userData.footHeight ??= player.ground.bind(player);
     p.update(dt);
     // holding something: the right hand comes up with it (the shadow shows it in first person too)
     doings.poseAvatar(p, player.heading, player.view === 'third' || !!fixedCam);

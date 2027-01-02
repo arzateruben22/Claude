@@ -486,3 +486,37 @@ The earlier production build was deliberately tested against the new requirement
 npm run build
 node --experimental-vm-modules tools/chad/package-check.mjs --self-test
 ```
+
+## January 1 · Owner's running reference and 15 cm step
+
+In the eight-second recording the heels turn up behind the runner, the forward arm rises near the collar and the rear elbow opens. The stride repeats in about 35 to 38 ticks at 60 Hz. Chad's movement uses original procedural curves. I used the recording for visual timing only. The walk keeps its small shoulder turn, delayed wrist and relaxed fingers. At a run the elbow folds on the way forward, the hand comes closer to his shirt and the back foot rolls farther onto the toe.
+
+| Measured at steady pace | Earlier | Revised |
+| --- | ---: | ---: |
+| Full player run cycle at 60 Hz | 44.31 ticks | 37.26 ticks |
+| Running steps per second | 2.708 | 3.221 |
+| Highest sole angle | 52.6° | 61.7° |
+| Left and right knuckles below the collar at the top of the swing | 220 and 209 mm | 28 and 15 mm |
+| Left and right wrists from chest centre at that point | 149 and 146 mm | 120 and 118 mm |
+| Walking steps per second at 1.3 m/s | 1.669 | 1.669 |
+
+[Earlier measurements](review/steps/earlier-stride.txt) · [Current dress rigs](review/steps/stride.txt)
+
+The controller, collision grid and input remain unchanged. For the replacement driver I sample four points on each shoe and keep a 20 mm heel allowance. The body can travel to a different height while each shoe stays on its own supporting surface. The walk begins moving across an ascending edge at 22% of its swing, then eases forward over the whole remaining arc. At a run it moves ahead earlier. A descending shoe finishes lowering even if the gait clock has just reached stance. Keeping the shin in the knee plane removes a possible half-turn as the leg folds.
+
+The [earlier controller test](review/steps/earlier-kerb.txt) failed 12 of 16 cases. The numbers include an immediate 150 mm drop on an elevated initial placement. Both flat controls in both graphics tiers passed. On the upward running approach the first version placed part of the shoe 138 mm into the step. An intermediate solution briefly jumped by 256 mm across a diagonal edge. Checking the longer approach revealed that fault. The revised walk traversed at most 104 mm horizontally on the same trial, with 13.30° maximum change at the shin.
+
+The [fresh contact test](review/steps/kerb.txt) passed 96 of 96. It covers two starts separated by three metres, both tiers, walking and running, level ground, ascent, descent and diagonal ascent. It evaluates 49 outsole positions per Ultra shoe and 15 per Retro shoe, after skinning, with no measured penetration to the displayed precision of 0.0001 mm. The 60 Hz controller runs at all presentation rates. Duplicate 120 Hz presentations share a single controller pose. The highest observed vertical hip speeds were 1.415 m/s at 30 Hz and 1.652 m/s at 60 and 120 Hz. Maximum adjacent shin rotation was 31.46° at 30 Hz and 22.52° at 60 and 120 Hz. The diagonal is an upward crossing. These synthetic routes do not establish every venue step or arbitrary reversing on a kerb.
+
+```sh
+node tests/chad-running.mjs --self-test
+node tests/chad-kerb.mjs --self-test --all-rates
+```
+
+The checks rejected buried soles, a large pelvis drop, a flipped knee, fixed shoulders, slow cadence, low sole recovery, a low hand and a locked elbow. These are simulated faults applied to measurements. The contact and timing checks are independent of scene rendering and cannot determine iPhone frame rate.
+
+The [new moving rig](review/steps/motion.txt) and [page check](review/steps/viewer.txt) ran after the last contact change. All 27 tracks have 721 keys. The source of this recording and the self-contained viewer are byte-identical. The neutral rig still carries the same four levels and portrait maps.
+
+In the [reversal test](review/steps/reversal.txt), ten different reversal timings reached 20.472 mm at the pelvis and 22.926° at the most mobile joint. Both stayed below the 24 mm and 24° limits for a single 60 Hz tick. Delaying seven draws by three or four ticks produced identical results to the displayed precision on both tiers.
+
+[Draw-rate comparisons](review/steps/rates.txt) covered 25 seconds standing, a straight run and the mixed turning and stopping route. All twelve comparisons with the 60 Hz presentation passed the existing bounds. The largest positional difference was 0.0155 mm and the largest angle difference was 0.2257°, both while standing. Paused and repeated frames were included.

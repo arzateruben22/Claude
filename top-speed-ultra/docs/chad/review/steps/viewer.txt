@@ -1,0 +1,5 @@
+chad.glb 4780640 9c9649056eb96edbb94334430ccea4a6568e42fa72e3ba942c7b2614c04c78fe
+Chad-motion.glb 3641864 40d33ced63fb568983e6b1aa58af6070d8a47b03be4d4e15518471b8be873a9e
+Same Ultra geometry, 26 joints, inverse bind transforms, 2 portrait images and 27 tracks with 721 keys each.
+Portable studio and recording page SHA-256 d118c412142c548401bb2cfe4a29e1f9145f789150e49fa5dadd6c626c6121bb
+Caught changed geometry and dropped track in memory.

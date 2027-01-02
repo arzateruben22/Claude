@@ -1,3 +1,4 @@
+import {OxfordGround} from './contact';
 import {B,BONES} from '../people/body';
 import type {Bone} from 'three';
 import {DEG,clamp,smooth} from '../people/math';
@@ -10,6 +11,7 @@ type Rotate=(index:number,axis:Axis,radians:number)=>void;
 // Carry the shoulder through heel strike instead of waiting for the opposite
 // shoe to catch up. Follow the actual planted feet through starts and stops.
 export class ChadStride{
+  readonly ground=new OxfordGround();
   private pump=0;
   private drive=0;
   private follow=0;
@@ -94,7 +96,8 @@ export class ChadStride{
   cycle(speed:number,run:number,accel=0){
     this.braking=smooth(1,4.2,-accel);
     const walk=1.63+.41*(Math.min(1.95,speed)-1.28);
-    return 2/(walk+run*(2.62+.22*(speed-2.6)-walk));
+    const steps=2.72+.24*(speed-2.6)+.405*smooth(2.5,3,speed);
+    return 2/(walk+run*(steps-walk));
   }
   recovery(u:number,run:number,speed:number){
     // Keep the following shoe behind the body until the supporting knee
@@ -170,11 +173,11 @@ export class ChadStride{
       // first, the elbow folds on the return and the watch follows last.
       R(arm-1,Y,side*(3.9*g-(4.5-.6*pump)*reach)*DEG);
       R(arm-1,Z,side*(-1.76*g+1.02*pump+1.4*reach+2.25*(reach-follow))*DEG);
-      R(arm,Z,side*(2.28*g+3.67*pump+3.4*behind+.8*sprint)*DEG);
-      R(arm,X,((i?5.5:7.1)*g+(.4+2.4*behind)*pump-sweep*reach)*DEG);
-      R(arm,Y,-side*(1.8+10.1*ahead)*pump*DEG);
+      R(arm,Z,side*(2.28*g+3.67*pump+3.4*behind+.8*sprint-4.2*ahead*pump)*DEG);
+      R(arm,X,((i?5.5:7.1)*g+(.4+2.4*behind)*pump-sweep*reach-26.5*pump*ahead)*DEG);
+      R(arm,Y,-side*(1.8+13.8*ahead)*pump*DEG);
       const walk=(i?12.7:15.6)*g+11.8*follow+3.2*(follow-reach);
-      const chase=(i?69.8:71.7)+8.2*reach+12.2*follow+3.7*sprint;
+      const chase=(i?69.8:71.7)+14.5*reach+12.2*follow+3.7*sprint;
       R(arm+1,X,-(walk*(1-pump)+pump*chase)*DEG);
       // Let the wrist finish its arc as the elbow reverses. Roll the
       // palm inward as the hand comes up and relax the fingers behind.

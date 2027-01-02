@@ -1,0 +1,17 @@
+grid-ultra-up-60-jog verts 49+49 peak change mm 55.35 knee deg 21.37 hip mm 33.81 below mm 138.10 ankle at 29/1
+grid-ultra-up-60-walk verts 49+49 peak change mm 35.00 knee deg 13.30 hip mm 35.49 below mm 150.00 ankle at 84/1
+grid-ultra-down-60-jog verts 49+49 peak change mm 150.00 knee deg 21.37 hip mm 150.00 below mm 0.00 ankle at 1/1
+grid-ultra-down-60-walk verts 49+49 peak change mm 150.00 knee deg 13.30 hip mm 150.00 below mm 119.68 ankle at 1/1
+grid-ultra-diag-60-jog verts 49+49 peak change mm 71.59 knee deg 19.51 hip mm 32.68 below mm 150.00 ankle at 29/0
+grid-ultra-diag-60-walk verts 49+49 peak change mm 39.54 knee deg 12.96 hip mm 32.75 below mm 150.00 ankle at 91/0
+grid-ultra-flat-60-jog verts 49+49 peak change mm 55.35 knee deg 21.37 hip mm 23.43 below mm 0.00 ankle at 29/1
+grid-ultra-flat-60-walk verts 49+49 peak change mm 17.26 knee deg 13.30 hip mm 11.50 below mm 0.00 ankle at 134/0
+grid-retro-up-60-jog verts 15+15 peak change mm 55.35 knee deg 21.37 hip mm 33.81 below mm 138.10 ankle at 29/1
+grid-retro-up-60-walk verts 15+15 peak change mm 35.00 knee deg 13.30 hip mm 35.49 below mm 150.00 ankle at 84/1
+grid-retro-down-60-jog verts 15+15 peak change mm 150.00 knee deg 21.37 hip mm 150.00 below mm 0.00 ankle at 1/1
+grid-retro-down-60-walk verts 15+15 peak change mm 150.00 knee deg 13.30 hip mm 150.00 below mm 119.63 ankle at 1/1
+grid-retro-diag-60-jog verts 15+15 peak change mm 71.59 knee deg 19.51 hip mm 32.68 below mm 150.00 ankle at 29/0
+grid-retro-diag-60-walk verts 15+15 peak change mm 39.54 knee deg 12.96 hip mm 32.75 below mm 150.00 ankle at 91/0
+grid-retro-flat-60-jog verts 15+15 peak change mm 55.35 knee deg 21.37 hip mm 23.43 below mm 0.00 ankle at 29/1
+grid-retro-flat-60-walk verts 15+15 peak change mm 17.26 knee deg 13.30 hip mm 11.50 below mm 0.00 ankle at 134/0
+Failed 12 of 16 grid-ultra-up-60-jog, grid-ultra-up-60-walk, grid-ultra-down-60-jog, grid-ultra-down-60-walk, grid-ultra-diag-60-jog, grid-ultra-diag-60-walk, grid-retro-up-60-jog, grid-retro-up-60-walk, grid-retro-down-60-jog, grid-retro-down-60-walk, grid-retro-diag-60-jog, grid-retro-diag-60-walk

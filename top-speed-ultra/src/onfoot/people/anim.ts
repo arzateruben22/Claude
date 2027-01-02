@@ -229,12 +229,15 @@ export class Animator {
     this.trans = 0; this.sitW = this.anim === 'sit' ? 1 : 0; this.wasSit = this.anim === 'sit';
     this.velX = this.velZ = this.spd = this.accel = this.yawRate = 0; this.moving = false; this.wg = 0; this.runW = 0; this.swing = 0; this.swayX = 0;
     this.pyInit = false;
+    this.driverStride?.ground.reset();
     this.floorKnown = !this.wasSit;
     if (!this.wasSit) this.floorY = ty;
     for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = tyaw; f.down = true; f.s = 0; f.h = 0; f.pitch = 0; f.dur = 0; }
     if (this.blend < 1 && !this.inited) this.blend = 1;
   }
-  private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; }
+  private liftOff(f: Foot, dur: number, lift: number) {
+    this.driverStride?.ground.floor?.[f === this.feet[0] ? 0 : 1].leave();
+    f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; }
 
   private lastStep = 0;
   private forward = 1; private lateral = 0;
@@ -242,6 +245,11 @@ export class Animator {
     const tx = mid ? mid.x : g.position.x, ty = mid ? mid.y : g.position.y;
     const tz = mid ? mid.z : g.position.z, tyaw = mid ? mid.heading : g.rotation.y;
     const sitNow = this.anim === 'sit';
+    const walkFloor = this.driverStride?.ground;
+    if (walkFloor) {
+      walkFloor.sample = !sitNow && !this.trans && g.userData.previousStep && dt > 0 ? g.userData.footHeight : undefined;
+      if (!walkFloor.sample) walkFloor.reset();
+    }
     if (sitNow || (!this.wasSit && !this.trans)) {
       this.booth = sitNow ? g.userData.booth : undefined;
       this.highSeat = sitNow && this.blocky && isStool(g.userData.seatKind);
@@ -251,7 +259,7 @@ export class Animator {
     // (a first frame, or a step of a fifth of a second or more: a pose is being asked for, not a motion)
     // An unrendered placement can be followed by a zero-duration pose.
     // Replant this rig's feet before losing its previous world position.
-    const placed = this.driverStride && dt === 0 && !sitNow && !this.trans && Math.hypot(tx - this.lx, tz - this.lz) > 0.5;
+    const placed = this.driverStride && dt === 0 && !sitNow && !this.trans && (Math.hypot(tx - this.lx, tz - this.lz) > 0.5 || Math.abs(ty - this.ly) > .07);
     if (!this.inited || dt >= 0.2 || placed) { this.snap(tx, ty, tz, tyaw); this.inited = true; this.blend = 1; }
     else if (dt > 0) {
       const jump = Math.hypot(tx - this.lx, tz - this.lz), jy = Math.abs(ty - this.ly);
@@ -401,6 +409,7 @@ export class Animator {
     }
     for (let i = 0; i < 2; i++) {
       const f = F[i], hm = this.home(i, _v), wasUp = !f.down;
+      const shoe = walkFloor?.begin(i, f);
       if (this.moving && this.blocky && f.down) {
         // (a blocky figure on a corner) a planted foot the body turns off, in toward the other foot, pivots back under its
         // hip as the body comes round, instead of staying put until its step: held, it ended up under the other hip and
@@ -429,11 +438,13 @@ export class Animator {
           const e = this.driverStride ? this.driverStride.recovery(f.s, this.runW, spd)
             : this.blocky ? mix(f.s, sm(f.s), 0.35) : sm(f.s);
           const Lx = hm.x + vhx * (spd * rem + lead), Lz = hm.z + vhz * (spd * rem + lead);
-          f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
+          const ahead = .18 * this.runW * (1 - f.s);
+          const travel = shoe ? shoe.progress(Lx + vhx * ahead, Lz + vhz * ahead, this.vyaw, f.s, e, this.runW) : e;
+          f.x = f.fx + (Lx - f.fx) * travel; f.z = f.fz + (Lz - f.fz) * travel;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, this.driverStride ? 0.85 + this.runW * 0.15 : 0.85));
           f.pitch = mix(f.pitch0, -this.forward * (this.driverStride ? 11 : this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
-          if (this.driverStride) f.pitch += this.forward * this.runW * 21 * DEG * Math.sin(Math.PI * f.s);
+          if (this.driverStride) f.pitch += this.forward * this.runW * 34.5 * DEG * Math.sin(Math.PI * f.s);
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {
@@ -441,6 +452,7 @@ export class Animator {
         if (f.dur <= 0) f.dur = (0.1 + 0.2 * (1 - f.s)) / Math.max(0.15, 1 - f.s);
         f.s = Math.min(1, f.s + dt / f.dur);
         const e = sm(f.s);
+        if (shoe) shoe.progress(hm.x, hm.z, this.vyaw, f.s, e, this.runW);
         f.x = f.fx + (hm.x - f.fx) * e; f.z = f.fz + (hm.z - f.fz) * e; f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
         f.h = f.lift * Math.sin(Math.PI * f.s); f.pitch = f.pitch0 * (1 - e);
         if (f.s >= 0.995) { f.down = true; f.h = 0; f.pitch = 0; f.x = hm.x; f.z = hm.z; f.yaw = this.vyaw; }
@@ -451,6 +463,7 @@ export class Animator {
         const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), lat = ((f.x - hm.x) * c - (f.z - hm.z) * s) * (i ? 1 : -1), over = lat - 0.05;
         if (over > 0) { const k = over * (i ? 1 : -1); f.x -= c * k; f.z += s * k; }
       }
+      if (shoe && (wasUp || !f.down)) shoe.place(f);
       f.err = Math.hypot(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
     }
     // standing: a foot out of place steps home, one at a time, the worse one first
@@ -647,10 +660,13 @@ export class Animator {
         if (this.driverStride && Math.abs(this.yawRate) > .35) pitch *= sm(this.spd / .6);
         f.pitch = pitch;
       }
+      const shoe = !this.trans && !sit ? this.driverStride?.ground.floor?.[i] : undefined;
+      if (shoe && shoe.split && f.down && pitch < 0) f.pitch = pitch = 0;
       const pz = this.driverStride ? this.driverStride.pivot(pitch) : pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
       // ankle = pivot + Rx(pitch) (0, ankleH, -pz), turned by the foot's yaw
       const ay = this.ankleH * cp + pz * sp, az = pz + this.ankleH * sp - pz * cp, cy = Math.cos(lyaw), sy = Math.sin(lyaw);
       o.x = lx + sy * az; o.y = floor + f.h + ay; o.z = lz + cy * az; o.yaw = lyaw; o.pitch = pitch; o.splay = 0;
+      if (shoe) o.y = shoe.elevation(f, this.dt) - this.vy + ay;
       // The inside foot leads the ascent and leaves last. Clear the steel plate
       // with the toe before bringing the ankle forward over the edge.
       const lead = this.highSeat && !!this.trans && this.mountSide !== sd && !this.modest;
@@ -710,6 +726,7 @@ export class Animator {
     const previousY = this.py;
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(this.driverStride && y > this.py ? this.driverStride.riseTime : 0.05);
     if (this.driverStride) this.py = this.driverStride.recoverHeight(previousY, this.py, !this.trans && !sit ? this.dt : 0);
+    if (this.driverStride?.ground.sample && !sit && !this.trans) this.py -= this.driverStride.ground.rise(this.vy);
     this.solveLegs(rest, this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.
@@ -772,7 +789,11 @@ export class Animator {
       if (this.hinge) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
       const kx = _h.x + _v.x * this.L1, kyy = _h.y + _v.y * this.L1, kz = _h.z + _v.z * this.L1;
       _v.set(_h.x + _a.x * dd - kx, _h.y + _a.y * dd - kyy, _h.z + _a.z * dd - kz).normalize();
-      this.frame(_v, _p, _qs);
+      if (this.driverStride?.ground.sample) {
+        // Keep the shin's forward axis in the knee plane even when a
+        // folded calf goes through the reference forward direction.
+        this.frame(_v, _w.copy(_k).multiplyScalar(_v.dot(_a)).addScaledVector(_a, -_v.dot(_k)), _qs);
+      } else this.frame(_v, _p, _qs);
       _qt.multiply(this.qThigh0[i]); _qs.multiply(this.qShin0[i]);
       _qf.setFromAxisAngle(Y, o.yaw).multiply(_q.setFromAxisAngle(X, o.pitch));
       P.q[bt].copy(_inv.copy(_qh).invert()).multiply(_qt);

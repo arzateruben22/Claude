@@ -1,0 +1,2 @@
+tests/out/chad/Chad-motion.glb 3641864 bytes. Ultra only. 12 s at 60 Hz, 721 keys on 27 tracks, every serialized transform matched.
+Body joints and in-place translation only. Play the studio for facial, middle knuckle, coat and hair corrections.

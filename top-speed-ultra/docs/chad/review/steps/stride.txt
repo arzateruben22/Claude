@@ -1,0 +1,8 @@
+{"tier":"ultra","running":true,"period":37.2554,"cadence":3.221,"turn":18.8866,"sides":[{"s":"L","sole":61.7225,"high":-0.0284,"inward":0.1199,"bent":70.0336,"open":111.2911},{"s":"R","sole":61.7246,"high":-0.015,"inward":0.1181,"bent":71.9186,"open":113.1752}]}
+ultra Caught slow cadence, fixed shoulders, low sole, low hand and locked elbow.
+{"tier":"ultra","running":false,"period":71.9154,"cadence":1.6686,"turn":21.8858,"sides":[{"s":"L","sole":37.845,"high":-0.6054,"inward":0.214,"bent":136.9344,"open":157.3575},{"s":"R","sole":37.8297,"high":-0.6022,"inward":0.2146,"bent":139.8006,"open":160.1406}]}
+ultra Caught slow walking and frozen shoulders.
+{"tier":"retro","running":true,"period":37.2554,"cadence":3.221,"turn":18.8866,"sides":[{"s":"L","sole":61.7225,"high":-0.0284,"inward":0.1199,"bent":70.0336,"open":111.2911},{"s":"R","sole":61.7246,"high":-0.015,"inward":0.1181,"bent":71.9186,"open":113.1752}]}
+retro Caught slow cadence, fixed shoulders, low sole, low hand and locked elbow.
+{"tier":"retro","running":false,"period":71.9154,"cadence":1.6686,"turn":21.8858,"sides":[{"s":"L","sole":37.845,"high":-0.6054,"inward":0.214,"bent":136.9344,"open":157.3575},{"s":"R","sole":37.8297,"high":-0.6022,"inward":0.2146,"bent":139.8006,"open":160.1406}]}
+retro Caught slow walking and frozen shoulders.
