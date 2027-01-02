@@ -1,0 +1,28 @@
+{
+  "take": {
+    "street": "harbor",
+    "light": "golden",
+    "time": "sunset",
+    "mph": 36,
+    "frames": 150,
+    "route": {
+      "name": "harbor-north",
+      "id": 13,
+      "back": false,
+      "lane": 2,
+      "start": 5,
+      "cam": "cockpit",
+      "right": 0.39
+    }
+  },
+  "rotate": true,
+  "gameHash": "b76affe6805c8c244422a1ddb9beabd3a95745e2cf26c47b6c4a7729f070ef84",
+  "stream": {
+    "width": 2556,
+    "height": 1180,
+    "r_frame_rate": "30/1",
+    "duration": "5.000000",
+    "nb_read_frames": "150"
+  },
+  "unique": 150
+}

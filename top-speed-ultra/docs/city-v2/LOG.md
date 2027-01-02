@@ -391,3 +391,11 @@ NEXT. Inspect the bark projection repair under the same studio lights, then chec
 Ran the integrated palms check against the earlier walls snapshot. All six shader fragments match byte for byte with streets closed. The Retro and closed controls matched and the open Ultra geometry delta remained -3,885 bytes and +518 triangles. Started a fresh build of the branch with the new lighting.
 
 NEXT. Verify the full film and production build. Keep live driving and physical phone checks open along with the rest of the survey.
+
+### 1 January 2027, 18:23 Pacific • Harbor in motion
+
+Completed the original golden-hour run on the comparison build. The [clip](workshop/Harbor-golden.mp4) and [manifest](workshop/harbor-drive.json) cover 80.402 m in 600 simulation steps. The car stayed within 3.84 cm of the lane path. No contacts, wall collisions or route errors. Peak calls reached 356 and triangles reached 1,142,046 in this cockpit run. The film has 150 unique images at 2556 by 1180, including one row of padding. Verified frame count, dimensions and 5.00 s duration with FFprobe. Reviewed every tenth frame. The rear-view mirror blocks the sign briefly. A vehicle appears in the left lane toward the end and the right-hand hydrant passes close to the lower edge. No obvious missing tiles in the samples. Software rendering took over two hours, so the playback tells us nothing about device frame rate.
+
+The production build through the first palm change passed and produced a 28,272,932 byte open-streets test copy. The new bark lighting build is separate. The ongoing repeat suite reproduced the baseline closed-state curb failure in anaheim-side-streets and label exception in anaheim-stubs. The open-state side-streets check passed.
+
+NEXT. Check the later build, inspect the counter study and repeat open and closed tests on the final source. Keep the Diamond night film, the remaining street survey and the device trials open.

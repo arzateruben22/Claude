@@ -4,6 +4,8 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
+[Five seconds in the car at golden hour](workshop/Harbor-golden.mp4) • [15 samples](workshop/harbor-drive.jpg). A 36 mph drive along 80 m of South Harbor, 150 distinct frames and no collisions. This cockpit capture is from the comparison build, before the palm and motel improvements. The mirror masks the sign early in the shot. Playback speed is fixed by the simulation.
+
 1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg), [driveway corrections](workshop/driveways.jpg), [motel passage](workshop/motel-returns.jpg), [palm studies](workshop/harbor-palms.jpg), [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
 2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The first game comparison uses the actual production renderer. Its navigation hint appears only in the new view.
 3. [Independent review of the six golden hour views](workshop/harbor-review.md), [survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
@@ -31,7 +33,7 @@ The [384 original stations](before.csv) are the control. The first Harbor compar
 | Maximum estimated GPU memory | 239.4 MiB | 193.8 MiB | Sample only |
 | Lost contexts | 0 | 0 | During these captures |
 
-These images precede the driveway lighting, sightline and sidewalk tree revisions. They cover Harbor only. No physical phone has been measured. Frame rate, 200 mph streaming in the renderer, the 10-minute memory run, full drive tests, both films and the final cross-street contact sheets remain unverified.
+These images precede the driveway lighting, sightline and sidewalk tree revisions. They cover Harbor only. No physical phone has been measured. Frame rate, 200 mph streaming in the renderer, the 10-minute memory run, full drive tests, the Diamond film and the final cross-street contact sheets remain unverified.
 
 The game produced 997 Ultra and 258 Retro window panes across 24 buildings. Both passed the road and crossing probes. The CPU drive prepared all 24 requested sections before use across the two approaches and returns. In a later comparison with smaller hotel and motel steps, six preparation intervals exceeded 50 ms versus five on the reference. The peak fell from 168.93 to 138.43 ms. This is still a performance risk.
 
