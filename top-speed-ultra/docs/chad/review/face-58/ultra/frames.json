@@ -1,0 +1,233 @@
+{
+  "quality": "high",
+  "tier": "ultra",
+  "warm": true,
+  "cost": {
+    "state": [
+      [
+        "loading",
+        13756
+      ],
+      [
+        "ready",
+        21296
+      ]
+    ],
+    "decode": [
+      [
+        "portrait.webp",
+        13775,
+        20559
+      ],
+      [
+        "surface.webp",
+        13775,
+        20559
+      ],
+      [
+        "portrait-lite.webp",
+        13775,
+        21258
+      ],
+      [
+        "surface-lite.webp",
+        13775,
+        21272
+      ]
+    ],
+    "long": [
+      [
+        1388,
+        267
+      ],
+      [
+        1656,
+        652
+      ],
+      [
+        2344,
+        206
+      ],
+      [
+        2579,
+        660
+      ],
+      [
+        3239,
+        2596
+      ],
+      [
+        5836,
+        7299
+      ],
+      [
+        13136,
+        6722
+      ]
+    ],
+    "images": [
+      [
+        "portrait.webp",
+        19810,
+        19814,
+        0
+      ],
+      [
+        "surface.webp",
+        19837,
+        19903,
+        0
+      ],
+      [
+        "portrait-lite.webp",
+        19843,
+        19909,
+        0
+      ],
+      [
+        "surface-lite.webp",
+        19843,
+        19909,
+        0
+      ]
+    ]
+  },
+  "records": [
+    {
+      "hour": 12,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25376,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": 33.393,
+        "az": 181.272,
+        "daylight": 1,
+        "city": 0
+      }
+    },
+    {
+      "hour": 16.75,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25376,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": 0.937,
+        "az": 241.445,
+        "daylight": 0.91,
+        "city": 0.701
+      }
+    },
+    {
+      "hour": 22,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25376,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": -62.447,
+        "az": 285.691,
+        "daylight": 0,
+        "city": 0.9
+      }
+    }
+  ],
+  "errors": []
+}

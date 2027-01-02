@@ -1,3 +1,4 @@
+Face controls, bind geometry and fault injection, silhouette, skin, GLB, static cost and targeted TypeScript checks
 ultra 400 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
 ultra mean face update CPU over 360 samples 0.799 ms per pose (Node only)
 retro 240 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.

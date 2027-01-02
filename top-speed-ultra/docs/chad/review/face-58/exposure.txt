@@ -1,0 +1,42 @@
+Storefront, night, 390 by 844. Identical fixed regions in both frames. Coordinates start at top left.
+Values are luma on displayed sRGB pixels in 8-bit codes, not scene luminance or device brightness.
+ultra 57
+sweep      [147,234) [313,338)   p10   0.3   median   0.4   p90   4.5
+temple     [248,272) [338,366)   p10   0.3   median   4.2   p90  13.9
+forehead   [163,221) [366,389)   p10  46.9   median  49.7   p90  51.1
+cheek      [205,240) [446,468)   p10  29.1   median  33.4   p90  39.6
+sky        [166,225) [208,231)   p10   1.4   median   2.5   p90   3.7
+ultra 58
+sweep      [147,234) [313,338)   p10   2.0   median  12.8   p90  28.6
+temple     [248,272) [338,366)   p10   1.1   median   6.5   p90  16.0
+forehead   [163,221) [366,389)   p10  87.2   median  92.5   p90  96.3
+cheek      [205,240) [446,468)   p10  47.7   median  53.4   p90  63.7
+sky        [166,225) [208,231)   p10   8.9   median  11.0   p90  13.9
+retro 57
+sweep      [147,234) [313,338)   p10   0.0   median   3.4   p90   8.0
+temple     [248,272) [338,366)   p10   0.0   median   5.1   p90  13.1
+forehead   [163,221) [366,389)   p10  94.7   median 113.2   p90 116.1
+cheek      [205,240) [446,468)   p10  68.2   median  74.5   p90  91.9
+sky        [166,225) [208,231)   p10   7.5   median  12.1   p90  12.7
+retro 58
+sweep      [147,234) [313,338)   p10   3.4   median  11.4   p90  32.9
+temple     [248,272) [338,366)   p10   0.0   median   8.0   p90  16.6
+forehead   [163,221) [366,389)   p10 122.4   median 135.0   p90 140.9
+cheek      [205,240) [446,468)   p10  85.5   median  92.5   p90 116.1
+sky        [166,225) [208,231)   p10   7.5   median  11.0   p90  12.8
+
+Ultra intermediate and final comparison
+Storefront, night, 390 by 844. Identical fixed regions in both frames. Coordinates start at top left.
+Values are luma on displayed sRGB pixels in 8-bit codes, not scene luminance or device brightness.
+ultra first
+sweep      [147,234) [313,338)   p10   1.9   median   6.2   p90  14.1
+temple     [248,272) [338,366)   p10   0.4   median   4.5   p90  14.9
+forehead   [163,221) [366,389)   p10  87.4   median  92.3   p90  96.2
+cheek      [205,240) [446,468)   p10  47.6   median  53.4   p90  65.7
+sky        [166,225) [208,231)   p10   8.8   median  10.9   p90  12.8
+ultra ultra
+sweep      [147,234) [313,338)   p10   2.0   median  12.8   p90  28.6
+temple     [248,272) [338,366)   p10   1.1   median   6.5   p90  16.0
+forehead   [163,221) [366,389)   p10  87.2   median  92.5   p90  96.3
+cheek      [205,240) [446,468)   p10  47.7   median  53.4   p90  63.7
+sky        [166,225) [208,231)   p10   8.9   median  11.0   p90  13.9

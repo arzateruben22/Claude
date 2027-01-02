@@ -1,5 +1,11 @@
+ultra level 0 4892 strand vertices, other features excluded
+ultra level 1 1002 strand vertices, other features excluded
+ultra far merged mesh excludes strand response
 ultra both venue hooks preserve the fill, rim and driver lighting in order
 ultra stable materials, same maps, one bounce per surface, hair limited to head
+retro level 0 1110 strand vertices, other features excluded
+retro level 1 1002 strand vertices, other features excluded
+retro far merged mesh excludes strand response
 retro both venue hooks preserve the fill, rim and driver lighting in order
 retro stable materials, same maps, one bounce per surface, hair limited to head
-Rejected five injected faults per surface and tier
+Rejected missing fill, duplicate fill, disconnected light, broken insertion and lost hair mask

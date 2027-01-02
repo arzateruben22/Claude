@@ -121,8 +121,15 @@ function bounce(mesh:Mesh|undefined,hair:boolean){
         float dark = 1.0 - smoothstep(.022,.13,base.r);
         float satin = smoothstep(.34,.96,keySide);
         float fibre = min(1.,base.g*21.0);
+        // The stroke island is left of the packed skin and above the eye.
+        // Keep the secondary reflection off the brows, lashes and stubble.
+        float wave = 0.;
+        #ifdef USE_MAP
+          wave = step(vMapUv.x,.104) * step(.40,vMapUv.y) * step(vMapUv.y,.77);
+        #endif
+        float sweep = wave * (.019 + .174 * satin) * (.34 + .89 * fibre);
         outgoingLight += vec3(.58,.72,1.) * light * dark * shade
-          * (.016+.115*satin) * (.29+.93*fibre) * smoothstep(.04,.42,faceOn);
+          * ((.016+.115*satin) * (.29+.93*fibre) + sweep) * smoothstep(.04,.42,faceOn);
         `:''}
       }
       #include <opaque_fragment>`);

@@ -741,3 +741,9 @@ The isolated game build subsequently passed with the large chunk warning. The [p
 ## 2 January, 01:35 Pacific. Full sequence
 
 [Thirty seconds](review/face-58/Chad-30s.mp4) with the revised waves. I checked the decoded frame count and inspected the 600 small frames in order. The review records the staged car and fixed jacket limitations. The night comparison is still rendering.
+
+## 2 January, 01:48 Pacific. Club reflection
+
+The [latest night study](review/face-58/three.jpg) keeps the face response and adds a separate strand reflection. I reviewed noon, sunset and night for both settings, then checked the records and the source mask. I chose the third image. The two downloads in the review are under 20 MB each. Each entry was unpacked and checked byte for byte.
+
+NEXT. Finish the final game59 build and package fault checks. Do not open the preview by default. Independent likeness, movement, phone and integration checks remain outstanding.

@@ -1,3 +1,4 @@
+Original suit and injected faults
 Idle pose, skull to floor 1870.53 mm, heads high 7.87 shoulder joint spacing 447.6 mm
 L idle fingertip 733.25 mm, fraction down thigh 0.543
 R idle fingertip 733.72 mm, fraction down thigh 0.528
@@ -31,6 +32,8 @@ Heel and toe held below 5 mm for at least four ticks. Flat travel is midpoint di
 Flat readings include landing. Ground checked at 60 Hz. Clothing and sections every fourth frame plus every tick during sprint, braking and the seat transfer windows. No occlusion or continuous collision tests.
 Bone length error from bind position 0 mm. No test of unseen skin beneath solid sleeve/leg geometry, accessories, other clothes or lower detail.
 Self-test rejected elbow collapse, 6 mm shirt breach, trapped hand vertex and 11 mm floor breach.
+
+Outfit and fallback tests, including injected faults
 PASS coastline_tee
 PASS orange_grove_tee
 PASS nightwave_bomber

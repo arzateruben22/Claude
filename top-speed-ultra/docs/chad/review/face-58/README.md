@@ -44,3 +44,21 @@ A throwaway copy based on 65b3b8bd5 built the standalone club at 4,606,810 bytes
 The Rossini and its door rig are staged for the camera. The driver steps out, brings his hands to his jacket button, walks, waves, forms two lines of silent speech, runs, slows down and checks his watch. The jacket stays in its cut throughout the button gesture. This sequence does not measure the cost or timing of a live transition.
 
 The simulation ran at 60 Hz. The silent H.264 film decodes to 600 frames at 20 fps, 832 by 468, 30 seconds. All 600 input pictures were distinct. I inspected two 300-frame sheets and selected larger views. The small frames establish the timing and silhouette. They cannot certify every fingertip or contact point.
+
+## Download and compare
+
+[Viewer, GLB and both films](Chad-3D.zip) · [Original pictures and lighting comparisons](Chad-Portraits.zip) · [Verification](review.txt)
+
+Extract both archives before opening them. Chad.html has the interactive controls. The GLB contains four neutral skinned scenes. Use the viewer or the films for motion. The second download contains the rooftop portraits and six 390 by 844 venue captures. The studio and game lighting are intentionally different.
+
+![Previous version, first bounce, final hair reflection](three.jpg)
+
+At 22:00 in the standalone club the earlier driver loses almost the entire crest in shadow. The middle image adds the face and neck bounce. The final one picks up cool reflections along the individual sweeps. The last two images use the same mesh and camera. The middle and right forehead and cheek stay close. The median code value on the crest rises from 6.2 to 12.8 and the cheek stays at 53.4. Moving clouds and small differences in timing make comparison with the oldest version less controlled. See [pixel samples](exposure.txt).
+
+The final shader samples the packed strand area only. No extra material, image, light or draw. [Mesh checks](lighting-tests.txt) distinguish the individual hair coordinates from all other vertex ranges. The far mesh has no independent portrait shader. The first check expected a separate head there and failed. The corrected test checks that the merged far shader excludes the effect.
+
+[Day, sunset and night](venue.jpg) · [Earlier and latest night renders](night.jpg) · [Ultra data](ultra/frames.json) · [Retro data](retro/frames.json)
+
+These are actual standalone venue renders with cached maps. For the final comparison the candidate shader text was substituted directly in the compiled club and the same change applied to the source. The Retro renderer process recorded success. Its surrounding shell reported an inconsistent exit status, so the saved records were independently checked for actor selection, time, feet, contacts, lamp response and errors. The corresponding night screenshots were inspected. Three delayed Retro starts and one delayed Ultra start during the study used the original driver as intended. None of the captures establishes a cold-start guarantee.
+
+The forelock is still tidier than the reference. The stylized cheek and ear read more clearly on the roof than in the club. Retro has a coarse hair part, the sunset is hot on the collar, and the lower suit remains dark at night. The original character is still the default.

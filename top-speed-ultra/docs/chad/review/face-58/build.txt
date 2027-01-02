@@ -1,4 +1,4 @@
-
+Isolated game build, packaged driver and deliberate failures
 > top-speed-ultra@0.1.0 build
 > node scripts/levels.mjs && tsc --noEmit -p tsconfig.game.json && vite build && node scripts/single-file.mjs
 
