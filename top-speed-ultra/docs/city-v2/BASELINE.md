@@ -75,3 +75,21 @@ Each Node or browser name represents `node tests/anaheim-<name>.mjs`, except for
 The default approach check passed. The default budget check failed to start in Anaheim. With the town explicitly open, budget passed preset switching and recovery, and card passed with the activity routes available. The owner paused work on a separate mode. Its regression remains visible as NOT RUN and excluded from unattended execution during the pause.
 
 On 1 January I repeated the drive-through check using the original frozen game. The runs starting on 102 and 899 failed with the release closures. With only the test street switch on, the same six drives passed without a flagged route. Check both states again after integration.
+
+## Complete original camera matrix
+
+The [384 rows](before.csv) are from a single standalone build, identified by its hash in the [summary](before-summary.json). The first capture pass produced 21 photos in which the engine advanced the car after placing it. I kept the raw files and repeated the affected views with the car held. The position audit accepted 384 of 384 in the aligned set using 1 cm and 0.001 rad tolerance. The recording column identifies each repeat. Each PNG is a 3× phone screenshot. The canvas columns give the internal drawing resolution, which can be smaller.
+
+| Original peak across 192 views each | Ultra | Retro |
+| --- | ---: | ---: |
+| Draw calls | 380 | 194 |
+| Triangles | 1,127,177 | 339,370 |
+| Renderer textures | 102 | 41 |
+| Programs | 242 | 182 |
+| Modelled GPU bytes | 295,699,198 | 174,286,456 |
+| JS heap bytes | 568,027,146 | 801,685,358 |
+| Median on the software renderer, ms | 10,131.75 | 2,451.08 |
+
+Figures are separate maxima. The game counters include mirror and probe work but omit some subsequent effects. Peak GPU tracking starts after placement, so it cannot establish a peak during tile construction. The host used software graphics with concurrent jobs. The frame timings must never be used as phone FPS. The earlier texture-count anomaly still needs an on-device check.
+
+To export the table again after selecting and validating all camera poses, run `node tools/city-v2/station-table.mjs aligned docs/city-v2/before.csv`.

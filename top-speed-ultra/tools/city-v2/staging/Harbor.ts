@@ -5,7 +5,7 @@ import type { Batch } from '../StreetMesh';
 import type { StreetGraph } from '../StreetGraph';
 import { edge, type Lot, Wall } from './Wall';
 import { diner } from './Diner';
-import { motel } from './Motel';
+import { motelParts } from './Motel';
 import { produce } from './Market';
 import { miramar,miramarGuests } from './Miramar';
 import { retroFront } from './RetroFront';
@@ -212,10 +212,16 @@ export function prepareHotel(graph:StreetGraph,ctor:typeof Batch,needed:boolean)
     work.shell.harborDetail=true;
     hotels.set(graph,work);
   }
-  advance(work);
+  return advance(work);
 }
 
 export function harborBuilding(b:Batch,data:number[],ultra:boolean,graph?:StreetGraph){
+  const job=harborParts(b,data,ultra,graph,false);
+  for(;;){const step=job.next();if(step.done)return step.value;}
+}
+
+export function* harborParts(b:Batch,data:number[],ultra:boolean,graph:StreetGraph|undefined,idle:boolean){
+
   const lot=lots.get(data[0]*1e6+data[1]);
   if(!lot)return false;
   if(lot.id===3867 && ultra)miramarGuests(b,lot);
@@ -225,13 +231,21 @@ export function harborBuilding(b:Batch,data:number[],ultra:boolean,graph?:Street
       hotels.delete(graph);
       if(ultra){
         while(advance(work)){ /* direct relocation can consume a partial shell */ }
+        if(idle)yield;
         b.hotelShell(work.shell);
         return true;
       }
     }
   }
-  if(lot.id===3869){diner(b,lot,ultra);dinerWalk(b,ultra);}
-  else if(lot.id===3868){motel(b,lot,ultra);motelCourt(b,ultra);}
+  if(lot.id===3869){
+    diner(b,lot,ultra);
+    if(idle)yield;
+    dinerWalk(b,ultra);
+  }else if(lot.id===3868){
+    yield* motelParts(b,lot,ultra,idle);
+    if(idle)yield;
+    yield* motelCourt(b,ultra,idle);
+  }
   else {
     const style=finishOf(lot);
     if(!ultra){
@@ -241,6 +255,7 @@ export function harborBuilding(b:Batch,data:number[],ultra:boolean,graph?:Street
     }
     roofDeck(b,lot,lot.h*.1-.64);
     for(let i=0;i<lot.p.length/2;i++){
+      if(idle && i>0 && !(i&7))yield;
       let w=edge(b,lot,i);
       if(lot.id===5637&&(i===0||i===7)){
         // Chamfer the lower pier under the unbroken roof at the drive.

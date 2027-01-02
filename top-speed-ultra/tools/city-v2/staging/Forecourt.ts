@@ -141,7 +141,7 @@ export function dinerWalk(b:Batch,ultra:boolean) {
   visitor(b,-7831.82,-8425.58,.065,-2.29,20,{pose:'wait',fairOnly:true,lamp:south});
 }
 
-export function motelCourt(b:Batch,ultra:boolean) {
+export function* motelCourt(b:Batch,ultra:boolean,idle:boolean) {
   slab(b,-7821.15,-8491,39.6,70.22,-.018,0x6e6460);
   slab(b,-7846.42,-8463.8,14.88,16.02,-.021,0xa4917b);
   slab(b,-7856.97,-8463.7,9.08,15.93,-.025,0x8e8277);
@@ -177,7 +177,9 @@ export function motelCourt(b:Batch,ultra:boolean) {
   visitor(b,-7851.67,-8469.12,.056,1.09,14,{pose:'look',fairOnly:true,lamp:office});
   visitor(b,-7850.32,-8468.42,.056,-2.05,3,{pose:'talk',fairOnly:true,lamp:office});
   visitor(b,-7854.15,-8516.28,-.007,0,12,{walk:8.65,bag:'pack',lamp:[-7854.67,-8508.2]});
+  if(idle)yield;
   parking(b,-7833.58,-8475.47,6,ultra,34);
   parking(b,-7838.62,-8522.42,10,ultra,102);
+  if(idle)yield;
   parking(b,-7832.89,-8461.4,7,ultra,21);
 }

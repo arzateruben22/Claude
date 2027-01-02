@@ -338,12 +338,16 @@ function passage(b:Batch,p:number[][],ultra:boolean) {
 }
 
 export function motel(b:Batch,lot:Lot,ultra:boolean) {
+  motelParts(b,lot,ultra,false).next();
+}
+export function* motelParts(b:Batch,lot:Lot,ultra:boolean,idle:boolean) {
   const p:number[][]=[];
   for(let i=0;i<lot.p.length;i+=2)p.push([(lot.x+lot.p[i])/10,(lot.z+lot.p[i+1])/10]);
   const high=lot.h/10,eave=high-1.31;
   roof(b,p,eave,high);
   passage(b,p,ultra);
   for(let i=0;i<p.length;i++){
+    if(idle && (i===0 || i===8 || i===13 || i===22 || i===23 || i===28 || i===34))yield;
     const [ax,az]=p[i],[cx,cz]=p[(i+1)%p.length];
     const w=Math.hypot(cx-ax,cz-az),half=w/2;
     const f=plane(b,(cx+ax)/2,(cz+az)/2,Math.atan2(cz-az,ax-cx));
@@ -423,5 +427,6 @@ export function motel(b:Batch,lot:Lot,ultra:boolean) {
       }
     });
   }
+  if(idle)yield;
   marquee(b,p[23][0]+5.66,p[23][1]+7.38,ultra);
 }

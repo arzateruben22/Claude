@@ -2,6 +2,7 @@ import { harborRange } from './HarborZone';
 
 type Build = typeof import('./Harbor')['harborBuilding'];
 export let harborBuilding:Build|undefined;
+export let harborParts:typeof import('./Harbor')['harborParts']|undefined;
 export let prepareHotel:typeof import('./Harbor')['prepareHotel']|undefined;
 let loading:Promise<void>|undefined;
 
@@ -15,6 +16,7 @@ export function approachHarbor(x:number,z:number) {
   return loading ??= import('./Harbor').then(module=>{
     harborBuilding=module.harborBuilding;
     prepareHotel=module.prepareHotel;
+    harborParts=module.harborParts;
   },()=>{
     // A failed network fetch must not start a new request every frame.
     // Retain the original buildings for the rest of this page session.

@@ -1,0 +1,232 @@
+{
+  "before": {
+    "game": {
+      "gameBytes": 28157986,
+      "gzipBytes": 17077814,
+      "hash": "ff7665c77980ea4b9710e11e791528b227d8a4298344efca8afb6b82999ddbf1"
+    },
+    "summary": {
+      "ultra": {
+        "all": {
+          "frames": 192,
+          "medianMs": 10131.750000001863,
+          "calls": {
+            "value": 380,
+            "name": "harbor-01-golden-ultra-wide"
+          },
+          "tris": {
+            "value": 1127177,
+            "name": "harbor-01-golden-ultra-wide"
+          },
+          "gpuBytes": {
+            "value": 295699198,
+            "name": "diamond-11-noon-ultra-tall"
+          },
+          "peakBytes": {
+            "value": 295699198,
+            "name": "diamond-11-noon-ultra-tall"
+          },
+          "textures": {
+            "value": 102,
+            "name": "harbor-01-night-ultra-wide"
+          },
+          "programs": {
+            "value": 242,
+            "name": "harbor-02-noon-ultra-wide"
+          },
+          "heapBytes": {
+            "value": 568027146,
+            "name": "diamond-05-noon-ultra-tall"
+          },
+          "frameMs": {
+            "value": 47508.39999999851,
+            "name": "harbor-11-night-ultra-wide"
+          }
+        },
+        "harbor": {
+          "frames": 96,
+          "medianMs": 9151.675000000745,
+          "calls": {
+            "value": 380,
+            "name": "harbor-01-golden-ultra-wide"
+          },
+          "tris": {
+            "value": 1127177,
+            "name": "harbor-01-golden-ultra-wide"
+          },
+          "gpuBytes": {
+            "value": 285599841,
+            "name": "harbor-01-noon-ultra-tall"
+          },
+          "peakBytes": {
+            "value": 285599841,
+            "name": "harbor-01-noon-ultra-tall"
+          },
+          "textures": {
+            "value": 102,
+            "name": "harbor-01-night-ultra-wide"
+          },
+          "programs": {
+            "value": 242,
+            "name": "harbor-02-noon-ultra-wide"
+          },
+          "heapBytes": {
+            "value": 490541720,
+            "name": "harbor-12-noon-ultra-tall"
+          },
+          "frameMs": {
+            "value": 47508.39999999851,
+            "name": "harbor-11-night-ultra-wide"
+          }
+        },
+        "diamond": {
+          "frames": 96,
+          "medianMs": 10885.499999998137,
+          "calls": {
+            "value": 365,
+            "name": "diamond-12-wet-ultra-wide"
+          },
+          "tris": {
+            "value": 830651,
+            "name": "diamond-12-golden-ultra-wide"
+          },
+          "gpuBytes": {
+            "value": 295699198,
+            "name": "diamond-11-noon-ultra-tall"
+          },
+          "peakBytes": {
+            "value": 295699198,
+            "name": "diamond-11-noon-ultra-tall"
+          },
+          "textures": {
+            "value": 102,
+            "name": "diamond-01-night-ultra-wide"
+          },
+          "programs": {
+            "value": 242,
+            "name": "diamond-01-noon-ultra-wide"
+          },
+          "heapBytes": {
+            "value": 568027146,
+            "name": "diamond-05-noon-ultra-tall"
+          },
+          "frameMs": {
+            "value": 40960.85000000149,
+            "name": "diamond-11-wet-ultra-tall"
+          }
+        }
+      },
+      "retro": {
+        "all": {
+          "frames": 192,
+          "medianMs": 2451.0750000000116,
+          "calls": {
+            "value": 194,
+            "name": "harbor-04-golden-retro-wide"
+          },
+          "tris": {
+            "value": 339370,
+            "name": "harbor-01-golden-retro-wide"
+          },
+          "gpuBytes": {
+            "value": 174286456,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "peakBytes": {
+            "value": 174286456,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "textures": {
+            "value": 41,
+            "name": "harbor-01-golden-retro-wide"
+          },
+          "programs": {
+            "value": 182,
+            "name": "harbor-01-night-retro-tall"
+          },
+          "heapBytes": {
+            "value": 801685358,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "frameMs": {
+            "value": 12098.80000000447,
+            "name": "harbor-03-golden-retro-wide"
+          }
+        },
+        "harbor": {
+          "frames": 96,
+          "medianMs": 2487.25,
+          "calls": {
+            "value": 194,
+            "name": "harbor-04-golden-retro-wide"
+          },
+          "tris": {
+            "value": 339370,
+            "name": "harbor-01-golden-retro-wide"
+          },
+          "gpuBytes": {
+            "value": 162956297,
+            "name": "harbor-01-noon-retro-wide"
+          },
+          "peakBytes": {
+            "value": 162956297,
+            "name": "harbor-01-noon-retro-wide"
+          },
+          "textures": {
+            "value": 41,
+            "name": "harbor-01-golden-retro-wide"
+          },
+          "programs": {
+            "value": 182,
+            "name": "harbor-01-night-retro-tall"
+          },
+          "heapBytes": {
+            "value": 586159096,
+            "name": "harbor-11-noon-retro-wide"
+          },
+          "frameMs": {
+            "value": 12098.80000000447,
+            "name": "harbor-03-golden-retro-wide"
+          }
+        },
+        "diamond": {
+          "frames": 96,
+          "medianMs": 2360.125000000058,
+          "calls": {
+            "value": 188,
+            "name": "diamond-03-golden-retro-wide"
+          },
+          "tris": {
+            "value": 307149,
+            "name": "diamond-12-golden-retro-tall"
+          },
+          "gpuBytes": {
+            "value": 174286456,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "peakBytes": {
+            "value": 174286456,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "textures": {
+            "value": 39,
+            "name": "diamond-12-golden-retro-tall"
+          },
+          "programs": {
+            "value": 180,
+            "name": "diamond-01-noon-retro-wide"
+          },
+          "heapBytes": {
+            "value": 801685358,
+            "name": "diamond-11-noon-retro-wide"
+          },
+          "frameMs": {
+            "value": 9361.5,
+            "name": "diamond-04-night-retro-tall"
+          }
+        }
+      }
+    }
+  },
+  "phoneFPS": "NOT PROVEN"
+}

@@ -44,39 +44,29 @@
    const near = d[Math.max(0, Math.min(d.length - 1, Math.round(s / 20)))];
    return near >= LOW_REACH ? 0 : (near < 110 ? 3 : 2) + [0, 1, 2, 1, 0, 1][(seed >>> 2) % 6];
  }
-@@ -137,16 +142,16 @@
- interface Raw { plans:Map<number, FrontPlan>; rects:Map<number, Rect> }
- const RAW = new WeakMap<StreetGraph, Map<number, Raw>>();
- /** a tile's walls before they make room for each other: only the map decides them, so every neighbour works out the same */
--function rawWalls(g:StreetGraph, id:number) {
--  let all = RAW.get(g); if (!all) RAW.set(g, all = new Map());
-+function rawWalls(g:StreetGraph, id:number, local?:Lows) {
-+  let all = local ? new Map<number,Raw>() : RAW.get(g); if (!all) RAW.set(g, all = new Map());
-   let r = all.get(id);
-   if (!r) {
-     r = { plans: new Map(), rects: new Map() };
-     if (id !== CLAUDINA) {
-       let ctx:Ctx | null = null, L:number[] = [];
--      for (const road of g.cells.get(id) ?? []) if (road.label && (WALLED.test(road.label) || lows(g, road)) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
-+      for (const road of g.cells.get(id) ?? []) if (road.label && (WALLED.test(road.label) || lows(g, road, local)) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
-         if (!ctx) { ctx = tileCtx(g, id); L = lanesOf(id); }
--        planWalls(r.plans, g, id, road, ctx, L);
-+        planWalls(r.plans, g, id, road, ctx, L, local);
-       }
-       for (const [k, f] of r.plans) r.rects.set(k, { ...wallRect(f.road, f.side, f.s, f.wall!.air, f.wall!.deep), low: !!f.wall!.low });
-     }
-@@ -192,11 +197,37 @@
+@@ -192,11 +197,52 @@
    }
    return out;
  }
 +// A nearby sample proves a low wall is eligible. Leaving out distant
 +// streets can only miss a wall, never add one. Storey count cannot change
 +// its footprint. Keep this subset out of the graph's normal caches.
-+function localWalls(g:StreetGraph, id:number) {
-+  if (RAW.get(g)?.has(id) || LOWS.has(g)) return rawWalls(g,id);
-+  const cells:Link[][] = [];
-+  for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) cells.push(g.cells.get(id+i+j*1000) ?? []);
-+  return rawWalls(g,id,wallGrid(cells));
++function* localRects(g:StreetGraph,id:number,ctx:Ctx,lanes:number[],idle:boolean) {
++  const known=RAW.get(g)?.get(id);
++  if(known)return Array.from(known.rects.values());
++  let local=LOWS.get(g);
++  if(!local){
++    const cells:Link[][] = [];
++    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)cells.push(g.cells.get(id+i+j*1000) ?? []);
++    local=wallGrid(cells);
++  }
++  const plans=new Map<number,FrontPlan>();
++  for(const road of g.cells.get(id) ?? []){
++    if(!road.label || road.departure || road.arrival || isVenueRoad(road.label))continue;
++    if(idle)yield;
++    if(WALLED.test(road.label) || lows(g,road,local))planWalls(plans,g,id,road,ctx,lanes,local);
++  }
++  return Array.from(plans.values(),f=>wallRect(f.road,f.side,f.s,f.wall!.air,f.wall!.deep));
 +}
 +// Check tile ownership on the straight verge and coverage at the actual
 +// flared width, exactly as the later survey replacement does. Only suppress
@@ -96,7 +86,11 @@
 +}
  /** the tile's fronts: which slots of which streets take one, and how much of each (called before the planting) */
 -export function planFrontage(b:Batch, g:StreetGraph, id:number) {
-+export function planFrontage(b:Batch, g:StreetGraph, id:number, survey=false):Map<number,FrontPlan> {
++export function planFrontage(b:Batch,g:StreetGraph,id:number,survey=false):Map<number,FrontPlan> {
++  const work=frontParts(b,g,id,survey,false);
++  for(;;){const step=work.next();if(step.done)return step.value;}
++}
++export function* frontParts(b:Batch,g:StreetGraph,id:number,survey:boolean,idle:boolean):Generator<void,Map<number,FrontPlan>> {
    const out = new Map<number, FrontPlan>();
    if (id === CLAUDINA) return out;
 -  for (const [k, f] of settledWalls(g, id)) out.set(k, f);
@@ -105,7 +99,7 @@
    let round:Rect[] | null = null;
    let ctx:Ctx | null = null, L:number[] | null = null;
    for (const road of g.cells.get(id) ?? []) {
-@@ -209,6 +240,10 @@
+@@ -209,6 +255,10 @@
        if (out.has(frontKey(road.id, side, slot))) continue;           // (a low house stands here)
        const c = p.at(s, side * (w + FRONT));
        if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
@@ -116,14 +110,14 @@
        ctx ??= ctxOf(b, g, id); L ??= lanesOf(id);
        if (wallGap(ctx, c.x, c.z) < DEEP + 1) continue;
        // the clear runs of the slot, sampled at the front line and at the back; a tree's slot is two halves
-@@ -227,11 +262,16 @@
+@@ -227,11 +277,16 @@
          for (const d of ds) if (good(d)) { if (Number.isNaN(a)) a = d; if (d - a > best[1] - best[0]) best = [a, d]; } else a = NaN;
          if (best[1] - best[0] < 4) continue;
          // nothing to hide: no building within 6 m behind the fronts' backs
 -        round ??= wallsRound(g, id).map(([, r]) => r);
 +        // A local raw wall is a sufficient veto. If any ordinary stall
 +        // could fit, use the full planner including all neighbour walls.
-+        round ??= covered ? Array.from(localWalls(g,id).rects.values()) : wallsRound(g, id).map(([, r]) => r);
++        round ??= covered ? yield* localRects(g,id,ctx,L,idle) : wallsRound(g, id).map(([, r]) => r);
          const own = wallRect(road, side, s, [best[0] - 0.7, best[1] + 0.7], DEEP);
          if (round.some((r) => meet(own, r, 0))) continue;   // (no stall inside a tall wall round the corner)
          const mid = p.at(s + (best[0] + best[1]) / 2, side * (w + FRONT + DEEP));
@@ -135,7 +129,7 @@
        }
        if (!runs.length) continue;
        out.set(frontKey(road.id, side, slot), { road, side, slot, s, runs, seed });
-@@ -240,14 +280,14 @@
+@@ -240,14 +295,14 @@
    return out;
  }
  /** (the canyon) the walls of a street: every slot of it, and the short one each link leaves at its end */
@@ -559,13 +553,14 @@
    // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across
 --- a/top-speed-ultra/src/game/anaheim/District.ts
 +++ b/top-speed-ultra/src/game/anaheim/District.ts
-@@ -1,3 +1,5 @@
+@@ -1,3 +1,6 @@
++import { HarborAhead } from './city-v2/HarborAhead';
 +import { approachHarbor, prepareHotel } from './city-v2/HarborLoader';
 +import { harborRange,pavingWet } from './city-v2/HarborZone';
  import { forgetStreets } from './KitRules';
  import type { Banner } from './Banners';
  import * as THREE from 'three';
-@@ -6,11 +8,11 @@
+@@ -6,11 +9,11 @@
  import { Path, ORIGIN } from '../world/Path';
  import { clamp } from '../util';
  import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
@@ -579,7 +574,7 @@
  import { NeonSigns, type NeonSign, type Glint } from './Neon';
  import { Mirror, MIRROR_LAYER } from './Mirror';
  import { BOWL } from './TowerPlan';
-@@ -68,7 +70,7 @@
+@@ -68,7 +71,7 @@
    // Look up the actual directed approach, using the same clock and stop
    // stripe as the visible signal. A longer queue needs a stopped leader.
    sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
@@ -588,7 +583,7 @@
      if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
      if (path!==this.sprintPath) {
        this.sprintPath=path;
-@@ -272,6 +274,7 @@
+@@ -272,6 +275,7 @@
    readonly night = { value:0 };
    readonly detail = { value:false };
    // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
@@ -596,15 +591,68 @@
    readonly look = cityLook(() => this.fast || this.detail.value);
    neon: NeonSigns | null = null;
    private readonly signs = new Map<number,NeonSign[]>();
-@@ -378,6 +381,7 @@
+@@ -293,6 +297,7 @@
+   // The stadium is visible beyond the ordinary tile window. Carry it in one
+   // resident batch, moving it only when that batch leaves the window.
+   private bowlTile?:number;
++  private ahead?:HarborAhead;
+   private cx = Infinity;
+   private cz = Infinity;
+
+@@ -322,17 +327,22 @@
+   // This only refines visibility. The tile remains a single GPU batch.
+   private readonly limits = new WeakMap<THREE.BufferGeometry, THREE.Box3[]>();
+   private tileBounds(id:number, geo:THREE.BufferGeometry) {
++    const parts=this.computeBounds(id,geo,false);
++    for(;;){const step=parts.next();if(step.done)return step.value;}
++  }
++  private *computeBounds(id:number,geo:THREE.BufferGeometry,idle:boolean) {
+     const boxes=[new THREE.Box3(),new THREE.Box3(),new THREE.Box3(),new THREE.Box3()];
+     const j=Math.round(id/1000), x=(id-j*1000)*TILE, z=j*TILE;
+-    const p=geo.getAttribute('position'), idx=geo.index!;
+-    const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
+-    for(let k=0;k<idx.count;k+=3) {
+-      a.fromBufferAttribute(p,idx.getX(k));
+-      b.fromBufferAttribute(p,idx.getX(k+1));
+-      c.fromBufferAttribute(p,idx.getX(k+2));
+-      const region=Math.max(a.x,b.x,c.x)>x+TILE ? 1 : Math.min(a.x,b.x,c.x)<x ? 2 :
+-        Math.min(a.z,b.z,c.z)<z || Math.max(a.z,b.z,c.z)>z+TILE ? 3 : 0;
+-      boxes[region].expandByPoint(a).expandByPoint(b).expandByPoint(c);
++    const p=geo.getAttribute('position').array, idx=geo.index!.array;
++    for(let k=0;k<idx.length;k+=3) {
++      if(idle && k>0 && k%12288===0)yield;
++      const a=3*idx[k],b=3*idx[k+1],c=3*idx[k+2];
++      const loX=Math.min(p[a],p[b],p[c]),hiX=Math.max(p[a],p[b],p[c]);
++      const loZ=Math.min(p[a+2],p[b+2],p[c+2]),hiZ=Math.max(p[a+2],p[b+2],p[c+2]);
++      const region=hiX>x+TILE ? 1 : loX<x ? 2 : loZ<z || hiZ>z+TILE ? 3 : 0;
++      const {min,max}=boxes[region];
++      min.x=Math.min(min.x,loX);min.y=Math.min(min.y,p[a+1],p[b+1],p[c+1]);min.z=Math.min(min.z,loZ);
++      max.x=Math.max(max.x,hiX);max.y=Math.max(max.y,p[a+1],p[b+1],p[c+1]);max.z=Math.max(max.z,hiZ);
+     }
+     const used=boxes.filter(box=>!box.isEmpty());
+     this.limits.set(geo,used);
+@@ -376,31 +386,56 @@
+     this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base+this.lift, 0,0,1,-ORIGIN.z, 0,0,0,1);
+     this.group.matrixWorldNeedsUpdate = true;
      const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
++    if(this.ahead && (!this.detail.value || harborRange(x,z)>1050)) {
++      this.ahead.dispose();this.ahead=undefined;
++    }
      if (cx !== this.cx || cz !== this.cz) {
        this.cx = cx; this.cz = cz;
 +      void approachHarbor(x,z);
        this.wanted.clear();
        for (let radius=0; radius<=2; radius++) {
          for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
-@@ -388,19 +392,32 @@
+       }
+       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
++        if(this.ahead && mesh.userData.harborDetail && id!==this.bowlTile){
++          const g=this.ahead.remember(id,mesh,this.junctions.get(id)!,this.banners.get(id),cx,cz);
++          const boxes=this.limits.get(mesh.geometry);
++          if(g && boxes)this.limits.set(g,boxes);
++        }
+         if (id===this.bowlTile) this.bowlTile=undefined;
+         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
          this.signs.delete(id); this.glints.delete(id);
        }
      }
@@ -624,10 +672,12 @@
      this.wasDay = day; this.wasLeaf = leaf;
 -    if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
 +    if (this.wanted.size === this.active.size) {
-+      // Never compete with a new tile in the same tick. Begin the large
-+      // hotel while its tile is still beyond this district's outer ring.
-+      if (prepareHotel) prepareHotel(this.graph,Batch,this.detail.value &&
-+        !this.wanted.has(-53050) && harborRange(x,z)<=1050);
++      // One fully populated window. Use a little of this tick for the
++      // next row. Never do this on a tick that needs a new live tile.
++      if (prepareHotel && this.detail.value && harborRange(x,z)<=1050) {
++        this.ahead ??= new HarborAhead(this.graph,this.mat,(id,geo)=>this.computeBounds(id,geo,true));
++        this.ahead.advance(cx,cz,this.wanted);
++      }
 +      this.plant(); this.lights?.animate(this.time); return;
 +    }
      for (const id of this.wanted) if (!this.active.has(id)) {
@@ -636,11 +686,12 @@
        if (this.bowlTile===undefined &&
            Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
 -      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
-+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners,this.detail.value);
++      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners,this.detail.value,
++        this.bowlTile===id ? undefined : this.ahead?.take(id));
        if(banners.length) this.banners.set(id,banners);
        if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
        if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
-@@ -414,7 +431,7 @@
+@@ -414,7 +449,7 @@
      this.lights?.update(this.junctions,this.banners);
      this.lights?.animate(this.time);
      // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
@@ -649,10 +700,11 @@
      this.neon?.update(this.signs,this.glints,this.towerSet);
    }
 
-@@ -439,6 +456,7 @@
+@@ -439,6 +474,8 @@
      }
    }
    dispose() {
++    this.ahead?.dispose();this.ahead=undefined;
 +    prepareHotel?.(this.graph,Batch,false);
      this.group.removeFromParent();
      forgetStreets();
@@ -702,7 +754,8 @@
        else this.stops.set(path,[stop]);
 --- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
 +++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
-@@ -1,8 +1,14 @@
+@@ -1,8 +1,15 @@
++import type { HarborJob } from './city-v2/HarborAhead';
 +import { rememberPanels } from './city-v2/PanelOrder';
 +import { HARBOR_SHADE, HARBOR_CONTACT } from './city-v2/HarborShade';
 +import { harborBuilding } from './city-v2/HarborLoader';
@@ -711,31 +764,59 @@
  import { courtNear, padRoom } from './LotSurface';
  import { roadblocks } from './Roadblocks';
  import { ROOMS_GLSL } from './Rooms';
- import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
+-import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
++import { frontage, frontParts, planFrontage, rails, type FrontPlan } from './Frontage';
  import { STEP_U } from '../CabinStep';
 +import { harborReturns, harborTiles } from './HarborCorners';
  import { drawReturn } from './Turnaround';
  import { laneGuides, medianHatch, medianLine } from './LaneGuides';
  import { BAR_ROAD, isVenueRoad } from '../venue-names';
-@@ -45,6 +51,61 @@
+@@ -12,7 +19,7 @@
+ import type { Banner } from './Banners';
+ import * as THREE from 'three';
+ import { CITY_SKYLINE } from './Skyline';
+-import { blocks, rampGarden, streetside } from './Blocks';
++import { blocks, blockParts, rampGarden, streetside } from './Blocks';
+ import { ballpark } from './Ballpark';
+ import { bigR } from './RSign';
+ import { Path } from '../world/Path';
+@@ -31,20 +38,85 @@
+ // paint colours already turned to linear light (the same few hundred, thousands of faces)
+ const LINEAR=new Map<number,[number,number,number]>();
+ /** three's computeVertexNormals for an indexed geometry, the same sums on the plain arrays: a street tile is built while driving */
+-function vertexNormals(geo:THREE.BufferGeometry) {
++function* vertexNormals(geo:THREE.BufferGeometry,idle:boolean) {
+   const p=geo.getAttribute('position').array, ix=geo.index!.array, n=new Float32Array(p.length);
+   for (let i=0;i<ix.length;i+=3) {
++    if(idle && i>0 && i%18432===0)yield;
+     const a=ix[i]*3, b=ix[i+1]*3, c=ix[i+2]*3;
+     const cx=p[c]-p[b], cy=p[c+1]-p[b+1], cz=p[c+2]-p[b+2], ax=p[a]-p[b], ay=p[a+1]-p[b+1], az=p[a+2]-p[b+2];
+     const x=cy*az-cz*ay, y=cz*ax-cx*az, z=cx*ay-cy*ax;
+     n[a]+=x; n[a+1]+=y; n[a+2]+=z; n[b]+=x; n[b+1]+=y; n[b+2]+=z; n[c]+=x; n[c+1]+=y; n[c+2]+=z;
+   }
+   for (let i=0;i<n.length;i+=3) {
++    if(idle && i%36864===0)yield;
+     const k=1/(Math.sqrt(n[i]*n[i]+n[i+1]*n[i+1]+n[i+2]*n[i+2])||1);
+     n[i]*=k; n[i+1]*=k; n[i+2]*=k;
    }
    geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
  }
 +// Retro shares flat road corners only. In the full survey mark the
 +// mirror panels before welding. Identical packed attributes only, after
 +// lamp baking and normal quantisation. Every triangle stays in order.
-+function shareRoad(g:THREE.BufferGeometry,fine:number[],full=false) {
++function* shareRoad(g:THREE.BufferGeometry,fine:number[],full=false,idle=false) {
 +  if(!full && !fine.length)return;
 +  const a=g.attributes as Record<string,THREE.BufferAttribute>;
 +  const p=a.position.array as Float32Array, bits=new Uint32Array(p.buffer,p.byteOffset,p.length);
 +  const c=a.color.array,l=a.streetLamp.array,v=a.paving.array,s=a.skin.array,n=a.normal.array;
-+  const count=l.length, remap=new Uint32Array(count);
++  const count=l.length, Index=count<=65535 ? Uint16Array : Uint32Array, remap=new Index(count);
 +  let size=1;
 +  while(size<2*count)size*=2;
-+  const table=new Uint32Array(size);
++  const table=new Index(size);
 +  if(!full)for(const i of fine)remap[i]=1;
 +  let next=0;
 +  for(let i=0;i<count;i++){
++    if(idle && i>0 && !(i&4095))yield;
 +    const u=3*i;
 +    if(full || remap[i] || (p[u+1]===0 && v[i*2]>=8)){
 +      const h=Math.imul(bits[u],73856093)^Math.imul(bits[u+1],83492791)^Math.imul(bits[u+2],19349663);
@@ -755,11 +836,18 @@
 +  }
 +  if(next===count)return;
 +  const ix=g.index!.array;
++  if(idle)yield;
 +  if(full)rememberPanels(g);
-+  for(let i=0;i<ix.length;i++)ix[i]=remap[ix[i]];
++  for(let i=0;i<ix.length;i++){
++    if(idle && i>0 && !(i&32767))yield;
++    ix[i]=remap[ix[i]];
++  }
++  if(idle)yield;
 +  // Move left before slicing. Keep typed arrays separate in the hot
 +  // loop so each element read or write has a single numeric type.
-+  for(let i=0,j=0;i<count;i++)if(remap[i]===j){
++  for(let i=0,j=0;i<count;i++){
++    if(idle && i>0 && !(i&8191))yield;
++    if(remap[i]!==j)continue;
 +    if(i!==j){
 +      const u=3*i,t=3*j;
 +      p[t]=p[u];p[t+1]=p[u+1];p[t+2]=p[u+2];
@@ -779,7 +867,7 @@
  // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
  // and the group is translated by the floating origin when it changes.
  /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
-@@ -56,6 +117,23 @@
+@@ -56,6 +128,24 @@
  export const INSIDE = 8192;
  const ROOM = { room: 0, nx: 0, nz: 0 };
  export class Batch {
@@ -788,13 +876,14 @@
 +  // list and to preserve full precision before packing at tile completion.
 +  hotelShell(other:Batch){
 +    const start=this.light.length;
-+    append(this.pos,other.pos);append(this.rgb,other.rgb);
-+    append(this.light,other.light);append(this.skins,other.skins);append(this.paving,other.paving);
-+    append(this.indices,other.indices,start);append(this.trim,other.trim,start);
++    this.pos=this.pos.concat(other.pos);
++    this.rgb=this.rgb.concat(other.rgb);
++    this.light=this.light.concat(other.light);
++    this.skins=this.skins.concat(other.skins);
++    this.paving=this.paving.concat(other.paving);
++    for(const i of other.indices)this.indices.push(start+i);
++    for(const i of other.trim)this.trim.push(start+i);
 +    for(const lamp of other.lamps)this.lamps.push(lamp);
-+    function append(to:number[],from:number[],offset=0){
-+      for(let i=0;i<from.length;i++)to.push(from[i]+offset);
-+    }
 +  }
 +  harborDetail=false;
 +  harborPanels?:Banner[];
@@ -803,7 +892,20 @@
    fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
    private pos: number[] = [];
    private indices: number[] = [];
-@@ -178,7 +256,9 @@
+@@ -77,10 +167,10 @@
+   planted = new Float32Array(0);
+   // Position along the road and signed lane coordinate. Packed into
+   // four bytes per corner. Zero denotes ordinary architecture.
+-  private readonly paving:number[]=[];
++  private paving:number[]=[];
+   // Ultra leap 4: what a corner is made of, one byte, read by day on High and Ultra only (DayStreet.ts lists them), and
+   // the tile's plants for the leaf cards (Planting.ts).
+-  private readonly skins:number[]=[];
++  private skins:number[]=[];
+   skin = 0;
+   private roles:number[]=[];
+   readonly plants:number[]=[];
+@@ -178,7 +268,9 @@
    walls(seed:number,build:()=>void) {
      this.skin=16+Math.abs(seed)%60; this.roles=[];
      const tag=-2-(Math.abs(seed)%2000), lists=[this.indices,this.trim], from=lists.map(l=>l.length);
@@ -813,7 +915,7 @@
      this.skin=0;
      // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
      // tag is one value across the face; a flat piece on the ground stays ground)
-@@ -198,6 +278,8 @@
+@@ -198,6 +290,8 @@
    // Close-up trim is appended to the same index buffer as the kerb
    // strips. Beyond the existing tile range it costs no submitted faces.
    near(build:()=>void) {
@@ -822,7 +924,7 @@
      const saved=this.indices;
      this.indices=this.trim;
      try { build(); } finally { this.indices=saved; }
-@@ -394,6 +476,8 @@
+@@ -394,6 +488,8 @@
      this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
    }
    road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
@@ -831,7 +933,58 @@
      const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
      const join = road.arrival ?? road.departure;
      if (join) this.shoulder(road,id);
-@@ -564,7 +648,14 @@
+@@ -537,16 +633,16 @@
+     // (the R's neon keeps its code; its spare phase, -1, asks the vertex stage for the stadium's thinner haze)
+     for(let i=start;i<this.paving.length;i+=2) { if (this.paving[i]===1) this.paving[i+1]=-1; else this.paving[i]=-32768; }
+   }
+-  mesh(mat:THREE.Material) {
+-    // Bake the lamps into the same byte as the lit windows. The night uniform
+-    // fades both in, with no additional lights, shadow passes or draw calls.
+-    for (let i=0;i<this.light.length;i++) {
++  private bake(lo:number,hi:number){
++    for (let i=lo;i<hi;i++) {
+       const y = this.pos[i*3+1];
+       if (y < -0.051 || y > 0.2 || this.light[i]) continue;
+       const x = this.pos[i*3], z = this.pos[i*3+2];
+       let glow = 0;
+-      for (const lamp of this.lamps) {
+-        const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
++      for (let k=0;k<this.lamps.length;k++) {
++        const lamp=this.lamps[k],dx=lamp.x-x;
++        if(dx<=-22 || dx>=22)continue;
++        const d2 = dx*dx + (lamp.z-z)**2;
+         if (d2 < 484) glow = Math.max(glow,1-d2/484);
+       }
+       // A bright patch below the mast plus a softer skirt across the next
+@@ -556,18 +652,46 @@
+       const bounce=y < -0.04 ? 144 : 112;
+       this.light[i] = Math.round(bounce*skirt*(0.48+0.52*skirt*skirt));
+     }
++  }
++  mesh(mat:THREE.Material) {return complete(this.meshParts(mat,false));}
++  *meshParts(mat:THREE.Material,idle:boolean) {
++    // Bake the lamps into the same byte as the lit windows. The night uniform
++    // fades both in, with no additional lights, shadow passes or draw calls.
++    if(idle){
++      for(let i=0;i<this.light.length;){
++        if(i)yield;
++        // The road is first and has the most lamp tests. Most later
++        // corners are above the ground and only need the height test.
++        const end=Math.min(i+(i<8192 ? 2048 : 8192),this.light.length);
++        this.bake(i,end);
++        i=end;
++      }
++    }else this.bake(0,this.light.length);
++    if(idle)yield;
+     const geo = new THREE.BufferGeometry();
+     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
+     const colors=new Uint16Array(this.rgb.length);
+-    for(let i=0;i<colors.length;i++) colors[i]=Math.round(Math.min(1,this.rgb[i])*65535);
++    for(let i=0;i<colors.length;i++){
++      if(idle && i>0 && !(i&32767))yield;
++      colors[i]=Math.round(Math.min(1,this.rgb[i])*65535);
++    }
+     geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
      geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
      geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
      geo.setAttribute('skin',new THREE.Uint8BufferAttribute(this.skins,1));
@@ -846,38 +999,107 @@
 +    }else geo.setIndex(this.indices.concat(this.fine,this.trim));
      geo.userData.trimCount=this.trim.length;
      geo.userData.farCount=this.indices.length;
-     vertexNormals(geo);
-@@ -583,8 +674,10 @@
+-    vertexNormals(geo);
++    if(idle)yield;
++    yield* vertexNormals(geo,idle);
++    if(idle)yield;
+     // Round the road-facing concrete toward its top without another bevel
+     // strip. Neighbouring triangles then catch the same sky light.
+     const normal=geo.getAttribute('normal');
+@@ -581,10 +705,16 @@
+     }
+     // Faces have hard edges. Quantise only after rounding the barrier caps.
      const packed=new Int8Array(normal.array.length);
-     for(let i=0;i<packed.length;i++) packed[i]=Math.round(normal.array[i]*127);
+-    for(let i=0;i<packed.length;i++) packed[i]=Math.round(normal.array[i]*127);
++    for(let i=0;i<packed.length;i++){
++      if(idle && i>0 && !(i&32767))yield;
++      packed[i]=Math.round(normal.array[i]*127);
++    }
      geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
-+    if(this.harborPanels || compact)shareRoad(geo,this.fine,compact);
++    if(idle)yield;
++    if(this.harborPanels || compact)yield* shareRoad(geo,this.fine,compact,idle);
      const mesh = new THREE.Mesh(geo,mat);
      mesh.receiveShadow = true;
 +    if(this.surveyed) mesh.userData.harborDetail=this.harborDetail;
      mesh.userData.neon = spreadNames(this.neon);
      mesh.userData.glints = this.glints;
      mesh.userData.gates = this.gates;
-@@ -594,9 +687,16 @@
+@@ -594,10 +724,33 @@
      return mesh;
    }
  }
 -export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
-+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[],detail=false) {
++// Immediate placement and jumping across the map must still finish this
++// tick. The idle path uses exactly the same builders in the same order.
++function complete<T>(job:Generator<void,T>){
++  for(;;){const step=job.next();if(step.done)return step.value;}
++}
++export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[],detail=false,warm?:HarborJob) {
++  if(warm){
++    const mesh=warm.ready ?? complete(warm.steps!);
++    signals.push(...warm.signals);
++    banners.push(...warm.banners);
++    return mesh;
++  }
++  return complete(tileParts(graph,x,z,mat,signals,bowl,banners,detail,false));
++}
++export function* tileParts(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl:boolean,banners:Banner[],detail:boolean,idle:boolean) {
    const id = key(x+1,z+1), b = new Batch();
 -  b.fronts = planFrontage(b,graph,id);
 +  b.harborDetail=detail;
 +  if(!detail&&harborBuilding&&harborTiles.has(id))b.harborPanels=banners;
-+  b.fronts = planFrontage(b,graph,id,detail && !!harborBuilding && harborTiles.has(id));
++  const survey=detail && !!harborBuilding && harborTiles.has(id);
++  b.fronts = idle ? yield* frontParts(b,graph,id,survey,true) : planFrontage(b,graph,id,survey);
 +  // Remove the old procedurally added shops before allocating their props.
 +  for(const [k,f] of b.fronts){
 +    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
 +    if(inHarbor(q.x,q.z) || (f.wall && harborApproach(q.x,q.z)))b.fronts.delete(k);
 +  }
    for (const road of graph.cells.get(id) ?? []) {
++    if(idle)yield;
      const arms=road.departure ? [] : approaches(graph,road);
      b.road(road,id,graph,arms);
-@@ -683,6 +783,7 @@
+     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
+@@ -616,6 +769,7 @@
+       }
+       continue;
+     }
++    if(idle)yield;
+     streetside(b,road,id,graph,banners);
+     for (const a of arms) {
+       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
+@@ -628,7 +782,10 @@
+   }
+   courtGuidePosts(b,id);
+   forecourts(b,graph,id);
+-  blocks(b,id,graph,banners);
++  if(idle){
++    yield;
++    yield* blockParts(b,id,graph,banners,true);
++  }else blocks(b,id,graph,banners);
+   furniture(b,graph,id);
+   gates(b,graph,id);
+   roadblocks(b,graph,id);
+@@ -639,6 +796,7 @@
+   frontage(b,graph,id,b.fronts);
+   rails(b,graph,id);
+   spreadNames(b.neon);
++  if(idle)yield;
+   streetLife(b,graph,id);
+   b.planted=plantTrees(b,graph,id);
+   lampGlints(b,id);
+@@ -647,6 +805,10 @@
+   if (bowl) b.addStadium();
+   // Opaque geometry fills the depth buffer before the underlying ground.
+   b.ground(x,z);
++  if(idle){
++    yield;
++    return yield* b.meshParts(mat,true);
++  }
+   return b.mesh(mat);
+ }
+
+@@ -683,6 +845,7 @@
  export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
    const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
    mat.onBeforeCompile = shader => {
@@ -885,7 +1107,7 @@
      shader.uniforms.urbanNight = night;
      shader.uniforms.urbanDetail = ultra;
      shader.uniforms.urbanWet = look.wet;
-@@ -711,6 +812,7 @@
+@@ -711,6 +874,7 @@
          if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
        #endif`);
      shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
@@ -893,7 +1115,7 @@
        uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
        ${CITY_SKYLINE}
        ${DAY_GLSL}
-@@ -734,6 +836,7 @@
+@@ -734,6 +898,7 @@
        float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
        if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
        vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
@@ -901,7 +1123,7 @@
        float roomK = 0., wallShade = 1., leafK = 0.;
        if (street.x > 0. && street.x < 0.95) {
          float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
-@@ -899,7 +1002,19 @@
+@@ -899,7 +1064,19 @@
        }
        // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
        // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
@@ -922,7 +1144,7 @@
          float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
          vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
-@@ -920,7 +1035,242 @@
+@@ -920,7 +1097,242 @@
          // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
@@ -1166,7 +1388,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1360,9 @@
+@@ -1010,7 +1422,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -1176,7 +1398,7 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1049,6 +1401,7 @@
+@@ -1049,6 +1463,7 @@
        #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
        #include <lights_fragment_begin>
        #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -1184,7 +1406,7 @@
        reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
        .replace('#include <opaque_fragment>', `
        // Cool skylight separates silhouettes from the unlit stretches.
-@@ -1112,6 +1465,55 @@
+@@ -1112,6 +1527,55 @@
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
        }
@@ -1240,7 +1462,7 @@
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
        // light is added, most toward the horizon; Retro takes it in flat steps.
-@@ -1224,6 +1626,23 @@
+@@ -1224,6 +1688,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
@@ -1343,7 +1565,7 @@
 +++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
 @@ -1,3 +1,5 @@
 +import { inHarbor,harborApproach } from './city-v2/HarborZone';
-+import { harborBuilding } from './city-v2/HarborLoader';
++import { harborBuilding, harborParts } from './city-v2/HarborLoader';
  import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
  import { isVenueRoad } from '../venue-names';
  import { resort } from './Resort';
@@ -1420,21 +1642,26 @@
        totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
      }
    }
-@@ -568,7 +574,7 @@
+@@ -568,7 +574,10 @@
    }
  }
  export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
 -  for (const {seed,data} of outerRows(graph,id)) b.walls(seed,()=>building(b,graph,data,signs,true));
++  blockParts(b,id,graph,signs,false).next();
++}
++export function* blockParts(b:Batch,id:number,graph:StreetGraph,signs:Banner[],idle:boolean) {
 +  for (const {seed,data} of outerRows(graph,id)) if(!inHarbor(data[0]/10,data[1]/10)) b.walls(seed,()=>building(b,graph,data,signs,true));
    ballparkLots(b,id);
    const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
    if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
-@@ -576,6 +582,10 @@
+@@ -576,6 +585,12 @@
    if (id === CLAUDINA) b.venue(()=>cantina(b));
    if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
    for (const data of graph.lots.get(id) ?? []) {
-+    if(harborBuilding && inHarbor(data[0]/10,data[1]/10) && harborBuilding(b,data,b.harborDetail,graph)) {
++    if(harborBuilding && inHarbor(data[0]/10,data[1]/10) && (idle && harborParts ?
++      yield* harborParts(b,data,b.harborDetail,graph,true) : harborBuilding(b,data,b.harborDetail,graph))) {
 +      b.surveyed=true;
++      if(idle)yield;
 +      continue;
 +    }
      // Reserve both the backdrop and the open plaza it moved from, as on foot.
