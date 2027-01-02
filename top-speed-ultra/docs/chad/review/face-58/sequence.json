@@ -1,0 +1,21 @@
+{
+  "staging": "Studio, game driver, Rossini car and door rig. Fixed 60 Hz simulation.",
+  "video": {
+    "codec_name": "h264",
+    "width": 832,
+    "height": 468,
+    "pix_fmt": "yuvj420p",
+    "color_range": "pc",
+    "r_frame_rate": "20/1",
+    "duration": "30.000000",
+    "nb_read_frames": "600",
+    "side_data_list": [
+      {}
+    ]
+  },
+  "sourceFrames": 600,
+  "uniqueSourceImages": 600,
+  "identicalToPrevious": [],
+  "bytes": 5748798,
+  "sha256": "7f2c42dd1f89f82cf94134099dd2776796d704c93089f2979f30f2fc0de04631"
+}

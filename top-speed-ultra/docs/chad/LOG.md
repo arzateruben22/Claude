@@ -737,3 +737,7 @@ The geometry, imported GLB, texture, pose, wardrobe, fallback, viewer and shader
 NEXT. Finish the storefront captures on both settings, compare the shadow detail against 57, collect the package checks and inspect the freshly staged Rossini sequence. A real phone remains necessary for graphics memory and pacing. Leave activation to the owner.
 
 The isolated game build subsequently passed with the large chunk warning. The [package record](review/face-58/build.txt) includes five byte-identical maps and the deliberately broken package cases. A separate combined-source trial compiled the standalone bar. See the review for the three conflicts and limits. The first final Ultra capture missed the deadline. Its repeat selected the actual preview.
+
+## 2 January, 01:35 Pacific. Full sequence
+
+[Thirty seconds](review/face-58/Chad-30s.mp4) with the revised waves. I checked the decoded frame count and inspected the 600 small frames in order. The review records the staged car and fixed jacket limitations. The night comparison is still rendering.

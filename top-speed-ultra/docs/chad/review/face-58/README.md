@@ -36,3 +36,11 @@ The isolated production build passed with the existing chunk size warning. All f
 ## Integration rehearsal
 
 A throwaway copy based on 65b3b8bd5 built the standalone club at 4,606,810 bytes to the precision reported by Vite. It included earlier city, motion and driver snapshots, before the last wisps, later dialogue and pickup edits. Three files needed manual decisions. I kept the motion implementation of player history and its floor callback in the on-foot entry point. Regular people used the motion animator. The fitted driver imported its own copy of the earlier driver animator. The result is a compile experiment only. It does not verify interactions or the latest branch tips. No branches were merged.
+
+## Thirty seconds with the driver
+
+[Play the sequence](Chad-30s.mp4) · [Contact sheet](sequence.jpg) · [Frame counts and encoding](sequence.json)
+
+The Rossini and its door rig are staged for the camera. The driver steps out, brings his hands to his jacket button, walks, waves, forms two lines of silent speech, runs, slows down and checks his watch. The jacket stays in its cut throughout the button gesture. This sequence does not measure the cost or timing of a live transition.
+
+The simulation ran at 60 Hz. The silent H.264 film decodes to 600 frames at 20 fps, 832 by 468, 30 seconds. All 600 input pictures were distinct. I inspected two 300-frame sheets and selected larger views. The small frames establish the timing and silhouette. They cannot certify every fingertip or contact point.
