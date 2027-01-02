@@ -103,8 +103,13 @@ interface Foot {
   h: number;                                    // the foot's height over the floor now (m)
   pitch: number; pitch0: number;               // the foot's pitch now (heel up positive) and at lift-off
   err: number;
+  // Heights in world metres, held for the full swing and any repeated draw.
+  fromLevel: number; toLevel: number; stepDir: number;
+  support: number; split: boolean; clearanceY: number;
 }
-const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, flight: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0 });
+const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, flight: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0,
+  fromLevel: 0, toLevel: 0, stepDir: 0, support: NaN, split: false, clearanceY: NaN });
+const RISER = .09; // distinguish the 15 cm pavement lip from a shallow grade
 
 /** how a seat is entered and left: the body's travel takes the first part of a sit and the last part of a stand */
 const SIT_MOVE = 0.55, SIT_LOWER = 0.38, STAND_RISE = 0.5, STAND_MOVE = 0.3;
@@ -177,6 +182,7 @@ export class Animator {
   private velX = 0; private velZ = 0; private spd = 0; private accel = 0; private yawRate = 0;
   private moving = false; private phase = 0; private wg = 0; private runW = 0;
   private feet: [Foot, Foot] = [newFoot(), newFoot()];
+  private lastGroundY = NaN;
   private py = 0; private pyInit = false;       // the pelvis's height offset, eased
   private dt = 0; private floorKnown = false;
   /** an easing factor for this frame from a time constant (the same motion at any frame rate) */
@@ -314,10 +320,28 @@ export class Animator {
     this.pyInit = false; this.forward = 1; this.lateral = 0;
     this.floorKnown = !this.wasSit;
     if (!this.wasSit) this.floorY = ty;
-    for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = tyaw; f.down = true; f.s = 0; f.h = 0; f.pitch = 0; f.dur = 0; }
+    for (let i = 0; i < 2; i++) { const f = this.feet[i], h = this.home(i, _v); f.x = h.x; f.z = h.z; f.yaw = tyaw; f.down = true; f.s = 0; f.h = 0; f.pitch = 0; f.dur = 0; f.support = f.clearanceY = NaN; f.split = false; }
     if (this.blend < 1 && !this.inited) this.blend = 1;
   }
-  private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
+  // Use the outside corners of the shoe on a kerb. A centre-line
+  // heel/toe pair misses the first corner at an oblique crossing.
+  private supportAt(x: number, z: number, yaw: number, foot?: Foot) {
+    const read = this.footHeight!, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const half = this.stance ? .061*this.rig.H/1.88 : this.rig.dims.thighR+.014;
+    const dx = fz*half, dz = -fx*half;
+    const hx = x-fx*this.heelBack, hz = z-fz*this.heelBack;
+    const tx = x+fx*this.ballFwd, tz = z+fz*this.ballFwd;
+    const a = read(hx+dx,hz+dz), b = read(hx-dx,hz-dz);
+    const c = read(tx+dx,tz+dz), d = read(tx-dx,tz-dz);
+    const high = Math.max(a,b,c,d);
+    if (foot) foot.split = high-Math.min(a,b,c,d) > RISER;
+    return high;
+  }
+
+  private liftOff(f: Foot, dur: number, lift: number) {
+    f.fromLevel = f.toLevel = f.support;
+    f.stepDir = 0;
+    f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
   private playerClock?: import('../lot57/player').Player['previousStep'];
@@ -509,6 +533,8 @@ export class Animator {
     }
     for (let i = 0; i < 2; i++) {
       const f = F[i], hm = this.home(i, _v), wasUp = !f.down;
+      const oldX = f.x, oldZ = f.z, oldYaw = f.yaw;
+      const terrain = this.playerClock && this.footHeight && this.blocky;
       // A planted shoe stays in world space. Make room in the free
       // leg's path. Never pull the support along with the turning pelvis.
       if (this.moving) {
@@ -542,7 +568,18 @@ export class Animator {
           const plant = f.s>=1 && stance ? .4*Math.min(dt,ph*Tc)*spd*pace : 0;
           const reach = Math.max(0, spd*rem + lead - plant + clamp(this.accel*.012, -.045, .025)*(1-this.runW));
           const Lx = hm.x + vhx*reach, Lz = hm.z + vhz*reach;
-          f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
+          // The runner reaches a little farther as speed builds. Start the
+          // lift while the free foot is still behind, before the toe meets
+          // the riser. Only the shoe changes timing, never the controller.
+          let progress = e;
+          if (terrain) {
+            const ahead = .18*this.runW*(1-f.s);
+            f.toLevel = this.supportAt(Lx+vhx*ahead,Lz+vhz*ahead,this.vyaw);
+            if (f.s < .13 && Math.abs(f.toLevel-f.fromLevel) > RISER) f.stepDir = Math.sign(f.toLevel-f.fromLevel);
+            if (f.stepDir > 0) progress *= .09+.91*sm((f.s-.245)/.545);
+            else if (f.stepDir < 0) progress += .03*(1-e)*sm(f.s/.55);
+          }
+          f.x = f.fx + (Lx - f.fx) * progress; f.z = f.fz + (Lz - f.fz) * progress;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           // Zero vertical speed at takeoff and landing. On a block
           // knee even a centimeter of instantaneous lift reads as a kick.
@@ -558,6 +595,7 @@ export class Animator {
         if (f.dur <= 0) f.dur = (0.1 + 0.2 * (1 - f.s)) / Math.max(0.15, 1 - f.s);
         f.s = Math.min(1, f.s + dt / f.dur);
         const e = sm(f.s);
+        if (terrain) f.toLevel = this.supportAt(hm.x,hm.z,this.vyaw);
         f.x = f.fx + (hm.x - f.fx) * e; f.z = f.fz + (hm.z - f.fz) * e; f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
         f.h = f.lift * Math.sin(Math.PI * f.s)**2; f.pitch = f.pitch0 * (1 - e);
         if (f.s >= 0.995) { f.down = true; f.h = 0; f.pitch = 0; f.x = hm.x; f.z = hm.z; f.yaw = this.vyaw; }
@@ -567,6 +605,18 @@ export class Animator {
         // its hip: its path from where it lifted to where it lands cut under the other hip while the body turned
         const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), lat = ((f.x - hm.x) * c - (f.z - hm.z) * s) * (i ? 1 : -1), over = lat - 0.05;
         if (over > 0) { const k = over * (i ? 1 : -1) * sm(f.s/.45); f.x -= c * k; f.z += s * k; }
+      }
+      if (terrain && (wasUp || !f.down || !Number.isFinite(f.support))) {
+        const level = this.supportAt(f.x,f.z,f.yaw,f);
+        // Wait for clearance before crossing. If only the very end of a
+        // stride would miss the ledge, finish on it and step down next.
+        const blocked = level > f.clearanceY+.035 && level > f.fromLevel+RISER;
+        const late = level < f.fromLevel-RISER && f.s > .70 &&
+          f.clearanceY > level+.04 && f.support > level+RISER;
+        if (blocked || late) {
+          f.x = oldX; f.z = oldZ; f.yaw = oldYaw;
+          f.support = this.supportAt(f.x,f.z,f.yaw,f);
+        } else f.support = level;
       }
       f.err = distance(f.x - hm.x, f.z - hm.z) + 0.2 * Math.abs(wrap(f.yaw - this.vyaw));
     }
@@ -1024,6 +1074,9 @@ export class Animator {
         if (this.blocky) pitch *= sm(this.spd/.8);
         f.pitch = pitch;
       }
+      // Rolling a shoe that bridges two surfaces can move its heel
+      // beyond the lip while the leg is still bearing weight.
+      if (f.down && f.split && !sit && !this.trans) f.pitch = pitch = 0;
       const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
       // ankle = pivot + Rx(pitch) (0, ankleH, -pz), turned by the foot's yaw
       const ay = this.ankleH * cp + pz * sp, az = pz + this.ankleH * sp - pz * cp, cy = Math.cos(lyaw), sy = Math.sin(lyaw);
@@ -1037,7 +1090,24 @@ export class Animator {
         const toe = pz + (this.ballFwd - pz)*cp;
         const h0 = this.footHeight(f.x + fx*heel, f.z + fz*heel) - (pz+this.heelBack)*sp;
         const h1 = this.footHeight(f.x + fx*toe, f.z + fz*toe) - (pz-this.ballFwd)*sp;
-        o.y = Math.max(h0,h1) - this.vy + f.h + ay;
+        const ground = Math.max(h0,h1);
+        o.y = ground - this.vy + f.h + ay;
+        if (this.playerClock && this.blocky) {
+          const base = f.support > ground+.055 ? f.support : ground;
+          let h = base+f.h;
+          if (!f.down && Math.abs(f.toLevel-f.fromLevel) > RISER) {
+            // Finish the rise before crossing, or let the heel clear
+            // before lowering. Reduce the normal jog arc over the step.
+            const travel = f.toLevel > f.fromLevel ? sm(f.s/.335) : sm((f.s-.49)/.51);
+            h = Math.max(base,mix(f.fromLevel,f.toLevel,travel)+f.h*.31);
+          }
+          if (!f.down && Number.isFinite(f.clearanceY)) {
+            const cap = this.dt*(f.fromLevel > f.toLevel ? 1.65 : 1.85);
+            h = Math.max(base,clamp(h,f.clearanceY-cap,f.clearanceY+cap));
+          }
+          f.clearanceY = h;
+          if (h !== ground+f.h) o.y = h-this.vy+ay;
+        }
       }
       // The inside foot leads the ascent and leaves last. Clear the steel plate
       // with the toe before bringing the ankle forward over the edge.
@@ -1099,6 +1169,11 @@ export class Animator {
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
+    // The controller smooths its own rise. Soften the remaining world
+    // height change through the knees without moving the first-person eye.
+    const rise = this.vy-this.lastGroundY;
+    if (this.playerClock && this.footHeight && !sit && !this.trans && Math.abs(rise)<.05) this.py -= rise*.65;
+    this.lastGroundY = this.vy;
     this.solveLegs(this.py);
     // Ease back up from the reachable height. Otherwise the first frame after
     // lifting a trailing shoe can rebound by the entire dip in one go.
@@ -1179,7 +1254,10 @@ export class Animator {
       const cosA = clamp((this.L1 * this.L1 + dd * dd - this.L2 * this.L2) / (2 * this.L1 * dd), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
       // thigh direction, then the shin from the knee to the ankle
       _v.copy(_a).multiplyScalar(cosA).addScaledVector(_k, sinA);
-      if (this.hinge) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
+      // A high knee can pass the projected forward axis. Preserve the
+      // hinge direction there instead of turning the shin half a turn.
+      const folded = this.playerClock && this.footHeight && _p.dot(_k)*cosA < _p.dot(_a)*sinA;
+      if (this.hinge || folded) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
       _v.multiplyScalar(-this.L1).addScaledVector(_a,dd).normalize();
       this.frame(_v, _p, _qs);
       _qt.multiply(this.qThigh0[i]); _qs.multiply(this.qShin0[i]);
