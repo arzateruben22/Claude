@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/styles.css?v=20261219recs">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
   <link rel="stylesheet" href="css/holiday.css?v=20261218hold">
+  <link rel="stylesheet" href="css/glow.css?v=20270102a">
   <!-- what's switched on, and where clients book: one file to change (js/site-config.js) -->
   <script src="js/site-config.js?v=20261207z"></script>
 </head>
@@ -715,93 +716,77 @@
       </div>
     </section>
 
-    <!-- ═══════════════ GLOW POINTS (js/rewards.js) ═══════════════
-         For everyone who books here, member or not: one quiet row. -->
-    <section class="section section-points" id="rewards" data-feature="rewards" aria-labelledby="pts-h">
-      <div class="section-inner">
-        <div class="pts" data-reveal>
-          <div class="pts-head">
-            <h2 class="display pts-title" id="pts-h">Glow <em>Points</em></h2>
-            <!-- signed out: the $10 offer once, right above the button; signed in: the points balance and what it's worth (js/my-lumevina.js) -->
-            <p class="pts-offer">Create a free profile and get $10 off when you spend $75 or more on your first online booking or skincare order. New and returning clients both qualify.</p>
-            <div class="pts-cta">
-              <button class="btn btn-solid pts-see" type="button" data-open-account>Create my profile</button>
-              <p class="pts-signin">Already have a profile? <button class="linklike pts-signin-go" type="button">Sign in</button></p>
-            </div>
-            <p class="pts-balance" hidden><b class="pts-balance-pts"></b> <span class="pts-balance-val"></span></p>
-          </div>
-          <ul class="pts-facts" role="list">
-            <li><strong>100 points = $5 off</strong><span>1 point for every $1 on full-price treatments and skincare, online or in the studio.</span></li>
-            <li><strong>Give $15, get $15</strong><span>Your friend gets $15 off their first full-price facial booked online. You get $15 in points after their visit.</span></li>
-            <li><strong>Your birthday treat</strong><span>Pick one, once, in your birthday month:</span>
-              <ul class="pts-bday" role="list">
-                <li>Free dermaplaning with a full-price Custom Facial</li>
-                <li>$10 off skincare over $40</li>
-              </ul>
-              <span class="pts-bday-note">For clients without a Glow membership; members have their own perks.</span></li>
-          </ul>
-          <p class="pts-fine">One reward or promotion per booking or order.</p>
-        </div>
-      </div>
-    </section>
+    <!-- ═══════════════ GLOW POINTS & PROFILE (js/rewards.js, js/my-lumevina.js, css/glow.css; joined Jan 2 2027) ═══════════════
+         One place for both: the client card (#my) is the sign-up when signed out and their points, next visit and credit once
+         signed in; beside it, what points do, set like the treatment menu. Signing in is a link by email, no password. -->
+    <section class="section section-glow" id="rewards" data-feature="rewards" aria-labelledby="gp-h">
+      <div class="section-inner gp">
+        <header class="gp-head" data-reveal>
+          <h2 class="display" id="gp-h">Glow Points <em>&amp; Profile</em></h2>
+          <p class="gp-lede">One free profile for your visits, your points and your rewards.</p>
+        </header>
 
-    <!-- ═══════════════ MY PROFILE (js/my-lumevina.js) ═══════════════
-         Sign in (a link by email, no password) and, once in, a summary of the
-         account: Glow Points, next visit, gift credit, the referral code. The
-         full panel is the same one the account button opens (js/account.js). -->
-    <section class="section section-my" id="my" data-feature="rewards" aria-labelledby="my-h">
-      <div class="section-inner">
-        <div class="my" data-reveal>
-          <div class="my-head">
-            <h2 class="display" id="my-h">My <em>Profile</em></h2>
-            <p class="my-sub my-lede">View your visits, track your Glow Points, and manage your rewards.</p>
-            <p class="my-signin-line">Already have a profile? <button class="linklike my-signin-go" type="button">Sign in</button></p>
-          </div>
-
-          <form class="my-out" id="my-out" novalidate>
+        <div class="gp-card" id="my" data-reveal>
+          <span class="gp-mark" aria-hidden="true"></span>
+          <form class="my-out gp-form" id="my-out" novalidate>
+            <p class="my-offer gp-offer"><b>$10 off</b> <span>your first online booking or skincare order of $75 or more. New and returning clients both qualify.</span></p>
+            <p class="gp-back"><b>Welcome back</b> <span>Enter your email and we&rsquo;ll send you a link.</span></p>
             <div class="my-fields">
               <div class="my-field my-field--name">
-                <label for="my-name">Your name</label>
-                <input id="my-name" name="name" type="text" autocomplete="name" placeholder="Your name">
+                <label for="my-name">Name</label>
+                <input id="my-name" name="name" type="text" autocomplete="name">
               </div>
               <div class="my-field">
-                <label for="my-email">Email address</label>
-                <input id="my-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
-                <p class="my-hint">We&rsquo;ll email you a sign-in link. No password needed.</p>
+                <label for="my-email">Email</label>
+                <input id="my-email" name="email" type="email" autocomplete="email" inputmode="email" aria-describedby="my-hint">
               </div>
             </div>
-            <p class="my-offer">Get $10 off your first online booking or skincare order of $75 or more. New and returning clients both qualify.</p>
-            <button class="btn btn-solid my-go" type="submit" id="my-go">Create my free profile</button>
-            <p class="my-guest">Just here to book? <a class="inline-link" href="#book">Continue as a guest</a></p>
+            <button class="btn my-go" type="submit" id="my-go">Create my free profile</button>
+            <p class="my-hint" id="my-hint">We&rsquo;ll email you a sign-in link. No password needed.</p>
             <p class="my-status" id="my-status" role="status" aria-live="polite"></p>
+            <div class="gp-else">
+              <p class="my-signin-line">Already have a profile? <button class="linklike my-signin-go" type="button">Sign in</button></p>
+              <p class="gp-new">New here? <button class="linklike my-new-go" type="button">Create a profile</button></p>
+              <p class="my-guest">Just here to book? <a href="#book">Continue as a guest</a></p>
+            </div>
           </form>
 
-          <div class="my-in" id="my-in" hidden>
+          <div class="my-in gp-in" id="my-in" hidden>
             <p class="my-hi" id="my-hi"></p>
-            <ul class="my-tiles" role="list">
-              <li><span class="my-k">Glow Points</span><b id="my-pts">0</b><span class="my-d" id="my-ready"></span></li>
-              <li><span class="my-k">Next visit</span><b id="my-next">None booked</b><span class="my-d" id="my-next-d"></span></li>
-              <li><span class="my-k">Gift credit</span><b id="my-credit">$0</b><span class="my-d">on your account</span></li>
-              <li><span class="my-k">Welcome reward</span><b id="my-welcome">$10</b><span class="my-d" id="my-welcome-d">Toward your first $75+ booking or skincare order</span></li>
-              <li><span class="my-k">Your referral code</span><b id="my-ref">&mdash;</b><span class="my-d">Give $15, get $15: a friend's first facial</span></li>
-              <li><span class="my-k">Birthday treat</span>
-                <label class="my-bday" for="my-bmonth"><span>Birthday month</span>
+            <p class="gp-pts"><b id="my-pts">0</b> <span>Glow Points</span></p>
+            <p class="gp-ready" id="my-ready"></p>
+            <dl class="gp-mine">
+              <div><dt>Next visit</dt><dd><b id="my-next">None booked</b><span id="my-next-d"></span></dd></div>
+              <div><dt>Gift credit</dt><dd><b id="my-credit">$0</b></dd></div>
+              <div><dt>Welcome reward</dt><dd><b id="my-welcome">$10</b><span id="my-welcome-d">Toward your first $75+ booking or skincare order</span></dd></div>
+              <div><dt>Referral code</dt><dd><b id="my-ref">&mdash;</b><span>Your friend gets $15 off, you get $15</span></dd></div>
+              <div><dt><label for="my-bmonth">Birthday month</label></dt><dd>
                   <select id="my-bmonth">
                     <option value="">Add it</option>
                     <option value="0">January</option><option value="1">February</option><option value="2">March</option>
                     <option value="3">April</option><option value="4">May</option><option value="5">June</option>
                     <option value="6">July</option><option value="7">August</option><option value="8">September</option>
                     <option value="9">October</option><option value="10">November</option><option value="11">December</option>
-                  </select></label>
-                <span class="my-d" id="my-bday-d">One treat in your birthday month</span></li>
-            </ul>
+                  </select>
+                  <span id="my-bday-d">One treat in your birthday month</span></dd></div>
+            </dl>
             <div class="my-actions">
-              <button class="btn btn-solid pt-entry" type="button" data-open-portal hidden>Open my portal</button>
-              <button class="btn btn-ghost" type="button" id="my-open">See my points</button>
-              <button class="btn btn-ghost" type="button" id="my-book">Book a visit</button>
-              <button class="btn btn-ghost" type="button" id="my-out-btn">Sign out</button>
+              <button class="btn gp-main pt-entry" type="button" data-open-portal hidden>Open my portal</button>
+              <button class="btn gp-main" type="button" id="my-book">Book a visit</button>
+              <button class="btn gp-quiet" type="button" id="my-open">See my points</button>
+              <button class="linklike" type="button" id="my-out-btn">Sign out</button>
             </div>
           </div>
+        </div>
+
+        <div class="gp-menu" data-reveal>
+          <ul class="gp-list" role="list">
+            <li><h3>Every $1 you spend</h3><b>1 point</b><p>On full-price treatments and skincare, online or in the studio.</p></li>
+            <li><h3>Every 100 points</h3><b>$5 off</b></li>
+            <li><h3>Send a friend</h3><b>$15 each</b><p>They get $15 off their first full-price facial booked online. You get $15 in points after their visit.</p></li>
+            <li><h3>Your birthday month</h3><b>One treat</b><p>Free dermaplaning with a full-price Custom Facial, or $10 off skincare over $40. For clients without a Glow membership; members have their own perks.</p></li>
+          </ul>
+          <p class="pts-fine">One reward or promotion per booking or order.</p>
         </div>
       </div>
     </section>
@@ -1035,13 +1020,17 @@
     <!-- ═══════════════ FAQs & POLICIES ═══════════════ -->
     <section class="section section-policies" id="policies" aria-labelledby="policies-h">
       <div class="section-inner">
-        <div class="policies-head" data-reveal>
-          <h2 class="display" id="policies-h" data-blur-text>FAQs &amp; <em>Policies</em></h2>
-        </div>
+        <!-- one bar; it opens to the whole list. Every link to #policies opens it (js/faq-bar.js) -->
+        <details class="fq" id="fq" data-reveal>
+          <summary class="fq-bar">
+            <span class="fq-words"><h2 class="display" id="policies-h">FAQs &amp; <em>Policies</em></h2>
+            <span class="fq-hint">Hours, deposits, cancellations, prep, shipping and returns</span></span>
+            <svg class="fq-sign" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M3 11h16"/><path class="fq-v" d="M11 3v16"/></svg>
+          </summary>
 
         <!-- the questions and the policies, together: one short list, one open at a time
              (read by knowledge/scripts/build-bundle.mjs for the Ask Lumevina answers) -->
-        <div class="fp-list" data-reveal>
+        <div class="fp-list">
           <details class="policy" name="fp">
             <summary>What should I book for my first visit?
               <svg class="policy-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1210,7 +1199,8 @@
         </div>
         <!-- /fp-list -->
 
-        <p class="policies-ask" data-reveal>Still wondering about something? <a class="inline-link" href="#contact" data-open-ask>Ask Lumevina</a></p>
+        <p class="policies-ask">Still wondering about something? <a class="inline-link" href="#contact" data-open-ask>Ask Lumevina</a></p>
+        </details>
       </div>
     </section>
 
@@ -2556,7 +2546,8 @@
   <script src="js/first-visit.js?v=20261208names"></script>
   <script src="js/book-section.js?v=20261218holb"></script>
   <script src="js/flash.js?v=20261208sync"></script>
-  <script src="js/my-lumevina.js?v=20261207z"></script>
+  <script src="js/my-lumevina.js?v=20270102a"></script>
+  <script src="js/faq-bar.js?v=20270102a"></script>
   <script src="js/product-details.js?v=20261207z"></script>
   <script src="js/product-pages.js?v=20261209pp"></script>
   <script src="js/shop.js?v=20261218holb"></script>
@@ -2574,7 +2565,7 @@
   <script src="js/ask-skin.js?v=20261207z"></script>
   <script src="js/ask.js?v=20261222ai"></script>
   <script src="js/app-tabs.js?v=20261209tabs2"></script>
-  <script src="js/ask-card.js?v=20261207z"></script>
+  <script src="js/ask-card.js?v=20270102a"></script>
   <!-- the site's own visit counter for Studio → Website visits (js/visits.js) -->
   <script src="js/visits.js?v=20261208vis" defer></script>
 </body>

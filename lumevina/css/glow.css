@@ -1,0 +1,107 @@
+/* Lumevina — Glow Points & Profile, and the FAQ bar (Jan 2 2027). Palette and type are the site's own (css/styles.css).
+   The client card is the one dark object on the page; everything beside it is type and hairlines. */
+.section-glow { background: var(--porcelain); border-top: 1px solid var(--ink-15); }
+.gp { display: grid; gap: 1.5rem; }
+.gp-head h2 { margin: 0; text-wrap: balance; }
+.gp-lede { margin: 0.5rem 0 0; font-size: 1.02rem; line-height: 1.5; color: var(--ink-60); max-width: 30rem; }
+
+.gp-card {
+  --card: #2B2725; --on: #F6F4EF; --on-2: #CFC8BE; --line: rgba(246, 244, 239, 0.22);
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  padding: 1.6rem 1.35rem 1.4rem; border-radius: 20px;
+  background: radial-gradient(120% 80% at 100% 0%, #3D3733 0%, rgba(61, 55, 51, 0) 62%), var(--card);
+  color: var(--on); box-shadow: 0 22px 44px -18px rgba(43, 39, 37, 0.55);
+}
+/* the woman from Evelyn's logo, her roses running off the card's edge (img/profile-rose.svg, cut from logo-full.svg) */
+.gp-mark {
+  position: absolute; z-index: -1; top: 1.1rem; right: -0.9rem; width: 7.4rem; aspect-ratio: 1018 / 1120; opacity: 0.62; background: #E6DCCF; pointer-events: none;
+  -webkit-mask: url("../img/profile-rose.svg") center / contain no-repeat; mask: url("../img/profile-rose.svg") center / contain no-repeat;
+}
+.gp-card .my-out { max-width: none; margin: 0; display: grid; gap: 1.1rem; }
+.gp-card .my-out[hidden], .gp-card .my-in[hidden], .gp-card .my-signin-line[hidden] { display: none; }
+.gp-card .gp-offer, .gp-back { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; max-width: 13.2rem; min-height: 7.6rem; color: var(--on-2); font-size: 0.95rem; line-height: 1.5; }
+.gp-offer b, .gp-back b { display: block; font-family: var(--font-display); font-weight: 500; font-size: 3.1rem; line-height: 1; letter-spacing: -0.02em; color: var(--on); margin-bottom: 0.45rem; font-variant-numeric: lining-nums; }
+.gp-back b { font-size: 2.05rem; white-space: nowrap; }
+.gp-back, .gp-new { display: none; }
+.is-signin .gp-back, .is-signin .gp-new { display: block; }
+
+/* written straight onto the card: a label, a line, your name */
+.gp-card .my-fields { max-width: none; gap: 0.95rem; }
+.gp-card .my-field { gap: 0; }
+.gp-card .my-field label { margin: 0; font-size: 0.82rem; font-weight: 500; color: var(--on-2); }
+.gp-card .my-field input {
+  font-size: 1.1rem; min-height: 44px; padding: 0.35rem 0; border: 0; border-bottom: 1px solid rgba(246, 244, 239, 0.62); border-radius: 0;
+  background: transparent; color: var(--on); caret-color: var(--on); outline: 0; transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.gp-card .my-field input:focus { border-color: var(--on); box-shadow: 0 1px 0 0 var(--on); }
+.gp-card .my-field input:-webkit-autofill { -webkit-text-fill-color: var(--on); box-shadow: 0 0 0 100px #35302D inset; }
+.gp-card .btn { min-height: 48px; margin: 0; }
+.gp-card .my-go, .gp-main { width: 100%; background: var(--on); color: #171717; border: 1px solid var(--on); box-shadow: none; }
+.gp-card .my-go:hover, .gp-main:hover { background: #fff; color: #171717; }
+.gp-quiet { background: transparent; color: var(--on); border: 1px solid rgba(246, 244, 239, 0.5); box-shadow: none; }
+.gp-quiet:hover { background: rgba(246, 244, 239, 0.1); color: var(--on); }
+/* members with a portal: that is the main button, and booking steps back */
+.pt-entry:not([hidden]) ~ #my-book { background: transparent; color: var(--on); border-color: rgba(246, 244, 239, 0.5); }
+.gp-card :is(button, a, select):focus-visible { outline: 2px solid var(--on); outline-offset: 3px; }
+.gp-card .my-hint { margin: -0.5rem 0 0; font-size: 0.84rem; color: var(--on-2); }
+.is-signin .my-hint { display: none; }
+.gp-card .my-status { min-height: 0; color: var(--on); }
+.gp-card .my-status:empty { display: none; }
+.gp-card .my-status.is-ok { color: #CFE0C6; }
+.gp-else { display: grid; gap: 0.1rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }
+.gp-else p { margin: 0; font-size: 0.9rem; color: var(--on-2); }
+.gp-card .linklike, .gp-else a { display: inline-flex; align-items: center; min-height: 36px; color: var(--on); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* signed in: the same card, now theirs */
+.gp-card .my-hi { margin: 0 0 1.1rem; max-width: 13.2rem; overflow-wrap: anywhere; font-size: 0.9rem; line-height: 1.45; color: var(--on-2); }
+.gp-pts { margin: 0; display: flex; align-items: baseline; gap: 0.6rem; }
+.gp-pts b { font-family: var(--font-display); font-weight: 500; font-size: 4.2rem; line-height: 0.9; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+.gp-pts span { font-size: 1rem; color: var(--on-2); }
+.gp-ready { margin: 0.5rem 0 1.1rem; color: var(--on); }
+.gp-mine { margin: 0 0 1.1rem; }
+.gp-mine > div { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: 0.75rem; padding: 0.7rem 0; border-top: 1px solid var(--line); align-items: baseline; }
+.gp-mine dt { font-size: 0.88rem; color: var(--on-2); } .gp-mine dd { margin: 0; min-width: 0; }
+.gp-mine dd b { font-weight: 500; overflow-wrap: anywhere; } .gp-mine dd span { display: block; font-size: 0.84rem; line-height: 1.4; color: var(--on-2); } .gp-mine dd span:empty { display: none; }
+.gp-mine select { font: inherit; font-size: 1rem; min-height: 40px; max-width: 100%; color: var(--on); background: transparent; border: 0; border-bottom: 1px solid rgba(246, 244, 239, 0.62); border-radius: 0; padding: 0.2rem 0; }
+.gp-mine option { color: #171717; }
+.gp-card .my-actions { margin: 0; display: grid; gap: 0.6rem; } .gp-card .my-actions [hidden] { display: none; } .gp-card .my-actions .linklike { justify-self: center; font-size: 0.9rem; }
+
+/* what points do, set like the treatment menu: the thing, then what it's worth */
+.gp-list { list-style: none; margin: 0; padding: 0; }
+.gp-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.25rem; align-items: baseline; padding: 1rem 0; border-bottom: 1px solid var(--ink-15); }
+.gp-list li:first-child { padding-top: 0.4rem; }
+.gp-list h3 { margin: 0; font-family: var(--font-body); font-size: 1.02rem; font-weight: 500; letter-spacing: -0.005em; line-height: 1.35; color: var(--ink); }
+.gp-list b { font-family: var(--font-display); font-weight: 500; font-size: 1.6rem; line-height: 1; letter-spacing: -0.01em; color: var(--ink); font-variant-numeric: lining-nums; white-space: nowrap; padding-right: 0.06em; }
+.gp-list p { grid-column: 1 / -1; margin: 0.35rem 0 0; max-width: 31rem; font-size: 0.92rem; line-height: 1.5; color: var(--ink-60); }
+.gp-menu .pts-fine { margin: 0.9rem 0 0; font-size: 0.84rem; color: var(--ink-60); }
+
+@media (max-width: 359px) { .gp-mark { opacity: 0.3; } .gp-offer b { font-size: 2.7rem; } .gp-mine > div { grid-template-columns: 6.6rem minmax(0, 1fr); } }
+@media (min-width: 900px) {
+  .gp { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); grid-template-areas: "head card" "menu card"; grid-template-rows: auto 1fr; column-gap: clamp(3rem, 7vw, 6.5rem); row-gap: 1.75rem; }
+  .gp-head { grid-area: head; } .gp-card { grid-area: card; align-self: start; padding: 2.1rem 2rem 1.7rem; } .gp-menu { grid-area: menu; }
+  .gp-offer b { font-size: 3.7rem; } .gp-mark { width: 9.6rem; top: 1.5rem; right: -1.1rem; }
+  .gp-card .gp-offer, .gp-back { max-width: 15rem; min-height: 9.6rem; }
+}
+
+/* ── FAQs & Policies: one bar ── */
+.section-policies:has(.fq:not([open])) { padding-top: clamp(2.5rem, 6vw, 4rem); padding-bottom: clamp(2.5rem, 6vw, 4rem); }
+.fq { max-width: 46rem; margin: 0 auto; background: var(--porcelain); border: 1px solid var(--panel-edge-soft); border-radius: 18px; box-shadow: 0 10px 30px -14px rgba(64, 61, 57, 0.35); overflow: hidden; }
+.fq-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.25rem; cursor: pointer; list-style: none; }
+.fq-bar::-webkit-details-marker { display: none; }
+.fq-bar:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 18px; }
+.fq-words { display: grid; gap: 0.3rem; min-width: 0; }
+.fq-bar h2.display { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.1rem); line-height: 1.05; }
+.fq-hint { font-size: 0.9rem; line-height: 1.4; color: var(--ink-60); }
+.fq-sign { flex: none; color: var(--ink); } .fq-v { transform-origin: 11px 11px; transition: transform 260ms ease; }
+.fq[open] .fq-v { transform: scaleY(0); }
+.fq[open] .fq-hint { display: none; }
+.fq .fp-list { max-width: none; margin: 0; border: 0; border-top: 1px solid var(--panel-edge-soft); border-radius: 0; box-shadow: none; background: transparent; }
+.fq .fp-list .policy summary { padding: 0.95rem 1.25rem; font-weight: 500; font-size: 1rem; } .fq .fp-list .policy-body { padding: 0 1.25rem 1.1rem; }
+.fq .policies-ask { margin: 0; padding: 1rem 1.25rem 1.15rem; border-top: 1px solid var(--panel-edge-soft); text-align: left; font-size: 0.95rem; }
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fq { interpolate-size: allow-keywords; }
+    .fq::details-content { block-size: 0; overflow: clip; transition: block-size 380ms cubic-bezier(0.22, 0.8, 0.3, 1), content-visibility 380ms allow-discrete; }
+    .fq[open]::details-content { block-size: auto; }
+  }
+}

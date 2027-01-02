@@ -28,7 +28,7 @@
     list.forEach(function (en) { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
     paint();
   }, { rootMargin: "0px 0px -10% 0px" });
-  [".ask-card", "#policies .fp-list", "#policies .policies-ask", ".gift-cert-fine", ".gift-check-toggle", ".gift-check", "#my .my-go", "#my .my-guest",
+  [".ask-card", "#policies .fp-list", "#policies .policies-ask", "#policies .fq-bar", "#my .gp-else", ".gift-cert-fine", ".gift-check-toggle", ".gift-check", "#my .my-go", "#my .my-guest",
    "#rewards .pts-fine", ".footer-fine"].forEach(function (sel) { document.querySelectorAll(sel).forEach(function (el) { io.observe(el); }); });
   if (phone && phone.addEventListener) phone.addEventListener("change", paint);
 })();

@@ -128,6 +128,8 @@
 
   var headSign = root.querySelector(".my-signin-go");
   if (headSign) headSign.addEventListener("click", function () { setMode(true); emailIn.focus(); });
+  var newGo = root.querySelector(".my-new-go");
+  if (newGo) newGo.addEventListener("click", function () { setMode(false); nameIn.focus(); });
   $("my-open").addEventListener("click", function () { if (window.LumevinaRewards) window.LumevinaRewards.open(); else A.open(); });
   var bsel = $("my-bmonth");
   if (bsel) bsel.addEventListener("change", function () { if (window.LumevinaRewards) window.LumevinaRewards.setBirthMonth(bsel.value === "" ? null : Number(bsel.value)); });
