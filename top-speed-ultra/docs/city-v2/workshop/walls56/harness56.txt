@@ -1,0 +1,19 @@
+Additional occupied-point probes { '0.1': [ 0, 706 ], '0.4': [ 0, 706 ] }
+Harbor cells 181 clear and occupied { '0.1': [ 145418, 0 ], '0.4': [ 27444, 622 ] }
+Rejected a missing clearance margin
+Full scan, bounded scan in CPU ms, three warm-ups, then twelve pairs
+0 78.620 19.907
+1 67.877 16.059
+2 59.978 12.037
+3 54.604 9.339
+4 44.002 4.000
+5 47.996 7.998
+6 47.892 3.999
+7 76.832 8.057
+8 156.033 11.956
+9 47.897 8.021
+10 48.000 4.302
+11 48.986 3.998
+12 50.968 8.004
+13 55.982 4.002
+14 52.000 8.483

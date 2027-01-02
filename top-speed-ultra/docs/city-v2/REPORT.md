@@ -4,6 +4,8 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
+[Harbor speed check and rejected wall change](workshop/walls56/README.md)
+
 [Matched dry and rainy Harbor views](workshop/rain55/comparison.jpg) · [Four settled reflection checks](workshop/rain55/README.md)
 
 [Download the private Harbor test](workshop/OC-Ultra-Streets.zip) • [Opening instructions and build details](workshop/phone55.md). The grid55 test page is 28,280,785 bytes. The TypeScript check and production build passed. No physical phone measurement is available.

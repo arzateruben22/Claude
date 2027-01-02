@@ -471,3 +471,11 @@ NEXT. Before certifying whole frames, repeat both camera 04 captures after a com
 The [23-frame review](workshop/rain55/README.md) passed for all four frames and all three deliberate faults. The car registered the correct rain or clear scene. The wet grass no longer reflects the diner. The earlier six-frame check remains documented. No game timing or comparison limits changed.
 
 NEXT. Address the curb hotspot, profile the remaining speed spikes on the open corridor and repeat the rendered drives. Physical device performance, the ten-minute soak, collision coverage and the rest of the street survey remain open. Keep the runtime override private.
+
+### 2 January, 02:40 Pacific • wall clearance and the full corridor
+
+I repeated the twelve routes with the street renderers off. The first grid55 northbound runs peaked at the same tile. Profiling there suggested the distance check in frontage planning. I compared bounded queries with the full calculation. [Evidence, limitations and results](workshop/walls56/README.md). Queries matched in 181 cells and the isolated loop ran faster. All twelve routes on the experimental build passed continuity and release. Total ticks over 50 ms increased from 12 to 33. The experiment stays in tools and tests only. The street sources and downloadable ZIP are identical to the accepted grid55 checkpoint. No release flags changed.
+
+The restored production build passed TypeScript, Vite and single-file packaging. The generated standalone HTML matched the private archive byte for byte after extraction. Both hashes matched [the earlier build](workshop/phone55.md).
+
+NEXT. Profile the entire 200 mph north and south route including cold neighbour planning and allocation pauses. Preserve the 50 ms check. Review the curb hotspot at Harbor camera 04, then recheck rendered speed, collisions, the ten-minute soak and physical device behaviour before expanding to Diamond. Retain the existing street flags and the release hold.
