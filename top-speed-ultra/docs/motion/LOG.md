@@ -418,3 +418,9 @@ sh tools/motion/run-encode.sh
 ```
 
 NEXT. Check the uninterrupted patio film and the actual phone under sustained load. Preserve the independent regular motion studio and Chad packages.
+
+## Jan 1 · 17:24 PT · Route replay and physical costume checks
+
+The unmodified route test found a missing observer in the stripped replay. The new directed glance could read an absent observer. I guarded only the two checks that depend on an observer. [All 12 route assertions](review/walkers-31.txt) then passed at 30 and 60 Hz. Luna passed all 30 figure checks. The probe and sports bar crowd tests passed. I reviewed [successive frames through the original reversal fault](review/reversal-31.jpg) on Danny. The knee stays aligned through the step.
+
+The protected regular studio build and its film remain independent of the manual touch viewer. The last change affects only the Lot 57 crowd when an observer is absent. Next check the older Luna cases, source diagnostics, repeated timing and camera drift over the full minute.

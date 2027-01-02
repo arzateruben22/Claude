@@ -110,3 +110,9 @@ The [control record](review/control-29.txt) shows the first simulated stick resp
 ### Gesture release retest
 
 The [unmodified checks on 6d143e11e](review/release-30.txt) now pass. Peak right arm speed while interrupting a gesture was 1,051°/s at 30 Hz, 1,075°/s at 60 Hz and 1,069°/s at 120 Hz. The longest measured release was 317 ms. Hand placement and reactions passed again. Deliberately removing the response delay failed on the small wave. All [22 deliberate faults](review/injections-29.txt) had also been caught on the preceding revision. The 21 other passes and the later targeted retests came from separate runs.
+
+### Existing route and figure checks
+
+* [Lot 57 walkers](review/walkers-31.txt) passed 12 of 12 at 30 and 60 Hz after an [initial replay failure](review/no-observer-31.txt). The new player-directed glance assumed an observer was present. The standalone route builds a crowd without a player. Those walkers now use their normal route without looking for someone who is absent. No test setup, threshold or assertion was changed. Backward ankle movement printed as 0.00 cm at 24 m and 42 m.
+* [Luna figure](review/luna-figure-31.txt) passed all 30 assertions. Walking and jogging shoe lows were −2.8 mm and −2.7 mm. The timing note for the heavily loaded host is not a phone benchmark.
+* [Traffic probe](review/probe-31.txt) and [sports bar crowd](review/bar-crowd-31.txt) passed. The former tests reflection positions. It does not assess pedestrian motion.

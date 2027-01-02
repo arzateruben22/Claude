@@ -1,0 +1,6 @@
+0 seconds, errors in mm for same direction, opposing and parked traffic [ 0, 0, 0 ]
+0.175 seconds, errors in mm for same direction, opposing and parked traffic [ 0, 0, 0 ]
+0.35 seconds, errors in mm for same direction, opposing and parked traffic [ 0, 0, 0 ]
+1.5 seconds, errors in mm for same direction, opposing and parked traffic [ 0, 0, 0 ]
+Adjacent trucks, local clearance, lifted and hidden trees passed. Max triangles per face 3456
+Probe motion passed

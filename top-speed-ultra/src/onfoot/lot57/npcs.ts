@@ -1102,7 +1102,7 @@ export class Crowd {
     hints.carrying = n.held ? n.hold : null;
     hints.party = !!n.away;
     hints.passing = 0;
-    if (n.moving && n.dist < 3) {
+    if (this.you && n.moving && n.dist < 3) {
       const dx = this.you.x-n.x, dz = this.you.z-n.z;
       const x = dx*Math.cos(n.heading) - dz*Math.sin(n.heading);
       const z = dx*Math.sin(n.heading) + dz*Math.cos(n.heading);
@@ -1128,7 +1128,9 @@ export class Crowd {
    * smooths the head onto it). Another person's eyes are read here, not every frame.
    */
   private aim(n: Npc, step: number) {
-    if(!this.reduced&&!n.speaking&&!n.away&&!n.fan&&!n.att&&n.pose!=='sit'&&!n.group?.hush) {
+    // The standalone route replay has walkers and no observer. There
+    // is no player to notice or step around in that view.
+    if(this.you&&!this.reduced&&!n.speaking&&!n.away&&!n.fan&&!n.att&&n.pose!=='sit'&&!n.group?.hush) {
       const dx=this.you.x-n.x,dz=this.you.z-n.z,d2=dx*dx+dz*dz;
       if(d2>13)n.noticed=false;
       if(!n.noticed&&d2<6.25&&dx*Math.sin(n.heading)+dz*Math.cos(n.heading)>0&&

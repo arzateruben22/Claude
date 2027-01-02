@@ -1,0 +1,15 @@
+file://tests/out/onfoot/lot57-walkers.mjs:44621
+      const dx = this.you.x - n.x, dz = this.you.z - n.z, d2 = dx * dx + dz * dz;
+                          ^
+
+TypeError: Cannot read properties of undefined (reading 'x')
+    at Crowd.aim (file://tests/out/onfoot/lot57-walkers.mjs:44621:27)
+    at Crowd.animate (file://tests/out/onfoot/lot57-walkers.mjs:44585:10)
+    at Crowd.update (file://tests/out/onfoot/lot57-walkers.mjs:44574:16)
+    at sample (file://tests/onfoot-walkers.mjs:43:11)
+    at file://tests/onfoot-walkers.mjs:68:45
+    at Array.map (<anonymous>)
+    at file://tests/onfoot-walkers.mjs:68:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.22.1

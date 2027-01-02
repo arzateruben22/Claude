@@ -1,0 +1,12 @@
+PASS High at 24 m, 30 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS High at 42 m, 30 fps, 5 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra at 24 m, 30 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra at 42 m, 30 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra card at 42 m, 30 fps, 0 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra idle at 42 m, 30 fps, 5 poses/s, peak backward ankle step 0.00 cm
+PASS High at 24 m, 60 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS High at 42 m, 60 fps, 5 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra at 24 m, 60 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra at 42 m, 60 fps, 30 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra card at 42 m, 60 fps, 0 poses/s, peak backward ankle step 0.00 cm
+PASS Ultra idle at 42 m, 60 fps, 5 poses/s, peak backward ankle step 0.00 cm

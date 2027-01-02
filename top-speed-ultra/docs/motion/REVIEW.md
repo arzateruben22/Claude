@@ -14,7 +14,7 @@ These provisional ratings combine what I saw with the measured checks. The [nigh
 | Talking | 3 | 6.5 | The timing track shows six shapes. The smaller changes can be hard to see. Synchronization with an actual voice recording is unverified. |
 | Timing | 4 | 8 | The four 30 fps takes show an unbroken arm stroke, a turn led by the head and a clean stop. An interrupted gesture still approaches the arm speed limit. |
 | Variety | 5 | 7.5 | Standing and walking traces differ over a minute. I haven't watched every neighboring group long enough to judge its loops. |
-| Control | Unrated | Unrated | The 30, 60 and 120 Hz controller probes agree at common samples. Repeating the pickup draw has stopped moving the wrist. Device input-to-display latency is unmeasured. |
+| Control | Unrated | Unrated | The 30, 60 and 120 Hz probes agree at common samples. The separate [touch check](review/thumbpad.txt) reached 44.65 m and the repeated pickup draw stopped moving the wrist. Device input-to-display latency is unmeasured. |
 | Cost | Unrated | Unrated | Game HTML grew by 36,931 bytes in the c0b4fd574 build. A timed full scene and phone memory still need independent measurements. |
 
 ## Five weakest sampled actions
@@ -43,4 +43,4 @@ Tyrone’s clap moved off the five weakest list after this review. Keeping his h
 
 ## Hard turn and frame pacing
 
-The [8f72d2394 trace](review/reversal-feet-29.txt) exercises a sudden reversal I did not catch in the earlier controlled turns. A planted rear shoe had forced Danny’s hip down as his other leg swung. In the earlier run his shin changed by 180° in one tick. Over the revised 70 runs the largest limb change was 17.24° and pelvis displacement stayed under 19 mm per tick. The same reference poses survived an occasional missed 30 Hz draw. The result strengthens the gait evidence. A hardware frame-rate score and a new film of that reversal are still open.
+The [8f72d2394 trace](review/reversal-feet-29.txt) exercises a sudden reversal I did not catch in the earlier controlled turns. A planted rear shoe had forced Danny’s hip down as his other leg swung. In the earlier run his shin changed by 180° in one tick. Over the revised 70 runs the largest limb change was 17.24° and pelvis displacement stayed under 19 mm per tick. The same reference poses survived an occasional missed 30 Hz draw. The result strengthens the gait evidence. I also reviewed [12 consecutive frames](review/reversal-31.jpg) starting at 2.05 seconds in the [new controller film](review/OC-Ultra-Run.mp4). Through the old failure point Danny stays upright. His rear shoe comes away from the floor and his knee changes direction without flipping. A hardware frame-rate score remains open.
