@@ -1,6 +1,6 @@
 # South Harbor at Orangewood • review in progress
 
-The released streets are still closed. This is a 300 m workshop build from the original game on `codex/city-v2`. It is **not ready for release**. The remaining length of Harbor and all Diamond architecture are outstanding.
+The released streets are still closed. The first 300 m now run directly from game sources on `codex/city-v2` when the test override is enabled. It is **not ready for release**. The remaining length of Harbor and all Diamond architecture are outstanding.
 
 ## Look here first
 
@@ -17,11 +17,13 @@ The released streets are still closed. This is a 300 m workshop build from the o
 | Worst height difference on 12 sourced roofs | — | 0 m | 0.500 m |
 | Six Retro tile buffers and added plates | 806,547 B | 806,352 B | ≤ original |
 | Same six, Retro triangles | 15,494 | 15,304 | ≤ original |
-| Six Ultra tile buffers | 806,547 B | 3,324,522 B | Whole-game peak still to check |
+| Six Ultra tile buffers | 806,547 B | 3,326,442 B | Whole-game peak still to check |
 
-The buffer counts use the optimised assembly 19 geometry, with 5,650 extra CPU bytes for mirror masks in Ultra. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
+The buffer counts use the six surveyed tiles in assembly 25, before rendering. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
 
-In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The early dry night was also too wet. An additional control pass and a separate float readback are in progress. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
+In the first 24 actual wide Ultra comparisons, one pair missed the position tolerance and four daylight views had black car paint. Reject these as final evidence. The original control now covers [384 verified stations](before.csv). The new paint check rejects the four broken views. The replacement still needs a complete reflection readback. No physical phone has been measured. Frame rate, 200 mph streaming, the 10-minute memory run, full drive tests, both films and the complete matched contact sheets remain unverified.
+
+The game produced 997 Ultra and 258 Retro window panes across 24 buildings. Both passed the road and crossing probes. The CPU drive prepared all 24 requested sections before use across the two approaches and returns. Fourteen preparation intervals exceeded 50 ms. The slowest took 193.51 ms. This is still a performance risk.
 
 ## Movement
 
@@ -29,7 +31,7 @@ The [fixed-camera comparison](workshop/Harbor-walk.mp4) uses the game’s sidewa
 
 ## Reproduce the candidate
 
-Run from `top-speed-ultra` with the game dependencies installed. Choose a fresh folder name for each reconstruction.
+Run from `top-speed-ultra` with dependencies installed. To freeze a copy while development continues, start with the two optional snapshot commands. Choose a fresh folder name each time.
 
 ```sh
 node tools/city-v2/assemble.mjs local-review
@@ -37,6 +39,8 @@ cd tests/out/city-v2/local-review
 npx tsc --noEmit -p tsconfig.game.json
 npm run build
 node tools/city-v2/phone.mjs
+node tests/city-v2-entry.mjs
+node tests/city-v2-sheet-retry.mjs
 node tests/city-v2-stride.mjs
 node tools/city-v2/stride-film.mjs
 ```

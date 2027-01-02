@@ -61,6 +61,7 @@ import { NEON_HD, neonPainted, neonWarm } from './anaheim/Neon';
 import { leafWarm } from './anaheim/Trees';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
+import { approachHarbor } from './anaheim/city-v2/HarborLoader';
 import { ANAHEIM_EXITS, cityExit, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar, type CarConfig } from './vehicle/PlayerCar';
@@ -2230,6 +2231,13 @@ export class Game {
     // A saved Free Drive street must never opt a normal Pursuit into an unranked run.
     const challenge = mode === 'survival' && opts.explicitStart ? STREET_CHASES.find(r => r.label === startLabel) : undefined;
     const district = outing?.points[0] ?? ((mode === 'free' || challenge) && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined);
+    // A direct start can bypass the freeway approach. Use the existing
+    // run preparation, before any tiles or traffic are built.
+    const frontage = district && approachHarbor(district.x,district.z);
+    if (frontage) {
+      await frontage;
+      if (run !== this.starts) return;
+    }
     const street = district && this.enterCity(district);
     if (outing && this.city) {
       const at=outing.points[0], q=this.city.graph.locate(at.x,at.z,at.h);
@@ -3778,6 +3786,13 @@ export class Game {
       this.configureCar(this.mode, true);  // the car's own quality tier may have changed (under the held still: no frame is driven meanwhile)
       this.buildWorld();
       const p = this.phys;
+      // A graphics switch already holds the last frame. Replace Harbor
+      // here so warm-up and context recovery only see the new tier.
+      if (this.city?.harborActive) {
+        const at = crossing?.anchor ?? p;
+        this.city.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
+        streamDistrict(this.city,at.x,at.z,25);
+      }
       if (reclip) this.previewRoads(crossing,Infinity);
       else if (this.departure) this.roads.group.visible=this.terrain.group.visible=false;
       else for (let i = 0; !this.city && i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
@@ -4897,7 +4912,7 @@ export class Game {
       // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
       const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
       look.dusk.value = dusk;
-      look.wet.value = Math.max(0.85 * dusk, this.env.wet);
+      look.wet.value = streets.pavingWet(this.phys.x, this.phys.z, dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
       LOT_NEON.clock.value = look.clock.value; LOT_NEON.level.value = lotLevel(this.env.daylight); LOT_NEON.still.value = look.motion.value > 0.5 ? 0 : 1;
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
@@ -5235,6 +5250,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
       // Keep the window fixed across the cut, including the chase camera.
       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
+      this.city.detail.value = ultra;
       streamDistrict(this.city,centre.x,centre.z,budget);
       if (this.approach) {
         // A new entrance takes the preview slot, even during a look back.

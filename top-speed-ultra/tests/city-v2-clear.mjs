@@ -9,8 +9,8 @@ import {geometry,map,xz} from '../tools/city-v2/geometry.mjs';
 import {data,dist,edges,gap,lines,round,separation,xy} from '../tools/city-v2/survey-source.mjs';
 
 const flag={type:'boolean'};
-const {values:v}=parseArgs({options:{staging:flag,'break-lane':flag,'break-drive':flag,'break-view':flag}});
-const {lots,graph,draw,pavedGap}=await geometry(v.staging);
+const {values:v}=parseArgs({options:{'break-lane':flag,'break-drive':flag,'break-view':flag}});
+const {lots,graph,draw,pavedGap}=await geometry();
 const bounds=([[x,z],[u,v]])=>({x0:Math.min(x,u),z0:Math.min(z,v),x1:Math.max(x,u),z1:Math.max(z,v)});
 const drives=map.driveways.flatMap(({p,id})=>lines(xy(p)).map(line=>({line,id,...bounds(line)})));
 assert(drives.length>0 && drives.some(d=>d.id===1457));

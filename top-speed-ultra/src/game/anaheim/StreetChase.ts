@@ -5,7 +5,7 @@ import type { PlayerView, Traffic, UnitKind } from '../traffic/Traffic';
 import { CHASE } from '../pursuit/table';
 import type { Path } from '../world/Path';
 import type { District } from './District';
-import { STOP, approaches, canDrive } from './Signals';
+import { stopBack, approaches, canDrive } from './Signals';
 
 export const STREET_CHASES = STREETS_CLOSED ? [] : [
   { label:'Anaheim: Platinum Triangle', name:'Platinum Triangle', metres:1000 },
@@ -59,7 +59,7 @@ export class StreetChase {
       const link = graph.links[Math.floor((-path.id-1)/2)];
       const signal = approaches(graph,link).find(a=>a.path === path);
       length += path.len;
-      if (signal) this.signals.push({heading:signal.phaseHeading, line:length-STOP-2.5});
+      if (signal) this.signals.push({heading:signal.phaseHeading, line:length-stopBack(path)-2.5});
       if (length >= limit || this.signals.length >= 2 || !link.label || isVenueRoad(link.label)) return;
       const node = path.id%2 === 0 ? link.from : link.to;
       let next: Path | undefined;
@@ -133,7 +133,7 @@ export class StreetChase {
   /** m of street from `s` to where the junction's stop line is; 0 where nothing of the chase may lie (a venue's own road) */
   room(path:Path, s:number) {
     const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
-    return !road || isVenueRoad(road.label) ? 0 : path.len-STOP-6-s;
+    return !road || isVenueRoad(road.label) ? 0 : path.len-stopBack(path)-6-s;
   }
 
   // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across

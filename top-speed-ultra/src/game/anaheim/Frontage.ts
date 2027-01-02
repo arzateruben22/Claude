@@ -12,6 +12,7 @@
 // low planting, or keeps it, by hash. The shade trees of step 1 all stay where they stand: in a slot with a tree the
 // fronts stand to its left and right and its trunk comes up between them.
 import type { Batch } from './StreetMesh';
+import { harborApproach, inHarbor } from './city-v2/HarborZone';
 import { key, type Link, type StreetGraph } from './StreetGraph';
 import { F_AWNING, F_BLOCK, K, pack565, signSeed } from './Kit';
 import { at, clearOut, CORR, ctxOf, tileCtx, piece, standHere, wallGap, type Ctx, type Face } from './KitRules';
@@ -60,14 +61,18 @@ export const WALLED = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|Anaheim Bo
 const LOW_REACH = 260, VV = [-6597, -9306, 620];
 interface Lows { grid:Map<number, number[]>; far:Map<Link, Float32Array | null> }
 const LOWS = new WeakMap<StreetGraph, Lows>(), CELL = 130;
+function wallGrid(cells: Iterable<Link[]>) {
+  const m:Lows={ grid: new Map(), far: new Map() };
+  const all = new Set<Link>(); for (const l of cells) for (const o of l) all.add(o);
+  for (const o of all) if (WALLED.test(o.label) && !o.departure && !o.arrival) { const p = o.path();
+    for (let s = 0; s <= p.len; s += 40) { const q = p.at(s, 0), k = Math.floor(q.x / CELL) + 1000 * Math.floor(q.z / CELL); let c = m.grid.get(k); if (!c) m.grid.set(k, c = []); c.push(q.x, q.z); } }
+  return m;
+}
 /** how far the nearest walled street is, every 20 m along a side street (null: never within LOW_REACH); worked out as it is asked for */
-function lows(g:StreetGraph, r:Link) {
-  let m = LOWS.get(g);
+function lows(g:StreetGraph, r:Link, m=LOWS.get(g)) {
   if (!m) {
-    LOWS.set(g, m = { grid: new Map(), far: new Map() });
-    const all = new Set<Link>(); for (const l of g.cells.values()) for (const o of l) all.add(o);
-    for (const o of all) if (WALLED.test(o.label) && !o.departure && !o.arrival) { const p = o.path();
-      for (let s = 0; s <= p.len; s += 40) { const q = p.at(s, 0), k = Math.floor(q.x / CELL) + 1000 * Math.floor(q.z / CELL); let c = m.grid.get(k); if (!c) m.grid.set(k, c = []); c.push(q.x, q.z); } }
+    m = wallGrid(g.cells.values());
+    LOWS.set(g, m);
   }
   let d = m.far.get(r); if (d !== undefined) return d;
   d = null;
@@ -85,8 +90,8 @@ function lows(g:StreetGraph, r:Link) {
   return d;
 }
 /** a side street's storeys at a place along it, 0 where it is no low wall's */
-function lowAt(g:StreetGraph, r:Link, s:number, seed:number) {
-  const d = lows(g, r); if (!d) return 0;
+function lowAt(g:StreetGraph, r:Link, s:number, seed:number, local?:Lows) {
+  const d = lows(g, r, local); if (!d) return 0;
   const near = d[Math.max(0, Math.min(d.length - 1, Math.round(s / 20)))];
   return near >= LOW_REACH ? 0 : (near < 110 ? 3 : 2) + [0, 1, 2, 1, 0, 1][(seed >>> 2) % 6];
 }
@@ -192,11 +197,52 @@ export function settledWalls(g:StreetGraph, id:number) {
   }
   return out;
 }
+// A nearby sample proves a low wall is eligible. Leaving out distant
+// streets can only miss a wall, never add one. Storey count cannot change
+// its footprint. Keep this subset out of the graph's normal caches.
+function* localRects(g:StreetGraph,id:number,ctx:Ctx,lanes:number[],idle:boolean) {
+  const known=RAW.get(g)?.get(id);
+  if(known)return Array.from(known.rects.values());
+  let local=LOWS.get(g);
+  if(!local){
+    const cells:Link[][] = [];
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)cells.push(g.cells.get(id+i+j*1000) ?? []);
+    local=wallGrid(cells);
+  }
+  const plans=new Map<number,FrontPlan>();
+  for(const road of g.cells.get(id) ?? []){
+    if(!road.label || road.departure || road.arrival || isVenueRoad(road.label))continue;
+    if(idle)yield;
+    if(WALLED.test(road.label) || lows(g,road,local))planWalls(plans,g,id,road,ctx,lanes,local);
+  }
+  return Array.from(plans.values(),f=>wallRect(f.road,f.side,f.s,f.wall!.air,f.wall!.deep));
+}
+// Check tile ownership on the straight verge and coverage at the actual
+// flared width, exactly as the later survey replacement does. Only suppress
+// wall planning if every possible wall would be removed on this tile.
+function wallsCovered(g: StreetGraph, id:number) {
+  for (const road of g.cells.get(id) ?? []) {
+    if (road.departure || road.arrival || !road.label || isVenueRoad(road.label)) continue;
+    const p = road.path();
+    for (const side of road.twoWay ? [-1, 1] : [1]) for (let s = FIRST; s < p.len - 12; s += STEP) {
+      const c = p.at(s, side * (road.width + FRONT));
+      if (key(c.x, c.z) !== id) continue;
+      const q = p.at(s, side * (road.halfWidth(s) + FRONT));
+      if (!harborApproach(q.x, q.z)) return false;
+    }
+  }
+  return true;
+}
 /** the tile's fronts: which slots of which streets take one, and how much of each (called before the planting) */
-export function planFrontage(b:Batch, g:StreetGraph, id:number) {
+export function planFrontage(b:Batch,g:StreetGraph,id:number,survey=false):Map<number,FrontPlan> {
+  const work=frontParts(b,g,id,survey,false);
+  for(;;){const step=work.next();if(step.done)return step.value;}
+}
+export function* frontParts(b:Batch,g:StreetGraph,id:number,survey:boolean,idle:boolean):Generator<void,Map<number,FrontPlan>> {
   const out = new Map<number, FrontPlan>();
   if (id === CLAUDINA) return out;
-  for (const [k, f] of settledWalls(g, id)) out.set(k, f);
+  const covered = survey && wallsCovered(g,id);
+  if (!covered) for (const [k, f] of settledWalls(g, id)) out.set(k, f);
   let round:Rect[] | null = null;
   let ctx:Ctx | null = null, L:number[] | null = null;
   for (const road of g.cells.get(id) ?? []) {
@@ -209,6 +255,10 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
       if (out.has(frontKey(road.id, side, slot))) continue;           // (a low house stands here)
       const c = p.at(s, side * (w + FRONT));
       if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
+      if (covered) {
+        const q = p.at(s, side * (road.halfWidth(s) + FRONT));
+        if (inHarbor(q.x, q.z)) continue;
+      }
       ctx ??= ctxOf(b, g, id); L ??= lanesOf(id);
       if (wallGap(ctx, c.x, c.z) < DEEP + 1) continue;
       // the clear runs of the slot, sampled at the front line and at the back; a tree's slot is two halves
@@ -227,11 +277,16 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
         for (const d of ds) if (good(d)) { if (Number.isNaN(a)) a = d; if (d - a > best[1] - best[0]) best = [a, d]; } else a = NaN;
         if (best[1] - best[0] < 4) continue;
         // nothing to hide: no building within 6 m behind the fronts' backs
-        round ??= wallsRound(g, id).map(([, r]) => r);
+        // A local raw wall is a sufficient veto. If any ordinary stall
+        // could fit, use the full planner including all neighbour walls.
+        round ??= covered ? yield* localRects(g,id,ctx,L,idle) : wallsRound(g, id).map(([, r]) => r);
         const own = wallRect(road, side, s, [best[0] - 0.7, best[1] + 0.7], DEEP);
         if (round.some((r) => meet(own, r, 0))) continue;   // (no stall inside a tall wall round the corner)
         const mid = p.at(s + (best[0] + best[1]) / 2, side * (w + FRONT + DEEP));
-        if (wallGap(ctx, mid.x, mid.z) >= 6) runs.push([best[0], best[1]]);
+        if (wallGap(ctx, mid.x, mid.z) >= 6) {
+          if (covered) return planFrontage(b,g,id);
+          runs.push([best[0], best[1]]);
+        }
       }
       if (!runs.length) continue;
       out.set(frontKey(road.id, side, slot), { road, side, slot, s, runs, seed });
@@ -240,14 +295,14 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
   return out;
 }
 /** (the canyon) the walls of a street: every slot of it, and the short one each link leaves at its end */
-function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Link, ctx:Ctx, L:number[]) {
+function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Link, ctx:Ctx, L:number[], local?:Lows) {
   const p = road.path(), w = road.width, N = 8, street = WALLED.test(road.label);
   for (const side of road.twoWay ? [-1, 1] : [1]) for (let slot = 0, s = FIRST; s < p.len - 12; slot++, s += STEP) {
     const last = s >= p.len - 19, end = Math.min(9.45, p.len - 12 - s);
     if (end + 9.45 < 5) continue;
     const c = p.at(s, side * (w + FRONT));
     if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
-    const first = mix(road.id * 613 + slot * 37 + side * 7 + 11), low = street ? 0 : lowAt(g, road, s, first);
+    const first = mix(road.id * 613 + slot * 37 + side * 7 + 11), low = street ? 0 : lowAt(g, road, s, first, local);
     if (!street && !low) continue;
     // (a side street keeps its shade trees: where one stands in the slot's middle, a narrow house on either side of it)
     const tree = !!low && (slot + road.id) % 2 !== 0;

@@ -1,5 +1,6 @@
 import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
 import { bannerPanels, paintBanners, type Banner } from './Banners';
+import { paintHarborSheet, type Legend } from './HarborPanels';
 import { CLOSED_SIGN, paintClosed, roadblockSigns } from './Roadblocks';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
@@ -11,7 +12,18 @@ import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
 import { isVenueRoad, shownRoad } from '../venue-names';
 
+import { STREETS_CLOSED } from '../streets-open';
+import harborSurvey from '../../data/anaheim/harbor-v2.json';
+
 export const STOP = 18;
+// All offsets go upstream from a directed path's end. Use one calibration
+// for paint, pedestrians, AI and challenges. Keep STOP as the conservative
+// minimum setback for approach arrows, divider paint and junction detection.
+const offsets=new Map<number,{stop:number;walk:number}>();
+if (!STREETS_CLOSED) for (const {arms} of harborSurvey.junctions) for (const a of arms) offsets.set(a.pathId,a);
+export const stopBack = (p:Path)=>offsets.get(p.id)?.stop ?? STOP;
+export const walkBack = (p:Path)=>offsets.get(p.id)?.walk ?? 14.5;
+
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
 const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
 export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
@@ -38,7 +50,9 @@ function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean,wide:bool
   // before reaching across a parallel road on a longer cantilever.
   // At a widened split the sidewalk can start just behind the zebra.
   const last=wide ? STOP-.5 : 15.5;
-  search: for(const limit of [1.5,12.5]) for(let left=11;left<=last;left+=.5) {
+  const walk=walkBack(path), first=Math.min(11,walk-2.25);
+  search: for(const limit of [1.5,12.5]) for(let left=first;left<=last;left+=.5) {
+    if (offsets.has(path.id) && Math.abs(walk-left)<2.1) continue;
     const s=path.len-left, edge=road.halfWidth(back ? left : s);
     for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
       const d=side*(edge+.65+extra), pt=path.at(s,d);
@@ -59,7 +73,7 @@ const crossings=new WeakMap<Path,Crossing>();
 function crossing(graph:StreetGraph,road:Link,p:Path,back:boolean,mast:Mast) {
   const existing=crossings.get(p);
   if (existing) return existing;
-  const s=p.len-14.5, pole=p.at(mast.s,mast.d);
+  const s=p.len-walkBack(p), pole=p.at(mast.s,mast.d);
   function landing(side:number) {
     let best=-Infinity, point=p.at(s,side*(p.edgeR+1.35)), paint=side*p.edgeR;
     for(let u=s;u>=Math.max(0,s-25);u-=.5) {
@@ -161,13 +175,14 @@ const FRONT = [0,2,1,0,3,2]; // top left, bottom right, top right. Never mirror 
 
 export function junctionMesh(b:Batch,a:Approach) {
   const p = a.path, {s,d} = a.mast, h = p.heading(s);
-  b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
+  const stop=p.len-stopBack(p), walk=p.len-walkBack(p);
+  b.strip(p,stop+0.35,stop+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
   // Stretch the same number of bars across the flare, with no extra geometry.
   const left=a.walk?.left ?? p.edgeL, right=a.walk?.right ?? p.edgeR;
   const scale=(right-left)/(p.edgeR-p.edgeL);
   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
     const u=left+(d-p.edgeL)*scale;
-    b.strip(p,p.len-16,p.len-13,u,Math.min(u+0.52*scale,right),0.022,0xf0efe7);
+    b.strip(p,walk-1.5,walk+1.5,u,Math.min(u+0.52*scale,right),0.022,0xf0efe7);
   }
   const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
   b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
@@ -256,6 +271,8 @@ export class StreetLights {
   private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
   private readonly limits:ReturnType<typeof paintLimits>;
   private readonly atlas: THREE.Texture;
+  private sheetReady=false;
+  private pendingSheet?:{apps:Map<number,Approach[]>,banners:Map<number,Banner[]>,labels:Legend[],due:number,delay:number};
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private readonly active:number[] = [];
@@ -364,7 +381,18 @@ export class StreetLights {
       if (!row) this.grid.set(id,row=gridPanels(this.graph,id));
       gridPanelMesh(row,this.signs,this.limits,pos,uv);
     }
-    for(const row of banners.values()) bannerPanels(row,pos,uv);
+    if(!STREETS_CLOSED&&!this.sheetReady){
+      const retry=this.pendingSheet;
+      this.pendingSheet=undefined;
+      find: for(const row of banners.values())for(const b of row)if(b.harbor?.legends){
+        const labels=b.harbor.legends;
+        if(retry)this.pendingSheet={...retry,apps,banners,labels};
+        else if(paintHarborSheet(this.atlas,this.limits,labels))this.sheetReady=true;
+        else this.pendingSheet={apps,banners,labels,due:performance.now()+250,delay:250};
+        break find;
+      }
+    }
+    for(const row of banners.values()) bannerPanels(row,pos,uv,this.sheetReady);
     roadblockSigns(this.graph,id=>apps.has(id),this.signs,pos,uv);
     courtGuideNames(apps,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
@@ -377,6 +405,18 @@ export class StreetLights {
     this.bulbs.count = this.active.length;
   }
   animate(time:number) {
+    // A phone may temporarily refuse the canvas or use one clear pixel
+    // for the atlas. Recover while parked too. Never keep a timer alive.
+    const retry=this.pendingSheet;
+    if(retry && performance.now()>=retry.due){
+      if(paintHarborSheet(this.atlas,this.limits,retry.labels)){
+        this.sheetReady=true;this.pendingSheet=undefined;
+        this.update(retry.apps,retry.banners);
+      }else{
+        retry.delay=Math.min(8000,2*retry.delay);
+        retry.due=performance.now()+retry.delay;
+      }
+    }
     // All approaches use one of two offsets. Leave the buffers resident
     // until a light changes, the clock jumps or the tile set is rebuilt.
     const phase=lampPhase(time);
@@ -404,6 +444,7 @@ export class StreetLights {
   dispose() {
     this.bulbs.geometry.dispose(); this.bulbs.dispose();
     (this.bulbs.material as THREE.Material).dispose();
+    this.pendingSheet=undefined;
     this.plates.geometry.dispose(); this.plates.material.dispose(); this.atlas.dispose();
   }
 }

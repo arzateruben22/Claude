@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { visitor, COURT_CARS, type Court, type LotArrival } from './VenueLots';
-import { signalPhase, type Approach } from './Signals';
+import { signalPhase, walkBack, type Approach } from './Signals';
 import { crowdBits, dressCode, nearestIn, PALETTE, shoesFor, wardrobe } from './Crowd';
 import type { Kit } from './Kit';
 
@@ -90,7 +90,7 @@ export class Crosswalks {
     this.mesh.count = 0;
     for (const apps of corners.values()) for (const {path:p,phaseHeading,walk} of apps) {
       if (this.full) break;
-      const pt = p.sample(p.len-14.5);
+      const pt = p.sample(p.len-walkBack(p));
       if (Math.abs(pt.x-x)>130 || Math.abs(pt.z-z)>130) continue;
       const skin = p.id%3 === 0 ? 0x975f43 : 0xc68b66, shirt = p.id%2===0 ? 0x3c7b93 : 0xb96247;
       const dir = p.id%2 === 0 ? -1 : 1, pace = 1.8;

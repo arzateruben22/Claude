@@ -1,3 +1,7 @@
+import { HarborAhead } from './city-v2/HarborAhead';
+import { approachHarbor, harborBuilding, prepareHotel } from './city-v2/HarborLoader';
+import { harborTiles } from './HarborCorners';
+import { harborRange,pavingWet } from './city-v2/HarborZone';
 import { forgetStreets } from './KitRules';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
@@ -6,11 +10,11 @@ import type { TrafficCar } from '../traffic/Traffic';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
 import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
-import { StreetLights, approaches, redSignal, STOP, type Approach } from './Signals';
+import { StreetLights, approaches, redSignal, stopBack, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
 import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
-import { tile, streetMaterial, cityLook } from './StreetMesh';
+import { Batch, tile, streetMaterial, cityLook } from './StreetMesh';
 import { NeonSigns, type NeonSign, type Glint } from './Neon';
 import { Mirror, MIRROR_LAYER } from './Mirror';
 import { BOWL } from './TowerPlan';
@@ -68,7 +72,7 @@ export class District {
   // Look up the actual directed approach, using the same clock and stop
   // stripe as the visible signal. A longer queue needs a stopped leader.
   sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
-    const gap=path.len-STOP-p.s;
+    const gap=path.len-stopBack(path)-p.s;
     if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
     if (path!==this.sprintPath) {
       this.sprintPath=path;
@@ -272,6 +276,7 @@ export class District {
   readonly night = { value:0 };
   readonly detail = { value:false };
   // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
+  readonly pavingWet = pavingWet;
   readonly look = cityLook(() => this.fast || this.detail.value);
   neon: NeonSigns | null = null;
   private readonly signs = new Map<number,NeonSign[]>();
@@ -293,6 +298,7 @@ export class District {
   // The stadium is visible beyond the ordinary tile window. Carry it in one
   // resident batch, moving it only when that batch leaves the window.
   private bowlTile?:number;
+  private ahead?:HarborAhead;
   private cx = Infinity;
   private cz = Infinity;
 
@@ -322,17 +328,22 @@ export class District {
   // This only refines visibility. The tile remains a single GPU batch.
   private readonly limits = new WeakMap<THREE.BufferGeometry, THREE.Box3[]>();
   private tileBounds(id:number, geo:THREE.BufferGeometry) {
+    const parts=this.computeBounds(id,geo,false);
+    for(;;){const step=parts.next();if(step.done)return step.value;}
+  }
+  private *computeBounds(id:number,geo:THREE.BufferGeometry,idle:boolean) {
     const boxes=[new THREE.Box3(),new THREE.Box3(),new THREE.Box3(),new THREE.Box3()];
     const j=Math.round(id/1000), x=(id-j*1000)*TILE, z=j*TILE;
-    const p=geo.getAttribute('position'), idx=geo.index!;
-    const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
-    for(let k=0;k<idx.count;k+=3) {
-      a.fromBufferAttribute(p,idx.getX(k));
-      b.fromBufferAttribute(p,idx.getX(k+1));
-      c.fromBufferAttribute(p,idx.getX(k+2));
-      const region=Math.max(a.x,b.x,c.x)>x+TILE ? 1 : Math.min(a.x,b.x,c.x)<x ? 2 :
-        Math.min(a.z,b.z,c.z)<z || Math.max(a.z,b.z,c.z)>z+TILE ? 3 : 0;
-      boxes[region].expandByPoint(a).expandByPoint(b).expandByPoint(c);
+    const p=geo.getAttribute('position').array, idx=geo.index!.array;
+    for(let k=0;k<idx.length;k+=3) {
+      if(idle && k>0 && k%12288===0)yield;
+      const a=3*idx[k],b=3*idx[k+1],c=3*idx[k+2];
+      const loX=Math.min(p[a],p[b],p[c]),hiX=Math.max(p[a],p[b],p[c]);
+      const loZ=Math.min(p[a+2],p[b+2],p[c+2]),hiZ=Math.max(p[a+2],p[b+2],p[c+2]);
+      const region=hiX>x+TILE ? 1 : loX<x ? 2 : loZ<z || hiZ>z+TILE ? 3 : 0;
+      const {min,max}=boxes[region];
+      min.x=Math.min(min.x,loX);min.y=Math.min(min.y,p[a+1],p[b+1],p[c+1]);min.z=Math.min(min.z,loZ);
+      max.x=Math.max(max.x,hiX);max.y=Math.max(max.y,p[a+1],p[b+1],p[c+1]);max.z=Math.max(max.z,hiZ);
     }
     const used=boxes.filter(box=>!box.isEmpty());
     this.limits.set(geo,used);
@@ -369,6 +380,11 @@ export class District {
   }
 
   get ready() { return this.active.size === 25; }
+  get harborActive() {
+    if(this.ahead)return true;
+    for(const m of this.active.values())if(m.userData.harborDetail!==undefined)return true;
+    return false;
+  }
 
   stream(x:number,z:number,budget:number) {
     // y is relative to the ground in the tile, signal and walker meshes. Apply
@@ -376,31 +392,60 @@ export class District {
     this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base+this.lift, 0,0,1,-ORIGIN.z, 0,0,0,1);
     this.group.matrixWorldNeedsUpdate = true;
     const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
+    if(this.ahead && (!this.detail.value || harborRange(x,z)>1050)) {
+      this.ahead.dispose();this.ahead=undefined;
+    }
     if (cx !== this.cx || cz !== this.cz) {
       this.cx = cx; this.cz = cz;
+      void approachHarbor(x,z);
       this.wanted.clear();
       for (let radius=0; radius<=2; radius++) {
         for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
       }
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
+        if(this.ahead && mesh.userData.harborDetail && id!==this.bowlTile){
+          const g=this.ahead.remember(id,mesh,this.junctions.get(id)!,this.banners.get(id),cx,cz);
+          const boxes=this.limits.get(mesh.geometry);
+          if(g && boxes)this.limits.set(g,boxes);
+        }
         if (id===this.bowlTile) this.bowlTile=undefined;
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
         this.signs.delete(id); this.glints.delete(id);
       }
     }
-    for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
+    // Fill real holes first. Retire an old tier or an ordinary fallback
+    // only when its replacement will land on this same stream call.
+    let swaps=budget-(this.wanted.size-this.active.size);
+    for(const [id,mesh] of this.active) {
+      if(swaps>0 && harborBuilding && mesh.userData.harborDetail!==this.detail.value && harborTiles.has(id)) {
+        swaps--;this.planted='';
+        this.group.remove(mesh);mesh.geometry.dispose();this.active.delete(id);
+        this.junctions.delete(id);this.banners.delete(id);this.signs.delete(id);this.glints.delete(id);
+        continue;
+      }
+      this.range(id,mesh,x,z);
+    }
     this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
     const day = this.look.day.value > 0;
     const leaf = this.look.leaf.value > 0;
     if (this.wasDay && !day || this.wasLeaf && !leaf) releaseDay(!leaf);
     this.wasDay = day; this.wasLeaf = leaf;
-    if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
+    if (this.wanted.size === this.active.size) {
+      // One fully populated window. Use a little of this tick for the
+      // next row. Never do this on a tick that needs a new live tile.
+      if (prepareHotel && this.detail.value && harborRange(x,z)<=1050) {
+        this.ahead ??= new HarborAhead(this.graph,this.mat,(id,geo)=>this.computeBounds(id,geo,true));
+        this.ahead.advance(cx,cz,this.wanted);
+      }
+      this.plant(); this.lights?.animate(this.time); return;
+    }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
       const signals:Approach[] = [], banners:Banner[] = [];
       if (this.bowlTile===undefined &&
           Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners,this.detail.value,
+        this.bowlTile===id ? undefined : this.ahead?.take(id));
       if(banners.length) this.banners.set(id,banners);
       if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
       if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
@@ -414,7 +459,7 @@ export class District {
     this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
     // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
-    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
+    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = harborRange((this.cx+.5)*TILE,(this.cz+.5)*TILE)<360 ? {signs:[],glints:[]} : towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
     this.neon?.update(this.signs,this.glints,this.towerSet);
   }
 
@@ -439,6 +484,8 @@ export class District {
     }
   }
   dispose() {
+    this.ahead?.dispose();this.ahead=undefined;
+    prepareHotel?.(this.graph,Batch,false);
     this.group.removeFromParent();
     forgetStreets();
     for (const mesh of this.active.values()) mesh.geometry.dispose();

@@ -117,7 +117,7 @@ export const DAY_SURFACE = /* glsl */ `
           road *= 1. - 0.46 * smoothstep(0.62, 0.93, t3.b - 0.12 * t1.r) * old;
           // an iron cover now and then
           vec2 mc = vec2(st / 41., lane), mf = (fract(mc) - vec2(0.5, 0.5)) * vec2(41., 3.66); float mr = length(mf);
-          if (mr < 0.6 && dHash(floor(mc) + 9.) > 0.66) {
+          if (!hbPaving && mr < 0.6 && dHash(floor(mc) + 9.) > 0.66) {
             float lid = 1. - smoothstep(0.36, 0.36 + fw, mr);
             road = mix(road, vec3(0.085, 0.078, 0.072) * (0.75 + 0.5 * step(0.5, fract(mf.x * 9.)) * step(0.5, fract(mf.y * 9.))), lid) * (1. - 0.6 * dBand(abs(mr - 0.38), 0.02, fw));
           }
@@ -226,9 +226,17 @@ export const DAY_SURFACE = /* glsl */ `
                 vec3 mir = dayMirror(reflect(ray, wn)) * fr * (shop ? 1.3 : 1.9) * (1. - 0.5 * under), room = vec3(0.012, 0.014, 0.016);
                 // (step 4) the upper windows wear the building's film: its colour in the pane, more of the sky in it
                 if (!shop && !door) { vec3 film = dayFilm(fract(sd * 3.3), 1. - rt.z + 0.2 * (bh - 0.5));
+                  // Hotel glazing uses a single low-iron tint. Keep the
+                  // original per-room value to suggest half-drawn shades.
+                  if (urbanHarbor && cityPos.y > 3.2 && cityPos.x > -8010. && cityPos.x < -7909. &&
+                      cityPos.z > -8518. && cityPos.z < -8435.) {
+                    film = mix(vec3(.56,.67,.69),film,.24);
+                    frameC = mix(vec3(.17,.116,.084),frameC,.28);
+                  }
                   mir = dayMirror(reflect(ray, wn)) * mix(film, vec3(1.), 0.7 * fr) * (0.34 + 0.8 * fr) * (0.8 + 0.4 * bh); room = film * (0.020 + 0.055 * citySun); }
                 #ifndef CITY_HIGH
-                if ((shop || door) && far < 70.) {
+                if (harborRoom.x >= 0.) room = harborRoom;
+                else if ((shop || door) && far < 70.) {
                   // a lit shop behind the glass: one box a bay, 3.2 m high and 4 m deep (the ray meets its walls once)
                   vec3 box_ = vec3(bw, 2.95, 3.0 + 1.6 * bh), dir = vec3(rt.xy, rt.z);
                   vec3 at = vec3(g, 0.); vec3 tm = (mix(vec3(0.), box_, step(0., dir)) - at) / (dir + vec3(1e-4) * sign(dir + 1e-6));

@@ -7,8 +7,8 @@ import {geometry,xz} from '../tools/city-v2/geometry.mjs';
 import {cross,dist,edges,gap,mid,round} from '../tools/city-v2/survey-source.mjs';
 
 const flag={type:'boolean'};
-const {values:v}=parseArgs({options:{staging:flag,'break-depth':flag,'break-wall':flag}});
-const {lots,draw}=await geometry(v.staging);
+const {values:v}=parseArgs({options:{'break-depth':flag,'break-wall':flag}});
+const {lots,draw}=await geometry();
 const failures=new Set(), fail=m=>failures.add(m);
 const diner=3869,motel=3868;
 // Two mapped passages carry service lanes through a building. Trace the
@@ -139,6 +139,6 @@ for(const ultra of [false,true]) {
     console.log(depths,'public-front sill corners, signed recess',round(Math.min(...recesses),3),'to',round(Math.max(...recesses),3),'m');
     assert(depths>0 && doors>=2);
   }
-  if(!v.staging)assert(comparisons>0,'Missing finish identities');
+  assert(comparisons>0,'Missing finish identities');
 }
 assert.deepEqual([...failures],[],'Emitted building defects');

@@ -539,7 +539,10 @@ export class NeonSigns {
         #include <clipping_planes_pars_fragment>
         void main() {
           #include <clipping_planes_fragment>
-          float x = vCorner.x, t = vCorner.y;
+          // Clipped subpixel streaks can extrapolate by a fraction of
+          // a pixel. A negative base raised to 1.5 or 1.2 is undefined
+          // and can contaminate a floating-point reflection mip chain.
+          float x = vCorner.x, t = clamp(vCorner.y, 0., 1.);
           float across = 1. - x * x; across *= across;
           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
           float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);

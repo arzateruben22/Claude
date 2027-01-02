@@ -1,3 +1,5 @@
+import { inHarbor,harborApproach } from './city-v2/HarborZone';
+import { harborBuilding, harborParts } from './city-v2/HarborLoader';
 import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
@@ -51,7 +53,8 @@ export function lotClear(g:StreetGraph,data:number[]) {
 }
 // `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
-  const tallOutline=growth(g,data,true);
+  const approach=harborApproach(data[0]/10,data[1]/10);
+  const tallOutline=approach?null:growth(g,data,true);
   if (footprint(b,g,data,signs,!!tallOutline)) { grow(b,g,data,tallOutline); return; }
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
@@ -79,7 +82,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
   // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
   // skin, no neon, no signs. Its neighbours may glow.)
-  const plain = inVenue(x-LOT57.x,z-LOT57.z);
+  const plain = approach || inVenue(x-LOT57.x,z-LOT57.z);
   const cy = plain ? { ...look(seed,district,height), tube:0, second:0, curtain:0 } : look(seed,district,height);
   const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
@@ -378,6 +381,8 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   const q = p.at(s,side*(w+4.6));
   if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,8.7,road)) return;
   let length = n%3 ? 16 : 12;
+  // The surveyed corner has a walk and landscaped apron of its own.
+  if(inHarbor(q.x,q.z)&&q.x>-7867&&q.x<-7816&&q.z>-8478&&q.z<-8421)return;
   // Leave the return of each mapped driveway open, including the corner of
   // the planter. Shorten the bed when the apron catches just the far end.
   if (drivewayAt(q.x,q.z,1.3)) return;
@@ -476,14 +481,15 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
         (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
       if (i%3 !== 1) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
-        if (inSignClear(pt.x-LOT57.x,pt.z-LOT57.z)) { /* a trunk here stands on the line from the lane to the name */ }
+        if ((inHarbor(pt.x,pt.z) && pt.x > -7868 && pt.x < -7858 && pt.z > -8442 && pt.z < -8425) || inSignClear(pt.x-LOT57.x,pt.z-LOT57.z)) { /* a trunk here stands on the line from the lane to the name */ }
         else palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
       } else {
         // The existing mast carries a fabric panel on the main resort
         // streets and stadium approaches. Leave minor roads unadorned.
         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
-        if (signView) { /* a plain mast */ }
+        const coast=harborApproach(pt.x,pt.z);
+        if (signView || coast) { /* a plain mast */ }
         else if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
         // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
         // other one on the narrow ones).
@@ -492,7 +498,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
           lampBanner(b,pt.x,pt.z,pt.h,out.x-pt.x,out.z-pt.z,road.id*97+i*13+side,p.at(s,side*(w-0.7)));
         }
         // and the masts that carry no neon banner a neon sleeve, one colour down each street.
-        if (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0)) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
+        if (!coast && (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0))) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
         b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
@@ -514,7 +520,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       if (!pick && !corridor) continue;
       const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
       const q = p.at(s,side*(w+3.7));
-      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      if (harborApproach(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
       if (inSignView(q.x-LOT57.x,q.z-LOT57.z)) continue;
       if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
       else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
@@ -524,7 +530,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       if ((i+road.id)%2) continue;
       const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
       const q = p.at(s,side*(w+3.7));
-      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      if (harborApproach(q.x,q.z) || key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
       totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
     }
   }
@@ -568,7 +574,10 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   }
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
-  for (const {seed,data} of outerRows(graph,id)) b.walls(seed,()=>building(b,graph,data,signs,true));
+  blockParts(b,id,graph,signs,false).next();
+}
+export function* blockParts(b:Batch,id:number,graph:StreetGraph,signs:Banner[],idle:boolean) {
+  for (const {seed,data} of outerRows(graph,id)) if(!inHarbor(data[0]/10,data[1]/10)) b.walls(seed,()=>building(b,graph,data,signs,true));
   ballparkLots(b,id);
   const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
   if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
@@ -576,6 +585,12 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
   if (id === CLAUDINA) b.venue(()=>cantina(b));
   if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
   for (const data of graph.lots.get(id) ?? []) {
+    if(harborBuilding && inHarbor(data[0]/10,data[1]/10) && (idle && harborParts ?
+      yield* harborParts(b,data,b.harborDetail,graph,true) : harborBuilding(b,data,b.harborDetail,graph))) {
+      b.surveyed=true;
+      if(idle)yield;
+      continue;
+    }
     // Reserve both the backdrop and the open plaza it moved from, as on foot.
     if (onBallpark(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) continue;
     // The Shed replaces the warehouse beside the Lot 57 driveway.

@@ -1,3 +1,4 @@
+import { harborApproach } from './city-v2/HarborZone';
 import { ShapeUtils, Vector2 } from 'three';
 import rows from '../../data/anaheim/footprints.json';
 import type { StreetGraph } from './StreetGraph';
@@ -97,7 +98,9 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
   const seed=Math.abs(x*31+z*13);
   const district=finish(x/10,z/10);
   // The cyber skin (Cyber.ts): liquid silver, obsidian and ice-blue walls, curtain glass on some offices and towers.
-  const cy=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
+  const low=harborApproach(x/10,z/10);
+  const original=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
+  const cy=low?{...original,tube:0,second:0,wall:0xe3bf9b,coping:0xefe0cf,canopy:0x275c62,curtain:0}:original;
   // (houses keep the cyber skin only: the neon belongs to the commercial streets)
   const neon=look===HOUSE ? 0 : look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
   const paint=look===DECK ? 0x8d949b : look===OFFICE ? cy.curtain || 0x7f95a6 : cy.curtain || cy.wall;
@@ -133,7 +136,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     b.tone(0.55,0.55,1.02,1.02);
     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
     const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
-    if (!neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
+    if (!low && !neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
       // Near a street, a building without tubes still gets the parapet's light bar in its second colour (under the
       // parapet's top edge: the extract's height stays the building's height).
       panel(-half,half,h-0.3,h,cy.second,0.03); b.code(cy.kind,cy.phase);
@@ -157,9 +160,9 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
     // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
-    const roofSign = main && !grown && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
+    const roofSign = !low && main && !grown && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
     const before=b.neon.length;
-    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
+    if (!low && shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
       fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);
     if (b.neon.length>before) bladeHousing(b,g,b.neon[before],dz,-dx);
     if (roofSign) {
@@ -167,7 +170,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
       if (near) roofScaffold(b,cx-dz*0.5,cz+dx*0.5,dz,-dx,top+0.18,sw,t);
     }
-    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
+    if (!low && i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
       const holo=top<16, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
       sign(b.neon,b.glints,cx+dz*0.14,cz-dx*0.14,Math.atan2(dz,-dx),h-t/2-(holo ? 1.6 : 0.9),sw,t,boardFor(cy,holo),false,cy.phase,near,3);
     }
@@ -257,7 +260,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     }
     if (main) {
       const bays=look===SHOP ? Math.min(4,Math.max(1,Math.round(w/11))) : 1;
-      if (neon || shop) {
+      if (!low && (neon || shop)) {
         // The canopies' glowing lip: one line of light along the whole front (two triangles, in the far LOD too).
         const y=Math.min(step-0.5,2.85);
         panel(-span,span,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
@@ -298,7 +301,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     }
     const mu=(u0+u1)/2, mv=(v0+v1)/2;
     // (an outline with many edges already spends most of a lot's triangles: it gets the mast, the cheapest crown)
-    if (!pitched && top>=14 && look!==HOUSE)
+    if (!low && !pitched && top>=14 && look!==HOUSE)
       crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex],p.length>=10);
   }
   return true;

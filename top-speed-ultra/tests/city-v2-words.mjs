@@ -1,4 +1,4 @@
-// node tests/city-v2-words.mjs [--staging] [--break-name|--break-age]
+// node tests/city-v2-words.mjs [--break-name|--break-age]
 // A positive list makes a newly invented or misspelled name fail closed.
 // Reads the actual string literals sent to the stroke builder and the legends
 // on each surveyed finish. The hand-lettered Cometa script needs visual QA.
@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 const flag={type:'boolean'};
-const {values:v}=parseArgs({options:{staging:flag,'break-name':flag,'break-age':flag}});
-const root=v.staging?'tools/city-v2/staging':'src/game/anaheim/city-v2';
+const {values:v}=parseArgs({options:{'break-name':flag,'break-age':flag}});
+const root='src/game/anaheim/city-v2';
 const filenames=readdirSync(root).filter(k=>k.endsWith('.ts'));
 const sources=filenames.map(k=>readFileSync(root+'/'+k,'utf8')).join('\n');
 const names=['DINER','SOL NUEVO','MOTEL','OFFICE','MIRAMAR INN','TACOS EL FARO',
@@ -34,4 +34,4 @@ for(const text of drawn){
 }
 assert.deepEqual(new Set(drawn),new Set(names),'Missing approved sign');
 assert(sources.includes("'Cometa Diner'")&&sources.includes("'Sol Nuevo Motel'"));
-console.log(v.staging?'Staging':'Runtime',new Set(drawn).size,'distinct Harbor legends. Cometa script and Diamond review separate.');
+console.log('Runtime',new Set(drawn).size,'distinct Harbor legends. Cometa script and Diamond review separate.');

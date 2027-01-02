@@ -7,7 +7,7 @@ import { SPEC } from '../vehicle/Physics';
 import { homeward, type TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
-import { STOP, approaches, canDrive, stubPhase } from './Signals';
+import { stopBack, approaches, canDrive, stubPhase } from './Signals';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
 import type { ActivityRoute } from './ActivityRoutes';
@@ -350,7 +350,7 @@ export class LocalTraffic {
   private activityTurns(cars:TrafficCar[], route:ActivityRoute) {
     for (const c of cars) {
       const d=this.drivers.get(c), left=c.path.len-c.s;
-      if (left>55 || left<STOP || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
+      if (left>55 || left<stopBack(c.path) || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
           d.phaseHeading===undefined || !d.turn || d.turn.angle<=.65) continue;
       const end=c.path.n-1, x=c.path.xs[end], z=c.path.zs[end];
       if (route.kind==='photo' ? !onPhotoLine(route,x,z,12)
@@ -483,7 +483,7 @@ export class LocalTraffic {
           target = Math.min(target,c === this.chaser ? 11 : c === this.passer ? 8.5 : 6);   // (Cops & Robbers' car takes corners a little quicker, its Cop quicker still)
         }
         // 2.5 m between the car centre and its stop line. Once past, clear the box.
-        const dist = left - STOP - 2.5;
+        const dist = left - stopBack(c.path) - 2.5;
         const reds = c === this.passer && this.runReds;   // (Cops & Robbers' getaway car with the Cop on it)
         if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time) && !reds) {
           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
@@ -573,7 +573,7 @@ export class LocalTraffic {
         }
         c.pd = c.d; c.d += clamp(want-c.d,-3*dt,3*dt);
       }
-      const line = c.path.len-STOP-2.5;
+      const line = c.path.len-stopBack(c.path)-2.5;
       if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time) && !(c === this.passer && this.runReds)) {
         c.s = line; c.v = 0;
       }

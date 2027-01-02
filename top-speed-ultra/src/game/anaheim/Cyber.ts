@@ -1,3 +1,4 @@
+import { harborApproach } from './city-v2/HarborZone';
 // Futuristic Anaheim (owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk looking buildings and
 // signs throughout Anaheim"; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md). One deterministic look per building
 // from its seed (the extract's position): every lot keeps its footprint, orientation and height; only its skin, its
@@ -275,7 +276,7 @@ export function gates(b:Batch, g:StreetGraph, id:number) {
       if (!found) continue;
     }
     const { q, other, boards, A, B, mid } = gateAt(g, road, s), h = q.h;
-    if (key(q.x, q.z) !== id) continue;
+    if (key(q.x, q.z) !== id || harborApproach(q.x,q.z)) continue;
     if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
     if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
     const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];

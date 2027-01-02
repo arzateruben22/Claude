@@ -1,8 +1,15 @@
+import type { HarborJob } from './city-v2/HarborAhead';
+import { rememberPanels } from './city-v2/PanelOrder';
+import { HARBOR_SHADE, HARBOR_CONTACT } from './city-v2/HarborShade';
+import { harborBuilding } from './city-v2/HarborLoader';
+import { HARBOR_GATE, HARBOR_PAVING } from './city-v2/HarborPaving';
+import { inHarbor,harborApproach } from './city-v2/HarborZone';
 import { courtNear, padRoom } from './LotSurface';
 import { roadblocks } from './Roadblocks';
 import { ROOMS_GLSL } from './Rooms';
-import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
+import { frontage, frontParts, planFrontage, rails, type FrontPlan } from './Frontage';
 import { STEP_U } from '../CabinStep';
+import { harborReturns, harborTiles } from './HarborCorners';
 import { drawReturn } from './Turnaround';
 import { laneGuides, medianHatch, medianLine } from './LaneGuides';
 import { BAR_ROAD, isVenueRoad } from '../venue-names';
@@ -12,7 +19,7 @@ import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { CITY_SKYLINE } from './Skyline';
-import { blocks, rampGarden, streetside } from './Blocks';
+import { blocks, blockParts, rampGarden, streetside } from './Blocks';
 import { ballpark } from './Ballpark';
 import { bigR } from './RSign';
 import { Path } from '../world/Path';
@@ -31,20 +38,85 @@ import { plantTrees, streetLife } from './KitRules';
 // paint colours already turned to linear light (the same few hundred, thousands of faces)
 const LINEAR=new Map<number,[number,number,number]>();
 /** three's computeVertexNormals for an indexed geometry, the same sums on the plain arrays: a street tile is built while driving */
-function vertexNormals(geo:THREE.BufferGeometry) {
+function* vertexNormals(geo:THREE.BufferGeometry,idle:boolean) {
   const p=geo.getAttribute('position').array, ix=geo.index!.array, n=new Float32Array(p.length);
   for (let i=0;i<ix.length;i+=3) {
+    if(idle && i>0 && i%18432===0)yield;
     const a=ix[i]*3, b=ix[i+1]*3, c=ix[i+2]*3;
     const cx=p[c]-p[b], cy=p[c+1]-p[b+1], cz=p[c+2]-p[b+2], ax=p[a]-p[b], ay=p[a+1]-p[b+1], az=p[a+2]-p[b+2];
     const x=cy*az-cz*ay, y=cz*ax-cx*az, z=cx*ay-cy*ax;
     n[a]+=x; n[a+1]+=y; n[a+2]+=z; n[b]+=x; n[b+1]+=y; n[b+2]+=z; n[c]+=x; n[c+1]+=y; n[c+2]+=z;
   }
   for (let i=0;i<n.length;i+=3) {
+    if(idle && i%36864===0)yield;
     const k=1/(Math.sqrt(n[i]*n[i]+n[i+1]*n[i+1]+n[i+2]*n[i+2])||1);
     n[i]*=k; n[i+1]*=k; n[i+2]*=k;
   }
   geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
 }
+// Retro shares flat road corners only. In the full survey mark the
+// mirror panels before welding. Identical packed attributes only, after
+// lamp baking and normal quantisation. Every triangle stays in order.
+function* shareRoad(g:THREE.BufferGeometry,fine:number[],full=false,idle=false) {
+  if(!full && !fine.length)return;
+  const a=g.attributes as Record<string,THREE.BufferAttribute>;
+  const p=a.position.array as Float32Array, bits=new Uint32Array(p.buffer,p.byteOffset,p.length);
+  const c=a.color.array,l=a.streetLamp.array,v=a.paving.array,s=a.skin.array,n=a.normal.array;
+  const count=l.length, Index=count<=65535 ? Uint16Array : Uint32Array, remap=new Index(count);
+  let size=1;
+  while(size<2*count)size*=2;
+  const table=new Index(size);
+  if(!full)for(const i of fine)remap[i]=1;
+  let next=0;
+  for(let i=0;i<count;i++){
+    if(idle && i>0 && !(i&4095))yield;
+    const u=3*i;
+    if(full || remap[i] || (p[u+1]===0 && v[i*2]>=8)){
+      const h=Math.imul(bits[u],73856093)^Math.imul(bits[u+1],83492791)^Math.imul(bits[u+2],19349663);
+      let k=(h^(h>>>16))&(size-1);
+      while(table[k]){
+        const j=table[k]-1,t=3*j;
+        if(bits[u]===bits[t]&&bits[u+2]===bits[t+2]&&bits[u+1]===bits[t+1]&&
+           l[i]===l[j]&&s[i]===s[j]&&v[2*i]===v[2*j]&&v[2*i+1]===v[2*j+1]&&
+           c[u]===c[t]&&c[u+1]===c[t+1]&&c[u+2]===c[t+2]&&
+           n[u]===n[t]&&n[u+1]===n[t+1]&&n[u+2]===n[t+2])break;
+        k=(k+1)&(size-1);
+      }
+      if(table[k]){remap[i]=remap[table[k]-1];continue;}
+      table[k]=i+1;
+    }
+    remap[i]=next++;
+  }
+  if(next===count)return;
+  const ix=g.index!.array;
+  if(idle)yield;
+  if(full)rememberPanels(g);
+  for(let i=0;i<ix.length;i++){
+    if(idle && i>0 && !(i&32767))yield;
+    ix[i]=remap[ix[i]];
+  }
+  if(idle)yield;
+  // Move left before slicing. Keep typed arrays separate in the hot
+  // loop so each element read or write has a single numeric type.
+  for(let i=0,j=0;i<count;i++){
+    if(idle && i>0 && !(i&8191))yield;
+    if(remap[i]!==j)continue;
+    if(i!==j){
+      const u=3*i,t=3*j;
+      p[t]=p[u];p[t+1]=p[u+1];p[t+2]=p[u+2];
+      c[t]=c[u];c[t+1]=c[u+1];c[t+2]=c[u+2];
+      n[t]=n[u];n[t+1]=n[u+1];n[t+2]=n[u+2];
+      v[2*j]=v[2*i];v[2*j+1]=v[2*i+1];
+      l[j]=l[i];s[j]=s[i];
+    }
+    j++;
+  }
+  for(const name of Object.keys(a)){
+    const {array,itemSize,normalized}=a[name];
+    g.setAttribute(name,new THREE.BufferAttribute(array.slice(0,next*itemSize),itemSize,normalized));
+  }
+}
+
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
 /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
@@ -56,6 +128,24 @@ export const SOFT = 2048;
 export const INSIDE = 8192;
 const ROOM = { room: 0, nx: 0, nz: 0 };
 export class Batch {
+  // Append a complete static hotel shell in the ordinary lot order. Keep
+  // the near indices separate. Walk the arrays to avoid a large argument
+  // list and to preserve full precision before packing at tile completion.
+  hotelShell(other:Batch){
+    const start=this.light.length;
+    this.pos=this.pos.concat(other.pos);
+    this.rgb=this.rgb.concat(other.rgb);
+    this.light=this.light.concat(other.light);
+    this.skins=this.skins.concat(other.skins);
+    this.paving=this.paving.concat(other.paving);
+    for(const i of other.indices)this.indices.push(start+i);
+    for(const i of other.trim)this.trim.push(start+i);
+    for(const lamp of other.lamps)this.lamps.push(lamp);
+  }
+  harborDetail=false;
+  harborPanels?:Banner[];
+  private farShell=false;
+  surveyed=false;
   fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
   private pos: number[] = [];
   private indices: number[] = [];
@@ -77,10 +167,10 @@ export class Batch {
   planted = new Float32Array(0);
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
-  private readonly paving:number[]=[];
+  private paving:number[]=[];
   // Ultra leap 4: what a corner is made of, one byte, read by day on High and Ultra only (DayStreet.ts lists them), and
   // the tile's plants for the leaf cards (Planting.ts).
-  private readonly skins:number[]=[];
+  private skins:number[]=[];
   skin = 0;
   private roles:number[]=[];
   readonly plants:number[]=[];
@@ -178,7 +268,9 @@ export class Batch {
   walls(seed:number,build:()=>void) {
     this.skin=16+Math.abs(seed)%60; this.roles=[];
     const tag=-2-(Math.abs(seed)%2000), lists=[this.indices,this.trim], from=lists.map(l=>l.length);
+    this.farShell=!!this.harborPanels;
     build();
+    this.farShell=false;
     this.skin=0;
     // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
     // tag is one value across the face; a flat piece on the ground stays ground)
@@ -198,6 +290,8 @@ export class Batch {
   // Close-up trim is appended to the same index buffer as the kerb
   // strips. Beyond the existing tile range it costs no submitted faces.
   near(build:()=>void) {
+    // The Retro tile already has its solid walls and four-frond far palms.
+    if(this.farShell || (this.harborPanels&&this.skin===1))return;
     const saved=this.indices;
     this.indices=this.trim;
     try { build(); } finally { this.indices=saved; }
@@ -394,6 +488,8 @@ export class Batch {
     this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
   }
   road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
+    // The one median connector owns all four ramps in its tile.
+    if (road.id===17) harborReturns(this,id,graph);
     const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
     const join = road.arrival ?? road.departure;
     if (join) this.shoulder(road,id);
@@ -537,16 +633,16 @@ export class Batch {
     // (the R's neon keeps its code; its spare phase, -1, asks the vertex stage for the stadium's thinner haze)
     for(let i=start;i<this.paving.length;i+=2) { if (this.paving[i]===1) this.paving[i+1]=-1; else this.paving[i]=-32768; }
   }
-  mesh(mat:THREE.Material) {
-    // Bake the lamps into the same byte as the lit windows. The night uniform
-    // fades both in, with no additional lights, shadow passes or draw calls.
-    for (let i=0;i<this.light.length;i++) {
+  private bake(lo:number,hi:number){
+    for (let i=lo;i<hi;i++) {
       const y = this.pos[i*3+1];
       if (y < -0.051 || y > 0.2 || this.light[i]) continue;
       const x = this.pos[i*3], z = this.pos[i*3+2];
       let glow = 0;
-      for (const lamp of this.lamps) {
-        const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
+      for (let k=0;k<this.lamps.length;k++) {
+        const lamp=this.lamps[k],dx=lamp.x-x;
+        if(dx<=-22 || dx>=22)continue;
+        const d2 = dx*dx + (lamp.z-z)**2;
         if (d2 < 484) glow = Math.max(glow,1-d2/484);
       }
       // A bright patch below the mast plus a softer skirt across the next
@@ -556,18 +652,46 @@ export class Batch {
       const bounce=y < -0.04 ? 144 : 112;
       this.light[i] = Math.round(bounce*skirt*(0.48+0.52*skirt*skirt));
     }
+  }
+  mesh(mat:THREE.Material) {return complete(this.meshParts(mat,false));}
+  *meshParts(mat:THREE.Material,idle:boolean) {
+    // Bake the lamps into the same byte as the lit windows. The night uniform
+    // fades both in, with no additional lights, shadow passes or draw calls.
+    if(idle){
+      for(let i=0;i<this.light.length;){
+        if(i)yield;
+        // The road is first and has the most lamp tests. Most later
+        // corners are above the ground and only need the height test.
+        const end=Math.min(i+(i<8192 ? 2048 : 8192),this.light.length);
+        this.bake(i,end);
+        i=end;
+      }
+    }else this.bake(0,this.light.length);
+    if(idle)yield;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
     const colors=new Uint16Array(this.rgb.length);
-    for(let i=0;i<colors.length;i++) colors[i]=Math.round(Math.min(1,this.rgb[i])*65535);
+    for(let i=0;i<colors.length;i++){
+      if(idle && i>0 && !(i&32767))yield;
+      colors[i]=Math.round(Math.min(1,this.rgb[i])*65535);
+    }
     geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
     geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
     geo.setAttribute('skin',new THREE.Uint8BufferAttribute(this.skins,1));
-    geo.setIndex(this.indices.concat(this.fine,this.trim));
+    const compact=this.surveyed && this.harborDetail;
+    if(compact && this.light.length<=65535){
+      const ix=new Uint16Array(this.indices.length+this.fine.length+this.trim.length);
+      ix.set(this.indices);
+      ix.set(this.fine,this.indices.length);
+      ix.set(this.trim,this.indices.length+this.fine.length);
+      geo.setIndex(new THREE.BufferAttribute(ix,1));
+    }else geo.setIndex(this.indices.concat(this.fine,this.trim));
     geo.userData.trimCount=this.trim.length;
     geo.userData.farCount=this.indices.length;
-    vertexNormals(geo);
+    if(idle)yield;
+    yield* vertexNormals(geo,idle);
+    if(idle)yield;
     // Round the road-facing concrete toward its top without another bevel
     // strip. Neighbouring triangles then catch the same sky light.
     const normal=geo.getAttribute('normal');
@@ -581,10 +705,16 @@ export class Batch {
     }
     // Faces have hard edges. Quantise only after rounding the barrier caps.
     const packed=new Int8Array(normal.array.length);
-    for(let i=0;i<packed.length;i++) packed[i]=Math.round(normal.array[i]*127);
+    for(let i=0;i<packed.length;i++){
+      if(idle && i>0 && !(i&32767))yield;
+      packed[i]=Math.round(normal.array[i]*127);
+    }
     geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
+    if(idle)yield;
+    if(this.harborPanels || compact)yield* shareRoad(geo,this.fine,compact,idle);
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
+    if(this.surveyed) mesh.userData.harborDetail=this.harborDetail;
     mesh.userData.neon = spreadNames(this.neon);
     mesh.userData.glints = this.glints;
     mesh.userData.gates = this.gates;
@@ -594,10 +724,33 @@ export class Batch {
     return mesh;
   }
 }
-export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
+// Immediate placement and jumping across the map must still finish this
+// tick. The idle path uses exactly the same builders in the same order.
+function complete<T>(job:Generator<void,T>){
+  for(;;){const step=job.next();if(step.done)return step.value;}
+}
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[],detail=false,warm?:HarborJob) {
+  if(warm){
+    const mesh=warm.ready ?? complete(warm.steps!);
+    signals.push(...warm.signals);
+    banners.push(...warm.banners);
+    return mesh;
+  }
+  return complete(tileParts(graph,x,z,mat,signals,bowl,banners,detail,false));
+}
+export function* tileParts(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl:boolean,banners:Banner[],detail:boolean,idle:boolean) {
   const id = key(x+1,z+1), b = new Batch();
-  b.fronts = planFrontage(b,graph,id);
+  b.harborDetail=detail;
+  if(!detail&&harborBuilding&&harborTiles.has(id))b.harborPanels=banners;
+  const survey=detail && !!harborBuilding && harborTiles.has(id);
+  b.fronts = idle ? yield* frontParts(b,graph,id,survey,true) : planFrontage(b,graph,id,survey);
+  // Remove the old procedurally added shops before allocating their props.
+  for(const [k,f] of b.fronts){
+    const q=f.road.path().at(f.s,f.side*(f.road.halfWidth(f.s)+5));
+    if(inHarbor(q.x,q.z) || (f.wall && harborApproach(q.x,q.z)))b.fronts.delete(k);
+  }
   for (const road of graph.cells.get(id) ?? []) {
+    if(idle)yield;
     const arms=road.departure ? [] : approaches(graph,road);
     b.road(road,id,graph,arms);
     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
@@ -616,6 +769,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       }
       continue;
     }
+    if(idle)yield;
     streetside(b,road,id,graph,banners);
     for (const a of arms) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
@@ -628,7 +782,10 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   }
   courtGuidePosts(b,id);
   forecourts(b,graph,id);
-  blocks(b,id,graph,banners);
+  if(idle){
+    yield;
+    yield* blockParts(b,id,graph,banners,true);
+  }else blocks(b,id,graph,banners);
   furniture(b,graph,id);
   gates(b,graph,id);
   roadblocks(b,graph,id);
@@ -639,6 +796,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   frontage(b,graph,id,b.fronts);
   rails(b,graph,id);
   spreadNames(b.neon);
+  if(idle)yield;
   streetLife(b,graph,id);
   b.planted=plantTrees(b,graph,id);
   lampGlints(b,id);
@@ -647,6 +805,10 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   if (bowl) b.addStadium();
   // Opaque geometry fills the depth buffer before the underlying ground.
   b.ground(x,z);
+  if(idle){
+    yield;
+    return yield* b.meshParts(mat,true);
+  }
   return b.mesh(mat);
 }
 
@@ -683,6 +845,7 @@ export const cityLook = (film=() => false):CityLook => { const look:CityLook = {
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   mat.onBeforeCompile = shader => {
+    shader.uniforms.urbanHarbor = {get value(){return !!harborBuilding;}};
     shader.uniforms.urbanNight = night;
     shader.uniforms.urbanDetail = ultra;
     shader.uniforms.urbanWet = look.wet;
@@ -711,6 +874,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
+      uniform bool urbanHarbor;
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
       ${CITY_SKYLINE}
       ${DAY_GLSL}
@@ -734,6 +898,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
       if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
       vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
+      vec3 harborRoom = vec3(-1.);
       float roomK = 0., wallShade = 1., leafK = 0.;
       if (street.x > 0. && street.x < 0.95) {
         float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
@@ -899,7 +1064,19 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       }
       // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
       // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
-      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && urbanDay < 0.999 && street.x > -4095.) {
+      // Both the noon glass and evening spill see the same furniture.
+      // Bounds cover just the three ground-floor glazed storefronts.
+      bool hbMarket = cityPos.x < -7858. && cityPos.x > -7861. && cityPos.z < -8369. && cityPos.z > -8380.;
+      // Only the public ground-floor glass of the inn. The south lobby
+      // faces Orangewood and the corner lounge wraps both short returns.
+      bool hbLounge = cityPos.x < -7909. && cityPos.x > -7924.5 && cityPos.z < -8436. && cityPos.z > -8450.;
+      bool hbHall = hbLounge || (cityPos.x < -7924.3 && cityPos.x > -7989.4 && cityPos.z < -8437. && cityPos.z > -8438.);
+      // The diner has taller transoms than the other ground floors.
+      bool hbCafe = cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8453.;
+      bool hbRoom = urbanHarbor && citySkin > 135.5 && ((hbCafe && cityPos.y < 3.65) ||
+        (cityPos.y < 3.15 && (hbMarket || hbHall ||
+        (cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z <= -8453. && cityPos.z > -8474.))));
+      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && (hbRoom || urbanDay < 0.999) && street.x > -4095.) {
         float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
         vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
         vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
@@ -920,7 +1097,242 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         // (an upper bay: an office or a flat, some dark, a blind part way down)
         float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
         vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
-        vec3 shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
+        vec3 shop = vec3(0.);
+        if (!hbRoom) shop = !shopF ? mix(rFlat(p + vec2(0., 0.5), rt, vec2(bw, wh + 0.8), bk, lampF), lampF * 0.2, step(wh * (0.35 + 0.65 * fract(bk * 9.) + step(0.4, fract(bk * 17.))), p.y)) * step(0.30, fract(bk * 5.3)) * 1.5 : rShop(p + vec2(0., 0.1), rt, bw, fract(sd + 0.13 * floor(street.y)), cAccent(fract(sd * 7.31)), 1. - smoothstep(25., 70., length(vViewPosition)));
+        // The diner and reception desk share the shop ray. Rear teak
+        // boards, a lit service pass and a lower foreground booth slide
+        // at independent depths. No extra pass, atlas or program.
+        if (hbRoom && hbHall) {
+          // Use metre coordinates spanning the entire glazing run. A timber
+          // wall, abstract seascapes, pendant globes and a stone desk sit
+          // at four different depths. The lounge faces onto both streets.
+          vec2 anchor=hbLounge ? vec2(7910.,8436.5) : vec2(7956.8,8437.6);
+          vec2 org=vec2(dot(cityPos.xz+anchor,tg),cityPos.y);
+          vec2 offset=rt.xy/max(rt.z,.23);
+          vec2 back=org+offset*5.1, mid=org+offset*3.17, fore=org+offset*1.32;
+          float aa=clamp(fw,.009,.24);
+          float slat=(.5+.5*cos(back.x*32.))*(1.-smoothstep(.025,.126,aa));
+          vec3 wall=vec3(.153,.063,.032)+vec3(.097,.042,.012)*slat;
+          // A single framed horizon behind reception. At the outer
+          // wall use a rippled curtain, a reading alcove and distant
+          // vertical screens. Keep all of them on the same back plane.
+          float artX=hbLounge ? (abs(wn.z)>.65?-6.22:34.) : 4.96;
+          vec2 art=vec2(back.x-artX,back.y-1.88);
+          float rim=rBox(art,vec2(1.81,.77));
+          float curtain=smoothstep(8.,10.,abs(back.x))*(1.-smoothstep(14.,16.,abs(back.x)));
+          vec3 clothH=vec3(.35,.21,.129)*(.73+.23*cos(back.x*9.)+.1*slat);
+          wall=mix(wall,clothH,curtain);
+          if(rim < .26) {
+            wall=mix(wall,vec3(.64,.34,.113),1.-smoothstep(.0,aa,rim));
+            vec3 printH=mix(vec3(.96,.364,.104),vec3(.212,.449,.47),smoothstep(-.2,.89,art.y));
+            printH+=vec3(1.,.69,.22)*(1.-smoothstep(.325,.325+aa,length(art-vec2(.68,.21))));
+            float wave=art.y+.12+.13*sin(2.56*art.x);
+            printH=mix(vec3(.034,.115,.127)+.05*cos(art.y*15.),printH,smoothstep(-aa,aa,wave));
+            wall=mix(wall,max(vec3(.008),printH),1.-smoothstep(-.087,-.087+aa,rim));
+          } else {
+            float wide=hbLounge?4.23:3.52;
+            vec2 niche=vec2(mod(back.x+.68*wide,wide)-.5*wide,back.y-1.56);
+            float inset=1.-smoothstep(.0,aa,rBox(niche,vec2(.94,1.17)));
+            vec3 plaster=mix(vec3(.033,.058,.056),vec3(.237,.136,.078),smoothstep(.04,1.21,niche.y));
+            plaster+=vec3(.18,.091,.037)/(1.+dot(niche,niche)*4.);
+            wall=mix(wall,plaster,inset*(1.-curtain));
+          }
+          wall=mix(wall,vec3(.44,.269,.122),smoothstep(2.85,2.85+aa,back.y));
+          float spacing=hbLounge?7.54:9.8;
+          vec2 pendant=vec2(mod(mid.x+1.34,spacing)-spacing*.5,mid.y-2.38);
+          if(!hbLounge && abs(mid.x)<2.8)pendant=vec2(abs(mid.x)-1.79,mid.y-2.55);
+          float cable=(1.-smoothstep(.009,.009+aa,abs(pendant.x)))*step(0.,pendant.y);
+          wall=mix(wall,vec3(.118,.064,.04),cable);
+          wall+=vec3(1.58,.97,.41)*((1.-smoothstep(.206,.206+aa,length(pendant)))+.22/(1.+dot(pendant,pendant)*5.));
+          if (!hbLounge && abs(mid.x)<3.13) {
+            float cap=1.-smoothstep(.049,.049+aa,abs(mid.y-1.14));
+            vec3 stone=vec3(.43,.307,.194)*(.88+.12*cNoise(mid*vec2(1.2,8.)));
+            wall=mix(stone,wall,smoothstep(1.11,1.11+aa,mid.y))+vec3(.81,.47,.194)*cap;
+            float key=1.-smoothstep(.0,aa,rBox(vec2(mid.x,mid.y-1.83),vec2(1.64,.47)));
+            vec2 faceH=fract(vec2(mid.x*3.,mid.y*4.))-.5;
+            vec3 brassH=vec3(.136,.058,.024)+vec3(.49,.27,.113)*(1.-smoothstep(.107,.134+aa*3.,length(faceH)));
+            wall=mix(wall,brassH,key);
+            vec2 terminal=vec2(abs(mid.x)-1.41,mid.y-1.41);
+            wall=mix(wall,vec3(.016,.039,.043),1.-smoothstep(.0,aa,rBox(terminal,vec2(.363,.211))));
+          }else{
+            vec2 chair=vec2(mod(fore.x+1.62,3.24)-1.62,fore.y-.51);
+            float seat=rBox(chair,vec2(1.065,.325))-.125;
+            vec3 cloth=mix(vec3(.027,.114,.132),vec3(.112,.239,.219),smoothstep(.048,.35,chair.y));
+            wall=mix(wall,cloth,1.-smoothstep(.0,aa,seat));
+            float table=rBox(vec2(abs(chair.x)-1.43,fore.y-.58),vec2(.21,.031));
+            wall=mix(wall,vec3(.73,.424,.132),1.-smoothstep(.0,aa,table));
+          }
+          // Single tall planter in the lounge, clear of reception.
+          float u=fore.x-(hbLounge?(-3.1):(-4.26));
+          if(abs(u)<1.26) {
+            float pot=1.-smoothstep(.0,aa,rBox(vec2(u,fore.y-.315),vec2(.18+.09*fore.y,.34)));
+            wall=mix(wall,vec3(.53,.34,.194),pot);
+            float blade=abs(1.06-fore.y+.43*abs(u)+.2*cos(7.*u));
+            float crown=length(vec2(u*.87,(fore.y-1.16)*.92));
+            float fern=(1.-smoothstep(.21,.21+aa,blade))*(1.-smoothstep(.53,.53+aa,crown));
+            float stem=(1.-smoothstep(.021,.021+aa,abs(u)))*step(.58,fore.y)*step(fore.y,1.19);
+            wall=mix(wall,vec3(.041,.115,.044),max(fern,stem));
+          }
+          shop=mix(wall,urbanHaze*.41+urbanSky*.14,.08+.71*pow(max(0.,1.-rt.z),4.));
+        } else if (hbRoom && hbMarket) {
+          // The back coolers are deeper than the wooden produce island.
+          // Warm clerestory, cool glass, an aisle in front of the doors.
+          vec2 org=vec2(dot(cityPos.xz+vec2(7859.8,8374.5),tg),cityPos.y);
+          vec2 slope=rt.xy/max(.28,rt.z), rear=org+4.7*slope, island=org+1.7*slope;
+          float aa=clamp(fw,.01,.21);
+          float frame=1.-smoothstep(.036,.04+aa,abs(mod(rear.x+.64,1.28)-.64));
+          float vents=1.-smoothstep(.023,.027+aa,abs(mod(rear.y,.39)-.195));
+          vec3 chill=mix(vec3(.025,.054,.048),vec3(.19,.34,.34),smoothstep(.05,2.53,rear.y));
+          chill=mix(chill,vec3(.053,.076,.062),max(frame,.84*vents));
+          float canopy=smoothstep(2.33,2.38+aa,rear.y);
+          vec3 color=mix(chill,vec3(.59,.33,.122),canopy);
+          color+=vec3(.93,.62,.26)*(1.-smoothstep(.033,.068+aa,abs(rear.y-2.47)));
+          float bin=1.-smoothstep(.0,aa,rBox(vec2(mod(island.x+1.65,3.3)-1.65,island.y-.53),vec2(1.23,.53)));
+          vec3 fruit=mix(vec3(.71,.16,.027),vec3(.183,.34,.056),step(.5,fract(island.x*.73)));
+          shop=mix(color,mix(vec3(.17,.067,.025),fruit,smoothstep(.82,.88+aa,island.y)),bin);
+        } else if (hbRoom && cityPos.z < -8453.) {
+          // Sol Nuevo. Anchor the check-in desk to the actual seven-metre
+          // opening. At an oblique angle the key rack moves behind the
+          // lettering while the brass bell stays on the closer ledge.
+          vec2 rayO = rt.xy / max(.26,rt.z);
+          vec2 office = vec2(dot(cityPos.xz + vec2(7847.25,8472.85),tg),cityPos.y);
+          vec2 back = office+rayO*2.64, desk = office+rayO*.68;
+          float aa = clamp(fw,.008,.14);
+          float plank = .12 * (1.-smoothstep(.02,.09,aa)) * (.5+.5*cos(back.x*32.));
+          vec3 wall = vec3(.37,.153,.065)+vec3(.28,.154,.056)*plank;
+          vec2 rack = back-vec2(.99,1.81);
+          float rim = rBox(rack,vec2(1.03,.512));
+          vec2 square = fract((rack+vec2(1.,.48))*vec2(4.,4.16667))-.5;
+          float pin = length(square*vec2(1.28,.8));
+          vec3 hooks = vec3(.088,.043,.032)+vec3(.94,.48,.12)*
+             (1.-smoothstep(.088,.191+aa*4.,pin))*(1.-smoothstep(.045,.119,aa));
+          wall=mix(wall,vec3(.66,.34,.14),1.-smoothstep(.02,.02+aa,rim));
+          wall=mix(wall,hooks,1.-smoothstep(-.047,-.047+aa,rim));
+          vec2 clock=back-vec2(-3.48,2.12);
+          float rClock=length(clock);
+          wall=mix(wall,vec3(.051,.043,.038),1.-smoothstep(.298,.298+aa,rClock));
+          float hand=min(rBox(clock-vec2(0.,.077),vec2(.012,.087)),rBox(clock-vec2(.054,0.),vec2(.077,.014)));
+          wall=mix(wall,vec3(.86,.61,.33),smoothstep(-.01,aa,hand)*(1.-smoothstep(.24,.24+aa,rClock)));
+          float gold=1.-smoothstep(.044,.044+aa,abs(back.y-2.62));
+          wall+=vec3(1.36,.79,.32)*(gold+.23/(1.+pow(abs(back.y-2.62)*3.,2.)));
+          float trim=1.-smoothstep(.036,.036+aa,abs(desk.y-1.055));
+          shop=mix(vec3(.022,.14,.112),wall,smoothstep(1.,1.+aa,desk.y));
+          vec2 bell=desk-vec2(1.21,1.092);
+          float dome=max(-bell.y,length(bell*vec2(1.,1.23))-.119);
+          shop=mix(shop,vec3(1.09,.608,.201),max(trim,1.-smoothstep(.0,aa,dome)));
+          shop=mix(shop,urbanSky*.16+urbanHaze*.32,.055+.69*pow(1.-min(1.,rt.z),4.));
+        } else if (hbRoom) {
+          // One continuous set of counters across all panes. Coordinates
+          // are local metres, independent of each pane's UVs or sill.
+          vec2 offset = rt.xy / max(.26,rt.z);
+          vec2 roomH=vec2(dot(cityPos.xz+vec2(7835.,8440.),tg),cityPos.y);
+          vec2 back=roomH+offset*4.35, mid=roomH+offset*2.45, fore=roomH+offset*.91;
+          float aa=clamp(fw,.012,.21);
+          float grain=(1.-smoothstep(.035,.102,aa))*(.5+.5*cos(back.x*30.));
+          vec3 wood=vec3(.17,.068,.032)+vec3(.075,.042,.024)*grain;
+          // Pass-through, framed panels, steel service counter and a
+          // suspended rail in front of the warm rear wall.
+          vec2 passUV=vec2(mod(back.x+4.5,9.)-4.5,back.y-1.86);
+          float pass=1.-smoothstep(.0,aa,rBox(passUV,vec2(2.53,.72)));
+          vec3 steel=mix(vec3(.105,.088,.065),vec3(.61,.37,.215),smoothstep(-.31,.83,passUV.y));
+          float cabinet=mod(floor(back.x*1.18),7.);
+          steel*=1.-.63*(1.-smoothstep(-.04,aa,abs(passUV.y+.33)-.24))*step(3.5,cabinet);
+          vec3 wall=mix(wood,steel,pass);
+          float panel=1.-smoothstep(.0,aa,rBox(vec2(abs(passUV.x)-3.49,passUV.y-.28),vec2(.52,.59)));
+          wall=mix(wall,mix(vec3(.09,.23,.18),vec3(.54,.19,.055),step(0.,passUV.x)),panel);
+          wall=mix(wall,vec3(.28,.13,.057),smoothstep(2.8,2.8+aa,back.y));
+          // Opaque shaded partition below the chrome worktop. Vary the
+          // pendant spacing independently from the table pitch.
+          float ledge=1.-smoothstep(.026,.073+aa,abs(mid.y-1.13));
+          wall=mix(vec3(.083,.038,.023),wall,smoothstep(1.,1.+aa,mid.y));
+          wall+=vec3(1.08,.73,.38)*ledge;
+          vec2 lamp=vec2(mod(mid.x+1.69,3.38)-1.69,mid.y-2.64);
+          // The row further back hangs from a dark cord. Leave the
+          // 3D lamps in front on their own spacing, under the eave.
+          float wire=(1.-smoothstep(.006,.006+aa,abs(lamp.x)))*step(.08,lamp.y);
+          wall=mix(wall,vec3(.037,.025,.018),wire*min(1.,.018/aa));
+          float shade=1.-smoothstep(.0,aa,rBox(lamp,vec2(.246-.066*lamp.y,.095)));
+          wall+=vec3(1.55,.91,.42)*(shade+.17/(1.+dot(lamp,lamp)*5.6));
+          {
+            // Seated profiles face into their tables. A shared neck
+            // joins the jaw to the shoulder even at close range.
+            float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
+            float seat=cHash(vec2(bay,12.)), dir=mix(-1.,1.,step(.48,seat));
+            float seated=step(.33,fract(seat*4.));
+            float closeH=1.-smoothstep(.036,.098,aa);
+            float clockH=urbanClock*urbanMotion;
+            float nod=0.;
+            if(seated>.5 && closeH>0. && urbanMotion>.5){
+              float phase=clockH*(.97+.52*seat)+seat*37.;
+              float pulse=max(0.,sin(phase));
+              nod=closeH*pulse*pulse*(.5+.5*sin(3.46*phase));
+            }
+            // A slight lean anchored at the table and a nod. Both
+            // coordinates are in booth space so the window frame can
+            // occlude the customer as the camera passes.
+            vec2 person=vec2(ux*dir+.65,fore.y-1.44+.13*seat);
+            person.x-=(.055*nod+.065*(seat-.5))*smoothstep(-.42,.03,person.y);
+            person.y+=.032*nod;
+            float cutH=fract(seat*8.27+.08);
+            float hair=length((person+vec2(.03,-.043))*vec2(1.,.92))-.115-.019*cutH;
+            if (cutH<.29) hair=min(hair,length(person+vec2(.149,-.124))-.067);
+            else if(cutH>.64)hair=min(hair,rBox(person+vec2(.108,.072),vec2(.049,.148))-.012);
+            float jaw=rBox(person-vec2(.022,-.032),vec2(.087,.095));
+            float neck=rBox(person+vec2(.025,.156),vec2(.065,.097));
+            float faceH=min(min(jaw,neck),length(person-vec2(.105,-.03))-.037);
+            float shoulder=length((person+vec2(.054,.481))*vec2(.84,.61))-.203;
+            vec3 shirt=mix(vec3(.019,.072,.086),vec3(.19,.046,.018),seat);
+            if(cutH>.68)shirt=vec3(.027,.128,.109);
+            if(cutH<.14)shirt=vec3(.234,.145,.068);
+            vec3 figure=mix(shirt,vec3(.25,.091,.038),step(faceH,.0));
+            figure=mix(figure,vec3(.043,.021,.014),step(hair,.0)*step(person.x,.039+person.y*.71));
+            wall=mix(wall,figure,(1.-smoothstep(-.01,aa,min(faceH,min(shoulder,hair))))*seated);
+            // Warm rim light, ear and short sleeve on the near profile.
+            if(seated>.5 && closeH>0.){
+              float ear=length(person+vec2(.009,.017));
+              float sleeve=rBox(person+vec2(-.043,.349),vec2(.064,.121))-.024;
+              wall=mix(wall,shirt*1.47,(1.-smoothstep(.0,aa,sleeve))*closeH);
+              wall=mix(wall,vec3(.43,.167,.076),(1.-smoothstep(.021,.021+aa,ear))*closeH);
+              float rimH=(1.-smoothstep(.0,.014+aa,abs(hair)))*step(hair,.0);
+              wall+=vec3(.117,.062,.032)*rimH*smoothstep(.052,.173,person.y)*closeH;
+              float brow=length((person-vec2(.072,.011))*vec2(.69,1.));
+              wall=mix(wall,vec3(.019,.016,.015),closeH*(1.-smoothstep(.006,.006+aa,brow)));
+              vec2 elbow=person-vec2(.109,-.433);
+              float cuff=rBox(elbow,vec2(.078,.045));
+              wall=mix(wall,shirt,(1.-smoothstep(.0,aa,cuff))*closeH);
+            }
+            float booth=1.-smoothstep(.96,1.0+aa,fore.y+.093*abs(ux));
+            vec3 vinyl=mix(vec3(.085,.019,.013),vec3(.45,.056,.027),smoothstep(.35,1.01,fore.y));
+            vec2 cup=vec2(ux*dir+.31,fore.y-1.004);
+            float table=rBox(vec2(ux,fore.y-.899),vec2(.47,.041));
+            float mug=max(1.-seated,rBox(cup,vec2(.051,.088)));
+            shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),1.-smoothstep(.0,aa,min(table,mug)));
+            if(seated>.5 && closeH>0. && abs(cup.x)<.19){
+              float handle=abs(length((cup-vec2(-.056,.014))*vec2(1.19,1.))-.037);
+              shop=mix(shop,vec3(.89,.673,.417),closeH*(1.-smoothstep(.008,.008+aa,handle)));
+              float wisp=cup.y-.087;
+              if(wisp>0. && wisp<.32 && seat>.35){
+                float plume=sin(wisp*20.-clockH*2.3+seat*29.);
+                float steam=1.-smoothstep(.006,.045+aa,abs(cup.x-wisp*.21*plume));
+                shop+=vec3(.45,.347,.226)*closeH*steam*(1.-smoothstep(.06,.32,wisp));
+              }
+            }
+          }
+          float windowF=pow(1.-min(1.,rt.z),4.);
+          shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
+        }
+        if (hbRoom) {
+          float hazeR=smoothstep(55.,99.,length(vViewPosition));
+          harborRoom=mix(shop*.59+vec3(.007,.013,.019),vec3(.12,.093,.073),hazeR);
+        }
+        if (urbanHarbor && !shopF) {
+          vec2 rangeH = abs(cityPos.xz + vec2(7879.2,8413.75));
+          float blendH = 1. - smoothstep(150.,183.,max(rangeH.x,rangeH.y));
+          // The horizon and the lighter sky above it in unlit glass.
+          // Darkened rooms should retain both the jamb and the mullion.
+          vec3 skyH = mix(vec3(.011,.012,.018),urbanHaze*.39+vec3(.024,.032,.047),smoothstep(-.08,.27,ray.y));
+          shop += blendH * skyH * (.57 + 2.53 * pow(max(0.,1. - rt.z),5.));
+        }
         roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
       }
@@ -1010,7 +1422,9 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
         }
       }
+      ${HARBOR_GATE}
       ${DAY_SURFACE}
+      ${HARBOR_PAVING}
       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
       // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
       // close to the dry road, so the night drive is no darker where the driver looks.
@@ -1049,6 +1463,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
       #include <lights_fragment_begin>
       #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      ${HARBOR_SHADE}
       reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
       .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
@@ -1112,6 +1527,55 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
         outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
       }
+      // Local material response in world metres. Restrict the finish to
+      // this surveyed area. The original sky and lighting own the distance.
+      vec2 orange = abs(cityPos.xz - vec2(-7879.2,-8413.75));
+      float coastal = urbanHarbor ? 1. - smoothstep(150.,183.,max(orange.x,orange.y)) : 0.;
+      // Surface colour used to disappear with the daytime atlas. Retain
+      // a low frequency wear pattern on dry paving after sundown, without
+      // binding a texture at night. Work in local metres for stability.
+      if (urbanDetail && urbanRetro < .5 && coastal > 0. && ground > .5 && urbanDay < .995 && abs(cityNor.y) > .72) {
+        vec2 lot = cityPos.xz + vec2(7879.2,8413.75);
+        float fade = (1. - smoothstep(27.,64.,length(vViewPosition))) * coastal * (1. - urbanDay);
+        if (fade > .001) {
+          float wear = cNoise(lot * mat2(.39,.13,-.15,.26));
+          float grit = (cNoise(lot * 4.13) - .5) * (1. - smoothstep(16.,32.,length(vViewPosition)));
+          float dark = .81 + .32 * wear + .23 * grit;
+          // Contraction joints set out in 1.5 m squares on the motel
+          // approach. Widen the filter with distance and conserve coverage.
+          if (lot.x > 17.69 && lot.x < 40.25 && lot.y > -57.91 && lot.y < -42.) {
+            vec2 joint = abs(fract((lot - vec2(17.69,-57.91))/1.5+.5)-.5)*1.5;
+            vec2 footprint = clamp(fwidth(lot),.009,.5);
+            vec2 gap = (1. - smoothstep(vec2(0.),footprint+.014,joint))*.017/(.017+footprint);
+            dark *= 1. - .64 * max(gap.x,gap.y);
+          }
+          // Two soft-edged spills from the actual ground-floor glazing.
+          // Keep the lamps at the sign separate. Cool light at the edges.
+          vec2 entry = max(abs(lot - vec2(30.8,-26.2)) - vec2(.4,9.1),vec2(0.));
+          vec2 lobby = max(abs(lot - vec2(31.3,-58.2)) - vec2(3.1,.4),vec2(0.));
+          float pool = 1. / (1. + .12 * dot(entry,entry)) + .9 / (1. + .155 * dot(lobby,lobby));
+          vec3 tint = mix(vec3(.0036,.0037,.0084),vec3(.17,.075,.025),min(1.,pool));
+          float sheen = .42 + .58 * wear;
+          vec3 apron = (outgoingLight + tint * sheen * (1. - urbanWet * .73)) * dark;
+          outgoingLight = mix(outgoingLight,apron,fade);
+        }
+      }
+      if (coastal > 0. && abs(cityNor.y) < .48 && street.z > .12 && glass < .5 && glow < .015) {
+        float warm = 1. - smoothstep(0.1,0.81,urbanDay);
+        float mask = 1. - smoothstep(11.,39.,length(vViewPosition));
+        float slab = fract((street.z - .11)/3.19);
+        float shade = 1. - .21 * smoothstep(.78,1.,slab);
+        float tooth = 0.;
+        if (urbanDetail && mask > 0. && urbanRetro < .5) {
+          vec2 face = vec2(cityPos.x * .91 + cityPos.z * .86, cityPos.y);
+          tooth = (cNoise(face*12.)-.5)*.15*mask;
+          float stain = 1. - smoothstep(0.,.64,cityPos.y);
+          shade *= 1. - stain*(.18+.08*cNoise(face*3.));
+        }
+        vec3 bounce = vec3(.023,.011,.004) * warm * (.4+.6*(1. - slab));
+        outgoingLight = mix(outgoingLight,outgoingLight * (shade + tooth) + bounce,coastal);
+      }
+      ${HARBOR_CONTACT}
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
@@ -1224,6 +1688,23 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
             refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
             graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
+            // Without a planar mirror, project the two luminous sign
+            // positions onto the viewer's wet street ray. No skyline
+            // streaks through the gap between them.
+            if (coastal > 0.) {
+              vec2 axis = normalize(rel.xz + vec2(.00001));
+              vec2 a = vec2(-7855.7,-8439.32)-urbanCam.xz;
+              vec2 b = vec2(-7845.54,-8465.42)-urbanCam.xz;
+              vec2 ortho = vec2(axis.y,-axis.x);
+              vec2 u = abs(vec2(dot(a,ortho),dot(b,ortho)));
+              vec2 v = vec2(dot(a,axis),dot(b,axis));
+              vec2 response = (1. - smoothstep(vec2(0.),vec2(4.2,3.1),u)) *
+                smoothstep(vec2(0.),vec2(3.),v - length(rel.xz));
+              float scatter = .2 + .8 * cNoise(cityPos.xz*vec2(1.91,3.25));
+              vec3 glimmer = vec3(1.1,.56,.18)*response.x + vec3(.2,.66,.58)*response.y;
+              vec3 lowSky = urbanHaze * (.74 - .48*smoothstep(0.,.42,e));
+              refl = mix(refl, lowSky + scatter*(glimmer + vec3(.39,.19,.066)*streak),coastal);
+            }
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
             if (urbanRetro > 0.5) { refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.; }
             else refl *= 0.75;

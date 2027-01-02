@@ -11,6 +11,7 @@
 // The mirror's alpha holds 1 + the height above the road (m) of what is drawn there (0: open sky). The road reads it
 // (StreetMesh: urbanMirror) so a reflection is sharp at its object's foot and softer the higher the light stands.
 import * as THREE from 'three';
+import { panelMask } from './city-v2/PanelOrder';
 import type { CityLook } from './StreetMesh';
 import { MIRROR_LAYER } from './Mirror';
 
@@ -21,20 +22,23 @@ export interface TileShine { pos:Float32Array; col:Uint8Array; pav:Int16Array; n
 export function shineOf(geo:THREE.BufferGeometry):TileShine {
   const ix = geo.index!.array, P = geo.getAttribute('position').array as Float32Array, C = geo.getAttribute('color').array as Uint16Array;
   const V = geo.getAttribute('paving').array as Int16Array, L = geo.getAttribute('streetLamp').array as Uint8Array;
+  const mask=panelMask.get(geo);
   const far = (geo.userData.farCount as number) ?? ix.length, at:number[] = [];
   for (let k = 0; k + 5 < far; k += 3) {
     const a = ix[k];
     // (a quad as Batch.quad writes it; the loose triangles are lawn edges and tree lumps)
-    if (ix[k + 1] !== a + 1 || ix[k + 2] !== a + 2 || ix[k + 3] !== a || ix[k + 4] !== a + 2 || ix[k + 5] !== a + 3) continue;
+    const tri=k/3;
+    if (mask ? !(mask[tri>>>3] & (1 << (tri&7))) : ix[k + 1] !== a + 1 || ix[k + 2] !== a + 2 || ix[k + 3] !== a || ix[k + 4] !== a + 2 || ix[k + 5] !== a + 3) continue;
+    const face=k;
     k += 3;
-    const y0 = P[3 * a + 1], y1 = P[3 * a + 4], y2 = P[3 * a + 7], y3 = P[3 * a + 10];
+    const y0 = P[3 * a + 1], y1 = P[3 * ix[face+1] + 1], y2 = P[3 * ix[face+2] + 1], y3 = P[3 * ix[face+5] + 1];
     if (Math.max(y0, y1, y2, y3) < 0.3 || V[2 * a] < -32760) continue;            // the ground; the ballpark's bowl
     if (Math.abs(y0 - y2) < 0.02 && Math.abs(y0 - y1) < 0.02 && y0 > 2.6) continue;   // a flat roof: the road never sees it
-    at.push(a);
+    at.push(face);
   }
   const n = at.length, pos = new Float32Array(n * 12), col = new Uint8Array(n * 16), pav = new Int16Array(n * 8);
   for (let q = 0; q < n; q++) for (let i = 0; i < 4; i++) {
-    const v = at[q] + i, o = q * 4 + i;
+    const v = ix[at[q] + (i===3 ? 5 : i)], o = q * 4 + i;
     pos[o * 3] = P[v * 3]; pos[o * 3 + 1] = P[v * 3 + 1]; pos[o * 3 + 2] = P[v * 3 + 2];
     for (let j = 0; j < 3; j++) col[o * 4 + j] = C[v * 3 + j] >> 8;
     col[o * 4 + 3] = L[v];

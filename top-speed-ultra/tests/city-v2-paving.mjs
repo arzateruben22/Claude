@@ -3,8 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
-const staging=process.argv.includes('--staging');
-const source=(staging?'tools/city-v2/staging':'src/game/anaheim/city-v2')+'/HarborZone.ts';
+const source='src/game/anaheim/city-v2/HarborZone.ts';
 const result=await build({
   stdin:{contents:readFileSync(source,'utf8'),loader:'ts',resolveDir:process.cwd()+'/src/game/anaheim'},
   plugins:[{name:'streetGate',setup(b){b.onResolve({filter:/streets-open$/},()=>({path:process.cwd()+'/src/game/streets-open.ts'}))}}],
@@ -32,4 +31,4 @@ for(const open of [false,true]){
     }
   }
 }
-console.log('PASS',staging?'staged':'runtime','6 approaches, 4 dusk values, 6 water levels, 2 gate states');
+console.log('PASS','runtime','6 approaches, 4 dusk values, 6 water levels, 2 gate states');

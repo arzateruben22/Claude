@@ -3,7 +3,7 @@ import type { TrafficCar } from '../traffic/Traffic';
 import type { Path } from '../world/Path';
 import { smoothstep } from '../util';
 import { drivewayAt } from './Forecourts';
-import { STOP } from './Signals';
+import { stopBack } from './Signals';
 import type { Link, StreetGraph } from './StreetGraph';
 
 // The existing high-roof passenger van has a glass band and sliding door.
@@ -28,10 +28,10 @@ export class Shuttles {
           (graph.plantingEdge && Math.abs(graph.plantingEdge(x,z))<3)) continue;
       const {path,s,d}=graph.locate(x,z,h);
       const road=graph.links[Math.floor((-path.id-1)/2)];
-      if (road===graph.entry || road.closed || road.departure || d<road.width || s<12 || s>path.len-STOP) continue;
+      if (road===graph.entry || road.closed || road.departure || d<road.width || s<12 || s>path.len-stopBack(path)) continue;
       // Stop with the side door beside the bench and the nose behind
       // the crosswalk, even at the two shelters right by the stop line.
-      const stop = {path,road,x,z,s:Math.min(s-0.7,path.len-STOP-3.1)};
+      const stop = {path,road,x,z,s:Math.min(s-0.7,path.len-stopBack(path)-3.1)};
       const row = this.stops.get(path);
       if (row) row.push(stop);
       else this.stops.set(path,[stop]);

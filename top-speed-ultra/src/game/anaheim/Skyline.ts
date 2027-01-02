@@ -1,3 +1,4 @@
+import { harborRange } from './city-v2/HarborZone';
 // Anaheim neon pass 2 (owner, 2026-12-20: "we need those neon buildings more HD and more GOATED ... live in 4k";
 // owner-refs/briefs/anaheim-neon-pass2-2026-12-20.md). The skyline: megatowers on the roofs of the district's real
 // buildings (one instanced mesh, the facade drawn by the shader: resolution-independent, no texture), sky bridges
@@ -427,7 +428,11 @@ function kitGeometry() {
   return g;
 }
 
-export const TOWERS = plan.towers as number[][], BRIDGES = plan.bridges as number[][];
+// Keep real low roofs in the survey area. The same filtered rows feed the
+// tower light mesh and its signs, so an obsolete roof cannot leave a sign.
+const outside=(x:number,z:number)=>harborRange(x/10,z/10)>350;
+export const TOWERS = plan.towers.filter(r=>outside(r[0],r[1]));
+export const BRIDGES = plan.bridges.filter(r=>outside(r[0],r[1])&&outside(r[2],r[3]));
 
 export class Skyline {
   readonly group = new THREE.Group();
@@ -486,7 +491,12 @@ export class Skyline {
   update(camera:THREE.PerspectiveCamera, district:THREE.Matrix4, far=camera.far) {
     this.inv.copy(district).invert();
     const c = this.look.cam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
-    const reach = far * 0.74;
+    // Beyond the survey the city comes back through distance haze. Keep
+    // the local sky, sun, clouds and game fog intact all the way through.
+    const t=THREE.MathUtils.smoothstep(harborRange(c.x,c.z),205,345);
+    this.group.visible=t>0;
+    this.look.fade.value*=t;
+    const reach = Math.max(1,far * 0.74 * t);
     this.look.reach.value = reach;
     this.ring.position.set(c.x, 0, c.z);
     this.ring.scale.setScalar(reach * 1.02);

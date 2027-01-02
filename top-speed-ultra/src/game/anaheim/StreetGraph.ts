@@ -177,7 +177,15 @@ export class Link {
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
     if (cached) return cached;
-    const d = this.data, points = new Float64Array(3 * (d.length - 2) / 2);
+    // Keep the S Harbor southbound taper on its mapped chord. The last
+    // 14 m diagonal used to pull the spline 62 cm into the centre island.
+    // Subdivide this single chord without moving the actual endpoint.
+    let d = this.data;
+    if (!STREETS_CLOSED && this.id===16 && this.to===-83475078779) {
+      const n=d.length-2;
+      d=[...d.slice(0,n),(d[n-2]+d[n])/2,(d[n-1]+d[n+1])/2,d[n],d[n+1]];
+    }
+    const points = new Float64Array(3 * (d.length - 2) / 2);
     for (let i = 2; i < d.length; i += 2) {
       const at = reverse ? d.length - i : i;
       points[(i - 2) * 1.5] = d[at] / 10;

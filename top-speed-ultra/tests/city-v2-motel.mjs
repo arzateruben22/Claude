@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {geometry} from '../tools/city-v2/geometry.mjs';
 
-const {draw,lots}=await geometry(process.argv.includes('--staging'));
+const {draw,lots}=await geometry();
 const motel=lots.find(l=>l.id===3868);
 const {boxes,triangles}=draw(motel,true);
 const lamps=boxes.filter(b=>b.color===0x704c35);
