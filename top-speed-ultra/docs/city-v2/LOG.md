@@ -283,3 +283,13 @@ The 21 production build passed and its phone copy is 28,260,801 bytes. The first
 On a 200 mph CPU simulation with turns at 900.9 m and 694.6 m, assembly 24 matched all 24 sets of geometry, masks, bounds, reflection data, signals and metadata. The reference peaked at 398.13 and 500.62 ms as cells became active, the candidate at 0 and 2.75 ms in the corresponding instrumented calls. The work has moved earlier. The largest idle steps were 89.54 and 134.28 ms. Six samples still exceeded 50 ms versus 19 before. Rendered drive and phone speed checks are still outstanding.
 
 NEXT. Handle the case where the first Harbor module arrives late or graphics quality changes while the window already contains six surveyed tiles. A small-mesh reproduction on assembly 24 showed five holes on the first frame of a one-cell replacement. Check all 25 tiles remain visible after correcting the real stream path. Inspect the newly built game and its actual probe readbacks, then check the latest version with the street suite.
+
+### 1 January 2027, 16:23 Pacific • late entry and the parked sign sheet
+
+The late module reproduction on assembly 24 stayed at zero of six surveyed tiles after six calls. Changing graphics with a one-tile allowance left only 20, 21, 22, 23, 24, then 25 meshes. A denied drawing surface left the sign faces blank until the driver moved.
+
+The district now fills real holes first, swaps a fallback or old tier only within the remaining allowance, and reads the chosen detail before first entry. Stationary plates back off after a denied surface and reuse the existing texture. Leaving or disposing the district cancels the retry. No extra timer.
+
+On assembly 25, `node tests/city-v2-entry.mjs` passed closed, direct, delayed and held entries. The one-at-a-time window held 25 meshes throughout, with 1 through 6 correct replacements. `node tests/city-v2-sheet-retry.mjs` recovered 36 vertices on the fourth draw attempt after three refusals. Both checks use small synthetic inputs to the production classes. They do not verify device graphics. Real survey, junction, sheet and planting checks also passed. The earlier stride21 comparison to walk20 passed both nine-cell geometry comparisons. Ultra used 3,326,442 bytes vs 3,446,565 bytes in the measured cells. Six Retro tile buffers and plates still use 806,352 bytes and 15,304 triangles.
+
+NEXT. Finish the assembly 25 build and verify all 40 integrated sources against its receipt. The unchanged control suite continues in its own original source tree, separate from the candidate. Finish the float readback and golden hour drive. Resolve the remaining preparation spikes before rating the block. Keep closed by default.

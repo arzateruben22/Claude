@@ -401,7 +401,7 @@
 @@ -1,5 +1,6 @@
  import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
  import { bannerPanels, paintBanners, type Banner } from './Banners';
-+import { paintHarborSheet } from './HarborPanels';
++import { paintHarborSheet, type Legend } from './HarborPanels';
  import { CLOSED_SIGN, paintClosed, roadblockSigns } from './Roadblocks';
  import { paintTaproom, taproomSigns } from './Lot57';
  import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
@@ -461,22 +461,28 @@
    }
    const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
    b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
-@@ -256,6 +271,7 @@
+@@ -256,6 +271,8 @@
    private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
    private readonly limits:ReturnType<typeof paintLimits>;
    private readonly atlas: THREE.Texture;
 +  private sheetReady=false;
++  private pendingSheet?:{apps:Map<number,Approach[]>,banners:Map<number,Banner[]>,labels:Legend[],due:number,delay:number};
    private readonly matrix = new THREE.Matrix4();
    private readonly color = new THREE.Color();
    private readonly active:number[] = [];
-@@ -364,7 +380,13 @@
+@@ -364,7 +381,18 @@
        if (!row) this.grid.set(id,row=gridPanels(this.graph,id));
        gridPanelMesh(row,this.signs,this.limits,pos,uv);
      }
 -    for(const row of banners.values()) bannerPanels(row,pos,uv);
 +    if(!STREETS_CLOSED&&!this.sheetReady){
++      const retry=this.pendingSheet;
++      this.pendingSheet=undefined;
 +      find: for(const row of banners.values())for(const b of row)if(b.harbor?.legends){
-+        this.sheetReady=paintHarborSheet(this.atlas,this.limits,b.harbor.legends);
++        const labels=b.harbor.legends;
++        if(retry)this.pendingSheet={...retry,apps,banners,labels};
++        else if(paintHarborSheet(this.atlas,this.limits,labels))this.sheetReady=true;
++        else this.pendingSheet={apps,banners,labels,due:performance.now()+250,delay:250};
 +        break find;
 +      }
 +    }
@@ -484,6 +490,33 @@
      roadblockSigns(this.graph,id=>apps.has(id),this.signs,pos,uv);
      courtGuideNames(apps,pos,uv);
      if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
+@@ -377,6 +405,18 @@
+     this.bulbs.count = this.active.length;
+   }
+   animate(time:number) {
++    // A phone may temporarily refuse the canvas or use one clear pixel
++    // for the atlas. Recover while parked too. Never keep a timer alive.
++    const retry=this.pendingSheet;
++    if(retry && performance.now()>=retry.due){
++      if(paintHarborSheet(this.atlas,this.limits,retry.labels)){
++        this.sheetReady=true;this.pendingSheet=undefined;
++        this.update(retry.apps,retry.banners);
++      }else{
++        retry.delay=Math.min(8000,2*retry.delay);
++        retry.due=performance.now()+retry.delay;
++      }
++    }
+     // All approaches use one of two offsets. Leave the buffers resident
+     // until a light changes, the clock jumps or the tile set is rebuilt.
+     const phase=lampPhase(time);
+@@ -404,6 +444,7 @@
+   dispose() {
+     this.bulbs.geometry.dispose(); this.bulbs.dispose();
+     (this.bulbs.material as THREE.Material).dispose();
++    this.pendingSheet=undefined;
+     this.plates.geometry.dispose(); this.plates.material.dispose(); this.atlas.dispose();
+   }
+ }
 --- a/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
 +++ b/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
 @@ -7,7 +7,7 @@
@@ -553,14 +586,15 @@
    // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across
 --- a/top-speed-ultra/src/game/anaheim/District.ts
 +++ b/top-speed-ultra/src/game/anaheim/District.ts
-@@ -1,3 +1,6 @@
+@@ -1,3 +1,7 @@
 +import { HarborAhead } from './city-v2/HarborAhead';
-+import { approachHarbor, prepareHotel } from './city-v2/HarborLoader';
++import { approachHarbor, harborBuilding, prepareHotel } from './city-v2/HarborLoader';
++import { harborTiles } from './HarborCorners';
 +import { harborRange,pavingWet } from './city-v2/HarborZone';
  import { forgetStreets } from './KitRules';
  import type { Banner } from './Banners';
  import * as THREE from 'three';
-@@ -6,11 +9,11 @@
+@@ -6,11 +10,11 @@
  import { Path, ORIGIN } from '../world/Path';
  import { clamp } from '../util';
  import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
@@ -574,7 +608,7 @@
  import { NeonSigns, type NeonSign, type Glint } from './Neon';
  import { Mirror, MIRROR_LAYER } from './Mirror';
  import { BOWL } from './TowerPlan';
-@@ -68,7 +71,7 @@
+@@ -68,7 +72,7 @@
    // Look up the actual directed approach, using the same clock and stop
    // stripe as the visible signal. A longer queue needs a stopped leader.
    sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
@@ -583,7 +617,7 @@
      if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
      if (path!==this.sprintPath) {
        this.sprintPath=path;
-@@ -272,6 +275,7 @@
+@@ -272,6 +276,7 @@
    readonly night = { value:0 };
    readonly detail = { value:false };
    // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
@@ -591,7 +625,7 @@
    readonly look = cityLook(() => this.fast || this.detail.value);
    neon: NeonSigns | null = null;
    private readonly signs = new Map<number,NeonSign[]>();
-@@ -293,6 +297,7 @@
+@@ -293,6 +298,7 @@
    // The stadium is visible beyond the ordinary tile window. Carry it in one
    // resident batch, moving it only when that batch leaves the window.
    private bowlTile?:number;
@@ -599,7 +633,7 @@
    private cx = Infinity;
    private cz = Infinity;
 
-@@ -322,17 +327,22 @@
+@@ -322,17 +328,22 @@
    // This only refines visibility. The tile remains a single GPU batch.
    private readonly limits = new WeakMap<THREE.BufferGeometry, THREE.Box3[]>();
    private tileBounds(id:number, geo:THREE.BufferGeometry) {
@@ -631,7 +665,19 @@
      }
      const used=boxes.filter(box=>!box.isEmpty());
      this.limits.set(geo,used);
-@@ -376,31 +386,56 @@
+@@ -369,6 +380,11 @@
+   }
+
+   get ready() { return this.active.size === 25; }
++  get harborActive() {
++    if(this.ahead)return true;
++    for(const m of this.active.values())if(m.userData.harborDetail!==undefined)return true;
++    return false;
++  }
+
+   stream(x:number,z:number,budget:number) {
+     // y is relative to the ground in the tile, signal and walker meshes. Apply
+@@ -376,31 +392,60 @@
      this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base+this.lift, 0,0,1,-ORIGIN.z, 0,0,0,1);
      this.group.matrixWorldNeedsUpdate = true;
      const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
@@ -657,8 +703,12 @@
        }
      }
 -    for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
++    // Fill real holes first. Retire an old tier or an ordinary fallback
++    // only when its replacement will land on this same stream call.
++    let swaps=budget-(this.wanted.size-this.active.size);
 +    for(const [id,mesh] of this.active) {
-+      if(mesh.userData.harborDetail!==undefined && mesh.userData.harborDetail!==this.detail.value) {
++      if(swaps>0 && harborBuilding && mesh.userData.harborDetail!==this.detail.value && harborTiles.has(id)) {
++        swaps--;this.planted='';
 +        this.group.remove(mesh);mesh.geometry.dispose();this.active.delete(id);
 +        this.junctions.delete(id);this.banners.delete(id);this.signs.delete(id);this.glints.delete(id);
 +        continue;
@@ -691,7 +741,7 @@
        if(banners.length) this.banners.set(id,banners);
        if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
        if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
-@@ -414,7 +449,7 @@
+@@ -414,7 +459,7 @@
      this.lights?.update(this.junctions,this.banners);
      this.lights?.animate(this.time);
      // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
@@ -700,7 +750,7 @@
      this.neon?.update(this.signs,this.glints,this.towerSet);
    }
 
-@@ -439,6 +474,8 @@
+@@ -439,6 +484,8 @@
      }
    }
    dispose() {
@@ -1837,7 +1887,21 @@
      const street = district && this.enterCity(district);
      if (outing && this.city) {
        const at=outing.points[0], q=this.city.graph.locate(at.x,at.z,at.h);
-@@ -4897,7 +4905,7 @@
+@@ -3778,6 +3786,13 @@
+       this.configureCar(this.mode, true);  // the car's own quality tier may have changed (under the held still: no frame is driven meanwhile)
+       this.buildWorld();
+       const p = this.phys;
++      // A graphics switch already holds the last frame. Replace Harbor
++      // here so warm-up and context recovery only see the new tier.
++      if (this.city?.harborActive) {
++        const at = crossing?.anchor ?? p;
++        this.city.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
++        streamDistrict(this.city,at.x,at.z,25);
++      }
+       if (reclip) this.previewRoads(crossing,Infinity);
+       else if (this.departure) this.roads.group.visible=this.terrain.group.visible=false;
+       else for (let i = 0; !this.city && i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
+@@ -4897,7 +4912,7 @@
        // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
        const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
        look.dusk.value = dusk;
@@ -1846,3 +1910,11 @@
        look.clock.value = (now / 1000 + this.fxClock) % 3600;
        LOT_NEON.clock.value = look.clock.value; LOT_NEON.level.value = lotLevel(this.env.daylight); LOT_NEON.still.value = look.motion.value > 0.5 ? 0 : 1;
        look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
+@@ -5235,6 +5250,7 @@
+       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
+       // Keep the window fixed across the cut, including the chase camera.
+       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
++      this.city.detail.value = ultra;
+       streamDistrict(this.city,centre.x,centre.z,budget);
+       if (this.approach) {
+         // A new entrance takes the preview slot, even during a look back.
