@@ -1,0 +1,7 @@
+PASS mateo-reyes opposition 0.976 shoulder m 0.049 hands 0.972 head 0.023 peak 0.088
+PASS danny-tran opposition 0.971 shoulder m 0.044 hands 0.901 head 0.024 peak 0.092
+PASS marcus-bell opposition 0.980 shoulder m 0.054 hands 1.193 head 0.026 peak 0.103
+PASS kate-morgan opposition 0.975 shoulder m 0.047 hands 0.992 head 0.024 peak 0.093
+PASS leila-farahani opposition 0.974 shoulder m 0.042 hands 0.859 head 0.022 peak 0.080
+PASS jas-cruz opposition 0.966 shoulder m 0.038 hands 1.011 head 0.021 peak 0.117
+PASS chad opposition 0.980 shoulder m 0.054 hands 1.385 head 0.027 peak 0.116

@@ -334,7 +334,12 @@ export class Animator {
     const a = read(hx+dx,hz+dz), b = read(hx-dx,hz-dz);
     const c = read(tx+dx,tz+dz), d = read(tx-dx,tz-dz);
     const high = Math.max(a,b,c,d);
-    if (foot) foot.split = high-Math.min(a,b,c,d) > RISER;
+    if (foot) {
+      // A rolled shoe projects its toe trim just past the sole.
+      // On landing, keep it flat if that trim would cross a riser.
+      foot.split = high-Math.min(a,b,c,d) > RISER || (foot.down &&
+        Math.max(read(tx+dx+.006*fx,tz+dz+.006*fz),read(tx-dx+.006*fx,tz-dz+.006*fz)) > high+RISER);
+    }
     return high;
   }
 
@@ -602,11 +607,13 @@ export class Animator {
               // At full stride a walking delay leaves the trailing foot
               // beyond leg reach. Start forward sooner, easing through
               // the first few ticks as the toe clears the riser.
-              const walk = .09+.91*sm((f.s-.245)/.545);
+              // A walking toe can wait for clearance. Ease its entire
+              // remaining path to avoid catching up in a single tick.
+              const walk = sm((f.s-.31)/.69);
               const run = .225+.105*sm((f.s-.17)/.12)+.67*sm((f.s-.12)/.50);
-              progress *= mix(walk,run,f.kick);
+              progress = mix(walk,e*run,f.kick);
             }
-            else if (f.stepDir < 0) progress += .03*(1-e)*sm(f.s/.55);
+            else if (f.stepDir < 0) progress += mix(.125,.03,f.kick)*(1-e)*sm(f.s/.55);
           }
           f.x = f.fx + (Lx - f.fx) * progress; f.z = f.fz + (Lz - f.fz) * progress;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
@@ -991,6 +998,12 @@ export class Animator {
     const drive = sm((this.armPace-2.25)/.83);
     const sprint = sm((this.armPace-3.12)/1.18);
     const express = this.blocky && this.playerClock ? run*drive : 0;
+    // A relaxed walking stroke. Follow the measured foot swing, with the
+    // elbows leading the wrists and a smaller response at the neck. Fade
+    // out before the full running stroke or a lateral/backward step.
+    const amble = this.blocky && this.playerClock
+      ? walk*sm((this.armPace-.42)/.85)*(1-sm((this.armPace-1.44)/.62))*sm((this.forward-.35)/.58)
+      : 0;
     const start = run*sm(this.raceTime/.14)*(1-sm((this.raceTime-.38)/.65));
     const brake = g*sm((-this.accel-1.45)/5)*sm((this.spd-1.0)/.85);
     const loose = this.party ? 1 : this.trained ? 0 : .4;
@@ -1000,7 +1013,7 @@ export class Animator {
     this.rotPost(B.spine,X,DEG*run*(2.9+1.5*drive-.9*sw*sw));
     this.rotPost(B.neck,X,-DEG*run*2.4);
     this.rotPost(B.chest,Y,-DEG*(1.6+1.5*loose)*run*sw);
-    this.rotPost(B.chest,Z,DEG*(run*loose*2.1 + express*2.7)*sw);
+    this.rotPost(B.chest,Z,DEG*(run*loose*2.1 + express*2.7 + 2.55*amble)*sw);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
     // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
     if (this.blocky && !this.modest) {
@@ -1016,7 +1029,7 @@ export class Animator {
       const limit = .085 + .074*express;
       this.bank += (clamp(-this.yawRate*this.spd*(.025+.015*express),-limit,limit)-this.bank)*this.ease(.14);
       this.rotPost(B.spine,Z,this.bank*g);
-      this.rotPost(B.neck,Z,-(.72-.16*express)*this.bank*g - 1.5*DEG*express*sw);
+      this.rotPost(B.neck,Z,-(.72-.16*express)*this.bank*g - DEG*(1.5*express + 1.75*amble)*sw);
     } else if (!this.blocky) {
       this.rotPost(B.hips, Y, (6 + 3 * run) * DEG * sw); this.rotPost(B.chest, Y, -(9 + 5 * run) * DEG * sw);
       this.rotPost(B.hips, Z, 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
@@ -1032,9 +1045,9 @@ export class Animator {
     // fall past the waist. Keep a visible space at the elbows.
     const reach = 36 + 6*drive + 5*sprint + 2.4*start + 6*express;
     const elbow = 62 + 6*drive + 4*sprint + 9*express;
-    const amp = mix(29 * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
+    const amp = mix((29 + 3.2*amble) * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
-    const lag = this.followSwing, bend = style.elbow*DEG*walk;
+    const lag = this.followSwing, bend = DEG*(style.elbow*walk + amble*(3.5+2.5*(1-sw*sw)));
     const asym = (this.ph[7]/Math.PI-1)*.07;
     // Lead the wrist by a fraction of the stroke, then soften the two
     // extremes. This broadens the silhouette without keying the arm to a
@@ -1144,11 +1157,12 @@ export class Animator {
           if (!f.down && Math.abs(f.toLevel-f.fromLevel) > RISER) {
             // Finish the rise before crossing, or let the heel clear
             // before lowering. Reduce the normal jog arc over the step.
-            const travel = f.toLevel > f.fromLevel ? sm(f.s/mix(.335,.115,f.kick)) : sm((f.s-.49)/.51);
+            const lower = mix(.37,.49,f.kick);
+            const travel = f.toLevel > f.fromLevel ? sm(f.s/mix(.335,.115,f.kick)) : sm((f.s-lower)/(1-lower));
             h = Math.max(base,mix(f.fromLevel,f.toLevel,travel)+f.h*.31);
           }
           if (!f.down && Number.isFinite(f.clearanceY)) {
-            const cap = this.dt*(f.fromLevel > f.toLevel ? 1.65 : 1.85);
+            const cap = this.dt*(f.fromLevel > f.toLevel ? mix(1.54,1.65,f.kick) : 1.85);
             h = Math.max(base,clamp(h,f.clearanceY-cap,f.clearanceY+cap));
           }
           f.clearanceY = h;

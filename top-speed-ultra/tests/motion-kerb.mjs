@@ -51,10 +51,10 @@ function replay(mode,hz,run,start=0){
   });
   const v=new THREE.Vector3(),last=[null,null],shins=[B.shinL,B.shinR],ankles=[B.footL,B.footR];
   let tick=0,hip,below=0,knee=0,ankle=0,pelvis=0,top=0,pitch=0;
-  for(let frame=0;frame<hz*(start?4.5:3);frame++){
+  for(let frame=0;frame<hz*(start?(run?4.5:6.6):3);frame++){
     const previous=tick;
     while(tick<Math.floor(frame*60/hz)){
-      const move=tick>=12&&tick<(start?225:run?67:125);
+      const move=tick>=12&&tick<(start?(run?225:350):run?67:125);
       player.step({x:0,y:move?(run?1:.8):0,run:move&&run});
       top=Math.max(top,player.speed);tick++;
     }
@@ -105,6 +105,14 @@ if(process.argv.includes('--sweep')){
     const {below,knee,ankle,pelvis,pitch}=replay(grade,hz,true,1);
     console.log(name,'mm below',below*1000,'pitch deg',pitch);
     if(!(pitch>53&&below<.01&&ankle<.035&&knee*60<1100&&pelvis*60<2))failed.push(name);
+  }
+  // At walking speed, test both a toe starting beside the lip and
+  // a heel staying over it until late in a descent.
+  for(const cm of [304,316,336,352,356,376,382,392,396,424])for(const mode of ['up','down','diagonal']){
+    const name=mode+' after '+cm+' cm of extra walk';
+    const {below,knee,ankle,pelvis}=replay(mode,60,false,cm/100);
+    console.log(name,'mm below',below*1000,'knee deg',knee,'ankle mm',ankle*1000,'hip mm',pelvis*1000);
+    if(!(below<.01&&ankle<.035&&knee*60<1100&&pelvis*60<2))failed.push(name);
   }
   for(let cm=300;cm<=486;cm+=6)for(const mode of ['up','down','diagonal']){
     const name=mode+' after '+cm+' cm of extra run';

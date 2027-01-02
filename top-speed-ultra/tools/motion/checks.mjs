@@ -8,7 +8,7 @@ import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 
 const broken=process.argv.includes('--break');
 const names=process.argv.slice(2).filter(s=>!s.startsWith('--'));
-const kinds=['reversal','kerb','recovery','slope','feet','joints','blend','variety','contact','talk','rate','cost',
+const kinds=['reversal','kerb','recovery','walk-cycle','slope','feet','joints','blend','variety','contact','talk','rate','cost',
   'input','run','stride','redraw','drive','seat','wave','clap','hand','props','react','style','dance'];
 const selected=names.length?names:kinds;
 assert(selected.every(k=>kinds.includes(k)),'Unknown motion check');

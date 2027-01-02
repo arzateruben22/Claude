@@ -1,0 +1,9 @@
+mateo-reyes 394 draws 0.0000 mm 0.0000 degrees chest@184
+danny-tran 394 draws 0.0000 mm 0.0000 degrees armL@455
+marcus-bell 394 draws 0.0000 mm 0.0000 degrees foreR@436
+kate-morgan 394 draws 0.0000 mm 0.0000 degrees foreL@469
+leila-farahani 394 draws 0.0000 mm 0.0000 degrees foreL@434
+jas-cruz 394 draws 0.0000 mm 0.0000 degrees spine@169
+chad 394 draws 0.0000 mm 0.0000 degrees armL@427
+driver-ultra 394 draws 0.0000 mm 0.0000 degrees armL@430
+driver-retro 394 draws 0.0000 mm 0.0000 degrees armL@430

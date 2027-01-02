@@ -1,0 +1,44 @@
+FAIL mateo-reyes opposition 0.975 shoulder m 0.006 hands 0.900 head 0.020 peak 0.081
+FAIL danny-tran opposition 0.970 shoulder m 0.005 hands 0.836 head 0.012 peak 0.085
+FAIL marcus-bell opposition 0.979 shoulder m 0.008 hands 1.109 head 0.015 peak 0.095
+FAIL kate-morgan opposition 0.974 shoulder m 0.005 hands 0.924 head 0.013 peak 0.086
+FAIL leila-farahani opposition 0.973 shoulder m 0.009 hands 0.797 head 0.012 peak 0.074
+FAIL jas-cruz opposition 0.965 shoulder m 0.007 hands 0.939 head 0.011 peak 0.108
+FAIL chad opposition 0.979 shoulder m 0.009 hands 1.286 head 0.015 peak 0.106
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Walk arm stroke, contact rhythm or head drift
++ actual - expected
+
++ [
++   'mateo-reyes',
++   'danny-tran',
++   'marcus-bell',
++   'kate-morgan',
++   'leila-farahani',
++   'jas-cruz',
++   'chad'
++ ]
+- []
+
+    at file:///workspace/od-motion/top-speed-ultra/tests/motion-walk-cycle.mjs:40:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'mateo-reyes',
+    'danny-tran',
+    'marcus-bell',
+    'kate-morgan',
+    'leila-farahani',
+    'jas-cruz',
+    'chad'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

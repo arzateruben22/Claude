@@ -27,3 +27,15 @@ The clip starts from the rear and eases down towards the second recording’s lo
 Run `node tools/motion/stride-film.mjs <source> <folder>` separately for each source. Assemble with `node tools/motion/stride-pair.mjs <earlier folder> <later folder>`. The source directories must contain src and resolve dependencies. The local video tools need FFmpeg and DejaVu Sans Bold.
 
 The additional 12 continuous grade runs in crossings.txt distinguish a tall step from a long uphill stride. A 5% or 7% ramp had been flattening the sole to about 20°. The midpoint check recovered 61.89° without changing the 24 standard or 96 extended step results. The complete suite has 132 runs.
+
+## Deliberate walk
+
+The next pass focuses on the 1.4 m/s walk. The side-to-side height difference between Danny’s shoulder joints varied by 5 mm over the previous walk. It now varies by 44 mm. The elbows lead and flex slightly as the hands pass the body. The head moves 24 mm from side to side. Across seven figures the shoulder range is 38 to 54 mm, with 21 to 27 mm of lateral head travel. This preserves the individual styles. The extra motion fades out when stepping sideways, backing up or moving into the faster running stroke. The separate fitted driver keeps his own slower walk.
+
+[Old walk](walk-original.txt) • [New walk](walking.txt) • [Contact trials](walk-and-run.txt) • [Draw timing](timing.txt)
+
+The new walk-cycle check measures actual wrist, ankle, head and arm joint positions. It flagged all seven old walks as too level. A one-draw wrist displacement on tick 107 was caught on all seven rigs. The existing motion checks were kept intact.
+
+The expanded contact suite now has 162 trials. One problem only appeared after an additional 3.92 m of approach. The toe trim reached 0.225 mm beyond the edge when rolling the shoe on landing, triggering a 145 mm overlap. The new check samples just beyond the contact patch before allowing the roll. Across the 30 extra walking starts, peaks were 0.21 mm of overlap, 17.31° of shin motion, 32.24 mm of ankle travel and 31.39 mm of hip travel vertically in one tick. The free foot eases forward after it clears the riser. Stepping down starts earlier to spread the drop across more of the stride.
+
+The mixed-rate check compared 394 displayed poses per rig against a single-step replay on seven ordinary figures and the dressed driver in both settings. All differences rounded to 0.0000 mm and 0.0000°. This verifies animation state under irregular drawing, separate from throughput or battery use.

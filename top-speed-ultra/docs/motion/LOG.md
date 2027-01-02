@@ -464,3 +464,9 @@ Captured both revisions at the same 240 positions, checked the rendered samples 
 [Running study and raw measurements](review/stride/README.md). Incorporated both owner recordings into an original player gait. A fuller heel recovery, higher leading wrist and banking into a turn retain actual controller positions. The first two attempts found a short-body reversal and long-run step failure. Both have regression coverage, including a full stride sweep over the same 15 cm kerb. All 120 samples of the crossing suite passed. The long approaches still allow a 3.87 mm sole dip. The flat/grade redraw and deliberate fault checks are separate.
 
 NEXT. Verify the paired film and touch studio. Recheck the independently dressed driver and the full city on a physical phone. Complete the older non-running items in REVIEW.md.
+
+### 1 January 2027, 18:33 Pacific • walking and recovery
+
+[Walk, turn and grade results](review/stride/README.md). The original shoulder-height range was 5 to 9 mm across a walk. Tuned a looser alternating stroke and counterbalance. All seven deliberate walks passed and all seven one-draw wrist faults were detected. The contact suite now passes 162 cases including a 3.92 m offset that put the trim of a tilted shoe through a step. The updated normal rig and the fitted driver in both settings passed 3,546 mixed timing comparisons. Twelve movement checks passed in the combined run including recovery, reversal, foot, elbow, draw and timing tests. Grade correction and the first reference street build remain separate from release.
+
+NEXT. Inspect the complete walking film and latest paired studio, finish the source-specific cost and build checks and continue the outstanding non-locomotion work in REVIEW.md.
