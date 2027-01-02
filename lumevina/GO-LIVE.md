@@ -263,3 +263,11 @@ Replaces the shared studio key with an emailed code plus an authenticator-app co
 - **Site files to publish:** `index.html`, `css/styles.css`, `js/catalog.js`, `js/faq-chips.js`, `js/ask.js`, `js/ask-skin.js`.
 - **GlossGenius:** while clients still book there, its confirmation text should say the same (street parking, not the lot; press Call on the intercom; the downstairs lobby), or the two will disagree.
 - **Not tested for real:** the email and text wording is checked in the source only (no test renders or sends them here); send yourself a confirmation and a reminder once `book` and `client-reminders` are deployed, and read the *Where* row and the arrival paragraphs. Nothing has run against the real Supabase, an inbox or a phone.
+
+## How the live site publishes (Cloudflare, checked Jan 2 2027)
+
+Cloudflare account that owns lumevina.com → Workers & Pages → lumevina → Settings → Build:
+repository `Claude`, production branch `claude/landing-page-redesign-payments-mqp9sd` (never `main`: that is another project),
+no build command, deploy command `npx wrangler deploy`, root `/`, builds for other branches off.
+If a push to that branch starts no build, the repository has come disconnected (it had on Jan 2): connect it again, and the
+next push publishes everything since.
