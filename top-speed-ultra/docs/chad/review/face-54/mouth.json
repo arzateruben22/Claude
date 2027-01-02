@@ -1,0 +1,445 @@
+{
+  "baseline": "ef8c27ebe",
+  "units": "mm",
+  "notes": "Positions compared by vertex index. Upper and lower give peak displacements of the skin. Chin30 covers all vertices below 30 mm. Outside covers the region beyond 26 mm either side, 30 to 61 mm up, or further back than 64 mm. Corners are the endpoints of the moving lip rows where present.",
+  "samples": [
+    {
+      "tier": "ultra",
+      "pose": "bind",
+      "measurements_mm": {
+        "upper": {
+          "max": 1.08648,
+          "y": 1.0836,
+          "z": 0.5979
+        },
+        "lower": {
+          "max": 1.37871,
+          "y": 1.34723,
+          "z": 0.7606
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 255,
+          "lower lip": 23,
+          "whiskers": 144,
+          "upper lip": 23,
+          "oral": 207
+        },
+        "ymin": 33.98675,
+        "ymax": 58.4856,
+        "xmax": 22.45892,
+        "lowestTag": "skin",
+        "skin": [
+          33.98675,
+          55.18394
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "ultra",
+      "pose": "smirk",
+      "measurements_mm": {
+        "upper": {
+          "max": 1.08112,
+          "y": 1.07787,
+          "z": 0.59795
+        },
+        "lower": {
+          "max": 1.38665,
+          "y": 1.35809,
+          "z": 0.76059
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.04861,
+        "changed": {
+          "skin": 255,
+          "lower lip": 23,
+          "whiskers": 144,
+          "upper lip": 23,
+          "oral": 207
+        },
+        "ymin": 33.98675,
+        "ymax": 58.4856,
+        "xmax": 22.45892,
+        "lowestTag": "skin",
+        "skin": [
+          33.98675,
+          55.18394
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "ultra",
+      "pose": "laugh",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.862,
+          "y": 0.85784,
+          "z": 0.62194
+        },
+        "lower": {
+          "max": 1.45376,
+          "y": 1.44116,
+          "z": 0.69011
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.13009,
+        "changed": {
+          "skin": 255,
+          "lower lip": 23,
+          "whiskers": 144,
+          "upper lip": 23,
+          "oral": 207
+        },
+        "ymin": 33.98675,
+        "ymax": 58.4856,
+        "xmax": 22.45892,
+        "lowestTag": "skin",
+        "skin": [
+          33.98675,
+          55.18394
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "retro",
+      "pose": "bind",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.89835,
+          "y": 0.85535,
+          "z": 0.55931
+        },
+        "lower": {
+          "max": 1.37832,
+          "y": 1.34786,
+          "z": 0.72642
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 67,
+          "lower lip": 13,
+          "upper lip": 13,
+          "oral": 117
+        },
+        "ymin": 36.03408,
+        "ymax": 55.08853,
+        "xmax": 22.29104,
+        "lowestTag": "skin",
+        "skin": [
+          36.03408,
+          55.08853
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "retro",
+      "pose": "smirk",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.89373,
+          "y": 0.85038,
+          "z": 0.55937
+        },
+        "lower": {
+          "max": 1.39257,
+          "y": 1.35737,
+          "z": 0.72642
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.04608,
+        "changed": {
+          "skin": 67,
+          "lower lip": 13,
+          "upper lip": 13,
+          "oral": 117
+        },
+        "ymin": 36.03408,
+        "ymax": 55.08853,
+        "xmax": 22.29104,
+        "lowestTag": "skin",
+        "skin": [
+          36.03408,
+          55.08853
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "retro",
+      "pose": "laugh",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.76347,
+          "y": 0.70775,
+          "z": 0.58237
+        },
+        "lower": {
+          "max": 1.43785,
+          "y": 1.42099,
+          "z": 0.66634
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.1233,
+        "changed": {
+          "skin": 67,
+          "lower lip": 13,
+          "upper lip": 13,
+          "oral": 117
+        },
+        "ymin": 36.03408,
+        "ymax": 55.08853,
+        "xmax": 22.29104,
+        "lowestTag": "skin",
+        "skin": [
+          36.03408,
+          55.08853
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "mid",
+      "pose": "bind",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.88683,
+          "y": 0.83927,
+          "z": 0.5569
+        },
+        "lower": {
+          "max": 1.37867,
+          "y": 1.34786,
+          "z": 0.72642
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 55,
+          "lower lip": 11,
+          "upper lip": 11,
+          "oral": 99
+        },
+        "ymin": 36.03696,
+        "ymax": 55.15887,
+        "xmax": 20.91657,
+        "lowestTag": "skin",
+        "skin": [
+          36.03696,
+          55.15887
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "mid",
+      "pose": "smirk",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.88465,
+          "y": 0.83306,
+          "z": 0.55694
+        },
+        "lower": {
+          "max": 1.38594,
+          "y": 1.35435,
+          "z": 0.72642
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.04688,
+        "changed": {
+          "skin": 55,
+          "lower lip": 11,
+          "upper lip": 11,
+          "oral": 99
+        },
+        "ymin": 36.03696,
+        "ymax": 55.15887,
+        "xmax": 20.91657,
+        "lowestTag": "skin",
+        "skin": [
+          36.03696,
+          55.15887
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "mid",
+      "pose": "laugh",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.75799,
+          "y": 0.69278,
+          "z": 0.579
+        },
+        "lower": {
+          "max": 1.42998,
+          "y": 1.41167,
+          "z": 0.66634
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0.12546,
+        "changed": {
+          "skin": 55,
+          "lower lip": 11,
+          "upper lip": 11,
+          "oral": 99
+        },
+        "ymin": 36.03696,
+        "ymax": 55.15887,
+        "xmax": 20.91657,
+        "lowestTag": "skin",
+        "skin": [
+          36.03696,
+          55.15887
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "far",
+      "pose": "bind",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.53794,
+          "y": 0.46233,
+          "z": 0.48357
+        },
+        "lower": {
+          "max": 1.06259,
+          "y": 0.74227,
+          "z": 0.76035
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 14
+        },
+        "ymin": 39.94562,
+        "ymax": 54.74105,
+        "xmax": 22.46433,
+        "lowestTag": "skin",
+        "skin": [
+          39.94562,
+          54.74105
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "far",
+      "pose": "smirk",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.53794,
+          "y": 0.46233,
+          "z": 0.48357
+        },
+        "lower": {
+          "max": 1.06259,
+          "y": 0.74227,
+          "z": 0.76035
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 14
+        },
+        "ymin": 39.94562,
+        "ymax": 54.74105,
+        "xmax": 22.46433,
+        "lowestTag": "skin",
+        "skin": [
+          39.94562,
+          54.74105
+        ],
+        "skin30": 0
+      }
+    },
+    {
+      "tier": "far",
+      "pose": "laugh",
+      "measurements_mm": {
+        "upper": {
+          "max": 0.53794,
+          "y": 0.46233,
+          "z": 0.48357
+        },
+        "lower": {
+          "max": 1.06259,
+          "y": 0.74227,
+          "z": 0.76035
+        },
+        "sides": 0,
+        "chin25": 0,
+        "chin30": 0,
+        "outside": 0,
+        "corners": 0,
+        "dx": 0,
+        "changed": {
+          "skin": 14
+        },
+        "ymin": 39.94562,
+        "ymax": 54.74105,
+        "xmax": 22.46433,
+        "lowestTag": "skin",
+        "skin": [
+          39.94562,
+          54.74105
+        ],
+        "skin30": 0
+      }
+    }
+  ]
+}

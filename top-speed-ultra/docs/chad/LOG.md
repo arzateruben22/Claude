@@ -643,3 +643,13 @@ The isolated game build, TypeScript and packaged file checks passed with Vite's 
 The five separate Ultra face timing runs ranged from 0.195 to 1.484 ms per update on desktop Node. A further run measured 1.624 ms followed by eight batched means between 0.268 and 0.338 ms. These timings do not establish the whole character budget on iPhone.
 
 NEXT. Check the jaw shadows in the actual night venues, inspect the fine shirt seams in close-up, and profile complete character updates and uploads on an iPhone.
+
+## Jan 1, 20:52 PT · Portrait 54
+
+[New portraits](review/face-54/pair.jpg) · [Lip comparison](review/face-54/lips.jpg) · [Profile](review/face-54/studio-detail.jpg) · [Turn](review/face-54/Chad.mp4) · [Download](review/face-54/Chad-3D.zip)
+
+The owner asked for slightly fuller lips. Started from ef8c27ebe and changed the surface near the centre of the mouth. The first version still moved the corners by up to 0.011 mm. I tightened the taper and compared the meshes again. The chin and corners now stay fixed across all levels at rest, smiling and laughing. At rest the upper lip gains up to 0.60 mm and the lower up to 0.76 mm in depth. Original maps and animation controls stay in use. The only image difference in the full rooftop PNGs is around the mouth.
+
+The face, skin, geometry, cost, silhouette, bend, outfits, fallback and touch viewer checks passed. The isolated game build, TypeScript and package checks passed with the existing Vite chunk warning. The ZIP contains seven verified files including the new full-resolution PNGs, the turn, viewer and GLB. Size 17,718,666 bytes. SHA-256 3d40944712a1835f6060c8bfa912ef6c67757580e1ac7db71dd884cd9f944fdc.
+
+NEXT. Review his smile in conversation and the unchanged performance budget on a physical phone. Preserve the opt-in setting.

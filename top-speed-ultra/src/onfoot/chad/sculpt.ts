@@ -62,6 +62,14 @@ export function portrait(theta:number,h:number):Point {
       -1.57*g(x-27,5.4)*g(h-corner-.8,4.4)-2.05*g(x,17)*g(h-30,5.4)
       +3.88*g(x,25.8)*g(h-15.4,10.65) - .87*g(x,4.65)*g(h-17,6.1)
       +.86*sin*g(h-70,61));
+    // Roll the centre of each lip out from the closed seam. The falloff
+    // stops before the corners, the base of the nose and the chin.
+    const lip=h-corner;
+    if(x<22.5&&Math.abs(lip)<12){
+      const fullness=step(22.5,6,x)*step(12,8,Math.abs(lip));
+      y+=fullness*lip*(lip>0?.14:.165);
+      z+=fullness*(.59*g(lip-3.4,3.1)+.76*g(lip+4.6,3.8));
+    }
     // Carry the mandibular edge up towards the ear instead of swelling
     // the entire lower cheek. Soften the point between the two chin pads.
     const jawLine=9+.56*(x-18);
