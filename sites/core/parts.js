@@ -1161,6 +1161,7 @@
             without  a start (ms) that is left out: the time a visit that is being moved has now
             date     the day to open on   heading: false leaves the title out
             short    true: "Tue", "Jan 5" on the days instead of "Tuesday", "January 5". It is still read out in full
+            split    true: the times stand under Morning, Afternoon and Evening. Without it they are one run
      Gives back refresh(), for when a time was lost.
      Told to opts.on: "day", "slot". */
 
@@ -1380,9 +1381,10 @@
       return own ? fill(own, { day: day }) : readable(answer.message) || sayState(part, key, { day: day }) || say(part, "reason_other", { day: day });
     }
 
-    /* Whole days have no morning and no evening. */
+    /* One run of times, from the first to the last. With `split: true` a site gets them under Morning, Afternoon and Evening;
+       whole days have neither. */
     function partsOfDay(date, slots) {
-      if (isWholeDay || service.mode === "days") return [{ name: null, slots: slots }];
+      if (!part.opts.split || isWholeDay || service.mode === "days") return [{ name: null, slots: slots }];
       const groups = [];
       slots.forEach(function (slot) {
         const at = core.time.parts(slot.start);

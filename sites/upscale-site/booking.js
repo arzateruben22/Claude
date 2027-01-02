@@ -8,7 +8,7 @@
      { id: "haircut",              the service
        photo: "high-fade" | null,  the frame the customer came from
        step: "when" | "who" | "pay" | "done",
-       day: "2027-01-05" | "first" | null,   set once "Another day" is open. "first": the first day with room
+       day: "2027-01-05" | null,   the day pressed in the calendar. null: the first day with room
        start: ms | null, resourceId: "chair" | null,       the time they picked
        taken: [slots] | null,      the next free times, after someone else took the one they wanted
        said: words | null,         what went wrong a moment ago
@@ -226,21 +226,14 @@
 
     function when(s) {
       if (!Cut.canBook()) return [el("p", { class: "block-say" }, "Online booking isn’t open yet.")];
-      const lost = choice.taken && choice.taken.length ? choice.taken : null;
-      const first = lost ? { ok: true, slots: lost } : ask(key("next"), function () { return core.next(query({ count: 6, scan: 14 })); }, again);
+      const lost = choice.taken && choice.taken.length ? free(choice.taken) : [];
       const parts = [Cut.sampleTimes()];
       if (choice.again && page.other) parts.push(el("p", { class: "block-again" }, "Same again? This is what you " + choice.again + " last" + (choice.again === "had" ? " time." : "."), word("Change", "other", page.other, "Choose another service")));
-      if (choice.taken) parts.push(problem("That time was just taken." + (choice.taken.length === 1 ? " This is the next one." : choice.taken.length === 3 ? " These are the next three." : choice.taken.length ? " These are the next ones." : "")));
+      if (choice.taken) parts.push(problem("That time was just taken." + (lost.length === 1 ? " This is the next one." : lost.length === 3 ? " These are the next three." : lost.length ? " These are the next ones." : "")));
       else if (choice.said) parts.push(problem(choice.said));
       if (choice.was && !choice.start && !choice.taken) parts.push(stillFits(s));
-      if (choice.day) parts.push(...calendar(s));
-      else {
-        const slots = first && first.ok ? free(first.slots) : [];
-        if (first && first.ok) spoken.textContent = slots.length ? slots.length + (slots.length === 1 ? " free time, " : " free times, the first ") + Cut.at(slots[0].start) + "." : "";
-        parts.push(!first ? wait() : !first.ok ? failed() : slots.length ? byDay(slots) : el("p", { class: "block-say" }, "Nothing is free in the next two weeks."));
-        if (first && first.ok) parts.push(word("Open calendar", "days", function () { page.go({ day: "first", taken: null, said: null }); }));
-      }
-      return parts;
+      if (lost.length) parts.push(byDay(lost));
+      return parts.concat(calendar(s));
     }
 
     /* They had picked a time, and then another service. It may be too long for that gap. */
@@ -290,6 +283,7 @@
       }));
     }
 
+    let pressed = null;      // the day just pressed. On a phone its times are below the screen: once they are there, the page goes to them
     function calendar(s) {
       const from = core.time.today(), count = core.shop.booking.horizonDays + 1;
       const found = ask(key("days"), function () { return core.days(query({ from: from, count: count })); }, again);
@@ -298,14 +292,16 @@
       const open = found.days.filter(function (d) { return d.open; });
       const day = found.days.find(function (d) { return d.date === choice.day; }) || open[0] || found.days[0];
       const cal = window.CoreCalendar({ core: core, last: core.time.addDays(from, count - 1), open: true,
-        onPick: function (date) { page.go({ day: date, taken: null, said: null }); } });
+        onPick: function (date) { pressed = date; page.go({ day: date, taken: null, said: null }); } });
       cal.choose(day.date);
       // A day that is shut can be pressed too: under the calendar it says why.
       cal.set(found.days.map(function (d) {
         const off = s.only && s.only.days && !s.only.days.includes(new Date(d.date + "T12:00Z").getUTCDay());
         return { date: d.date, open: d.open, pick: true, why: d.reason === "full" ? "Full" : d.reason === "too_soon" ? "Too late" : off ? "Not offered" : "Closed" };
       }));
-      return [cal.node, el("div", { class: "one-day" }, oneDay(s, day))];
+      const times = el("div", { class: "one-day" }, oneDay(s, day));
+      if (pressed === day.date && !times.querySelector(".block-wait")) { pressed = null; requestAnimationFrame(function () { Cut.reveal(times); }); }
+      return [cal.node, times];
     }
 
     function oneDay(s, day) {

@@ -1443,9 +1443,14 @@ act("times: only the newest answer counts, and nothing takes the keyboard", asyn
   const heads = Array.from(place.querySelectorAll("h2, h3, h4")).map((one) => one.tagName + " " + one.textContent);
   const lists = [place.querySelectorAll("ol > li > button").length, place.querySelectorAll("ul > li > button").length];
   const pressed = Array.from(place.querySelectorAll('ol [aria-pressed="true"]')).map((one) => one.dataset.date);
-  return { heads, lists, pressed, on: onIt(), told: told.slice() };
+  const now = onIt(), said = told.slice();
+  await draw("times", fake({ days, slots }), [{ lines: [{ id: "cut" }] }], { split: true });
+  await wait(40);
+  const split = Array.from(place.querySelectorAll("h4")).map((one) => one.textContent);
+  return { heads, lists, pressed, split, on: now, told: said };
 }, (out) => {
-  assert.deepEqual(out.heads, ["H2 Pick a day and a time", "H3 Thursday, January 7", "H4 Morning", "H4 Evening"]);
+  assert.deepEqual(out.heads, ["H2 Pick a day and a time", "H3 Thursday, January 7"], "one run of times");
+  assert.deepEqual(out.split, ["Morning", "Evening"], "under headings only where a site asks for them");
   assert.deepEqual(out.lists, [14, 2]);
   assert.deepEqual(out.pressed, ["2027-01-07"]);
   assert.equal(out.on, "Outside");
