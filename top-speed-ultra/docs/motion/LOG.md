@@ -364,3 +364,9 @@ In touch-enabled desktop Chromium I ran the downloaded studio at 375 × 667 and 
 I found a way to move a character's arm while the simulation was completely stopped. During a pickup the venue blends the hand toward a carry pose after animation. Repeated frames applied that blend to an already moved hand. The new [test](../../tests/motion-redraw.mjs) measured up to 331 mm of drift after three redraws. It now measures zero to 0.0001 mm and catches the extra blend when it is put back deliberately. This fix only runs on the player controller. The standalone comparison and viewer do not use its pickup path.
 
 The game compiler passed and Vite is still building. The patio remains in its cold setup phase. Next check the production and venue output, the full set of 21 checks, the negative controls and the camera proof.
+
+## Jan 1 · 16:42 PT · Production and venue
+
+The [production build](review/production-28.txt) passed. It started before my last player edit. I confirmed that the final code appears in the generated chunks, including the empty first tick case. The game HTML grew by 36,931 raw bytes against 55addddc6. The separate Lot 57 build is running. The 21 normal checks, fault injections, older CPU tests, three cost trials and on-foot type check are queued behind that build.
+
+The [patio page](review/patio-build-27.txt) finished its cold start in 11 minutes 43 seconds. I checked the initial scene, the 2.8 second still and the 7.3 second still. The real Saturday 21:00 view has seated guests either side of the aisle. It has passed 130 of 600 frames with no measured drift. Do not treat a partial directory as a full minute. Next check `tests/out/motion/patio27b.log`, the camera proof and `tests/out/motion/validation28/status.txt`.

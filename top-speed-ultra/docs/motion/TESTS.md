@@ -83,3 +83,14 @@ Both the turn and the resumed run now include twelve extra draws with zero elaps
 `node tests/motion-redraw.mjs` uses the same `holdArm` call as the venue when the player is 47% of the way into holding an object. After a normal draw, the test repeats that tick once at 120 Hz and twice with zero elapsed time. It measures the wrist joint in world space and the elbow rotation. This is the hand bone's origin, not the ends of its fingers.
 
 The [seven-actor record](review/pickup-redraw.txt) shows why the pause test alone missed it. A second blend over a 47% hold gives 71.91% even if the controller has not moved. The largest wrist displacement over those repeats was 331 mm. The player now restores the pre-overlay output of the last simulation tick. The change was zero at the recorded precision on the same walk and on a repeated initial frame. An extra deliberate arm blend failed for all seven rigs. The reusable player buffer is 107 64-bit numbers, or 856 data bytes. No crowd member receives one.
+
+### Game build with the revised player
+
+The [game build](review/production-28.txt) passed the level generator, game TypeScript project, 993 Vite modules and single-file step. The game TypeScript project excludes the on-foot directory, so a separate source check is still needed. Vite retains its large chunk warning. I checked the newest player buffer, the initial pose save and the duplicate pose restore in the two compiled chunks `broadcast-Cc0d0Ohb.js` and `index-CHN90JeK.js`.
+
+| Game HTML | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Original 55addddc6 | 28,157,986 | `ff7665c77980ea4b9710e11e791528b227d8a4298344efca8afb6b82999ddbf1` |
+| With c0b4fd574 edits | 28,194,917 | `ce82d2663de7b3a449ccca64e188469bfb6b088dd628b06f7bbfb527d8b51fe1` |
+
+The difference is 36,931 raw bytes. The separate [Vega & Vinnie's build](review/patio-build-27.txt) for filming was made at f4954e774 and is sealed in the take manifest. It predates the later pickup, applause and stop adjustments.
