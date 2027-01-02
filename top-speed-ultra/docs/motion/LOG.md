@@ -394,3 +394,7 @@ The standalone 8f72d2394 viewer passed a 108-module build. It is packaged with t
 ## Jan 1 · 17:11 PT · Arm retest
 
 The unchanged wave test passed all three rates at 6d143e11e. Hand placement and reaction checks also passed, and removing the delayed response still tripped the small wave assertion. [Retest output](review/release-30.txt). Every deliberate fault in the earlier full [22-test injection run](review/injections-29.txt) was caught. These runs are separate from physical phone and full venue measurements. Next finish the final viewer build, the older regression cases and the real fixed camera. The phone exercise is queued to use the 6d143e11e viewer after the camera finishes.
+
+## Jan 1 · 17:17 PT · Regular studio build
+
+The release-only viewer was compiled from 6d143e11e. The compiled script contains the 304 ms release and predates the optional thumb controls. The [record](review/standalone-30.json) pins the exact 2,035,707 byte page and both source trees. Packaging requires all three to match. The optional longer floor and thumb controls are a separate viewer. All new deliberate fault checks completed. The older checks and the fixed patio camera are running.

@@ -29,7 +29,21 @@ const text=(to,value)=>{
 const site=join(root,viewer,'index.html');
 const version=execFileSync('git',['rev-parse',source],{encoding:'utf8'}).trim();
 const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-assert.equal(execFileSync('git',['diff','--name-only',version,'--','src','tools/motion/studio'],{encoding:'utf8'}),'');
+// An archived package remains reproducible after the optional control
+// adapter changes. Require the exact HTML and both recorded source trees.
+const record=join(notes,'review/standalone-30.json');
+const pinned=JSON.parse(readFileSync(record,'utf8'));
+if(viewer===pinned.viewer){
+  assert.equal(version,pinned.source);
+  const tree=path=>execFileSync('git',['rev-parse',version+':top-speed-ultra/'+path],{encoding:'utf8'}).trim();
+  assert.equal(tree('src'),pinned.gameTree);
+  assert.equal(tree('tools/motion/studio'),pinned.studioTree);
+  assert.equal(hash(site),pinned.sha256);
+  assert.equal(readFileSync(site).length,pinned.bytes);
+  add(record,'review/standalone-30.json');
+} else {
+  assert.equal(execFileSync('git',['diff','--name-only',version,'--','src','tools/motion/studio'],{encoding:'utf8'}),'');
+}
 add(site,'index.html');
 const checked=['portrait','landscape'].every(img=>existsSync(join(root,viewer,img+'.png')));
 if(checked)for(const img of ['portrait','landscape'])add(join(root,viewer,img+'.png'),'review/latest-'+img+'.png');
