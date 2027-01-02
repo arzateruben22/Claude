@@ -531,3 +531,17 @@ The untouched menu button opened the replacement on the first tap in the product
 The release 15 archive has 327 unique entries and passed its CRC and five digest checks. SHA-256 e3e824328851b1f72c8aa485d17686bb4edbbc3d6c21be4de3dd87345c252e81, 63,249,280 bytes. The later repeat of all 16 selected film views was byte-identical to the January paired film source frames after the controller and display changes. I reviewed those samples, the mesh and motion kit checks passed, and two inserted faults failed as intended.
 
 NEXT. Finish the fresh production build and final package. Check the profile lapel gap against isolated folds without altering the verified kit. Five of 135 original Luna skirt rows have passed to date.
+
+## Jan 1, 18:17 PT · Fresh production package
+
+The latest production build and expanded package checks passed. I also verified that the former production file failed specifically on the absent redraw cache. The 16 sampled film poses, browser picker test and original-cast comparisons are included in the release evidence. The unchanged seated skirt run has logged 8 successful rows through this point. The complete test remains outstanding.
+
+NEXT. Verify the version 16 kit and test the actual driver at a raised kerb in a separate study. Keep the game and verified kit unchanged during that test.
+
+## Jan 1, 18:18 PT · Release 16
+
+The verified archive is tests/out/chad/OC-Ultra-Chad-v16.zip. It has 344 unique files and measures 64,131,046 bytes. SHA-256 d80cd227e327caef8bb17a30a6b62514cfbe5081366c578942c7e794216a2d4c. All five primary checksums and the CRCs passed. The archive includes the updated build evidence, first-selection images and original-cast measurements. It preserves the earlier 30-second staged film, latest 12-second paired film and 16 new replay samples.
+
+A separate inspection found the raised lapel and underlying jacket are both closed, with 1,488 paired lapel edges in Ultra and 444 in Retro. The raised lower fold sits away from the coat by up to 13.24 mm and 14.46 mm. The isolated fold test closes that gap to 0 and 0.39 mm in the 136 tested profile slices. All 24 detail views were reviewed. No experimental change to the verified release.
+
+NEXT. Record the separate controller and sole measurements for a 15 cm kerb. Check cadence, sole recovery and arm action against the owner's eight-second run reference. Keep the original kit.

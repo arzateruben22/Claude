@@ -475,3 +475,14 @@ node tools/chad/stage-check.mjs docs/chad/review/rooftop/phone --self-test
 ```
 
 The updated viewer and the latest paired replay page were identical at SHA-256 e435cd4b7db21ee7c5e49530488f91f1bd6b3180f09c1e2d84af6bc6e7f7afd7. The same 16 sampled views matched the original film sources byte for byte. The neutral and moving assets shared their Ultra geometry, 26 joints, bind transforms and two images. All 27 tracks retained 721 keys. A deleted track and changed geometry were each rejected. The interactive viewer and the film show straight-line motion, with reversals checked separately against the game controller.
+
+## January 1 · Updated production package
+
+The production build of the c87186d02 motion code completed. The unchanged levels step, TypeScript, Vite and single-file converter all passed. Vite issued the large chunk warning. The complete HTML SHA-256 is e99e16339ed90647b395284cbe4affde9edba7d866f6e7bb14fd290f579bdfc8. The refreshed package checker parsed all three embedded scripts and verified the optional actor, foot solver, controller history, repeated-pose cache and lamp contact calls. All five packaged WebP files matched their sources.
+
+The earlier production build was deliberately tested against the new requirements. It failed because the redraw cache was absent. The updated build passed, detecting the four in-memory faults of a deleted actor request, removed controller history, missing pose storage and changed portrait. The earlier production menu pictures remain separate from this static file check. No further device performance or venue checks are implied.
+
+```sh
+npm run build
+node --experimental-vm-modules tools/chad/package-check.mjs --self-test
+```

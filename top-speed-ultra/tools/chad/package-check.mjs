@@ -22,21 +22,26 @@ console.log('Parsed all three folded scripts',digest(game))
 const actors=readdirSync(join(dist,'assets')).filter(name=>/^actor-[\w-]+\.js$/.test(name))
 assert.equal(actors.length,1,'Expected one optional driver file')
 const actor=actors[0],code=readFileSync(join(dist,'assets',actor),'utf8')
-for(const word of ['realDriver','recoverHeight(','phaseStep(','finalSwing(','get riseTime','recovery(']){
-  assert(code.includes(word),'Missing driver export or stride method '+word)
+function verifyActor(js){
+  for(const word of ['realDriver','recoverHeight(','phaseStep(','finalSwing(','get riseTime','recovery(',
+    'remember(','repeat(','this.drawn','this.clock']){
+    assert(js.includes(word),'Missing driver export or stride method '+word)
+  }
 }
+verifyActor(code)
 const load='globalThis.__tsuChunks.load('+JSON.stringify(actor)+')'
 const hooks=[
   'globalThis.__tsuChunks.def('+JSON.stringify(actor)+',',
   load,'__realChad','__chadState','__chadLowMemory','./od-chad/',
   '.driverStride.recoverHeight(','.driverStride.phaseStep(','.driverStride.finalSwing(',
+  '.recent[','.remember(','.repeat(',
   'chadPatches','|chad-soles','chadOcclusion','uChadSoles'
 ]
 function integration(html){
   for(const token of hooks)assert(html.includes(token),'Missing packaged call or shader '+token)
 }
 integration(game)
-console.log('Found opt-in driver, load and fallback hooks, foot solver and lamp contacts',actor,digest(code))
+console.log('Found opt-in driver, load and fallback hooks, foot solver, controller history, pose replay and lamp contacts',actor,digest(code))
 
 const maps=['card.webp','portrait-lite.webp','portrait.webp','surface-lite.webp','surface.webp']
 const shipped=join(dist,'od-chad')
@@ -54,8 +59,10 @@ for(const filename of maps){
 console.log('Five identical WebP files including card',total,'bytes')
 if(process.argv.includes('--self-test')){
   assert.throws(()=>integration(game.replaceAll(load,'')),/Missing packaged call/)
+  assert.throws(()=>integration(game.replaceAll('.recent[','')),/Missing packaged call/)
+  assert.throws(()=>verifyActor(code.replaceAll('this.drawn','')),/Missing driver export/)
   const changed=readFileSync(join(shipped,'portrait.webp'))
   changed[changed.length-1]^=1
   assert.throws(()=>verify('portrait.webp',changed),/Different file portrait/)
-  console.log('Caught a missing driver request and a changed portrait byte in memory.')
+  console.log('Caught a missing driver request, deleted controller history, missing pose cache and changed portrait byte in memory.')
 }
