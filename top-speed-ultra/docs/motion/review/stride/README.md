@@ -1,5 +1,7 @@
 # Running under touch control
 
+[Watch the latest run](OC-Ultra-Arm-Drive.mp4) • [walk](OC-Ultra-Walk.mp4) • [repeated controls](combined.txt) • [elbow width](spread.txt) • [costs](performance.txt)
+
 Two private owner recordings arrived on 1 January 2027. The first is 8.11 seconds long. The second is 9.23 seconds. Both show the runner from behind at a nominal 60 fps. No video, mesh, pose file, art, interface or sound from those recordings ships here. Only the observed movement informed the original procedural animation.
 
 The first clip shows a straight from 2.62 to 5.40 s, then a moving camera. The second shows a straight from 2.60 to 5.16 s and a sharper turn near 7 s. I compared repeated dark silhouettes in a central crop over integer offsets of 23 to 46 frames. The lowest differences came at 38 and 35 frames per full two-step cycle. These are estimates. The camera moves and neither recording offers a long steady walk. The exposed sole faces back in flight, the shoulders alternate height, and the front hand appears near the collar. The wrist does not hang at the waist throughout the stride.

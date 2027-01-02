@@ -1,0 +1,11 @@
+node tools/motion/cost-series.mjs 3
+tests/out/motion/cost/91d98ea6a-1798857747265
+{"trial":1,"status":"PASS","before":4.139,"after":2.968,"delta":-1.171,"heap":-2067916,"gzip":20630}
+{"trial":2,"status":"FAIL","before":1.236,"after":1.873,"delta":0.637,"heap":-2073516,"gzip":20630}
+{"trial":3,"status":"PASS","before":0.668,"after":0.596,"delta":-0.072,"heap":-2111060,"gzip":20630}
+
+taskset --cpu-list 2 node tools/motion/cost-series.mjs 3
+tests/out/motion/cost/0e24b2607-1798858182803
+{"trial":1,"status":"PASS","before":1.271,"after":1.082,"delta":-0.189,"heap":-2005908,"gzip":20639}
+{"trial":2,"status":"PASS","before":2.201,"after":1.489,"delta":-0.711,"heap":-2037716,"gzip":20639}
+{"trial":3,"status":"PASS","before":1.665,"after":0.882,"delta":-0.783,"heap":-2106908,"gzip":20639}

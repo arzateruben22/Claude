@@ -494,3 +494,9 @@ NEXT. Review the wider arm stroke against the phone recording. Record the three 
 A second visual review flagged the narrower elbows in the first run. [Three paired views](review/stride/README.md) show the added room on each side of the ribs. All seven regular figures cleared the joint and launch checks in the isolated trial. First render resolved an original module through a link. The bundle was checked and that control was kept separately from the second render, which contains the widened stride. Both used 240 matching inputs.
 
 NEXT. Re-run the full movement checks and the width control against the earlier revision. Check the updated standalone viewer, repeated CPU samples and production builds.
+
+### 2 January 2027, 00:49 Pacific • resumed stride evidence
+
+The saved production48 build completed successfully. Its src, scripts, public, package, game and project TypeScript configurations, Vite configuration and entry point matched 0e24b2607 before further changes. The single page SHA-256 was 970bee5448d2248d1dfcc9da73de19086f3ebdc65401032b9e784d3fe29e97af. I verified the file and reviewed twelve samples of the [12-second arm comparison](review/stride/OC-Ultra-Arm-Drive.mp4). The running arm comes farther out and follows the shoulder around the turn. The block hand still presents a broad flat surface at the front of the swing. The [test record](TESTS.md) preserves both cost trials, the seven earlier width failures and the timeout in the original onfoot-stride-strip capture.
+
+NEXT. Connect Vega & Vinnie's printed group conversation to the same speaker and listener cues as Diamond. Check that lines line up with the mouths without overriding seated guests or held props.

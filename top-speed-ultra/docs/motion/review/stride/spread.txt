@@ -1,0 +1,16 @@
+Previous on-foot sources 83d8febd2. Same seven cases before the elbow width change.
+FAIL mateo-reyes period 37.50/37.60 elbow spread 1.197 heel 62.8 ankle 0.253 wrist -0.023 peak 18.03 shinL/401 hip mm 13.95
+FAIL danny-tran period 37.20/37.20 elbow spread 1.182 heel 62.3 ankle 0.253 wrist -0.034 peak 15.89 shinR/80 hip mm 12.62
+FAIL marcus-bell period 37.80/38.00 elbow spread 1.194 heel 61.2 ankle 0.233 wrist -0.039 peak 14.88 shinR/319 hip mm 14.49
+FAIL kate-morgan period 37.40/37.40 elbow spread 1.189 heel 61.5 ankle 0.254 wrist -0.036 peak 16.69 shinR/364 hip mm 12.89
+FAIL leila-farahani period 37.20/37.20 elbow spread 1.195 heel 62.3 ankle 0.265 wrist -0.037 peak 16.60 shinL/83 hip mm 14.52
+FAIL jas-cruz period 36.60/36.40 elbow spread 1.176 heel 61.8 ankle 0.261 wrist -0.035 peak 17.72 shinR/74 hip mm 13.65
+FAIL chad period 37.80/38.00 elbow spread 1.208 heel 63.1 ankle 0.274 wrist -0.104 peak 16.81 shinL/338 hip mm 15.69
+Wider arms, 0e24b2607
+PASS mateo-reyes period 37.50/37.60 elbow spread 1.293 heel 62.8 ankle 0.253 wrist -0.007 peak 18.03 shinL/401 hip mm 13.95
+PASS danny-tran period 37.20/37.20 elbow spread 1.290 heel 62.3 ankle 0.253 wrist -0.018 peak 15.89 shinR/80 hip mm 12.62
+PASS marcus-bell period 37.80/38.00 elbow spread 1.292 heel 61.2 ankle 0.233 wrist -0.021 peak 14.88 shinR/319 hip mm 14.49
+PASS kate-morgan period 37.40/37.40 elbow spread 1.298 heel 61.5 ankle 0.254 wrist -0.020 peak 16.69 shinR/364 hip mm 12.89
+PASS leila-farahani period 37.20/37.20 elbow spread 1.312 heel 62.3 ankle 0.265 wrist -0.022 peak 16.60 shinL/83 hip mm 14.52
+PASS jas-cruz period 36.60/36.40 elbow spread 1.281 heel 61.8 ankle 0.261 wrist -0.021 peak 17.72 shinR/74 hip mm 13.65
+PASS chad period 37.80/38.00 elbow spread 1.332 heel 63.1 ankle 0.274 wrist -0.082 peak 16.81 shinL/338 hip mm 15.69

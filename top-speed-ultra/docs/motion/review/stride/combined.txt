@@ -1,0 +1,248 @@
+Narrow stroke caught on all seven
+mateo-reyes 394 draws 0.0000 mm 0.0000 degrees chest@184
+danny-tran 394 draws 0.0000 mm 0.0000 degrees armL@455
+marcus-bell 394 draws 0.0000 mm 0.0000 degrees foreR@436
+kate-morgan 394 draws 0.0000 mm 0.0000 degrees foreL@469
+leila-farahani 394 draws 0.0000 mm 0.0000 degrees foreL@434
+jas-cruz 394 draws 0.0000 mm 0.0000 degrees spine@169
+chad 394 draws 0.0000 mm 0.0000 degrees armL@427
+driver-ultra 394 draws 0.0000 mm 0.0000 degrees armL@430
+driver-retro 394 draws 0.0000 mm 0.0000 degrees armL@430
+PASS mateo-reyes opposition 0.976 shoulder m 0.049 hands 0.972 head 0.023 peak 0.088
+PASS danny-tran opposition 0.971 shoulder m 0.044 hands 0.901 head 0.024 peak 0.092
+PASS marcus-bell opposition 0.980 shoulder m 0.054 hands 1.193 head 0.026 peak 0.103
+PASS kate-morgan opposition 0.975 shoulder m 0.047 hands 0.992 head 0.024 peak 0.093
+PASS leila-farahani opposition 0.974 shoulder m 0.042 hands 0.859 head 0.022 peak 0.080
+PASS jas-cruz opposition 0.966 shoulder m 0.038 hands 1.011 head 0.021 peak 0.117
+PASS chad opposition 0.980 shoulder m 0.054 hands 1.385 head 0.027 peak 0.116
+walk-cycle PASS 9.81s
+PASS mateo-reyes period 37.50/37.60 elbow spread 1.293 heel 62.8 ankle 0.253 wrist -0.007 peak 18.03 shinL/401 hip mm 13.95
+PASS danny-tran period 37.20/37.20 elbow spread 1.290 heel 62.3 ankle 0.253 wrist -0.018 peak 15.89 shinR/80 hip mm 12.62
+PASS marcus-bell period 37.80/38.00 elbow spread 1.292 heel 61.2 ankle 0.233 wrist -0.021 peak 14.88 shinR/319 hip mm 14.49
+PASS kate-morgan period 37.40/37.40 elbow spread 1.298 heel 61.5 ankle 0.254 wrist -0.020 peak 16.69 shinR/364 hip mm 12.89
+PASS leila-farahani period 37.20/37.20 elbow spread 1.312 heel 62.3 ankle 0.265 wrist -0.022 peak 16.60 shinL/83 hip mm 14.52
+PASS jas-cruz period 36.60/36.40 elbow spread 1.281 heel 61.8 ankle 0.261 wrist -0.021 peak 17.72 shinR/74 hip mm 13.65
+PASS chad period 37.80/38.00 elbow spread 1.332 heel 63.1 ankle 0.274 wrist -0.082 peak 16.81 shinL/338 hip mm 15.69
+recovery PASS 5.79s
+mateo-reyes missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.42 mm 14.85 degrees
+danny-tran missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.19 mm 16.48 degrees
+marcus-bell missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 18.90 mm 14.03 degrees
+kate-morgan missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.46 mm 16.74 degrees
+leila-farahani missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.00 mm 17.65 degrees
+jas-cruz missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.86 mm 18.34 degrees
+chad missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.06 mm 14.20 degrees
+reversal PASS 10.44s
+PASS mateo-reyes air 50 frames, elbow 95.4 degrees, knee speed 949 at 113 change 34043 at 192 launch 770
+PASS danny-tran air 52 frames, elbow 93.2 degrees, knee speed 954 at 86 change 33278 at 31 launch 723
+PASS marcus-bell air 52 frames, elbow 92.6 degrees, knee speed 892 at 173 change 29082 at 30 launch 662
+PASS kate-morgan air 51 frames, elbow 92.9 degrees, knee speed 932 at 73 change 32060 at 30 launch 734
+PASS leila-farahani air 51 frames, elbow 93.5 degrees, knee speed 996 at 89 change 35397 at 31 launch 771
+PASS jas-cruz air 58 frames, elbow 93.5 degrees, knee speed 1064 at 80 change 39056 at 31 launch 859
+PASS chad air 47 frames, elbow 94.9 degrees, knee speed 960 at 174 change 31614 at 30 launch 697
+run PASS 0.35s
+flat walk 30 Hz per tick: ankle 11.67 mm, shin 10.76 deg, hip 7.87 mm. Sole below 0.00 mm
+flat walk 60 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat walk 120 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat jog 30 Hz per tick: ankle 17.04 mm, shin 14.06 deg, hip 9.63 mm. Sole below 0.00 mm
+flat jog 60 Hz per tick: ankle 20.44 mm, shin 15.23 deg, hip 12.13 mm. Sole below 0.00 mm
+flat jog 120 Hz per tick: ankle 20.44 mm, shin 15.23 deg, hip 12.13 mm. Sole below 0.00 mm
+up walk 30 Hz per tick: ankle 28.00 mm, shin 12.63 deg, hip 16.46 mm. Sole below 0.00 mm
+up walk 60 Hz per tick: ankle 28.73 mm, shin 13.14 deg, hip 16.90 mm. Sole below 0.00 mm
+up walk 120 Hz per tick: ankle 28.73 mm, shin 13.14 deg, hip 16.90 mm. Sole below 0.00 mm
+up jog 30 Hz per tick: ankle 30.83 mm, shin 15.51 deg, hip 17.46 mm. Sole below 0.00 mm
+up jog 60 Hz per tick: ankle 30.83 mm, shin 16.55 deg, hip 17.76 mm. Sole below 0.00 mm
+up jog 120 Hz per tick: ankle 30.83 mm, shin 16.55 deg, hip 17.76 mm. Sole below 0.00 mm
+down walk 30 Hz per tick: ankle 24.84 mm, shin 14.25 deg, hip 16.68 mm. Sole below 0.00 mm
+down walk 60 Hz per tick: ankle 25.35 mm, shin 16.56 deg, hip 19.61 mm. Sole below 0.00 mm
+down walk 120 Hz per tick: ankle 25.35 mm, shin 16.56 deg, hip 19.61 mm. Sole below 0.00 mm
+down jog 30 Hz per tick: ankle 25.71 mm, shin 14.52 deg, hip 22.59 mm. Sole below 0.00 mm
+down jog 60 Hz per tick: ankle 25.71 mm, shin 15.56 deg, hip 24.45 mm. Sole below 0.00 mm
+down jog 120 Hz per tick: ankle 25.71 mm, shin 15.56 deg, hip 24.45 mm. Sole below 0.00 mm
+diagonal walk 30 Hz per tick: ankle 27.27 mm, shin 12.46 deg, hip 16.52 mm. Sole below 0.00 mm
+diagonal walk 60 Hz per tick: ankle 28.66 mm, shin 14.60 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal walk 120 Hz per tick: ankle 28.66 mm, shin 14.60 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal jog 30 Hz per tick: ankle 30.83 mm, shin 14.27 deg, hip 19.90 mm. Sole below 0.00 mm
+diagonal jog 60 Hz per tick: ankle 30.83 mm, shin 14.82 deg, hip 20.57 mm. Sole below 0.00 mm
+diagonal jog 120 Hz per tick: ankle 30.83 mm, shin 14.82 deg, hip 20.57 mm. Sole below 0.00 mm
+kerb PASS 37.72s
+z 30Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+z 60Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+z 120Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+x 30Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+x 60Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+x 120Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+flat 30Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+flat 60Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+flat 120Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+slope PASS 14.45s
+PASS idle drift 0.000 cm (jas-cruz at 60) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran at 120)
+PASS walk drift 0.171 cm (chad at 30) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (chad at 120)
+PASS side drift 0.000 cm (mateo-reyes at 120) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (marcus-bell at 30)
+PASS back drift 0.035 cm (chad at 30) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (marcus-bell at 120)
+PASS corner drift 0.171 cm (chad at 30) below 0.000 cm (chad at 60) gap 0.000 cm (chad at 120)
+PASS slope drift 0.171 cm (chad at 60) below 0.000 cm (chad at 120) gap 0.000 cm (mateo-reyes at 60)
+PASS curb drift 0.171 cm (chad at 120) below 0.000 cm (chad at 30) gap 0.000 cm (kate-morgan at 120)
+feet PASS 13.65s
+PASS idle knee 3.4 24.9 elbow 9.8 118.1 speed 224 danny-tran/foreR/110 change 2650 jas-cruz/shinL/99
+PASS walk knee 3.4 81.5 elbow 9.9 35.5 speed 675 jas-cruz/shinL/52 change 30476 danny-tran/shinR/237
+PASS turn knee 3.4 67.0 elbow 9.8 118.1 speed 494 mateo-reyes/shinR/112 change 27248 mateo-reyes/shinR/113
+PASS side knee 3.4 59.6 elbow 9.9 39.9 speed 577 chad/shinL/237 change 34527 chad/shinL/238
+PASS back knee 3.4 71.0 elbow 9.9 34.9 speed 772 jas-cruz/shinL/42 change 27575 chad/shinR/223
+PASS corner knee 3.4 81.5 elbow 9.9 36.5 speed 675 jas-cruz/shinL/52 change 32307 jas-cruz/shinR/86
+PASS jog knee 3.4 100.4 elbow 9.9 87.0 speed 1000 jas-cruz/shinL/36 change 34930 leila-farahani/shinL/99
+joints PASS 4.46s
+PASS mateo-reyes walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 2.96/3.14/3.69/3.19 arm degrees 52/77/94/106 elbow max degrees per 60Hz tick 10.11
+PASS danny-tran walk/jog/run/sprint opposition 0.97/0.97/0.97/0.93 hip cm 1.85/2.48/3.10/3.26 arm degrees 46/70/86/95 elbow max degrees per 60Hz tick 8.82
+PASS marcus-bell walk/jog/run/sprint opposition 0.98/0.98/0.98/0.92 hip cm 3.00/3.20/3.59/3.15 arm degrees 59/75/88/99 elbow max degrees per 60Hz tick 9.85
+PASS kate-morgan walk/jog/run/sprint opposition 0.98/0.97/0.97/0.92 hip cm 2.73/2.71/3.19/3.09 arm degrees 54/75/91/100 elbow max degrees per 60Hz tick 9.35
+PASS leila-farahani walk/jog/run/sprint opposition 0.97/0.97/0.97/0.92 hip cm 2.89/2.93/3.39/3.47 arm degrees 45/70/86/96 elbow max degrees per 60Hz tick 9.62
+PASS jas-cruz walk/jog/run/sprint opposition 0.97/0.97/0.96/0.96 hip cm 1.67/2.21/2.94/3.85 arm degrees 62/74/88/90 elbow max degrees per 60Hz tick 8.07
+PASS chad walk/jog/run/sprint opposition 0.98/0.98/0.97/0.91 hip cm 3.94/3.74/4.03/3.56 arm degrees 59/78/93/104 elbow max degrees per 60Hz tick 9.67
+mateo-reyes minimum wrist drop below shoulder after walk cm 44.3
+danny-tran minimum wrist drop below shoulder after walk cm 45.8
+marcus-bell minimum wrist drop below shoulder after walk cm 47.2
+kate-morgan minimum wrist drop below shoulder after walk cm 44.4
+leila-farahani minimum wrist drop below shoulder after walk cm 43.4
+jas-cruz minimum wrist drop below shoulder after walk cm 41.7
+chad minimum wrist drop below shoulder after walk cm 58.9
+stride PASS 4.18s
+60 Hz normal first response 16.7 ms, vertical range 29.79 mm
+30 Hz normal first response 33.3 ms, vertical range 29.79 mm
+30 Hz reduced first response 33.3 ms, vertical range 0.00 mm
+60 Hz reduced first response 16.7 ms, vertical range 0.00 mm
+120 Hz normal first response 16.7 ms, vertical range 29.79 mm
+120 Hz reduced first response 16.7 ms, vertical range 0.00 mm
+input PASS 0.45s
+Standing comparisons: 273000 max displacement mm 0.0877 max angle deg 0.3119
+run mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+run chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+turn/stop/restart mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+turn/stop/restart chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+rate PASS 14.96s
+mateo-reyes duplicate palm shift mm 0.0000 elbow degrees 0.0000
+danny-tran duplicate palm shift mm 0.0000 elbow degrees 0.0000
+marcus-bell duplicate palm shift mm 0.0000 elbow degrees 0.0000
+kate-morgan duplicate palm shift mm 0.0000 elbow degrees 0.0000
+leila-farahani duplicate palm shift mm 0.0000 elbow degrees 0.0000
+jas-cruz duplicate palm shift mm 0.0000 elbow degrees 0.0000
+chad duplicate palm shift mm 0.0000 elbow degrees 0.0000
+redraw PASS 0.43s
+PASS 30 Hz shapes 6 blink at [ '3.07', '7.13', '11.20', '15.27' ] nod 0.59 lean 1.00
+PASS 60 Hz shapes 6 blink at [ '3.05', '7.12', '11.18', '15.25' ] nod 0.59 lean 1.00
+PASS 120 Hz shapes 6 blink at [ '3.04', '7.10', '11.16', '15.22' ] nod 0.59 lean 1.00
+talk PASS 0.75s
+549 base transitions, peak first-frame angle 7.44 degrees laugh to laugh foreR root 0.0022 m
+blend PASS 2.03s
+20 independent idle traces, 69 acts, peak ankle drift 0.000 mm
+20 distinct 60-second contact traces at 1.25 m/s
+variety PASS 8.72s
+PASS handshake 0.796 cm
+PASS high-five 1.788 cm
+PASS hug 0.785 cm
+PASS fist-bump 0.785 cm
+PASS glass anchor 0.243 cm
+PASS door handle path 0.256 cm
+PASS chair cushion 0.937 cm
+contact PASS 2.60s
+PASS mateo-reyes elbow [ 63, 82, 86 ] drive [ 77, 94, 106 ] belt cm 0.00 breath 0.755 0.000
+PASS danny-tran elbow [ 63, 80, 85 ] drive [ 70, 86, 95 ] belt cm 0.00 breath 0.755 0.000
+PASS marcus-bell elbow [ 60, 79, 84 ] drive [ 75, 88, 99 ] belt cm 0.00 breath 0.755 0.000
+PASS kate-morgan elbow [ 62, 79, 84 ] drive [ 76, 91, 100 ] belt cm 0.00 breath 0.755 0.000
+PASS leila-farahani elbow [ 62, 81, 84 ] drive [ 71, 86, 96 ] belt cm 0.00 breath 0.755 0.000
+PASS jas-cruz elbow [ 64, 81, 85 ] drive [ 74, 88, 90 ] belt cm 0.00 breath 0.755 0.000
+PASS chad elbow [ 63, 82, 86 ] drive [ 78, 92, 104 ] belt cm 0.00 breath 0.755 0.000
+drive PASS 0.48s
+PASS bench mateo-reyes cm threshold 9.4 at 69 floor -0.00 seat 0.91 tread 0.00
+PASS bench danny-tran cm threshold 8.9 at 69 floor -0.00 seat 0.84 tread 0.00
+PASS bench marcus-bell cm threshold 11.7 at 69 floor -0.00 seat 0.94 tread 0.00
+PASS bench kate-morgan cm threshold 9.4 at 70 floor -0.00 seat 0.85 tread 0.00
+PASS bench leila-farahani cm threshold 6.8 at 70 floor -0.00 seat 0.80 tread 0.00
+PASS bench jas-cruz cm threshold 6.8 at 70 floor -0.00 seat 0.77 tread 0.00
+PASS bench chad cm threshold 11.8 at 69 floor -0.00 seat 0.93 tread 0.00
+PASS stool mateo-reyes cm threshold n/a at 0 floor -0.00 seat 0.61 tread 0.00
+PASS stool danny-tran cm threshold n/a at 0 floor -0.00 seat 0.52 tread 0.00
+PASS stool marcus-bell cm threshold n/a at 0 floor -0.00 seat 0.70 tread 0.00
+PASS stool kate-morgan cm threshold n/a at 0 floor -0.00 seat 0.55 tread 0.00
+PASS stool leila-farahani cm threshold n/a at 0 floor -0.00 seat 0.46 tread 0.00
+PASS stool jas-cruz cm threshold n/a at 0 floor -0.00 seat 0.39 tread 0.00
+PASS stool chad cm threshold n/a at 0 floor -0.00 seat 0.69 tread 0.00
+seat PASS 1.32s
+PASS mateo-reyes distinct 8 max wrist height 1.73 m
+PASS danny-tran distinct 8 max wrist height 1.71 m
+PASS marcus-bell distinct 8 max wrist height 1.86 m
+PASS kate-morgan distinct 8 max wrist height 1.73 m
+PASS leila-farahani distinct 8 max wrist height 1.66 m
+PASS jas-cruz distinct 8 max wrist height 1.58 m
+PASS chad distinct 8 max wrist height 1.95 m
+Interrupted gestures 30 Hz 1051 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1075 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1069 facepalm tick 110 deg/s, release 0.317 s
+wave PASS 3.79s
+mateo-reyes block minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.67 rad/s 3.67 m/s
+danny-tran block minimum taps 4 opening 0.223 m, penetration 0.0000 m, normal -1.00 peak 11.83 rad/s 3.46 m/s
+marcus-bell block minimum taps 4 opening 0.244 m, penetration 0.0000 m, normal -1.00 peak 12.15 rad/s 3.91 m/s
+kate-morgan block minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.93 rad/s 3.52 m/s
+leila-farahani block minimum taps 4 opening 0.218 m, penetration 0.0000 m, normal -1.00 peak 11.76 rad/s 3.33 m/s
+jas-cruz block minimum taps 4 opening 0.208 m, penetration 0.0000 m, normal -1.00 peak 11.77 rad/s 3.22 m/s
+chad block minimum taps 4 opening 0.296 m, penetration 0.0000 m, normal -1.00 peak 11.62 rad/s 4.31 m/s
+mateo-reyes sculpted minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 12.50 rad/s 4.45 m/s
+danny-tran sculpted minimum taps 4 opening 0.223 m, penetration 0.0000 m, normal -1.00 peak 11.85 rad/s 4.26 m/s
+marcus-bell sculpted minimum taps 4 opening 0.244 m, penetration 0.0000 m, normal -1.00 peak 12.28 rad/s 4.82 m/s
+kate-morgan sculpted minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.96 rad/s 4.31 m/s
+leila-farahani sculpted minimum taps 4 opening 0.218 m, penetration 0.0000 m, normal -1.00 peak 11.78 rad/s 4.02 m/s
+jas-cruz sculpted minimum taps 4 opening 0.208 m, penetration 0.0000 m, normal -1.00 peak 11.79 rad/s 3.85 m/s
+chad sculpted minimum taps 4 opening 0.296 m, penetration 0.0000 m, normal -1.00 peak 11.59 rad/s 5.07 m/s
+clap PASS 1.92s
+PASS facepalm misses 0 peak 5.37 m/s
+PASS photo misses 0 peak 4.67 m/s
+PASS selfie misses 0 peak 4.63 m/s
+PASS watch misses 0 peak 4.10 m/s
+PASS sleeve misses 0 peak 3.43 m/s
+PASS fold misses 0 peak 3.76 m/s
+PASS pockets misses 0 peak 3.76 m/s
+hand PASS 2.70s
+PASS mateo-reyes 6 distinct overlays, 3 reaches followed by withdrawal
+PASS danny-tran 6 distinct overlays, 3 reaches followed by withdrawal
+PASS marcus-bell 6 distinct overlays, 3 reaches followed by withdrawal
+PASS kate-morgan 6 distinct overlays, 3 reaches followed by withdrawal
+PASS leila-farahani 6 distinct overlays, 3 reaches followed by withdrawal
+PASS jas-cruz 6 distinct overlays, 3 reaches followed by withdrawal
+PASS chad 6 distinct overlays, 3 reaches followed by withdrawal
+props PASS 3.50s
+mateo-reyes rain arm degrees 155 peak speed 510 sole delta 0.0000 residual 0.00000
+danny-tran rain arm degrees 152 peak speed 461 sole delta 0.0000 residual 0.00000
+marcus-bell rain arm degrees 158 peak speed 406 sole delta 0.0000 residual 0.00000
+kate-morgan rain arm degrees 155 peak speed 545 sole delta 0.0000 residual 0.00000
+leila-farahani rain arm degrees 151 peak speed 512 sole delta 0.0000 residual 0.00000
+jas-cruz rain arm degrees 159 peak speed 550 sole delta 0.0000 residual 0.00000
+chad rain arm degrees 161 peak speed 368 sole delta 0.0000 residual 0.00000
+react PASS 2.97s
+PASS 225 consistent regulars across venues and outfits, 10 distinct fixed profiles
+style PASS 0.07s
+96 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+118 BPM 13 clips 8 dance signatures, supporting shoe 0.00000 m, beat drift 0.000000
+dance PASS 3.63s
