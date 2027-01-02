@@ -1,0 +1,106 @@
+<style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;overscroll-behavior:none;height:100%;background:#081219;color:#f6fafa;font:16px/1.25 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main[hidden]{display:none!important}
+#desk{height:100dvh;width:min(100%,580px);margin:auto;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+#desk header{display:flex;align-items:center;justify-content:space-between;flex-direction:row;flex-wrap:nowrap;padding:0}strong{font-size:18px;font-weight:900;font-style:italic;letter-spacing:-.5px}small{font-size:11px;letter-spacing:1.35px;color:#8ca8b6;font-weight:700}button,select{cursor:pointer;color:inherit;background:#16272f;border:1px solid #334952;border-radius:12px;padding:0 14px;font:600 16px system-ui;min-height:45px;touch-action:manipulation}
+select{min-width:130px}
+#stage{min-height:0;min-width:0;position:relative;background:linear-gradient(#cdd4d8 50%,#b5b4ae 100%);overflow:hidden;border-radius:17px;display:flex;align-items:center;justify-content:center;touch-action:none}
+#stage #c{height:100%;width:100%;object-fit:cover;display:block;max-height:none}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -28px 44px -40px #1e303e}
+#readout{position:absolute;top:12px;left:12px;background:#14212bea;color:#fff;padding:7px 10px;display:flex;align-items:center;gap:9px;border-radius:9px;font-size:13px;pointer-events:none;font-variant-numeric:tabular-nums}
+#paceLive{color:#91f5d8;font-weight:750}#resetStick{position:absolute;top:12px;right:12px;background:#14212bea;border:0;border-radius:10px;min-height:38px;font-size:14px}
+#padRegion{display:grid;grid-template-columns:144px 1fr;align-items:center;gap:18px}
+#pad{touch-action:none;border-radius:50%;width:144px;aspect-ratio:1;border:2px solid #5a9087;background:radial-gradient(circle at center,#102129 0 52%,#30474e 53%,#1b3738 54%);display:grid;place-items:center;cursor:grab;position:relative}
+#pad:before,#pad:after{position:absolute;content:'';top:9px;bottom:9px;width:1px;background:#6ab4ab55}
+#pad:after{transform:rotate(90deg)}
+#thumb{width:46px;height:46px;border:2px solid #aeffe9;border-radius:50%;background:#73e7c8;box-shadow:0 3px 17px #0006;z-index:1;pointer-events:none}
+#help{font-size:13px;color:#adc2ca;margin:6px 0 12px;max-width:240px}
+#movie{width:100%;color:#0b1d24;background:#90f1d7;border:0;font-size:15px}
+#movie[aria-pressed="true"]{background:#21343f;color:#adf1db}
+@media(orientation:landscape) and (max-height:600px){
+#desk{width:min(100%,calc(160dvh + 200px));grid-template-columns:1fr 180px;grid-template-rows:auto 1fr;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:6px 16px}
+#stage{grid-column:1;grid-row:1/3}
+#desk header{grid-column:2}strong{display:none}select{width:100%}
+#padRegion{grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:6px}
+#pad{width:min(128px,36dvh)}#help{margin:3px 0 7px;font-size:12px}
+#padRegion small{display:none}#movie{min-height:39px}
+}
+</style>
+<section id="desk">
+<header><strong>OC ULTRA</strong><select id="driver" aria-label="Driver"><option value="danny-tran">Danny</option><option value="mateo-reyes">Jordy</option><option value="kate-morgan">Kate</option><option value="marcus-bell">Tyrone</option><option value="leila-farahani">Leila</option><option value="jas-cruz">Jessica</option></select></header>
+<div id="stage"><div id="readout"><span id="paceLive">Loading</span><span id="now"></span></div><button id="resetStick">Reset</button></div>
+<div id="padRegion"><div id="pad" role="group" aria-label="Move with the pad or arrow keys. Hold Shift to run."><span id="thumb"></span></div>
+<div><small>WALK &amp; RUN</small><div id="help">Drag to walk. Reach the outer ring to run. Swipe the view to orbit.</div><button id="movie" aria-pressed="true">Stop demo</button></div></div>
+</section>
+<script>
+(()=>{
+ const el=k=>document.getElementById(k),pad=el('pad'),view=el('stage'),thumb=el('thumb'),movie=el('movie');
+ view.prepend(el('c'));document.querySelector('main').hidden=true;
+ let auto=true,cam=-.68,stick=[0,0],clock=0,last=0,pending=0,checked=0,pid=null,orbit=null,priorX=0;
+ const held=new Set();
+ const S=window.__studio;
+ let ready=false;
+ function mode(value){
+   auto=value;movie.setAttribute('aria-pressed',String(auto));movie.textContent=auto?'Stop demo':'Play demo';
+ }
+ function reset(){
+   clock=pending=last=checked=0;stick=[0,0];held.clear();
+   if(!ready)return;
+   S.setup(el('driver').value,'walk','front',1);S.cmd({camYaw:cam,follow:true});S.tick(0,true);
+ }
+ function move(x,y){
+   const d=Math.max(1,Math.hypot(x,y));stick=[x/d,y/d];
+   const r=(pad.clientWidth-thumb.offsetWidth)/2;
+   thumb.style.transform='translate('+stick[0]*r+'px,'+(-stick[1]*r)+'px)';
+ }
+ function rest(){pid=null;held.clear();move(0,0)}
+ function point(e){
+   const b=pad.getBoundingClientRect(),r=b.width*.45;
+   const x=(e.clientX-b.left-b.width/2)/r,y=(b.top+b.height/2-e.clientY)/r;
+   if(Math.hypot(x,y)<.1)move(0,0);else move(x,y);
+ }
+ pad.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;mode(false);pad.setPointerCapture(pid);point(e)};
+ pad.onpointermove=e=>{if(pid===e.pointerId)point(e)};
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(pid===e.pointerId)rest()};
+ view.onpointerdown=e=>{if(e.target.closest('button'))return;orbit=e.pointerId;priorX=e.clientX;view.setPointerCapture(orbit)};
+ view.onpointermove=e=>{if(e.pointerId===orbit){cam-=(e.clientX-priorX)*.013;priorX=e.clientX}};
+ view.onlostpointercapture=()=>orbit=null;
+ el('driver').onchange=()=>{rest();reset()};
+ el('resetStick').onclick=()=>{cam=-.68;rest();mode(false);reset()};
+ movie.onclick=()=>{mode(!auto);rest();if(auto)reset()};
+ function keys(e){
+   const k=e.key;if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Shift'].includes(k)||e.target===el('driver'))return;
+   e.preventDefault();mode(false);
+   if(e.type==='keydown')held.add(k);else held.delete(k);
+   const x=Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft')),y=Number(held.has('ArrowUp'))-Number(held.has('ArrowDown'));
+   const g=(held.has('Shift')?1:.81)/Math.max(1,Math.hypot(x,y));move(x*g,y*g);
+ }
+ window.addEventListener('keydown',keys);window.addEventListener('keyup',keys);
+ window.addEventListener('blur',rest);document.addEventListener('visibilitychange',()=>{last=0;rest()});
+ function frame(t){
+   if(!S?.ready){requestAnimationFrame(frame);return}
+   if(!ready){ready=true;mode(true);reset()}
+   pending+=last?Math.min((t-last)*.001,.06666):1/60;last=t;
+   const steps=Math.min(4,Math.floor(pending*60+1e-7));pending-=steps/60;
+   for(let i=0;i<steps;i++){
+     if(auto){
+       const u=clock%720,v=u%360;
+       const a=v<84?0:v<204?Math.PI*(v-84)/120:Math.PI;
+       const g=(u<360?1:-1)*(v<80?.79:v<238?1:v<315?.76:0);
+       move(g*Math.sin(a),-g*Math.cos(a));
+     }
+     const mag=Math.hypot(...stick),run=mag>.83;
+     S.cmd({stick:stick,run,camYaw:cam,follow:true,yaw:auto?Math.PI:cam+Math.PI});
+     S.tick(1/60,i===steps-1);clock++;
+   }
+   if(!checked||t-checked>=140){
+     const z=S.sample();checked=t;const v=z.speed;
+     el('now').textContent=v.toFixed(1)+' m/s';
+     el('paceLive').textContent=v<.08?'Still':v>1.55?'Run':'Walk';
+   }
+   requestAnimationFrame(frame);
+ }
+ window.addEventListener('error',e=>el('paceLive').textContent='Viewer error');
+ requestAnimationFrame(frame);
+})();
+</script>

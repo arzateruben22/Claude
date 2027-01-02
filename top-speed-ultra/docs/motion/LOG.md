@@ -398,3 +398,23 @@ The unchanged wave test passed all three rates at 6d143e11e. Hand placement and 
 ## Jan 1 · 17:17 PT · Regular studio build
 
 The release-only viewer was compiled from 6d143e11e. The compiled script contains the 304 ms release and predates the optional thumb controls. The [record](review/standalone-30.json) pins the exact 2,035,707 byte page and both source trees. Packaging requires all three to match. The optional longer floor and thumb controls are a separate viewer. All new deliberate fault checks completed. The older checks and the fixed patio camera are running.
+
+## Jan 1 • 17:19 PT • Walk into a run under touch control
+
+The [new 15-second reel](review/OC-Ultra-Run.mp4) and [contact sheet](review/run-contact.jpg) show the actual Lot 57 player and shared rig. The first five seconds repeat Danny's 300-tick reversal. Kate follows a running curve and Jordy accelerates from walking. Every shot has 150 distinct time samples at 30 fps, a maximum speed of 3.0 m/s and a final speed of zero. Studio stride29 supplied the footage after the reversal correction, before the separate facepalm release correction. The film SHA-256 is 10267509b788ca8eda4323600c545dc75eb2a6732c68d76ce864b5576bfdee0f.
+
+The standalone thumb pad uses the current studio and all six block-style leads. The first test showed bare grey strips beside the grid on a small screen. The wider canvas now fills both orientations. Only in this handheld review, the grid advances in whole tile increments to keep the same markings underfoot. The player no longer has to reset at the end of the 80 m floor. The original studio and the game use their existing camera behavior.
+
+[Touch run](review/thumbpad.txt) passed. A simulated 375 × 667 phone walked, ran, reversed and stopped. At 667 × 375 the operator switched to Kate and used demo and reset. An additional 900 fixed ticks reached 44.65 m at 3.0 m/s. I checked the portrait and landscape pictures, including after that long run. This does not measure sustained device frame rate. The viewer SHA-256 is a6e081ce2abf6641016291d3308cad72c30a247a36ba51d8ffcf19e754e1e85a.
+
+Rebuild from the game folder. The two video tools keep frames in tests/out/motion/run and use FFmpeg on the host.
+
+```sh
+node tools/motion/build.mjs
+node tools/motion/thumbpad.mjs
+node tests/motion-thumbpad.mjs
+node tools/motion/run-record.mjs
+sh tools/motion/run-encode.sh
+```
+
+NEXT. Check the uninterrupted patio film and the actual phone under sustained load. Preserve the independent regular motion studio and Chad packages.

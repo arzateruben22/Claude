@@ -25,7 +25,10 @@ const el=(id:string)=>document.getElementById(id) as HTMLInputElement;
 const cast=[...CROWD_CAST,...CASE_CAST].filter(a=>a.id!=='chadaline');
 const guest=[...NAME_INFO.keys()];
 const watch=new URLSearchParams(location.search);
-const filming=watch.has('capture');
+// The optional thumb pad feeds the same player controller with
+// pointer input. It owns its animation loop just like frame capture.
+const handheld=document.body.hasAttribute('data-thumbpad');
+const filming=handheld||watch.has('capture');
 let move='walk', layout='pair', diagram=false, contacts=false, pace=1.25, run=true, spin=0;
 type Contact = 'handshake'|'high-five'|'hug'|'fist-bump';
 let pair: { person:Person; bones:THREE.Bone[]; both:[ReturnType<typeof touchSkin>,ReturnType<typeof touchSkin>]; action:Contact }|null=null;
@@ -40,6 +43,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.5));
 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 4); scene.add(key);
 
 // the ruled floor
+let reviewFloor:THREE.Mesh;
 {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   const g = cv.getContext('2d')!;
@@ -51,6 +55,7 @@ const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 4)
   tex.colorSpace = THREE.SRGBColorSpace;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ map: tex }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  reviewFloor=floor;
 }
 const props = new THREE.Group(); scene.add(props);
 const glassMat=new THREE.MeshPhongMaterial({color:0x589ab3,shininess:70,specular:0xd2f1ff});
@@ -83,7 +88,7 @@ const bone = (n: string) => (mesh!.skeleton.getBoneByName(n) as THREE.Bone);
 
 
 const cams = [0,1,2,3].map(()=>new THREE.PerspectiveCamera(16,1,.03,100));
-let W=+(watch.get('w')||360), H=+(watch.get('h')||480);
+let W=handheld?800:+(watch.get('w')||360), H=handheld?480:+(watch.get('h')||480);
 const views: Record<string,number[]>={front:[0],side:[1],back:[2],top:[3],pair:[0,1],all:[0,1,2,3]};
 const nodes=new THREE.BufferGeometry(), bonesPos=new THREE.BufferAttribute(new Float32Array(26*6),3);
 nodes.setAttribute('position',bonesPos);
@@ -100,6 +105,9 @@ function draw(){
     bone('root').getWorldPosition(camAt); camAt.y=0;
     if(pair)camAt.lerp(pair.person.group.position,.5);
   }
+  // One metre is one whole grid tile. Keep its phase fixed under the
+  // feet without resetting the player on a long walk or run.
+  if(handheld)reviewFloor.position.set(Math.round(camAt.x),0,Math.round(camAt.z));
   joints.visible=diagram;
   if(diagram){
     let j=0;
