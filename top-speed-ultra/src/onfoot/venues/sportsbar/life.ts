@@ -38,7 +38,8 @@ import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, U
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
-import { Speech, Speaker, SPEECH_MAX } from './speech';
+import { Speech, Speaker, SPEECH_MAX, speechSeconds } from './speech';
+import { guestLine, welcome } from './conversation';
 import type { BarView } from './views';
 import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
@@ -197,7 +198,15 @@ export class BarLife {
   private chatLog: { text: string; masked: number; to: string | null; reply: string | null; bucket: string | null; t: number }[] = [];
   /** a line said with no caption (a talking group's chatter near you, a line of yours before the reply): its bubble
    *  only, read out to a screen reader when `announce` */
-  sayBubble(from: Speaker, who: string, text: string, announce = true) { if (this.speech) this.speech.say(from, who, text, { announce }); }
+  sayBubble(from: Speaker, who: string, text: string, announce = true, seconds = speechSeconds(text)) {
+    this.voice(from,text,seconds);
+    if (this.speech) this.speech.say(from, who, text, { announce });
+  }
+  private voice(from: Speaker, text: string, seconds: number) {
+    if (from.kind === 'npc') guestLine(this.crowd.social,from.id,text,seconds,performance.now()/1000);
+    else if (from.kind === 'staff') from.body.p?.say(text,Math.min(seconds,.8+text.length*.05));
+    else this.ctx.person()?.say(text,Math.min(seconds,.68+text.length*.065));
+  }
   /** a slot free for you: nobody's reservation and no filler or guest on it */
   private freeForYou(id: string) { if (id.startsWith(YOUR_SPOT)) return this.res.free(id, 'you'); return this.crowd ? !this.crowd.slotTaken(id, 'you') && this.res.free(id, 'you') : this.res.free(id, 'you'); }
   private cheerT = 0; private lastMoment: TvEvent | null = null; private teamMomentAt?: number; private teamLostAt?: number;
@@ -345,10 +354,10 @@ export class BarLife {
     });
     // (owner, 2026-12-16) the greeting and the party guest, on their own seeds (never the page's Math.random)
     const say = (n: Npc, text: string, s: number, toYou: boolean) => {
-      n.p?.say(text, s); n.sayTill = performance.now() / 1000 + s;
       if (toYou) this.sayCaption(n.name, text, s, { kind: 'npc', id: n.id });
       // (a line not to you: its bubble only, near you, not read out, as a group's chatter)
-      else if (Math.hypot(n.x - ctx.player.x, n.z - ctx.player.z) < 10) this.sayBubble({ kind: 'npc', id: n.id }, n.name, text, false);
+      else if (Math.hypot(n.x - ctx.player.x, n.z - ctx.player.z) < 10) this.sayBubble({ kind: 'npc', id: n.id }, n.name, text, false, s);
+      else this.voice({ kind: 'npc', id: n.id },text,s);
     };
     const quiet = () => !ctx.hud.captionText && !ctx.hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.crowd.social.exchange;
     this.greet = new Greeter<Npc>({
@@ -363,6 +372,7 @@ export class BarLife {
       chips: (pair) => ctx.hud.replies(pair),
       attend: (n, to) => this.crowd.social.attend(n, to),
       hush: (id, on) => this.crowd.social.hush(id, 1, on),
+      welcome: (by, partner) => welcome(by,partner,ctx.reduced()),
       fan: (members, by) => this.fanHello?.(members, by) ?? null,
     }, mulberry(hash32('greet', 7)));
     const side = (x: number, z: number) => this.crowd.indoorXZ(x, z);
@@ -641,6 +651,7 @@ export class BarLife {
     this.ctx.hud.caption(who, text, seconds); this.capAt = this.T * SECS; this.capFor = seconds;
     // its bubble over the speaker's head (the caption strip steps aside while it's up; a speaker off screen keeps the
     // caption, which reads the line out itself)
+    if (from) this.voice(from,text,seconds);
     if (from && this.speech) this.speech.say(from, who, text, { announce: true, captioned: true });
   }
 
@@ -1526,7 +1537,7 @@ export class BarLife {
     const g = this.guard, p = this.ctx?.player;
     return !!g && !!p && g.on && !g.idShown && !p.seat && !this.idCard?.open && g.dist(p.x, p.z) < GUARD_NEAR_M && !!this.crowd && !this.crowd.indoorXZ(p.x, p.z);
   }
-  private guardSay(line: string) { const g = this.guard; if (!g) return; g.p.say(line, Math.min(3, 0.8 + line.length * 0.05)); this.say(GUARD_NAME, line, 3, { kind: 'staff', body: g }); }
+  private guardSay(line: string) { const g = this.guard; if (!g) return; this.say(GUARD_NAME, line, 3, { kind: 'staff', body: g }); }
   /** the page's input back on after a card or the box closes (off while a sheet is up, or in the overhead view) */
   private inputBack() { const c = this.ctx; c.input.enabled = !c.barHud.anySheet() && !this.idCard?.open && !this.chat?.open && c.view() !== 'overhead'; }
   /** Show ID: he turns to you and asks; the made-up card pops up (your name, a snapshot of your avatar, a date of birth
@@ -1676,6 +1687,10 @@ export class BarLife {
     const onScreen = this.speech.say({ kind: 'you' }, 'You', m.text, { announce: true });
     const who = this.listener(to ?? this.visits.speaker?.id ?? this.offeredBy()?.id ?? null);
     const npc = who?.kind === 'npc' ? this.crowd.byId(who.id) : null;
+    if (npc && !this.greet.offering && !this.party.offering && this.visits.speaker !== npc) {
+      this.voice({kind:'you'},m.text,REPLY_DELAY_S);
+      this.crowd.social.bodyOf(npc.id)?.hear?.(REPLY_DELAY_S);
+    }
     const r = npc ? this.visits.typed(npc, m.text, this.replies) : who ? this.replies.pick(m.text, true) : null;
     // (2026-12-21) your own words in place of the conversation's default answer: its chips come down, they answer you
     if (r && npc && this.crowd.social.exchangeWith === npc) this.crowd.social.typedEnd();
@@ -1992,6 +2007,8 @@ export class BarLife {
       headAt(id: number) { return self.speech.faceOf(`n${id}`); },
       /** (the checks) hold the bubbles' clocks while a slow browser reads them (false lets them run on) */
       speechHold(on: boolean) { return self.speech.hold(on); },
+      /** Actual text cursor on a drawn speaker. An absent face has no cursor. */
+      guestSpeech(id: number) { return self.crowd.social.bodyOf(id)?.speechShape?.() ?? null; },
       /** (the checks) a guest says this line now: near you, as the talk around you (their bubble only), or to you */
       guestSay(id: number, text: string, toYou = false) {
         const n = self.crowd.byId(id); if (!n) return false;

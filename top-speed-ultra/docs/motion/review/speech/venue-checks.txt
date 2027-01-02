@@ -1,0 +1,94 @@
+node tests/motion-conversation.mjs
+Exit 0
+PASS 30 Hz, six speaking poses and rest, listener response, turn limit, staggered greetings and busy hands
+PASS 60 Hz, six speaking poses and rest, listener response, turn limit, staggered greetings and busy hands
+PASS 120 Hz, six speaking poses and rest, listener response, turn limit, staggered greetings and busy hands
+
+node tests/motion-conversation.mjs --break
+Exit 1
+AssertionError [ERR_ASSERTION]: Speaker never received line
+
+0 !== 1
+
+node tests/onfoot-social.mjs
+Exit 0
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13015.433403
+
+node tests/motion-talk.mjs
+Exit 0
+PASS 30 Hz shapes 6 blink at [ '3.07', '7.13', '11.20', '15.27' ] nod 0.59 lean 1.00
+PASS 60 Hz shapes 6 blink at [ '3.05', '7.12', '11.18', '15.25' ] nod 0.59 lean 1.00
+PASS 120 Hz shapes 6 blink at [ '3.04', '7.10', '11.16', '15.22' ] nod 0.59 lean 1.00
+
+node tests/motion-wave.mjs
+Exit 0
+PASS mateo-reyes distinct 8 max wrist height 1.73 m
+PASS danny-tran distinct 8 max wrist height 1.71 m
+PASS marcus-bell distinct 8 max wrist height 1.86 m
+PASS kate-morgan distinct 8 max wrist height 1.73 m
+PASS leila-farahani distinct 8 max wrist height 1.66 m
+PASS jas-cruz distinct 8 max wrist height 1.58 m
+PASS chad distinct 8 max wrist height 1.95 m
+Interrupted gestures 30 Hz 1051 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1075 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1069 facepalm tick 110 deg/s, release 0.317 s
+
+node tests/motion-rate.mjs
+Exit 0
+Standing comparisons: 273000 max displacement mm 0.0877 max angle deg 0.3119
+run mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+run chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+turn/stop/restart mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+turn/stop/restart chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+
+node tests/motion-blend.mjs
+Exit 0
+549 base transitions, peak first-frame angle 7.44 degrees laugh to laugh foreR root 0.0022 m
+
+node tests/motion-clap.mjs
+Exit 0
+mateo-reyes block minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.67 rad/s 3.67 m/s
+danny-tran block minimum taps 4 opening 0.223 m, penetration 0.0000 m, normal -1.00 peak 11.83 rad/s 3.46 m/s
+marcus-bell block minimum taps 4 opening 0.244 m, penetration 0.0000 m, normal -1.00 peak 12.15 rad/s 3.91 m/s
+kate-morgan block minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.93 rad/s 3.52 m/s
+leila-farahani block minimum taps 4 opening 0.218 m, penetration 0.0000 m, normal -1.00 peak 11.76 rad/s 3.33 m/s
+jas-cruz block minimum taps 4 opening 0.208 m, penetration 0.0000 m, normal -1.00 peak 11.77 rad/s 3.22 m/s
+chad block minimum taps 4 opening 0.296 m, penetration 0.0000 m, normal -1.00 peak 11.62 rad/s 4.31 m/s
+mateo-reyes sculpted minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 12.50 rad/s 4.45 m/s
+danny-tran sculpted minimum taps 4 opening 0.223 m, penetration 0.0000 m, normal -1.00 peak 11.85 rad/s 4.26 m/s
+marcus-bell sculpted minimum taps 4 opening 0.244 m, penetration 0.0000 m, normal -1.00 peak 12.28 rad/s 4.82 m/s
+kate-morgan sculpted minimum taps 4 opening 0.227 m, penetration 0.0000 m, normal -1.00 peak 11.96 rad/s 4.31 m/s
+leila-farahani sculpted minimum taps 4 opening 0.218 m, penetration 0.0000 m, normal -1.00 peak 11.78 rad/s 4.02 m/s
+jas-cruz sculpted minimum taps 4 opening 0.208 m, penetration 0.0000 m, normal -1.00 peak 11.79 rad/s 3.85 m/s
+chad sculpted minimum taps 4 opening 0.296 m, penetration 0.0000 m, normal -1.00 peak 11.59 rad/s 5.07 m/s

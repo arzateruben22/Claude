@@ -500,3 +500,11 @@ NEXT. Re-run the full movement checks and the width control against the earlier 
 The saved production48 build completed successfully. Its src, scripts, public, package, game and project TypeScript configurations, Vite configuration and entry point matched 0e24b2607 before further changes. The single page SHA-256 was 970bee5448d2248d1dfcc9da73de19086f3ebdc65401032b9e784d3fe29e97af. I verified the file and reviewed twelve samples of the [12-second arm comparison](review/stride/OC-Ultra-Arm-Drive.mp4). The running arm comes farther out and follows the shoulder around the turn. The block hand still presents a broad flat surface at the front of the swing. The [test record](TESTS.md) preserves both cost trials, the seven earlier width failures and the timeout in the original onfoot-stride-strip capture.
 
 NEXT. Connect Vega & Vinnie's printed group conversation to the same speaker and listener cues as Diamond. Check that lines line up with the mouths without overriding seated guests or held props.
+
+### 2 January 2027, 00:58 Pacific • conversation in the bar
+
+Connected Vega & Vinnie's existing captions and speech bubbles to guest, staff and player mouth timing. Guests in earshot at the same table now have listening cues. In a standing greeting, the second guest can wave after the first. The gesture respects seated and occupied hands, other activities and Reduce Motion. The [test record](review/speech/venue-checks.txt) includes all 22 original social checks, five rig and timing checks, the 30/60/120 Hz dialogue check and a deliberately missing line which failed as expected.
+
+The separate venue build, motion TypeScript checker, headless live venue capture and isolated production49 build were still running at this checkpoint. No phone or live-room result is inferred from the simulated pair.
+
+NEXT. Inspect the live venue and build logs in tests/out/motion/live49 and the production49 result. Rerun the current recorder against the standalone build. The first capture selected only speakers with an existing bubble. The recorder now also checks live talk icons. Then measure actual full crowd cost against the original. Remaining scene and review gaps are listed in [integration](INTEGRATION.md) and [tests](TESTS.md).

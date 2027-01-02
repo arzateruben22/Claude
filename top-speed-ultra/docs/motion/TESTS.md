@@ -172,3 +172,11 @@ Run `node tools/motion/checks.mjs kerb` and then `node tools/motion/checks.mjs k
 [Two three-process preflights](review/stride/performance.txt) retained the same +0.5 ms CPU, 4 MiB memory and 1.5 MiB transfer limits throughout. The 91d98ea6a run failed. Its changes in milliseconds per frame were −1.171, +0.637 and −0.072. On the subsequent 0e24b2607 build, binding all three measurements to one CPU gave −0.189, −0.711 and −0.783 ms per frame. Each trial measured both old and new. The compressed rig fixture grew by 20,639 bytes. Code and scheduling differed across these two sets, so the difference cannot be attributed to the last shoulder adjustment. These timings neither establish a speedup on the phone nor settle the full crowd budget.
 
 On a fresh attempt with the original frozen venue pages, onfoot-stride-strip reached the screenshot for the first venue. Playwright timed out after 30 seconds at the screenshot call, after fonts loaded. No complete strip was saved. This remains a failure to capture.
+
+### Spoken lines at Vega & Vinnie's
+
+Run `node tests/motion-conversation.mjs` and repeat with `--break`. The normal run passed at 30, 60 and 120 Hz. Skipping the speech cue on purpose failed with “Speaker never received line”. The test uses the venue helper, Greeter and Utterance with stand-in bodies. It samples six non-rest mouth poses, the closed ending, nod and lean from the listener, the current turn's time limit, and the second guest's delayed greeting. It also checks that missing bodies do not acquire a mouth, and that walking, holding food or a drink, sitting, getting up, an existing action and Reduce Motion prevent a wave.
+
+All 22 original `onfoot-social` cases passed. `motion-talk` passed at all three rates and `motion-wave` passed eight gestures on each of seven regulars, including the separate interruption checks. Results apply to the Part 3 rigs. Part 4 has its own Chad.
+
+The [run record](review/speech/venue-checks.txt) includes `motion-rate`, `motion-blend` and `motion-clap`. All three passed. Among 549 transitions the largest first-frame angle was 7.44 degrees at the right forearm. Standing at matched sample times showed at most 0.0877 mm of position difference and 0.3119 degrees of rotation difference.

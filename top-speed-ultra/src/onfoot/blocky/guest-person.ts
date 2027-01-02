@@ -85,6 +85,7 @@ export function buildGuest(o: PersonOptions, g: GuestLook): Person {
       expr = name; anim.express(name); if (name === 'laugh') anim.play('laugh');
     },
     say(line, seconds) { speech.say(line,seconds); },
+    speechShape() { return speech.shape; },
     hear(seconds) { speech.hear(seconds); },
     gesture(name, delay) { anim.signals.start(name,delay); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },

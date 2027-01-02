@@ -92,6 +92,8 @@ export interface GreetRoom<N extends Body> {
   attend(n: N, to: 'you' | 'glance' | null): void;
   /** the group's own talk pauses (on) or picks up again (off) */
   hush(id: number, on: boolean): void;
+  /** Optional body cue after the turn towards you and before the first word. */
+  welcome?(by: N, partner: N | null): void;
   /** (Fan Club) who greets and with which line, when a woman greets Chad (heart eyes are the venue's); null or absent:
    *  the usual greeting */
   fan?(members: readonly N[], by: N): { by: N; line: string } | null;
@@ -200,6 +202,7 @@ export class Greeter<N extends Body> {
     R.hush(c.id, true);
     R.attend(by, 'you');
     if (partner) R.attend(partner, 'glance');
+    R.welcome?.(by,partner);
     R.say(by, line, 2.6, true); this.note('hello', by.name, line);
     R.chips(replies.chips);
     this.hold = 0; this.holdId = -1;

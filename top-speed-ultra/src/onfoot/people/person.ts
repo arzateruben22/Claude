@@ -27,6 +27,7 @@ export interface Person {
   rig: Rig;
   setExpression(name: string, weight?: number): void;
   say(line: string, seconds: number): void;
+  speechShape?(): number;
   hear?(seconds: number): void;
   gesture?(name: import('./gesture').Signal, delay?: number): void;
   lookAt(target: THREE.Vector3 | null): void;

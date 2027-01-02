@@ -700,6 +700,7 @@ export class Crowd {
   }
   /** a body kept for a filler: in place of one whose filler has gone, or let go when six are kept already */
   private keepSpare(p: Person, opts: PersonOptions, q: 'phone' | 'high') {
+    p.say('',0);
     p.group.visible = false; p.group.name = 'spare'; p.group.userData.drawSig = ''; this.life.clips.forget(p); this.noCast(p);
     if (q === this.pq && this.spares.length >= 6) { const i = this.spares.findIndex((x) => !this.isFiller(x.opts.name)); if (i >= 0) this.disposeBody(this.spares.splice(i, 1)[0].p); }
     if (q === this.pq && this.spares.length < 6) { if (!p.group.parent) this.c.scene.add(p.group); this.spares.push({ p, opts, q }); return true; }
@@ -2059,7 +2060,11 @@ export class Crowd {
         if (u < 0 && p) { n.draw = 'lod2'; this.stats.meshes++; }
       }
       if (n.p) this.applyBody(n.p, n.draw, n.caster, n.key);
-      if (n.draw === 'off' || n.draw === 'card') n.shownP = null;
+      if (n.draw === 'off' || n.draw === 'card') {
+        // The hidden pose clock stops. Never resume an old syllable
+        // when the camera returns after the bubble has disappeared.
+        if (n.shownP) { n.shownP.say('',0); n.sayTill = 0; n.shownP = null; }
+      }
       if (n.draw === 'off') continue;
       const tint = this.indoorAt(n.x, n.z) ? 0.95 : 1 - 0.5 * night;
       if (n.draw === 'card') {
