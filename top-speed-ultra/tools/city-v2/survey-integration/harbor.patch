@@ -901,7 +901,7 @@
        float roomK = 0., wallShade = 1., leafK = 0.;
        if (street.x > 0. && street.x < 0.95) {
          float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
-@@ -899,7 +1002,16 @@
+@@ -899,7 +1002,19 @@
        }
        // (neon pass 4, step 3) after dark the district's own shop windows are shops: the front's own bay measured as the day
        // look measures it (DayStreet.ts), then the room behind it (Rooms.ts), its frame and its mullions
@@ -913,13 +913,16 @@
 +      // faces Orangewood and the corner lounge wraps both short returns.
 +      bool hbLounge = cityPos.x < -7909. && cityPos.x > -7924.5 && cityPos.z < -8436. && cityPos.z > -8450.;
 +      bool hbHall = hbLounge || (cityPos.x < -7924.3 && cityPos.x > -7989.4 && cityPos.z < -8437. && cityPos.z > -8438.);
-+      bool hbRoom = urbanHarbor && citySkin > 135.5 && cityPos.y < 3.15 && (hbMarket || hbHall ||
-+        (cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8474.));
++      // The diner has taller transoms than the other ground floors.
++      bool hbCafe = cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z < -8427. && cityPos.z > -8453.;
++      bool hbRoom = urbanHarbor && citySkin > 135.5 && ((hbCafe && cityPos.y < 3.65) ||
++        (cityPos.y < 3.15 && (hbMarket || hbHall ||
++        (cityPos.x < -7822. && cityPos.x > -7852. && cityPos.z <= -8453. && cityPos.z > -8474.))));
 +      if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && (hbRoom || urbanDay < 0.999) && street.x > -4095.) {
          float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
          vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
-@@ -920,7 +1032,194 @@
+@@ -920,7 +1035,242 @@
          // (an upper bay: an office or a flat, some dark, a blind part way down)
          float bk = cHash(vec2(floor(street.y), floor((cityPos.y - p.y) / 1.6 + 0.5) + sk));
          vec3 lampF = bk < 0.68 ? vec3(1., 0.60, 0.27) : bk < 0.87 ? vec3(0.50, 0.78, 1.) : cAccent(fract(bk * 37.));
@@ -1074,28 +1077,76 @@
 +          wall=mix(vec3(.083,.038,.023),wall,smoothstep(1.,1.+aa,mid.y));
 +          wall+=vec3(1.08,.73,.38)*ledge;
 +          vec2 lamp=vec2(mod(mid.x+1.69,3.38)-1.69,mid.y-2.64);
-+          float shade=1.-smoothstep(.0,aa,rBox(lamp,vec2(.246,.095)));
++          // The row further back hangs from a dark cord. Leave the
++          // 3D lamps in front on their own spacing, under the eave.
++          float wire=(1.-smoothstep(.006,.006+aa,abs(lamp.x)))*step(.08,lamp.y);
++          wall=mix(wall,vec3(.037,.025,.018),wire*min(1.,.018/aa));
++          float shade=1.-smoothstep(.0,aa,rBox(lamp,vec2(.246-.066*lamp.y,.095)));
 +          wall+=vec3(1.55,.91,.42)*(shade+.17/(1.+dot(lamp,lamp)*5.6));
 +          {
 +            // Seated profiles face into their tables. A shared neck
 +            // joins the jaw to the shoulder even at close range.
 +            float bay=floor(fore.x/2.57), ux=mod(fore.x,2.57)-1.285;
 +            float seat=cHash(vec2(bay,12.)), dir=mix(-1.,1.,step(.48,seat));
++            float seated=step(.33,fract(seat*4.));
++            float closeH=1.-smoothstep(.036,.098,aa);
++            float clockH=urbanClock*urbanMotion;
++            float nod=0.;
++            if(seated>.5 && closeH>0. && urbanMotion>.5){
++              float phase=clockH*(.97+.52*seat)+seat*37.;
++              float pulse=max(0.,sin(phase));
++              nod=closeH*pulse*pulse*(.5+.5*sin(3.46*phase));
++            }
++            // A slight lean anchored at the table and a nod. Both
++            // coordinates are in booth space so the window frame can
++            // occlude the customer as the camera passes.
 +            vec2 person=vec2(ux*dir+.65,fore.y-1.44+.13*seat);
-+            float hair=length((person+vec2(.03,-.043))*vec2(1.,.92))-.127;
++            person.x-=(.055*nod+.065*(seat-.5))*smoothstep(-.42,.03,person.y);
++            person.y+=.032*nod;
++            float cutH=fract(seat*8.27+.08);
++            float hair=length((person+vec2(.03,-.043))*vec2(1.,.92))-.115-.019*cutH;
++            if (cutH<.29) hair=min(hair,length(person+vec2(.149,-.124))-.067);
++            else if(cutH>.64)hair=min(hair,rBox(person+vec2(.108,.072),vec2(.049,.148))-.012);
 +            float jaw=rBox(person-vec2(.022,-.032),vec2(.087,.095));
 +            float neck=rBox(person+vec2(.025,.156),vec2(.065,.097));
 +            float faceH=min(min(jaw,neck),length(person-vec2(.105,-.03))-.037);
 +            float shoulder=length((person+vec2(.054,.481))*vec2(.84,.61))-.203;
-+            vec3 shirt=mix(vec3(.032,.064,.081),vec3(.17,.055,.021),seat);
++            vec3 shirt=mix(vec3(.019,.072,.086),vec3(.19,.046,.018),seat);
++            if(cutH>.68)shirt=vec3(.027,.128,.109);
++            if(cutH<.14)shirt=vec3(.234,.145,.068);
 +            vec3 figure=mix(shirt,vec3(.25,.091,.038),step(faceH,.0));
 +            figure=mix(figure,vec3(.043,.021,.014),step(hair,.0)*step(person.x,.039+person.y*.71));
-+            wall=mix(wall,figure,(1.-smoothstep(-.01,aa,min(faceH,min(shoulder,hair))))*step(.33,fract(seat*4.)));
++            wall=mix(wall,figure,(1.-smoothstep(-.01,aa,min(faceH,min(shoulder,hair))))*seated);
++            // Warm rim light, ear and short sleeve on the near profile.
++            if(seated>.5 && closeH>0.){
++              float ear=length(person+vec2(.009,.017));
++              float sleeve=rBox(person+vec2(-.043,.349),vec2(.064,.121))-.024;
++              wall=mix(wall,shirt*1.47,(1.-smoothstep(.0,aa,sleeve))*closeH);
++              wall=mix(wall,vec3(.43,.167,.076),(1.-smoothstep(.021,.021+aa,ear))*closeH);
++              float rimH=(1.-smoothstep(.0,.014+aa,abs(hair)))*step(hair,.0);
++              wall+=vec3(.117,.062,.032)*rimH*smoothstep(.052,.173,person.y)*closeH;
++              float brow=length((person-vec2(.072,.011))*vec2(.69,1.));
++              wall=mix(wall,vec3(.019,.016,.015),closeH*(1.-smoothstep(.006,.006+aa,brow)));
++              vec2 elbow=person-vec2(.109,-.433);
++              float cuff=rBox(elbow,vec2(.078,.045));
++              wall=mix(wall,shirt,(1.-smoothstep(.0,aa,cuff))*closeH);
++            }
 +            float booth=1.-smoothstep(.96,1.0+aa,fore.y+.093*abs(ux));
 +            vec3 vinyl=mix(vec3(.085,.019,.013),vec3(.45,.056,.027),smoothstep(.35,1.01,fore.y));
 +            vec2 cup=vec2(ux*dir+.31,fore.y-1.004);
-+            float table=min(rBox(vec2(ux,fore.y-.899),vec2(.47,.041)),rBox(cup,vec2(.051,.088)));
-+            shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),1.-smoothstep(.0,aa,table));
++            float table=rBox(vec2(ux,fore.y-.899),vec2(.47,.041));
++            float mug=max(1.-seated,rBox(cup,vec2(.051,.088)));
++            shop=mix(mix(wall,vinyl,booth),vec3(.77,.51,.29),1.-smoothstep(.0,aa,min(table,mug)));
++            if(seated>.5 && closeH>0. && abs(cup.x)<.19){
++              float handle=abs(length((cup-vec2(-.056,.014))*vec2(1.19,1.))-.037);
++              shop=mix(shop,vec3(.89,.673,.417),closeH*(1.-smoothstep(.008,.008+aa,handle)));
++              float wisp=cup.y-.087;
++              if(wisp>0. && wisp<.32 && seat>.35){
++                float plume=sin(wisp*20.-clockH*2.3+seat*29.);
++                float steam=1.-smoothstep(.006,.045+aa,abs(cup.x-wisp*.21*plume));
++                shop+=vec3(.45,.347,.226)*closeH*steam*(1.-smoothstep(.06,.32,wisp));
++              }
++            }
 +          }
 +          float windowF=pow(1.-min(1.,rt.z),4.);
 +          shop=mix(shop,urbanHaze*.43+urbanSky*.11,.05+.67*windowF);
@@ -1115,7 +1166,7 @@
          roomGlow = mix(roomGlow, shop * (1. - bars) * 1.15, fadeR); glow *= 1. - fadeR;
          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.026, 0.034), fadeR);
        }
-@@ -1010,7 +1309,9 @@
+@@ -1010,7 +1360,9 @@
            diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
          }
        }
@@ -1125,7 +1176,7 @@
        // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
        // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
        // close to the dry road, so the night drive is no darker where the driver looks.
-@@ -1049,6 +1350,7 @@
+@@ -1049,6 +1401,7 @@
        #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
        #include <lights_fragment_begin>
        #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -1133,7 +1184,7 @@
        reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
        .replace('#include <opaque_fragment>', `
        // Cool skylight separates silhouettes from the unlit stretches.
-@@ -1112,6 +1414,55 @@
+@@ -1112,6 +1465,55 @@
          if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
          outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
        }
@@ -1189,7 +1240,7 @@
        // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
        // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
        // light is added, most toward the horizon; Retro takes it in flat steps.
-@@ -1224,6 +1575,23 @@
+@@ -1224,6 +1626,23 @@
              float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
              refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
              graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)

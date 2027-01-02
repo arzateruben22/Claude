@@ -263,3 +263,13 @@ Two runs per variant, one in each order, measured a median 389.7 to 210.034 ms o
 The garden test first stopped at Chromium discovery. Pointing it to the locally installed browser made the same check pass for both 20 and 21. The real rig check passed in 21. The original closed-map drive-through failed for 102 and 899, including driver transfer. Its open-map run remains in progress.
 
 NEXT. Check the production build and the sidecar pose audit. Inspect daylight body paint and reflection readbacks in the 24 camera retakes. Finish the original wet and midday portrait sweeps. Check a second close-up pass on the seated diner customers and the prepared tile handoff.
+
+### 1 January 2027, 16:05 Pacific • Cometa booth motion
+
+The original drive-through test passed all six routes with the diagnostic street switch. See [baseline](BASELINE.md). Of the original set, 360 views through the wet sequence are saved. The last group is midday portrait Retro.
+
+Reworked the [Cometa booth close-up](workshop/Cometa-interior.png). The first trial accidentally gave the customers bright arcs over their heads. I reduced the highlight and kept it inside the hairline. The taller diner transoms now show the same room up to the real top of the window. Different hair profiles, sleeve colours, head nods, cup handles, moving steam and pendant cords come from the existing glass calculation. This does not add a draw, vertex, texture or light.
+
+Reviewed the two close views by day and night at two clock times, with and without reduced motion. Both times now give byte-identical images when held. With motion on, the crops had 777, 819, 342 and 360 changed pixels respectively, at least three code levels apart. Passing in an active image for the second held frame failed as expected. The first attempt was blocked by the subprocess sandbox. The rerun with local FFmpeg passed. Both views used 79,497 triangles and 13 calls by day, 79,431 and 12 at night, in the study rig. Whole-game frame and memory costs are unproven.
+
+NEXT. Finish original coverage and verify the held camera positions before applying the assembled design to game sources. Recheck early tile preparation on a second visit and in the integrated geometry.

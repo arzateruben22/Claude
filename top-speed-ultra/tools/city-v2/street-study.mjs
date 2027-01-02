@@ -49,7 +49,8 @@ scene.add(lights.group);
 const labels=[...banners.values()].flat().filter(b=>b.harbor?.legends);
 if(!ultra.value && (!labels.length || !lights.sheetReady))throw Error("Missing Retro street sheet");
 console.log('Street sheet',labels.length,'Retro sign plates');
-window.view=(v,t,shrubs=true)=>{
+window.view=(v,t,shrubs=true,seconds=0,motion=1)=>{
+  look.clock.value=seconds;look.motion.value=motion;
   let d=t==='noon',night=t==='night'||t==='wet';
   look.dusk.value=d?0:night?1:.48;look.wet.value=t==='wet'?1:0;n.value=d?0:night?1:.26;
   scene.background=new T.Color(d?0x9fc7df:night?0x1a2243:0xde9c8b);
@@ -90,6 +91,7 @@ const views={
  gate:[-7857.1,1.64,-8461.6,-7849.9,2.02,-8471.9],
  steps:[-7858.1,1.53,-8484.66,-7850,1.6,-8492.81],
  west:[-7819.57,2.25,-8418.58,-7858,2.5,-8434],
+ glass:[-7850.1,1.4,-8438.03,-7846,1.62,-8438.4],
  booth:[-7852.33,1.68,-8438.24,-7846,1.83,-8438.4],
  lot:[-7839.77,1.46,-8466.96,-7829.8,1.34,-8461.09],
  apron:[-7836.6,1.23,-8457.3,-7828.4,1.06,-8461.3],
@@ -120,6 +122,13 @@ try {
    if(errors.length)throw Error(errors.join(' ').slice(-600));
    writeFileSync(dir+'/'+key+'-'+t+'.png',Buffer.from(url.split(',')[1],'base64'));
    console.log(key,t,tris,calls);
+   if(process.argv.includes('--interior-motion')){
+     for(const [label,time,motion] of [['second',1.25,1],['held',0,0],['held-later',1.25,0]]){
+       const [count,draws,frame]=await page.evaluate(([v,t,time,m])=>window.view(v,t,true,time,m),[views[key],t,time,motion]);
+       if(count!==tris||draws!==calls||errors.length)throw Error('Motion changed scene cost or shader errors '+errors.join(' '));
+       writeFileSync(dir+'/'+key+'-'+t+'-'+label+'.png',Buffer.from(frame.split(',')[1],'base64'));
+     }
+   }
    if(process.argv.includes('--isolate-shrubs')){
      const [,,control]=await page.evaluate(([v,t])=>window.view(v,t,false),[views[key],t]);
      if(errors.length)throw Error(errors.join(' ').slice(-600));
