@@ -384,3 +384,9 @@ The player now retains two more positions and processes up to four controller st
 The [new 70-run check](review/reversal-feet-29.txt) passed at 8f72d2394. This uses the actual player controller and the shared rig. The controller stayed upright, the missed draws agreed at common sample times and planted drift was no more than 1.71 mm on the tested routes. Two more player position samples are stored once per controller. No shared crowd storage was added for the delayed draws.
 
 The earlier experimental skin projection printed all 32 rows but kept its event loop open. I stopped the diagnostic before starting validation. It did not pass a geometry gate. A projected overlap of the detailed thumbs or rings does not establish a collision in three dimensions. The reviewed block clap and the plane probes remain separate evidence. The new viewer is building before the rest of the normal checks. Next verify its download package, then check both suites and the complete venue camera.
+
+## Jan 1 · 17:05 PT · Interrupted hand movement
+
+At 8f72d2394, 21 of 22 tests passed. One interruption peaked at 1,120°/s against a limit of 1,100°/s. The facepalm constrains the palm to the head on top of the shoulder movement. I tested its release at 290, 304, 310 and 315 ms. The two longer choices took more than the allowed 320 ms to release at 120 Hz, including the time to detect a step. The 304 ms trial satisfied both limits. I changed only this gesture and left the input response and thresholds intact.
+
+The standalone 8f72d2394 viewer passed a 108-module build. It is packaged with the comparison and 30 fps reel. The archive and all 74 listed files passed integrity verification. The game camera has captured 34 seconds. Next run the new release through the unmodified test, complete the fault checks and verify the new viewer and minute.

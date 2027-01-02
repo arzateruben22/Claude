@@ -85,7 +85,11 @@ export class Signals {
     const name=this.name;
     if(!name)return;
     this.age+=dt;
-    if(move||this.fade<1)this.fade=Math.max(0,this.fade-dt/.29);
+    // The facepalm releases both the shoulder stroke and a constrained
+    // reach to the head. Ease that longer path for one extra fraction of
+    // a tick. Walking still starts immediately.
+    const release = name === 'facepalm' ? .304 : .29;
+    if(move||this.fade<1)this.fade=Math.max(0,this.fade-dt/release);
     if(this.age<0)return;
     if(this.fade<=0||this.age>=2.2){this.name=null;return}
     const t=this.age,k=s(this.fade), look=k*s(t/.21)*s((2.03-t)/.41);

@@ -1,0 +1,16 @@
+0.29
+Interrupted gestures 30 Hz 1120 facepalm tick 26 deg/s, release 0.267 s
+Interrupted gestures 60 Hz 1118 facepalm tick 54 deg/s, release 0.300 s
+Interrupted gestures 120 Hz 1123 facepalm tick 109 deg/s, release 0.300 s
+0.304
+Interrupted gestures 30 Hz 1051 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1075 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1069 facepalm tick 110 deg/s, release 0.317 s
+0.31
+Interrupted gestures 30 Hz 1018 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1049 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1049 facepalm tick 110 deg/s, release 0.325 s
+0.315
+Interrupted gestures 30 Hz 990 facepalm tick 26 deg/s, release 0.300 s
+Interrupted gestures 60 Hz 1026 facepalm tick 54 deg/s, release 0.317 s
+Interrupted gestures 120 Hz 1030 facepalm tick 110 deg/s, release 0.325 s
