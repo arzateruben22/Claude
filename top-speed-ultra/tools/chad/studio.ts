@@ -76,7 +76,7 @@ function lightPortrait(on:boolean){
           lamp.shadow.camera.updateProjectionMatrix();
           lamp.shadow.bias=-.00019;
           lamp.shadow.normalBias=.00076;
-          lamp.shadow.radius=4;
+          lamp.shadow.radius=color===0xffd6c7?4.5:4;
         }
         if(color===0xa4baff){lamp.position.set(2.2,1.36,-1.42);lamp.intensity=1.52}
         if(color===0xffd5ad){lamp.position.set(1.8,-.4,1.9);lamp.intensity=.56}
@@ -337,13 +337,18 @@ async function begin(){
         lamp(0xbacfff,1.73,1.82,2.52,-2.01);
         lamp(0xcddaff,.48,-.62,.56,2.1);
       }
-      Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean,evening=false,drawInk=false)=>{
+      type Motion={blink:number;gaze:[number,number];pitch:number;yaw:number;roll:number};
+      Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean,evening=false,drawInk=false,motion?:Motion)=>{
         lightPortrait(evening);
         const rooftop=!inspection&&name==='smirk'&&Math.abs(angle)<.2;
         const h=sculptLight?1440:cover?1800:inspection?720:rooftop?1350:close?800:1024,w=sculptLight?1200:cover?1200:inspection?600:rooftop?900:close?700:820;
         renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
         glasses=shades;lenses();
-        expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.94)),cover?-.122:.035]);
+        // Once the camera has passed beyond a comfortable eye turn, let
+        // him look ahead. A true profile should show a resting cornea.
+        const focus=1-THREE.MathUtils.smoothstep(Math.abs(angle),.47,1.53);
+        const eyeTurn=THREE.MathUtils.clamp(-angle*1.94,-1,1)*focus;
+        expression!.pose(name,'rest',0,motion?.blink??0,motion?.gaze??[eyeTurn,cover?-.122:.035]);
         rig.rotation.y=angle+.09;skull.rotation.set(.036,-.09,.012);
         look.set(.019*Math.sin(angle),close?1.748:1.661,.008);
         camera.position.set(0,look.y+.039,close?1.235:1.905);
@@ -368,9 +373,10 @@ async function begin(){
           look.set(-.020,1.5965,.008);camera.position.set(-.020,1.647,2.221);
         }
         if(inspection){
-          // Fixed, level head for the full turn. The lens and the pivot
-          // stay put even as the silhouette or the glasses change.
-          skull.rotation.set(0,0,0);rig.rotation.y=angle;
+          // Let the head lead the shoulders slightly in the moving study.
+          // The same viewing angle, lens and pivot still apply to both.
+          skull.rotation.set(motion?.pitch??0,motion?.yaw??0,motion?.roll??0);
+          rig.rotation.y=angle-(motion?.yaw??0);
           look.set(0,1.728,.01);camera.position.set(0,1.755,2.05);
         }
         camera.lookAt(look);portraitRender(drawInk);

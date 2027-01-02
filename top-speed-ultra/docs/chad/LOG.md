@@ -676,3 +676,22 @@ Five remaining faults in order are the grouped front waves, the join behind the 
 The geometry, expression, static cost, 12 Ultra and Retro silhouette pairs, skin, motion samples, 120 outfit poses, fallback cases and touch viewer passed. The isolated game build, TypeScript and package checks passed with the existing large chunk warning. The ZIP was read back and all twelve files checked against their inputs. The game model remains opt-in. See [the review](review/face-55/README.md) for numbers and limits.
 
 NEXT. Check the same angles in a night venue and profile the full character on a physical phone. Preserve the owner's activation control.
+
+## Jan 1, 22:46 PT · Portrait 56
+
+[Profile progression, movie, model and checks](review/face-56/README.md). Compared against 4209ee656 and the owner's screenshot of the earlier profile. The first new pass put the throat and iris on the skin atlas. The second softened the jaw and lids. Matching the light at the two sides of the jaw briefly made the join too bright. I adjusted the contact tones, reduced the ear lobe's return, changed the comb relief in backlight and softened the shadow on the rooftop portrait. The last step is confined to the studio.
+
+1. Still Chad? Yes. The black sweep, low brows, blue eyes, stubble, quiet smile and heavy frames read as the same man.
+2. First impression? An adult male game character. The profile no longer has the abrupt chin step or the eye fixed on the side camera.
+3. Part line? Visible on his left, best from above and the reverse three-quarter view.
+4. Stubble? The shorter tapered growth looks like individual hairs on the cheek. It still merges into shade on the underside.
+5. Body with the face covered? The neck now continues through the shirt opening with texture and a softer join below the ear. The existing shoulder width and proportions are unchanged.
+6. Face with the body covered? Believable in neutral light and under the warmer side light. The eye corners are quieter and the nose bridge is smoother.
+7. Suit weight? The broad lapels and the folded front have weight. The turned collar is still stiffer than real fabric.
+8. Motion? I inspected all 204 decoded poses on contact sheets and looked closely at both blinks, both profiles and the frames switch. Eye lead and return also passed on the actual actor. The film is a portrait study.
+
+Five remaining distractions in order are the grouped front waves, smooth ear rim, faint rear jaw transition, iris finish at very large scale and the rigid collar.
+
+The face and injected-fault checks, twelve silhouettes, complexion, bend, outfits, fallback, cost, GLB export and fresh import, touch viewer and isolated game build passed. Ultra uses 44,998 triangles and four draws on reimport. No new texture is loaded for the neck. The packaged five WebPs were byte identical. The model stays opt-in.
+
+NEXT. Validate the current turn on a physical phone under venue lighting before release. This pass does not certify device memory, frame pacing or all game locations.

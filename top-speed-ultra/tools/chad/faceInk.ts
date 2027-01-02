@@ -9,7 +9,7 @@ export function faceInk(model:THREE.Group){
   const geo=head.geometry;
   const region=new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count),1);
   for(const {start,end,part} of geo.userData.ranges){
-    const id=part==='skin'||part==='upper lip'?1:part==='wave'?2:part==='pinna'?3:0;
+    const id=part==='skin'||part==='upper lip'?1:part==='wave'?2:part==='pinna'?3:part==='eye'?4:0;
     if(id)for(let i=start;i<end;i++)region.setX(i,id);
   }
   geo.setAttribute('inkRegion',region);
@@ -39,12 +39,21 @@ vec3 printLight(vec3 light,vec3 n,float red,vec2 uv){
     // of individual locks, leaving ink-black hollows between them.
     float lane=cos(1800.*uv.x+3.*sin(42.*uv.y));
     float shine=smoothstep(.008,.053,light.r)*(.77+.23*lane);
-    light*=.69+1.08*shine;
+    float fibres=sin(2201.*uv.x+3.5*sin(37.*uv.y)+1.35*sin(468.*uv.x));
+    light*=.62+1.19*shine+.31*smoothstep(.62,1.,fibres);
+    light*=mix(vec3(1.),vec3(1.11,.98,.88),shine);
     return light*(1.-.88*grazing);
   }
   if(id==3){
     float outer=1.-smoothstep(.0,.42,abs(n.x));
     return light*(1.-.78*grazing)*(1.-.69*outer)*vec3(.98,.8,.72);
+  }
+  if(id==4){
+    // Small reflection of the terrace key, clipped by the moving lids.
+    vec2 p=(uv*vec2(2048.,1024.)-vec2(128.,50.))/3.78;
+    float glint=falloff(length(p-vec2(-1.45,.38)),.64);
+    float bounce=falloff(length(p)-3.75,.89)*(1.-smoothstep(-2.,.3,p.y));
+    return light+glint*vec3(.59,.65,.73)+bounce*vec3(.015,.032,.049);
   }
   if(id!=1||vSculpt.z<0.)return light;
   float skin=smoothstep(.08,.44,red);
@@ -57,7 +66,7 @@ vec3 printLight(vec3 light,vec3 n,float red,vec2 uv){
   float ray=cos(2.92*u-3.8*h+.51*sin(.3*u+.28*h));
   float hatch=smoothstep(.59,.96,cut)*(.74+.26*sin(.61*h+.42*x));
   float crosshatch=smoothstep(.44,1.,ray);
-  float density=.31*cheek+.19*orbit+.53*under;
+  float density=.34*cheek+.22*orbit+.55*under;
   float tone=1.-hatch*density-crosshatch*(.12*orbit+.27*under);
   tone-=.53*under+.21*grazing;
   // A broken contour on the turned plane of the bridge. The tip

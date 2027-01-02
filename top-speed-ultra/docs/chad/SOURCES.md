@@ -24,10 +24,10 @@ The review builds are isolated from the release. Real iPhone thermal limits, col
 
 The owner supplied two rooftop illustrations as the latest art direction. OpenAI image generation was used for the separately delivered concept portrait edits. Those images are outside the game and Git source tree. The wave curves, original frames, hinge forms, joints and face controls in the game are authored geometry. No scan, external asset library or celebrity likeness was used. Local FFmpeg with libx264 encodes review films only. FFmpeg's configured GPL components and x264 are not distributed as part of the game.
 
-The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-55/designer.png.
+The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-56/designer.png.
 
 ```sh
-magick docs/chad/review/face-55/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
+magick docs/chad/review/face-56/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
 ```
 
 For a scale comparison only, see the [FAA Human Factors Design Standard, 2016, Exhibit 5.12.3.2.1](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf#page=539). The cited figures are aggregate adult measurements. No photographs, individual likenesses, model data, charts or PDF pages are redistributed. The descriptive age and sex ranges in a reference population do not set a costume size or define attractiveness.
@@ -43,3 +43,7 @@ For portrait 53, tools/chad/clothInk.ts adds original bind-space details to the 
 Portrait 54 adjusts the mouth on the existing master in src/onfoot/chad/sculpt.ts. It uses the same four maps and lighting as 53. The comparisons use the original renders for ef8c27ebe on the left and the new renders on the right. ImageMagick crops, joins and exports the comparison sheets. Both full-size PNGs in the archive come directly from the studio. No new source image, font, library or external asset was used.
 
 Portrait 55 uses the owner's rooftop drawings for likeness and the supplied phone screenshot to locate faults in the side view. The ear loft, jaw, neck muscles, eyelids, curls and packed hair map are original work in the parametric master. The tapered brushwork in tools/chad/bake.py uses curves in millimetres and a seeded random generator. The code builds the albedo maps from scratch. The file tools/chad/faceInk.ts adds highlights and contours to the illustrated portraits only. The separate studio lights use the renderer already in the project. No photo textures, scans or third-party character assets were added.
+
+## Portrait 56
+
+The owner's illustrated portraits and profile screenshot guided the proportions. The cheek, jaw, ear, eye, hair and throat shapes are original geometry. The skin, throat, iris, stubble and hair channels are generated in tools/chad/bake.py. No reference pixels were projected onto the character. The rooftop cover uses the existing original terrace, with a new eye reflection and a softer key shadow rendered from the sculpt. The studio turn uses the existing facial and joint controls, with original curves for gaze, head motion and blinks. The four-scene check uses the project's existing Three.js GLTFLoader. The review ZIP includes the Three.js license. No new external assets, models, dependencies or audio were added.

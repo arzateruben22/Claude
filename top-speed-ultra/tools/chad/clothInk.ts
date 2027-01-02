@@ -43,13 +43,38 @@ export function clothInk(model:THREE.Group){
       vTailorCut=tailorCut;
       vClothPoint=position*1000.;
     `);
-    shader.fragmentShader=pass+strokes+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    // Only the cover has a broad warm key. The gap between the chin
+    // and clavicle gives its shadow a much wider edge than a shirt fold.
+    // Keep the stock contact filter on the cloth and the sunset rim.
+    const shadows=THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+      'if ( frustumTest ) {',neckShadow+'\nif ( frustumTest ) {');
+    shader.fragmentShader=pass+strokes+shader.fragmentShader
+      .replace('#include <shadowmap_pars_fragment>',shadows)
+      .replace('#include <opaque_fragment>',`
       outgoingLight=clothLight(outgoingLight);
       #include <opaque_fragment>
     `);
   };
 }
 
+// Sample the shadow of the actual sculpt. A Vogel disk distributes
+// taps without the bands of a regular grid. Reject shallow depth
+// differences close to the receiver as the footprint widens.
+const neckShadow=`
+  if(frustumTest && shadowRadius>4.25 && abs(vTailorCut.x-1.)<.1){
+    vec2 dir=vec2(1.,0.);
+    float shade=0.;
+    float width=mix(.006,.032,1.-smoothstep(1550.,1634.,vClothPoint.y));
+    for(int j=0;j<64;j++){
+      float radius=sqrt((float(j)+.5)/64.)*width;
+      vec2 at=shadowCoord.xy+dir*radius;
+      float gap=shadowCoord.z-unpackRGBAToDepth(texture2D(shadowMap,at));
+      shade+=smoothstep(.0008+radius*.15,.003+radius*.46,gap);
+      dir=mat2(-.737369,.67549,-.67549,-.737369)*dir;
+    }
+    return 1.-shade/64.;
+  }
+`;
 const strokes=`
 float bell(float d,float width){
   d/=width;

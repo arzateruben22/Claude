@@ -36,12 +36,12 @@ export const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)
 const throat=[
   // height, breadth radius, depth radius, centre
   [1435,83,75,39],[1490,89,80,12],[1530,87,86,0],[1550,82,84,-2],
-  [1574,72,76,-5],[1597,62.5,68.5,-8],[1617,57,62.5,-9.6],[1638,53.2,59.1,-8.81],
-  [1660,50.6,56.42,-5.73],[1690,49.4,55.9,-3.71],[1720,46,53,-1.8]
+  [1574,72,76,-5],[1597,62.5,68.5,-8],[1617,56.6,63.2,-9.2],[1638,53.8,61.5,-7.07],
+  [1660,51.4,58.51,-5.32],[1690,49.4,55.9,-3.71],[1720,46,53,-1.8]
 ];
 function neckline(s:Surface,q:Level,closed=false){
   const az=budget(q,44,24,18,10);
-  const rows=q==='ultra'?[1435,1451,1472,1492,1510,1527,1535,1543,1550,1558,1567,1577,1588,1599,1608,1617,1629,1643,1660,1690,1720]:
+  const rows=q==='ultra'?[1435,1451,1472,1492,1510,1527,1535,1543,1550,1558,1567,1577,1588,1599,1611,1624,1636,1651,1673,1691,1720]:
     q==='retro'?[1435,1451,1485,1512,1535,1548,1561,1576,1597,1612,1632,1660,1720]:
     q==='mid'?[1435,1460,1490,1520,1543,1569,1596,1615,1644,1720]:
     [1435,1508,1571,1628,1720];
@@ -52,7 +52,7 @@ function neckline(s:Surface,q:Level,closed=false){
     // mastoid process down and forward towards the clavicle.
     const rise=step(1588,1622,y)*step(1718,1681,y);
     const cord=cs-.62+.00844*(y-1628);
-    const muscle=rise*(5.4*g(cord,.237)-1.96*g(cord+.28,.215)+1.24*g(cord+.75,.31));
+    const muscle=rise*(5.92*g(cord,.243)-2.06*g(cord+.28,.22)+1.24*g(cord+.75,.31));
     const mastoid=step(1641,1692,y)*step(1721,1704,y)*g(cs+.144,.62);
     const x=(mix(throat,y,1)+muscle+4.71*mastoid)*Math.sin(a),r=Math.abs(x);
     const ridge=r-11-.322*(y-1542);
@@ -64,7 +64,7 @@ function neckline(s:Surface,q:Level,closed=false){
     const w=closed?0:step(.14,.8,cs)*step(1596,1542,y);
     // Curve the soft throat into the jaw while leaving the chin clear.
     // Keep the nape behind it as the wearer tips his head.
-    const underJaw=13.81*step(1617,1656,y)*step(1698,1670,y)*step(.08,.89,cs);
+    const underJaw=16.98*step(1611,1658,y)*step(1698,1670,y)*step(.08,.89,cs);
     const neck=mix(throat,y,3)+(mix(throat,y,2)+muscle)*cs+underJaw;
     const z=neck*(1-w)+(front(x,y)+3.3)*w+tendon+(hollow+larynx+clavicle)*step(.46,.91,cs);
     return {x,y,z,cs,ridge,window,muscle,rise};
@@ -77,11 +77,19 @@ function neckline(s:Surface,q:Level,closed=false){
     // horizontal band would separate the chin from the neck in profile.
     const contact=Math.max(1637,Math.min(1696,1660-.51*z));
     const shadeAtJaw=(.092+.209*step(-48,41,z))*step(contact-29,contact+7,y);
-    const tone=.969+.037*cs-.032*step(1618,1671,y)-.072*g(y-1543,14)-shadeAtJaw+.022*muscle-.071*rise*g(cs+.54,.27)
+    const hinge=step(1635,1688,y)*step(27,-1,z);
+    const tone=.963+.037*cs-.032*step(1618,1671,y)+.056*hinge-.072*g(y-1543,14)-shadeAtJaw+.022*muscle-.071*rise*g(cs+.54,.27)
       +window*(.033*g(ridge,8)-.052*g(ridge+12,7))-.095*step(1506,1440,y);
     // The short hair underneath the occiput tapers into the neck.
-    const nape=step(-.38,-.96,cs)*step(1678,1722,y);
-    return shade(0xd99a74,tone*(1-.58*nape));
+    const nape=step(-.48,-.96,cs)*step(1687,1722,y);
+    return shade(0xffffff,tone*(1-.5*nape));
+  },false,true,(u,v)=>{
+    // Inverse of neck_texture in bake.py. Reserve the highest texel
+    // density for the visible strip above the shirt.
+    const height=rows[Math.round(v*(rows.length-1))];
+    const px=height<1560?9+47*(height-1435)/125:56+159*(height-1560)/160;
+    const phi=u+.38*Math.sin(tau*u)/tau;
+    return [(1824+px)/2048,(12+1000*phi)/1024];
   });
 }
 

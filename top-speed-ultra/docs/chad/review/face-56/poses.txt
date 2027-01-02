@@ -1,0 +1,70 @@
+Original suit and injected faults
+Idle pose, skull to floor 1870.52 mm, heads high 7.87 shoulder joint spacing 447.6 mm
+L idle fingertip 733.25 mm, fraction down thigh 0.543
+R idle fingertip 733.72 mm, fraction down thigh 0.528
+{"action":"idle","poses":9,"headMm":[1683.38,1684.43],"elbowDeg":[25.7,29.2],"kneeDeg":18.5,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":66,"flatMm":0,"at":"14 R","handMm":0}
+{"action":"start","poses":8,"headMm":[1666.65,1685.29],"elbowDeg":[26.6,33.8],"kneeDeg":40.2,"soleMinMm":0,"nearFloorTravelMm":0.16,"flatTicks":21,"flatMm":0.01,"at":"16 R","handMm":0}
+{"action":"walk","poses":31,"headMm":[1636.52,1677.85],"elbowDeg":[19.8,43.1],"kneeDeg":58.1,"soleMinMm":0,"nearFloorTravelMm":21.15,"flatTicks":41,"flatMm":0.02,"at":"22 L","handMm":0}
+{"action":"accelerate","poses":9,"headMm":[1640.38,1677.55],"elbowDeg":[21.9,85.4],"kneeDeg":82.1,"soleMinMm":0,"nearFloorTravelMm":0.51,"flatTicks":7,"flatMm":0.01,"at":"26 L","handMm":0}
+{"action":"jog","poses":32,"headMm":[1628.49,1654.53],"elbowDeg":[62.3,110],"kneeDeg":107.8,"soleMinMm":0,"nearFloorTravelMm":3.02,"flatTicks":14,"flatMm":0.05,"at":"113 R","handMm":0}
+{"action":"stop","poses":11,"headMm":[1628.64,1667.78],"elbowDeg":[26.6,108],"kneeDeg":107.6,"soleMinMm":0,"nearFloorTravelMm":3.64,"flatTicks":12,"flatMm":0.01,"at":"35 R","handMm":0}
+{"action":"settle","poses":12,"headMm":[1671.38,1683.74],"elbowDeg":[28.7,92.1],"kneeDeg":35.7,"soleMinMm":0,"nearFloorTravelMm":0.04,"flatTicks":61,"flatMm":0,"at":"14 L","handMm":0}
+{"action":"turn","poses":20,"headMm":[1683.83,1688.12],"elbowDeg":[23.9,67.1],"kneeDeg":37.6,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":88,"flatMm":2.59,"at":"63 L","handMm":0}
+{"action":"sit","poses":54,"headMm":[1276.05,1688.74],"elbowDeg":[25.1,87.1],"kneeDeg":92.8,"soleMinMm":0,"nearFloorTravelMm":18.28,"flatTicks":9,"flatMm":5.8,"at":"11 R","handMm":0}
+{"action":"seated","poses":14,"headMm":[1275.9,1276.1],"elbowDeg":[86.8,86.8],"kneeDeg":92.8,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":0,"flatMm":0,"handMm":0}
+{"action":"rise","poses":41,"headMm":[1273,1688.2],"elbowDeg":[18.7,86.6],"kneeDeg":92.7,"soleMinMm":0,"nearFloorTravelMm":14.99,"flatTicks":40,"flatMm":15.15,"at":"38 L","handMm":0}
+{"action":"counter lean","poses":18,"headMm":[1686.12,1688.39],"elbowDeg":[17.7,32.2],"kneeDeg":9.7,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":138,"flatMm":0,"at":"8 L","handMm":0}
+{"action":"pool bend","poses":26,"headMm":[1509.93,1685.59],"elbowDeg":[18.5,109.1],"kneeDeg":22.5,"soleMinMm":-0.63,"nearFloorTravelMm":31.53,"flatTicks":21,"flatMm":11.82,"at":"3 L","handMm":0}
+{"action":"recover","poses":9,"headMm":[1518.19,1689.24],"elbowDeg":[26.7,108.4],"kneeDeg":14.8,"soleMinMm":-0.61,"nearFloorTravelMm":31.48,"flatTicks":53,"flatMm":12.72,"at":"34 L","handMm":0}
+{"action":"talk","poses":23,"headMm":[1683.43,1688.64],"elbowDeg":[26.8,72],"kneeDeg":18.5,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":178,"flatMm":0,"at":"60 L","handMm":0}
+{"action":"reset","poses":15,"headMm":[1682.31,1684.8],"elbowDeg":[28,117.1],"kneeDeg":47.8,"soleMinMm":0,"nearFloorTravelMm":0,"flatTicks":79,"flatMm":3.02,"at":"46 R","handMm":0}
+{"action":"reel walk","poses":57,"headMm":[1636.1,1687.8],"elbowDeg":[19.9,116.6],"kneeDeg":57.5,"soleMinMm":0,"nearFloorTravelMm":8.68,"flatTicks":125,"flatMm":4.42,"at":"38 R","handMm":0}
+{"action":"light jog","poses":44,"headMm":[1629.98,1675.71],"elbowDeg":[20.1,110.1],"kneeDeg":104.4,"soleMinMm":0,"nearFloorTravelMm":9.72,"flatTicks":26,"flatMm":5.76,"at":"34 L","handMm":0}
+{"action":"sprint","poses":186,"headMm":[1621.31,1653.52],"elbowDeg":[65.2,112.3],"kneeDeg":110.6,"soleMinMm":0,"nearFloorTravelMm":1.78,"flatTicks":20,"flatMm":1.19,"at":"182 R","handMm":0}
+{"action":"brake","poses":69,"headMm":[1621.23,1678.37],"elbowDeg":[23.7,110],"kneeDeg":109.1,"soleMinMm":0,"nearFloorTravelMm":12.86,"flatTicks":9,"flatMm":0.02,"at":"41 R","handMm":0}
+{"action":"finish","poses":16,"headMm":[1679.01,1687.79],"elbowDeg":[23.7,36.4],"kneeDeg":56.9,"soleMinMm":0,"nearFloorTravelMm":0.02,"flatTicks":105,"flatMm":1.03,"at":"30 R","handMm":0}
+Ultra in original suit. 1868 ticks at 60 Hz, 704 actual skinned poses. Worst section elbowR area 59.2% at reset frame 56
+Neck / shirt projected checks 126720 of 126720 and wrist / cuff checks 42240 worst signed gap -1.99 mm at brake frame 30 neck under shirt 1614
+Lowest sole -0.63 mm at pool bend frame 5 L largest near-floor vertex travel 31.53 mm, head vertical step 71.74 mm between samples (1 to 4 ticks).
+Near-floor means same vertex below 4 mm at adjacent samples. Heel roll can count. No contact classification, no claim of planted drift.
+Heel and toe held below 5 mm for at least four ticks. Flat travel is midpoint displacement from entry, including pivots and slides. A count of zero gives no flat-foot result.
+1220 exposed hand vertices per pose, 0 inside coat/trousers. Worst depth 0 mm
+Flat readings include landing. Ground checked at 60 Hz. Clothing and sections every fourth frame plus every tick during sprint, braking and the seat transfer windows. No occlusion or continuous collision tests.
+Bone length error from bind position 0 mm. No test of unseen skin beneath solid sleeve/leg geometry, accessories, other clothes or lower detail.
+Self-test rejected elbow collapse, 6 mm shirt breach, trapped hand vertex and 11 mm floor breach.
+
+Outfit and fallback tests, including injected faults
+PASS coastline_tee
+PASS orange_grove_tee
+PASS nightwave_bomber
+PASS pier_club_jacket
+PASS prism_street_set
+PASS santa_ana_set
+PASS aurora_shift_set
+PASS high_tide_set
+PASS nightfall_tailoring
+PASS silverline_racing
+PASS 120 poses. Peak triangles { ultra: 44998, retro: 14238, mid: 10526, far: 2496 }
+PASS all deliberately invalid sleeves and uncovered gloves rejected
+PASS opaque local file origin
+PASS release default and late enable
+PASS missing Ultra portrait
+PASS broken Retro surface
+PASS decoded but empty map
+PASS slow decode and late completion
+PASS low memory at boot, during decode and before construction
+PASS crowd
+PASS staff
+PASS outfits and other drivers
+PASS failed actor construction
+PASS armed Ultra preview and existing figure
+PASS armed Retro preview and existing figure
+DETECTED automatic
+DETECTED memory
+DETECTED broken
+DETECTED late
+DETECTED retain
+DETECTED crowd
+DETECTED staff
+DETECTED never
+PASS 13 cases, 8 deliberate failures detected. CPU only.

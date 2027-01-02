@@ -19,18 +19,18 @@ export function spline(table:number[][],v:number,k:number) {
 }
 // Horizontal station, half breadth, facial plane, occiput, side plane, squareness.
 export const skull=[
-  [0,10.86,76.9,61,68,2.12],[3,24.62,85.22,31,47,2.24],[9,38.2,88.7,2,23,2.41],
-  [18,49.88,89.42,-21,7,2.62],[25,58,88.3,-34,-1,2.79],[35,64.74,88.7,-44,-2,2.79],
-  [43,67.24,89.75,-52,0,2.8],[58,68.2,87.4,-65,2,2.71],[72,69.76,85.8,-79,1,2.65],
+  [0,10.23,76.15,60.91,68,2.08],[3,23.85,84.26,31,47,2.12],[9,36.42,88.19,2,23,2.26],
+  [18,47.28,89.32,-21,7,2.41],[25,55.03,88.47,-34,-1,2.55],[35,61.09,88.8,-44,-2,2.62],
+  [43,62.95,89.77,-52,0,2.64],[58,65.22,88.08,-65,2,2.63],[72,68.64,86.22,-79,1,2.64],
   [88,72.36,83.65,-93,0,2.74],[99,73.43,83.4,-98,-2,2.78],[110,73,83.1,-102,-3,2.74],
   [122,73,85.42,-105,-4,2.64],[136,74,86.13,-106,-5,2.58],[154,75,83.4,-107,-6,2.48],
   [166,74,82,-103,-6,2.37],[177,72,78,-96,-6,2.24],[191,66,69,-86,-6,2.15],
   [202,58,57,-74,-7,2.08],[212,46,42,-59,-7,2.04],[220,32,26,-41,-7,2],
   [224,18,11,-26,-7,2],[225.6,8,1,-15,-7,2],[226,0,-7,-7,-7,2]
 ];
-const dorsum=[[60,0,8],[64,2.85,5.8],[67,7.93,6.6],[69,11.52,8.4],[72,16.65,10.4],
-  [76,20.37,10.89],[79,20.46,10.63],[82,19.07,10.35],[88,16.03,10.53],
-  [99,12.6,9.85],[110,7.74,9.44],[116,5.22,9.41],[123,3.91,11.5],[132,0,13]];
+const dorsum=[[60,0,8],[64,2.54,6.1],[67,7.76,6.9],[69,11.93,8.8],[72,16.75,11.34],
+  [76,19.61,11.48],[79,19.82,11.48],[82,18.91,11.37],[88,16.34,10.82],
+  [99,13.04,10.34],[110,7.96,9.57],[116,5.22,9.41],[123,3.91,11.5],[132,0,13]];
 export const partAt=(z:number)=>.555-.25*(.81-z)+.045*Math.sin((.81-z)*3);
 const fringe=[[0,163],[.18,166],[.37,169],[.60,170],[.79,164],[.96,146],[1.09,129],[1.14,113],[1.21,93],[1.31,81],[1.42,84],[1.59,93],[1.75,88],[1.9,76],[2.1,67],[2.45,59],[Math.PI,56]];
 export function lipSeam(x:number){return 44.2+1.05*sq(x/27)+.021*x+.38*Math.cos(x/4)-.33*g(Math.abs(x)-15,5)}
@@ -49,25 +49,25 @@ export function portrait(theta:number,h:number):Point {
       // A higher cheek ridge, a shallow plane underneath and a distinct
       // masseter. Leave a soft transition into the mouth and the temple.
       4.31*g(x-43,19.75)*g(h-90-.28*(x-43),16.9)
-      -.34*g(x-48,16.7)*g(h-67-.38*(x-43),15.6)
+      -1.19*g(x-48,16.7)*g(h-67-.38*(x-43),15.6)
       +2.12*g(x-55,13.6)*g(h-43,15.5)
       -5.89*g(x-31,18.9)*g(h-eye,10.08) - .25*g(x-35,16)*g(h-100,5.6)
-      +1.88*g(x-32,16.7)*g(h-eye+5.62,3.74) - .77*g(x-31,16)*g(h-eye-6.7,1.8)
+      +1.57*g(x-32,16.7)*g(h-eye+5.96,4.17) - .77*g(x-31,16)*g(h-eye-6.7,1.8)
       +.49*g(x-17,5.3)*g(h-118+.33*(x-17),6.1)
       // Wrap the temporal corner into the orbit. The outer canthus
       // recedes behind the globe instead of lying on the cheek.
-      -2.09*g(x-43.4,8.63)*g(h-eye,5.96)
-      +1.61*g(x-30,8.95)*g(h-eye,5.37)
+      -2.56*g(x-43.4,8.23)*g(h-eye,6.63)
+      +2.17*g(x-30,9.41)*g(h-eye,5.89)
       +5.43*g(x-26,21)*g(h-118.78-.135*x,7.78)+2*g(x,12)*g(h-125,14)
       +spline(dorsum,h,1)*g(x,spline(dorsum,h,2))
-      +8.28*g(x-13.26,5.95)*g(h-72.1,5.56)+1.26*g(x-4.1,4.3)*g(h-76.3,5.83)
-      -1.14*g(x-19.27,2.94)*g(h-73,4.56)
+      +7.32*g(x-13.35,6.39)*g(h-72.66,6.24)+1.09*g(x-4.1,4.51)*g(h-76.3,5.9)
+      -.73*g(x-19.27,3.21)*g(h-73,4.98)
       -2.04*g(x-10.43,4.1)*g(h-68.45-.31*(x-10)+.051*sq(x-10),1.9)
       +1.61*g(x,3.93)*g(h-66.9,4.5)-.58*g(x,3.1)*g(h-60,6)+1.26*g(x-4.3,3.4)*g(h-57,7.3)
       -.93*g(x-18-(68-h)*.44,4.7)*g(h-56,16)+1.14*g(x,22)*g(h-54,13)
       +(3.42*g(h-corner-3.47,4.55)+3.93*g(h-corner+4.26,5.4)-.92*g(h-corner,1.22))*g(x,22.7)
-      -1.57*g(x-27,5.4)*g(h-corner-.8,4.4)-1.67*g(x,17)*g(h-30,5.81)
-      +4.37*g(x,25.5)*g(h-15.6,10.74) - .87*g(x,4.65)*g(h-17,6.1)
+      -1.39*g(x-27,5.9)*g(h-corner-.8,4.5)-1.12*g(x,17)*g(h-30,5.31)
+      +3.91*g(x,25.5)*g(h-15.6,11.21) - .87*g(x,4.65)*g(h-17,6.1)
       +.86*sin*g(h-70,61));
     // Roll the centre of each lip out from the closed seam. The falloff
     // stops before the corners, the base of the nose and the chin.
@@ -81,25 +81,25 @@ export function portrait(theta:number,h:number):Point {
     // the entire lower cheek. Soften the point between the two chin pads.
     const jawLine=9+.56*(x-18);
     z+=1.31*g(h-jawLine,5.84)*step(17,35,x)*step(68,57,x)*face;
-    y+=1.08*g(h,6.45)*g(x,25.5);
-    // The chin turns into a shallow submental slope behind its pad.
-    y+=step(79,21,z)*step(19,2,h)*step(1.83,.32,a)*3.2;
     // Carry the jaw towards the angle below the ear. A separate
     // mental pad leads into a soft hollow behind the chin.
-    y-=3.45*g(h-25,12.3)*g(x-57,11)*face;
+    y-=2.49*g(h-25,12.3)*g(x-57,12)*face;
     y+=.41*g(h-78,7)*g(x,10.4)*face-1.34*g(h-68,13)*g(x,18.9)*face;
     // Round the nasal wings into the cheek, separately from the tip.
     X+=Math.sign(X)*.81*g(x-14,5.13)*g(h-72.4,5.6)*face;
     X+=.7*g(h-75,21)*g(x,13)*face;
     y+=.26*sin*g(h-99,40)+.36*g(X-26,13)*g(h-46,11);
   }
+  // Ease the underside continuously across the front and rear halves
+  // of the jaw. The facial mask would leave a ledge at each side.
+  y+=1.04*g(h,6.45)*g(x,25.5)+step(79,21,z)*step(19,2,h)*4.21*step(-25,15,z);
   // The ramus runs up in front of the ear. Cut back behind it so
   // that the neck muscle can rise into the mastoid, then round the
   // anterior corner of the jaw into the lower border.
   const angle=step(1.01,1.61,a)*step(2.88,2.23,a)*step(73,36,h)*step(5,24,h);
   const turn=step(1.34,2.27,a);
-  X*=1+angle*(.013-.078*turn);
-  y+=angle*(5.49*turn-2.44*g(a-1.49,.36));
+  X*=1+angle*(.005-.066*turn);
+  y+=angle*(5.13*turn-.34*g(a-1.49,.45));
   const R=Math.sqrt((226-h)/50),u=R*sin,v=R*cos,d=u-partAt(v);
   const fall=step(-.28,-.10,v);
   const loft=step(-3,12+28*step(.85,1.6,a),h-spline(fringe,a,1));
@@ -129,10 +129,10 @@ export function portrait(theta:number,h:number):Point {
 
 // Measured from the medial corner to the temple. A single contour
 // governs both eye surfaces and both moving lid margins in every pose.
-export const eyeAxis=(t:number)=>110+.68*t;
+export const eyeAxis=(t:number)=>109.86+1.21*t;
 export function lidHeight(t:number,v:number) {
   const opening=1-t*t;
-  return eyeAxis(t)+opening*((v-.617)*7.31*(1+.68*t*t)-.56*t+.71*t*t);
+  return eyeAxis(t)+opening*((v-.591)*7.11*(1+.36*t*t-.23*step(.31,.96,t))-.61*t+.45*t*t-.62*g(t+.75,.29));
 }
 
 // Atlas coordinates in master pixels. The same normalized island is baked

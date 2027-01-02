@@ -38,6 +38,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
   let figure:T.Group|null=null,bones:T.Bone[]=[],rest:T.Vector3[]=[];
   let face:ReturnType<typeof attachFace>|null=null;
   let mood:Mood='calm',lod=-1,tris=0,calls=0,t=0,blinkIn=2.4;
+  const gaze=[0,0];
   let vowels:Viseme[]=[],duration=0,elapsed=0;
   let walking=false,walkingFor=0,restingFor=0,stops=0,habit:Gesture='nod',since=5,engage=0;
   const buildMs:Record<string,number>={};
@@ -78,7 +79,7 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
     update(dt){
       t+=dt;elapsed+=dt;blinkIn-=dt;
       if(blinkIn<-.156)blinkIn=3.08+.85*Math.sin(1.31*t);
-      anim.update(dt,bones,rest,out=>bones[B.head].getWorldPosition(out),group);
+      const aim=anim.update(dt,bones,rest,out=>bones[B.head].getWorldPosition(out),group);
       walkingFor=walking?walkingFor+dt:0;
       const talk=elapsed<duration&&vowels.length>0;
       // Wait until braking and settling have finished. Moving or
@@ -98,7 +99,19 @@ export function realDriver(o:PersonOptions,near:'ultra'|'retro'):Person{
       if(!face)return;
       const a=talk?elapsed*vowels.length/duration:0;
       const blink=blinkIn>0?0:Math.sin(-blinkIn*Math.PI/.156);
-      face.pose(mood,talk?vowels[Math.floor(a)]:'rest',talk?.4+.48*Math.sin((a%1)*Math.PI):0,blink);
+      // The animator returns the angle the neck has yet to cover. Let
+      // the eyes lead it, then recentre as the head catches up. At rest
+      // settle exactly to zero so pose() can skip the buffer upload.
+      const watch=!anim.lookTarget&&habit==='watch'&&since<1.85&&!group.userData.directed?
+        engage*T.MathUtils.smoothstep(since,.13,.53)*(1-T.MathUtils.smoothstep(since,1.26,1.85)):0;
+      const k=1-Math.exp(-dt*32);
+      for(let i=0;i<2;i++){
+        const angle=i?aim.pitch*4.5:aim.yaw*2.6;
+        const desired=anim.lookTarget?T.MathUtils.clamp(angle,-.91,.91):watch*(i?-.88:.52);
+        const value=gaze[i]+k*(desired-gaze[i]);
+        gaze[i]=Math.abs(value)<.004?0:value;
+      }
+      face.pose(mood,talk?vowels[Math.floor(a)]:'rest',talk?.4+.48*Math.sin((a%1)*Math.PI):0,blink,gaze);
       follow?.(dt,stride);
     },
     eyes(out=new T.Vector3()){return point(out,.0575,.108)},

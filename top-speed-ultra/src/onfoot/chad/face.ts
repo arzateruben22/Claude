@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,.61,0,1.04,.9,1.29,-.12,-.24,.944,0],
+  smirk:    [0,.31,0,.53,1.39,1.5,-.21,-.29,.963,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.73,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -201,15 +201,22 @@ export function attachFace(group:THREE.Group){
           p[j+2]=base[j+2]-.003*span*(1-open);
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-111.31-2.3*gy;
+          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-110.62-2.3*gy;
           uv.setXY(i,irisU(dx),irisV(dy));
-          const shine=step(2.87,.12,square(dx+1.55)+square(dy+.27));
+          const shine=step(2.41,.11,square(dx+1.41)+square(dy-.34));
           // Leave the shadow on the lid while the iris moves underneath.
           const lowerRim=step(.0,1.27,y-lidHeight(t,0));
-          const lit=(.15+.74*step(.34,2.68,lidHeight(t,1)-y))*(.24+.76*span)*(.71+.29*lowerRim);
-          c[j]=lit+.36*shine;
-          c[j+1]=lit*(.91+.045*span)+.42*shine;
-          c[j+2]=lit*(.86+.047*span)+.48*shine;
+          const corner=1-.35*step(.26,.97,t);
+          // A cooler bounce along the lower iris. Keep the whites
+          // and pupil independent of the change of colour.
+          const radius2=square(dx)+square(dy);
+          const iris=step(5,10,radius2)*step(32,20,radius2)*step(1.5,-1.4,dy);
+          const lit=(.19+.70*step(.25,2.42,lidHeight(t,1)-y))*(.29+.71*span)*(.79+.21*lowerRim)*corner;
+          // The tear duct belongs to the inner corner, even at full gaze.
+          const inner=step(-.63,-.97,t);
+          c[j]=lit*(1+.13*iris)+.43*shine+.13*inner;
+          c[j+1]=lit*(.91+.045*span-.54*inner+.26*iris)+.46*shine;
+          c[j+2]=lit*(.86+.047*span-.51*inner+.32*iris)+.49*shine;
         }
         for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];
