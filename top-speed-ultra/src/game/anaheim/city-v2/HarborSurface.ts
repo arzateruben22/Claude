@@ -290,17 +290,21 @@ export const HARBOR_FINISH = STREETS_CLOSED ? '' : /* glsl */ `
       if (coastal > 0. && abs(cityNor.y) < .48 && street.z > .12 && glass < .5 && glow < .015) {
         float warm = 1. - smoothstep(0.1,0.81,urbanDay);
         float mask = 1. - smoothstep(11.,39.,length(vViewPosition));
-        float slab = fract((street.z - .11)/3.19);
+        // Only the surveyed palm shafts carry skin 2 without paving.
+        // Use the existing grain in long fibres and skip floor shadows.
+        bool bark = urbanDetail && urbanRetro < .5 && street.x == 0. && abs(citySkin-2.) < .25;
+        float slab = bark ? .5 : fract((street.z - .11)/3.19);
         float shade = 1. - .21 * smoothstep(.78,1.,slab);
         float tooth = 0.;
         if (urbanDetail && mask > 0. && urbanRetro < .5) {
           vec2 face = vec2(cityPos.x * .91 + cityPos.z * .86, cityPos.y);
-          tooth = (cNoise(face*12.)-.5)*.15*mask;
+          vec2 grain = bark ? vec2(32.,4.) : vec2(12.);
+          tooth = (cNoise(face*grain)-.5)*(bark ? .37 : .15)*mask;
           float stain = 1. - smoothstep(0.,.64,cityPos.y);
           shade *= 1. - stain*(.18+.08*cNoise(face*3.));
         }
         vec3 bounce = vec3(.023,.011,.004) * warm * (.4+.6*(1. - slab));
-        outgoingLight = mix(outgoingLight,outgoingLight * (shade + tooth) + bounce,coastal);
+        outgoingLight = mix(outgoingLight,outgoingLight * (shade + tooth) + bounce,coastal * (bark ? smoothstep(.12,.31,street.z) : 1.));
       }`;
 
 export const HARBOR_GLINT = STREETS_CLOSED ? '' : /* glsl */ `

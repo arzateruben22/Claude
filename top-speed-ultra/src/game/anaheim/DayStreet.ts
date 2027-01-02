@@ -87,7 +87,11 @@ export const DAY_SURFACE = /* glsl */ `
         vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
         float skin = floor(citySkin + 0.5), flat_ = step(0.97, abs(wn.y)), glassy_ = max(step(0.5, cyber), step(0.001, curtain));
         vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.));
-        vec2 q = flat_ > 0.5 ? cityPos.xz : vec2(dot(cityPos.xz, tg), cityPos.y);
+        vec2 q = flat_ > 0.5 ? cityPos.xz : vec2(dot(cityPos.xz, tg), cityPos.y);${STREETS_CLOSED ? '' : /* glsl */ `
+        // Smooth shaft normals rotate around the trunk. A fixed local
+        // projection keeps the existing grain from averaging to a blur.
+        bool palmBark = urbanDetail && skin == 2. && street.x == 0.;
+        if (palmBark) q.x = dot(cityPos.xz + vec2(7879.2,8413.75),vec2(.8,-.6));`}
         vec2 qx = dFdx(q), qy = dFdy(q);
         // (v120: up a wall the slopes are measured from the eye, not off the map's own large numbers: StreetMesh.ts, the shop windows)
         if (flat_ < 0.5) { vec3 ex = -dFdx(vViewPosition) * mat3(viewMatrix), ey = -dFdy(vViewPosition) * mat3(viewMatrix);
@@ -153,7 +157,7 @@ export const DAY_SURFACE = /* glsl */ `
         } else if (street.x < 0. || skin == 2.) {
           // a palm's trunk: old leaf scars, a fibrous grain
           float ring = fract(cityPos.y * 5.5 + 0.35 * t1.g);
-          day = vec3(0.25, 0.195, 0.145) * (0.55 + 0.75 * t1.a) * (0.68 + 0.42 * smoothstep(0.05, 0.4, ring)) * smoothstep(-0.8, 1.2, cityPos.y);
+          day = vec3(0.25, 0.195, 0.145) * (0.55 + 0.75 * t1.a) * (0.68 + 0.42 * smoothstep(0.05, 0.4, ring)) * smoothstep(-0.8, 1.2, cityPos.y);${STREETS_CLOSED ? '' : '\n          if (palmBark) day = mix(day,raw,.52);'}
         } else if (skin == 4. || skin == 6.) {
           // a hedge: leaves over a dark inside; a bed: bark mulch and ground cover
           vec4 t4 = texture2D(urbanGrain, q * 1.7);

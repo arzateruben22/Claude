@@ -383,3 +383,11 @@ Compared the [road approaches](workshop/harbor-palms.jpg) and [curb views](works
 Compared the actual integrated source to 1ca40ef82 with city-v2-palms. All 37 ordinary Ultra trunks retained their crowns and all 222 shaft reflection panels. Removing panel bits failed on tile -53049. The six survey cells use 3,885 fewer upload bytes and 518 more triangles. All seven Retro cells, including the boundary control, matched byte for byte. The closed Ultra control also matched. The six-tile cost test with the original source, warm-up and Retro budget passed. It measured 3,324,633 B and 59,515 triangles for Ultra. Retro with plates stayed at 806,352 B and 15,304 triangles. Peak idle CPU interval was 26.301 ms in that fixture. This is separate from game frame times.
 
 NEXT. Inspect the bark projection repair under the same studio lights, then check the new production build. Complete the film. Keep game capture, physical speed, the rest of the streets and the larger second brief open.
+
+### 1 January 2027, 18:09 Pacific • trunk lighting
+
+[Same 37 palms, two lighting passes](workshop/harbor-grain.jpg). The top row is the rounded shaft, the bottom row removes the false floor line and aligns the grain. The strongest noon stripe measured 29.60 before and 5.96 after at the pavement camera. The chase-view seam at night fell from 7.62 to 0.22. One small triangle of projected shadow is still visible near the base in daylight. Counts match across the two passes, with 14 draws in daylight, 13 at night and ten programs in both. These measurements come from a fixed studio, separate from game timings.
+
+Ran the integrated palms check against the earlier walls snapshot. All six shader fragments match byte for byte with streets closed. The Retro and closed controls matched and the open Ultra geometry delta remained -3,885 bytes and +518 triangles. Started a fresh build of the branch with the new lighting.
+
+NEXT. Verify the full film and production build. Keep live driving and physical phone checks open along with the rest of the survey.

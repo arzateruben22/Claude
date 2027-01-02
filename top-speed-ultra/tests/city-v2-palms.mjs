@@ -16,6 +16,8 @@ async function compile(src){
     export {shineOf} from './Shine';
     export {palm} from './Blocks';
     export {panelMask} from './city-v2/PanelOrder';
+    export {DAY_GLSL,DAY_SURFACE} from './DayStreet';
+    export * from './city-v2/HarborSurface';
     export {approachHarbor} from './city-v2/HarborLoader';
     export {MeshBasicMaterial} from 'three';
   `},platform:'node',bundle:true,format:'cjs',write:false,define:{'import.meta.env':'{}'},
@@ -59,6 +61,14 @@ function scene(lib,detail,ids,breakMirror=false){
 }
 for(const open of [false,true]){
  const a=await orig(open),b=await edit(open);
+ if(!open){
+   const shaders=['DAY_GLSL','DAY_SURFACE','HARBOR_BAYS','HARBOR_FINISH','HARBOR_GLINT','HARBOR_ROOMS'];
+   for(const part of shaders){
+     assert.equal(typeof a[part],'string');
+     assert.equal(b[part],a[part],part+' leaked into closed streets');
+   }
+   console.log(shaders.length,'closed shader fragments exactly match');
+ }
  for(const [x,z,spread] of [[-7816.72,-8422.8,1],[-7816.72,-8422.8,2],[-6816.72,-8422.8,1],[-8048,-8512,1]])for(const detail of [false,true]){
    const x0=trunk(a,x,z,detail,spread),x1=trunk(b,x,z,detail,spread);
    assert.deepEqual(x0.m,x1.m);
