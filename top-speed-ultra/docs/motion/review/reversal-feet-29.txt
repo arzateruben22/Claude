@@ -1,0 +1,14 @@
+mateo-reyes missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.18 mm 14.47 degrees
+danny-tran missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 12.53 mm 16.01 degrees
+marcus-bell missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 18.90 mm 12.76 degrees
+kate-morgan missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 13.32 mm 16.19 degrees
+leila-farahani missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.31 mm 17.24 degrees
+jas-cruz missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.79 mm 17.04 degrees
+chad missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.06 mm 13.98 degrees
+PASS idle drift 0.000 cm (jas-cruz at 60) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (danny-tran at 120)
+PASS walk drift 0.171 cm (chad at 30) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (chad at 120)
+PASS side drift 0.000 cm (mateo-reyes at 120) below 0.000 cm (mateo-reyes at 120) gap 0.000 cm (marcus-bell at 30)
+PASS back drift 0.035 cm (chad at 30) below 0.000 cm (leila-farahani at 120) gap 0.000 cm (marcus-bell at 120)
+PASS corner drift 0.171 cm (chad at 30) below 0.000 cm (chad at 60) gap 0.000 cm (chad at 120)
+PASS slope drift 0.171 cm (chad at 60) below 0.000 cm (chad at 120) gap 0.000 cm (mateo-reyes at 60)
+PASS curb drift 0.171 cm (chad at 120) below 0.000 cm (chad at 30) gap 0.000 cm (kate-morgan at 120)

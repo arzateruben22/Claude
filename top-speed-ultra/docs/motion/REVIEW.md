@@ -40,3 +40,7 @@ I compared consecutive front and side images on the original cast bodies in the 
 * [Tyrone clapping](review/clap-28.jpg). His palms meet at chest height in the middle row and separate in the last. The earlier empty space is gone.
 
 Tyrone’s clap moved off the five weakest list after this review. Keeping his hands close through the contact frame fixed the visible gap in the earlier take. This does not verify the other characters’ finger geometry.
+
+## Hard turn and frame pacing
+
+The [8f72d2394 trace](review/reversal-feet-29.txt) exercises a sudden reversal I did not catch in the earlier controlled turns. A planted rear shoe had forced Danny’s hip down as his other leg swung. In the earlier run his shin changed by 180° in one tick. Over the revised 70 runs the largest limb change was 17.24° and pelvis displacement stayed under 19 mm per tick. The same reference poses survived an occasional missed 30 Hz draw. The result strengthens the gait evidence. A hardware frame-rate score and a new film of that reversal are still open.

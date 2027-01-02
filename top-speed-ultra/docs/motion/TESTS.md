@@ -94,3 +94,9 @@ The [game build](review/production-28.txt) passed the level generator, game Type
 | With c0b4fd574 edits | 28,194,917 | `ce82d2663de7b3a449ccca64e188469bfb6b088dd628b06f7bbfb527d8b51fe1` |
 
 The difference is 36,931 raw bytes. The separate [Vega & Vinnie's build](review/patio-build-27.txt) for filming was made at f4954e774 and is sealed in the take manifest. It predates the later pickup, applause and stop adjustments.
+
+### Direction changes and missed frames
+
+The [Lot 57 build](review/lot-28.txt) passed at c0b4fd574. It predates the following correction. The [new reversal test](../../tests/motion-reversal.mjs) checks 70 runs on seven body shapes at 8f72d2394, including a walk, acceleration, stick reversal, cross-heading turn, stop and restart. It compares the main trace at 60 Hz to one with seven draws delayed for three or four simulation ticks. Nine extra runs per character move the reversal to different points in the stride.
+
+In [the diagnostic before this fix](review/reversal-peaks-before.txt), Danny dropped 190.65 mm in one 60 Hz step and his left shin flipped 180°. At the [new checkpoint](review/reversal-feet-29.txt), the largest one-tick root change across the 70 runs was 18.90 mm. The largest local non-root turn was 17.24°. Each of the seven delayed runs matched its 60 Hz reference to 0.001° and 0.001 mm at every common sample. The separate shoe test recorded at most 0.171 cm of drift. These results measure pose continuity, not clock time on a device.
