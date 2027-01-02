@@ -1,0 +1,13 @@
+2027-01-02T10:06:49.580Z service52-dry55 wide ultra 1
+2027-01-02T10:12:12.434Z menu ultra
+2027-01-02T10:12:12.435Z starting Free Drive { width: 852, height: 393 }
+2027-01-02T10:13:06.962Z warming ultra
+2027-01-02T10:19:51.670Z drive [
+  'ultra',
+  'standard',
+  true,
+  false,
+  'ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)'
+]
+2027-01-02T10:25:49.430Z harbor-04-night-ultra-wide probe {"on":true,"cycles":2,"key":"night|clear|0.00|rossini-gt","step":0,"centre":[0.4267033286423212,39.16480631434427,0.4164048961741311],"streetCentre":[-7819.573296671358,1.0373430006142712,-8418.583595103826],"map":{"bad":0,"lit":532992,"peak":2.125},"cube":[{"bad":0,"lit":65536,"peak":0.9765625},{"bad":0,"lit":65534,"peak":2.125},{"bad":0,"lit":65536,"peak":0.078125},{"bad":0,"lit":65536,"peak":0.0205078125},{"bad":0,"lit":65536,"peak":1.21875},{"bad":0,"lit":65534,"peak":2.15625}]}
+2027-01-02T10:25:49.434Z harbor-04-night-ultra-wide 362 882318 192.8 8313.6 standard

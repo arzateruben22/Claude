@@ -465,3 +465,9 @@ The two full game runs completed. The [unmodified source images and logs](worksh
 Both strict comparisons failed. Each car probe still had the previous clear-night key after six settle frames. The vehicle probe does not supply the street's planar light mirror. The wet positions differed by 0.116 mm, failing exact equality. The [diagnostic](workshop/reflections54.md) distinguishes individual ground samples, the controlled WebGL soil check and the failed full-frame match. No car reflection or phone claim. No threshold changes.
 
 NEXT. Before certifying whole frames, repeat both camera 04 captures after a complete new car reflection cycle. Check the actual station and key. Correct the excessive glow under the lamp and curb if it persists. Complete the idle-host grid55 corridor comparison, rendered speed runs, ten-minute memory soak and physical phone review. The first block is still under review. Do not expand runtime architecture yet.
+
+### 2 January, 02:28 Pacific • camera 04 repeat
+
+The [23-frame review](workshop/rain55/README.md) passed for all four frames and all three deliberate faults. The car registered the correct rain or clear scene. The wet grass no longer reflects the diner. The earlier six-frame check remains documented. No game timing or comparison limits changed.
+
+NEXT. Address the curb hotspot, profile the remaining speed spikes on the open corridor and repeat the rendered drives. Physical device performance, the ten-minute soak, collision coverage and the rest of the street survey remain open. Keep the runtime override private.

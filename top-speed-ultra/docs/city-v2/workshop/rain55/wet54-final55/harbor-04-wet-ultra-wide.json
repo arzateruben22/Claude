@@ -1,0 +1,137 @@
+{
+ "name": "harbor-04-wet-ultra-wide",
+ "point": "harbor-04",
+ "id": 10,
+ "s": 144,
+ "cam": "chase",
+ "subject": "Westbound, Cometa on the right",
+ "lane": 3,
+ "reverse": true,
+ "right": 0.42,
+ "hudRoad": "West Orangewood Avenue",
+ "speed": 0.02023667547977816,
+ "x": -7819.5759514843285,
+ "z": -8418.583600937283,
+ "heading": -1.5729936361312866,
+ "path": "West Orangewood Avenue",
+ "lookYaw": -0.39802163160672344,
+ "quality": "ultra",
+ "actualQuality": "ultra",
+ "style": "standard",
+ "time": "night",
+ "weather": "rain",
+ "wet": 1,
+ "daylight": 0,
+ "calls": 367,
+ "tris": 919570,
+ "textures": 100,
+ "programs": 240,
+ "geometries": 255,
+ "tiles": 25,
+ "heapBytes": 237211533,
+ "gpu": {
+  "bytes": 202418748,
+  "bufferBytes": 25411351,
+  "peakBytes": 202418748,
+  "tex": 134.9,
+  "rb": 25.3,
+  "buf": 24.2,
+  "fb": 8.6,
+  "total": 193,
+  "peak": 193,
+  "peakAt": "bufferData",
+  "nTex": 104,
+  "nRb": 11,
+  "nBuf": 1355,
+  "lost": 0
+ },
+ "frameMs": 5445.63478260876,
+ "ms": [
+  2906.60000000149,
+  3141.8000000044703,
+  14702,
+  5613.5,
+  3878.7999999970198,
+  5374.10000000149,
+  4323.5,
+  8193.09999999404,
+  8318.39999999851,
+  4563.5,
+  3205.2000000029802,
+  4435.5,
+  4102,
+  2679.7999999970198,
+  4365.60000000149,
+  3820,
+  7207.5,
+  9551.30000000447,
+  9358.79999999702,
+  4304.39999999851,
+  3797.9000000059605,
+  3417.89999999851,
+  3988.39999999851
+ ],
+ "canvas": [
+  1278,
+  589
+ ],
+ "dpr": 3,
+ "probe": {
+  "on": true,
+  "cycles": 2,
+  "key": "night|rain|0.00|rossini-gt",
+  "step": 0,
+  "centre": [
+   0.42670332866046295,
+   39.16480631434431,
+   0.416404896174141
+  ],
+  "streetCentre": [
+   -7819.573296671339,
+   1.037343000614264,
+   -8418.583595103826
+  ],
+  "map": {
+   "bad": 0,
+   "lit": 365516,
+   "peak": 2.6875
+  },
+  "cube": [
+   {
+    "bad": 0,
+    "lit": 48355,
+    "peak": 2.875
+   },
+   {
+    "bad": 0,
+    "lit": 48327,
+    "peak": 2.125
+   },
+   {
+    "bad": 0,
+    "lit": 4566,
+    "peak": 0.0556640625
+   },
+   {
+    "bad": 0,
+    "lit": 65536,
+    "peak": 0.00927734375
+   },
+   {
+    "bad": 0,
+    "lit": 49354,
+    "peak": 1.21875
+   },
+   {
+    "bad": 0,
+    "lit": 50007,
+    "peak": 2.15625
+   }
+  ]
+ },
+ "shape": "wide",
+ "lighting": "wet",
+ "gameBytes": 28280206,
+ "gzipBytes": 17127843,
+ "hash": "713cb180baa80d98910f708c9be3c1f0c1fbf2881b5f44b4cfd9fcda07314659"
+}

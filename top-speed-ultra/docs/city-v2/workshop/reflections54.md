@@ -49,3 +49,7 @@ The orange and pink pool beside the diner is gone from the soil. The concrete no
 **Both strict checks failed.** The two wet captures each had rain, wetness 1, and the same stale clear-night vehicle probe key at step 5. The cross-weather check rejected both. The two wet positions also differed by 0.116 mm in x and 0.00025 mm in z. Dry positions matched exactly. The separate same-weather script prints the sample statistics before rejecting unequal coordinates. To reproduce from the archive, run `node tools/city-v2/ground-readback.mjs` from top-speed-ultra with FFmpeg installed. The expected nonzero result preserves the mismatch.
 
 The vehicle probe feeds the car, trim and traffic materials in Game.probeMaterials. The street uses a separate planar light reflection in Mirror.ts and the urbanMirror sampler in StreetMesh.ts. These observations support the controlled soil test above. They cannot certify a settled vehicle reflection, identical full frames, or phone performance. A future whole-frame check needs a complete new probe cycle after changing the weather and an exact station match.
+
+## Settled captures
+
+[The four repeat captures](rain55/README.md) passed the original pose and reflection checks with 23 settling frames. The six-frame results above remain the record of the first attempt.

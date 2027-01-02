@@ -1,0 +1,13 @@
+2027-01-02T10:06:04.989Z wet54-rain55 wide ultra 1
+2027-01-02T10:10:59.088Z menu ultra
+2027-01-02T10:10:59.088Z starting Free Drive { width: 852, height: 393 }
+2027-01-02T10:11:52.747Z warming ultra
+2027-01-02T10:18:47.268Z drive [
+  'ultra',
+  'standard',
+  true,
+  false,
+  'ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)'
+]
+2027-01-02T10:23:33.869Z harbor-04-wet-ultra-wide probe {"on":true,"cycles":2,"key":"night|rain|0.00|rossini-gt","step":0,"centre":[0.42670332866046295,39.16480631434431,0.416404896174141],"streetCentre":[-7819.573296671339,1.037343000614264,-8418.583595103826],"map":{"bad":0,"lit":365516,"peak":2.6875},"cube":[{"bad":0,"lit":48355,"peak":2.875},{"bad":0,"lit":48327,"peak":2.125},{"bad":0,"lit":4566,"peak":0.0556640625},{"bad":0,"lit":65536,"peak":0.00927734375},{"bad":0,"lit":49354,"peak":1.21875},{"bad":0,"lit":50007,"peak":2.15625}]}
+2027-01-02T10:23:33.873Z harbor-04-wet-ultra-wide 367 919570 193 5445.6 standard
