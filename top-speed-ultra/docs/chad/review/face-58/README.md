@@ -84,3 +84,7 @@ The final TypeScript game build, isolated character check, production bundle and
 Extract [the viewer](Chad-3D.zip), open Chad.html and tap Night. A warm source moves against two fixed edge lights as the head turns. The motion stops when the browser requests reduced motion. Sunset and Ink remain separate. This light is for checking form and colour in the turntable. The six venue views above use the game's own lights.
 
 I checked 13 touch states at 390 × 844 and 667 × 375 in Chromium. No horizontal overflow, external assets or page errors. The two captures of the moving light differ. Switching it off returned the exact initial studio image. Under the light the front wave and the temple separate well. The small loop on top still reads as a single strand and the crest is more orderly than the drawing. The lamp makes the skin warmer than the game in the darkest corners. This remains a preview.
+
+### Checking the two fine loops
+
+The [attachment check](roots.txt) builds the unposed head at all four levels. It follows the hair groups from the scalp, looking for a vertex inside a connected surface using two ray directions. In Ultra 60 groups intersect the head directly, including both crown strokes. The last intersects another connected lock. Every lower-detail group passed as well. Displacing a group by 45 cm failed on each level. This checks for fully detached groups. It cannot judge the curve, the ends, highlights or shimmer in motion.

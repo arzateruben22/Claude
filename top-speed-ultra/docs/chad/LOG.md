@@ -765,3 +765,9 @@ NEXT. Compare the open collar and crest under moving lights with the owner artwo
 I added a moving light to the standalone page and checked the crest, temple, ears and collar on the existing geometry. [Phone views and the two lighting positions](review/face-58/README.md#moving-light-in-the-viewer). I reviewed all 13 shots, including the return to studio and the fixed reduced-motion views with and without glasses. The two archives passed extraction and comparison with their source files. The refreshed 75-member viewer bundle is 15,566,850 bytes. This change only affects the review tool. The opt-in production model stays at f37bcb7da.
 
 NEXT. Check the small top loop at full scale during a profile turn before changing it again. Measure cold load, memory release and long pose frames on the device. The first-person, wardrobe and cross-game comparisons remain open. Keep default activation off.
+
+## 2 January, 02:36 Pacific. Crown attachment
+
+An initial test export had a literal backslash in the generated module. I fixed the test fixture. The [actual surface check](review/face-58/roots.txt) now passes all 96 groups across four levels, with four intentional disconnections detected. I reviewed the eight angles again. Both high strokes are anchored. The loop in the reference is visible too, so I retained it in the master.
+
+NEXT. Inspect the crest and open collar during a live venue turn on device, compare hair shimmer and capture load time and memory. The separate nightly studio check does not settle those questions.
