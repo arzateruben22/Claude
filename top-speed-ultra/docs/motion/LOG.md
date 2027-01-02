@@ -512,3 +512,15 @@ NEXT. Inspect the live venue and build logs in tests/out/motion/live49 and the p
 ### 2 January 2027, 01:00 Pacific • checked conversation types
 
 All 32 changed on-foot sources and both studio sources passed the separate motion type checker after Git access was available. NEXT. Collect the venue, browser and production49 results as above.
+
+### Jan 2 2027, 01:24 Pacific · High stool transfer
+
+The earlier seat test checks the settled foot. It missed Jordy's heel sliding sideways while the hips were still crossing the plate. The new probe follows the ankle on the supporting side during that transfer, both climbing and descending. It uses both approach sides and rotates and offsets the stool. The new target follows the tread in world space after the leading shoe clears the edge. The second shoe leaves later. The camera path, final sitting point, bench and the separate skirt path stay as they were.
+
+[Measurements](review/tread/transfer.txt) for the seven standard rigs. At 30, 60 and 120 Hz, 84 transfers had 0.285 mm maximum drift, down from 194.847 mm. The same 5 mm test failed on the original and with a 30 mm injected ankle displacement. All 14 endpoint checks, the rate check and 549 blends passed. These numbers measure the ankle joint in the supporting part of the step. They do not certify the toes or skirt clearance.
+
+The first dialogue recorder used an unavailable bar camera, followed by a standalone build that lacked the speech cursor. A fresh bundle reached Chris at the door. [The mouth moved](review/speech/door-mouth.json), but the [guard's wallet](review/speech/door-wallet.png) hid every bubble and its button overlapped the art in a 640 by 360 landscape viewport. The assertion correctly failed. The revised recorder uses the open patio, keeps both original bubble and caption checks and flags stale builds. The venue switch is untouched.
+
+NEXT. Collect the fresh standalone and patio evidence in tests/out/motion/live49, verify the actual Lot 57 crowd against the frozen build and review the separate skirt path.
+
+The fresh standalone venue build succeeded after the foot change and contains both guestSpeech and speechShape. The 34-file motion type check returned zero diagnostics. The isolated production49 game build predates the foot change. Its result must be reported separately.

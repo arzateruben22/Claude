@@ -25,14 +25,21 @@ try {
   const actor=await page.evaluate(()=>{
     if(window.__onfootError)throw Error(window.__onfootError);
     const o=window.__onfoot;
+    if(!o.guestSpeech)throw Error("Stale venue build. Rebuild the standalone page.");
     o.freeze(true);o.hint(false);o.speechHold(true);o.view('first');
-    for(const spot of ['door','patio','bar']) {
-      o.pose(spot);
+    // The front door opens the wallet and suppresses every line. The
+    // open patio supports normal gameplay even when the interior is shut.
+    const spot='patio';
+    o.pose(spot);o.view('first');
+    for(let pass=0;pass<4;pass++) {
+      if(pass===2)o.view('third');
       o.stepFrames(12,1/15,null,13);
       const candidates=o.npcs().filter(n=>n.kind==='guest'&&n.mode==='live'&&o.guestSpeech(n.id)!==null);
       const ids=o.talkHeads().shown.map(n=>n.id);
       // headAt only knows about active speech. Talk icons cover silent guests.
-      const body=ids.map(id=>candidates.find(n=>n.id===id)).find(Boolean) || candidates.find(n=>o.headAt(n.id));
+      const available=candidates.filter(n=>ids.includes(n.id)||o.headAt(n.id));
+      const body=available.find(n=>!n.walking&&n.draw==='lod1')||
+        available.find(n=>!n.walking)||available[0];
       if(body)return {id:body.id,name:body.name,spot,draw:body.draw};
     }
     throw Error('No guest with a visible animated face');

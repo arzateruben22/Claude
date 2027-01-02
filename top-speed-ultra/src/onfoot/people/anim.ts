@@ -1220,9 +1220,19 @@ export class Animator {
           sp2=Math.min(sp2,8*DEG);
         }
         if (this.highSeat) {
-          sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - 0.42) / 0.12)) : 0.12 * (1 - sit));
-          if (lead) sx -= this.mountSide * 0.17 * (1 - sm((mountT - 0.59) / 0.22)) * sm((mountT - 0.4) / 0.14);
+          sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - .375) / .085)) : 0.12 * (1 - sit));
           sz = 0.195;
+          if (lead) {
+            // After contact the tread owns the leading ankle. Express
+            // the seated footprint in the still-moving hips' frame.
+            const on = this.trans === 1, at = sm((mountT - .32) / .14);
+            const dx = (on ? this.lx : this.lx + this.ox) - this.vx;
+            const dz = (on ? this.lz : this.lz + this.oz) - this.vz;
+            const yaw = (on ? this.lyaw : this.lyaw + this.oyaw) - this.vyaw;
+            const sin = Math.sin(yaw), cos = Math.cos(yaw);
+            sx += at * (c * dx - s * dz + (cos - 1) * kx + sin * sz);
+            sz += at * (s * dx + c * dz - sin * kx + (cos - 1) * sz);
+          }
           sp2 = 0;
         } else if (this.blocky && this.booth) {
           // The flat shoe rests on the tread beyond the cushion's front. The
@@ -1231,7 +1241,8 @@ export class Animator {
           sz = 0.30;
           sp2 = 0;
         }
-        const e = this.highSeat ? (lead ? lift : sm(sit / 0.95)) : this.booth ? sm(sit / 0.74) : sit;
+        const trail = this.highSeat && this.trans && !this.modest ? sm((mountT - .47) / .29) : sm(sit / .95);
+        const e = this.highSeat ? (lead ? lift : trail) : this.booth ? sm(sit / 0.74) : sit;
         o.x = mix(o.x, sx, e); o.y = mix(o.y, sy2, e); o.z = mix(o.z, sz, e); o.yaw = mix(o.yaw, spl * 0.8, e); o.pitch = mix(o.pitch, sp2, e); o.splay = spl * e;
       }
     }

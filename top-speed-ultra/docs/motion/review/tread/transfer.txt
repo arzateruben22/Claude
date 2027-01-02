@@ -1,0 +1,63 @@
+Baseline at 9514d97d6 with the new probe, first six lines
+30 Hz, 28 transfers, 644 samples, drift mm 194.622 vertical error mm 25.290
+Planted ankle moved 194.62 mm
+60 Hz, 28 transfers, 1288 samples, drift mm 194.835 vertical error mm 25.290
+Planted ankle moved 194.84 mm
+120 Hz, 28 transfers, 2548 samples, drift mm 194.847 vertical error mm 25.290
+Planted ankle moved 194.85 mm
+Current ankle, same probe
+30 Hz, 28 transfers, 644 samples, drift mm 0.285 vertical error mm 0.000
+60 Hz, 28 transfers, 1288 samples, drift mm 0.285 vertical error mm 0.000
+120 Hz, 28 transfers, 2548 samples, drift mm 0.285 vertical error mm 0.000
+Injected slip of 3 cm, first six lines
+30 Hz, 28 transfers, 644 samples, drift mm 30.279 vertical error mm 27.548
+Planted ankle moved 30.28 mm
+60 Hz, 28 transfers, 1288 samples, drift mm 30.279 vertical error mm 27.487
+Planted ankle moved 30.28 mm
+120 Hz, 28 transfers, 2548 samples, drift mm 30.279 vertical error mm 27.451
+Planted ankle moved 30.28 mm
+Current seat, rate and blend checks
+PASS bench mateo-reyes cm threshold 9.4 at 69 floor -0.00 seat 0.91 tread 0.00
+PASS bench danny-tran cm threshold 8.9 at 69 floor -0.00 seat 0.84 tread 0.00
+PASS bench marcus-bell cm threshold 11.7 at 69 floor -0.00 seat 0.94 tread 0.00
+PASS bench kate-morgan cm threshold 9.4 at 70 floor -0.00 seat 0.85 tread 0.00
+PASS bench leila-farahani cm threshold 6.8 at 70 floor -0.00 seat 0.80 tread 0.00
+PASS bench jas-cruz cm threshold 6.8 at 70 floor -0.00 seat 0.77 tread 0.00
+PASS bench chad cm threshold 11.8 at 69 floor -0.00 seat 0.93 tread 0.00
+PASS stool mateo-reyes cm threshold n/a at 0 floor -0.00 seat 0.61 tread 0.00
+PASS stool danny-tran cm threshold n/a at 0 floor -0.00 seat 0.52 tread 0.00
+PASS stool marcus-bell cm threshold n/a at 0 floor -0.00 seat 0.70 tread 0.00
+PASS stool kate-morgan cm threshold n/a at 0 floor -0.00 seat 0.55 tread 0.00
+PASS stool leila-farahani cm threshold n/a at 0 floor -0.00 seat 0.46 tread 0.00
+PASS stool jas-cruz cm threshold n/a at 0 floor -0.00 seat 0.39 tread 0.00
+PASS stool chad cm threshold n/a at 0 floor -0.00 seat 0.69 tread 0.00
+Standing comparisons: 273000 max displacement mm 0.0877 max angle deg 0.3119
+run mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 13, 'chest' ]
+run danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 5, 'armR' ]
+run marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 50, 'shinR' ]
+run kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 11, 'shinR' ]
+run leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 17, 'chest' ]
+run jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 6, 'shinL' ]
+run chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+run chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 8, 'handL' ]
+turn/stop/restart mateo-reyes 30 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart mateo-reyes 120 Hz, peak 0.000 degrees, 0.000 mm [ 172, 'armR' ]
+turn/stop/restart danny-tran 30 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart danny-tran 120 Hz, peak 0.000 degrees, 0.000 mm [ 159, 'chest' ]
+turn/stop/restart marcus-bell 30 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart marcus-bell 120 Hz, peak 0.000 degrees, 0.000 mm [ 169, 'armL' ]
+turn/stop/restart kate-morgan 30 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart kate-morgan 120 Hz, peak 0.000 degrees, 0.000 mm [ 162, 'handR' ]
+turn/stop/restart leila-farahani 30 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart leila-farahani 120 Hz, peak 0.000 degrees, 0.000 mm [ 100, 'chest' ]
+turn/stop/restart jas-cruz 30 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart jas-cruz 120 Hz, peak 0.000 degrees, 0.000 mm [ 165, 'armR' ]
+turn/stop/restart chad 30 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+turn/stop/restart chad 120 Hz, peak 0.000 degrees, 0.000 mm [ 167, 'armL' ]
+549 base transitions, peak first-frame angle 7.44 degrees laugh to laugh foreR root 0.0022 m
