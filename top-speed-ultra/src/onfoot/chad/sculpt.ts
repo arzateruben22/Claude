@@ -19,8 +19,8 @@ export function spline(table:number[][],v:number,k:number) {
 }
 // Horizontal station, half breadth, facial plane, occiput, side plane, squareness.
 export const skull=[
-  [0,15,74,54,63,2.1],[3,32,85,28,49,2.3],[9,44,89,7,34,2.4],
-  [18,55,90,-11,18,2.7],[25,60,90,-23,13,2.88],[35,63,89,-35,9,2.82],
+  [0,17,75,54,64,2.1],[3,34,85,28,49,2.3],[9,46,89,7,34,2.5],
+  [18,56,90,-11,18,2.78],[25,61,90,-23,13,2.97],[35,64,89,-35,9,2.91],
   [43,65,89,-45,6,2.76],[58,67,88,-62,5,2.57],[72,69,85,-80,2,2.61],
   [88,73,84,-96,0,2.68],[99,74,83,-102,-2,2.75],[110,73,82,-106,-3,2.7],
   [122,73,86,-109,-4,2.64],[136,74,88,-110,-5,2.58],[154,75,85,-107,-6,2.48],
@@ -28,11 +28,11 @@ export const skull=[
   [202,58,57,-74,-7,2.08],[212,46,42,-59,-7,2.04],[220,32,26,-41,-7,2],
   [224,18,11,-26,-7,2],[225.6,8,1,-15,-7,2],[226,0,-7,-7,-7,2]
 ];
-const dorsum=[[59,0,11],[65,5,6.8],[68,9,8.3],[71,15,9],[76,20,10],[80,22,10],
+const dorsum=[[59,0,11],[65,6.45,5.8],[68,10.8,7.4],[71,15,10],[76,21.4,11],[80,22,10.6],
   [88,17,9.5],[99,12,8.4],[110,8,8],[119,4,9],[129,0,9]];
 export const partAt=(z:number)=>.555-.25*(.81-z)+.045*Math.sin((.81-z)*3);
 const fringe=[[0,170],[.18,172],[.37,173],[.60,170],[.79,160],[.96,145],[1.09,135],[1.14,116],[1.21,91],[1.31,82],[1.42,85],[1.59,93],[1.75,88],[1.9,76],[2.1,67],[2.45,59],[Math.PI,56]];
-export function lipSeam(x:number){return 44.2+2.8*sq(x/27)+.044*x+.43*Math.cos(x/4)}
+export function lipSeam(x:number){return 44.2+1.05*sq(x/27)+.021*x+.38*Math.cos(x/4)-.33*g(Math.abs(x)-15,5)}
 export function portrait(theta:number,h:number):Point {
   const sin=Math.sin(theta),cos=Math.cos(theta),a=Math.abs(theta),face=step(1.55,1.24,a);
   const w=spline(skull,h,1),front=spline(skull,h,2),back=spline(skull,h,3),side=spline(skull,h,4);
@@ -45,16 +45,18 @@ export function portrait(theta:number,h:number):Point {
     const eye=110+.052*(x-31)+sin*1.2;
     const corner=lipSeam(X);
     z+=face*(
-      4.8*g(x-42,18)*g(h-90,14.5) - 1.26*g(x-52,13)*g(h-62,17)
-      -5.65*g(x-31,18)*g(h-eye,9.4) - 1.82*g(x-35,16)*g(h-101,4.9)
-      +5.1*g(x-25,19)*g(h-124-.05*x,6)+2*g(x,12)*g(h-125,14)
+      4.1*g(x-42,19)*g(h-90,17) - .78*g(x-52,13)*g(h-62,17)
+      -6.3*g(x-31,19)*g(h-eye,9.6) - 1.12*g(x-35,16)*g(h-101,4.9)
+      +1.13*g(x-31,15)*g(h-eye+5,2.3) - .83*g(x-31,16)*g(h-eye-7.3,1.9)
+      +5.42*g(x-26,21)*g(h-122-.05*x,6.5)+2*g(x,12)*g(h-125,14)
       +spline(dorsum,h,1)*g(x,spline(dorsum,h,2))
-      +8.7*g(x-12,6.7)*g(h-72,6.6)+1.3*g(x-4,5)*g(h-75,6)-2.9*g(x-18,3.1)*g(h-74,5)
-      -1.8*g(x,2.8)*g(h-60,6)+2*g(x-4.3,2.6)*g(h-57,6.8)
+      +10.45*g(x-14.15,5.32)*g(h-72.6,6.6)+1.02*g(x-4,5)*g(h-75,6)-2.45*g(x-19.6,2.9)*g(h-74,5)
+      -1.44*g(x-10,3.77)*g(h-68.45-.31*(x-10)+.051*sq(x-10),1.9)
+      +1.33*g(x,3.71)*g(h-66.2,4)-1.35*g(x,2.8)*g(h-60,6)+2*g(x-4.3,2.6)*g(h-57,6.8)
       -1.9*g(x-18-(68-h)*.44,3.4)*g(h-56,16)
-      +(4.55*g(h-corner-3.38,4.35)+5.55*g(h-corner+3.9,4.78)-2*g(h-corner,1.15))*g(x,19)
+      +(3.94*g(h-corner-2.9,3.84)+3.84*g(h-corner+3.5,4.3)-1.27*g(h-corner,1.12))*g(x,21)
       -2*g(x-25,5)*g(h-corner,4)-2.2*g(x,15)*g(h-31,4.9)
-      +1.3*g(x,19)*g(h-17,9) - .75*g(x,3.5)*g(h-17,5)
+      +2.32*g(x,21)*g(h-17,10) - .86*g(x,4)*g(h-17,5)
       +.86*sin*g(h-70,61));
     X+=.7*g(h-75,21)*g(x,13)*face;
     y+=.26*sin*g(h-99,40)+0.62*g(X-26,13)*g(h-46,11);
@@ -72,4 +74,11 @@ export function portrait(theta:number,h:number):Point {
   X+=extra*sin-3.2*lift*step(190,226,h);
   z+=extra*cos;
   return [X,y,z];
+}
+
+// Measured from the medial corner to the temple. A single contour
+// governs both eye surfaces and both moving lid margins in every pose.
+export function lidHeight(t:number,v:number) {
+  const opening=1-t*t;
+  return 110+1.43*t+opening*((v-.47)*8.02 - .96*t + v*.93*t*t);
 }

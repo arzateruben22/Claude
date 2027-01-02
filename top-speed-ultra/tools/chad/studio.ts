@@ -228,6 +228,12 @@ async function begin(){
     }}});
     return;
   }
+  // The optional close-up starts with the same quiet expression as
+  // the reference portraits. Preserve the full-body viewer defaults.
+  if(expression && level==='ultra' && document.querySelector('main[data-face]')){
+    head=true;glasses=false;lenses();
+    mood=MOODS.indexOf('smirk');expression.pose(MOODS[mood]);
+  }
   const controls=document.getElementById('tools')!;
   const repaint=()=>{
     const d=Math.min(2,devicePixelRatio);

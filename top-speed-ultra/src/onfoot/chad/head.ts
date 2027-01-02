@@ -4,7 +4,7 @@ import {mouth} from './face';
 import {groom} from './groom';
 import * as T from 'three';
 import {Surface,budget,type Level} from './mesh';
-import {portrait,tau,sq,type Point} from './sculpt';
+import {lidHeight,portrait,tau,sq,type Point} from './sculpt';
 import {maps,prepared} from './maps';
 
 function complexion(q:Level){
@@ -73,13 +73,13 @@ function ear(s:Surface,sd:number,q:Level) {
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
   if(q!=='far'){
-    s.oval('naris',[sd*9.1,68.8,94.14],[3.05,1.05,2.2],0x7b4d38,hi?12:7,hi?6:4,-.48);
+    // The nostril is recessed into the facial surface above the philtrum.
     const n=hi?24:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
       const t=2*u-1,x=sd*(31+14*t);
-      const y=110+1.32*t+((v-.45)*9.35)*(1-t*t);
-      const z=portrait(Math.asin(x/73),y)[2]+.4+2.9*(1-t*t)*Math.sin(Math.PI*v);
+      const y=lidHeight(t,v);
+      const z=portrait(Math.asin(x/73),y)[2]+.44+2.64*(1-t*t)*Math.sin(Math.PI*v);
       return [x,y,z];
     };
     const start=s.patch('eye',n,hi?10:6,socket,(u,v)=>{
@@ -98,7 +98,7 @@ function features(s:Surface,sd:number,q:Level) {
     if(hi)for(const top of [0,1]){
       const edge:Point[]=[];
       for(let i=0;i<=12;i++)edge.push(socket(i/12,top));
-      s.cord('lid',edge,1,top?1.24:.9,top?0x462619:0xbe8365,5);
+      s.cord('lid',edge,top?1.15:.46,top?1.12:.47,top?0x39221a:0x9e6048,5);
     }
   }
 }

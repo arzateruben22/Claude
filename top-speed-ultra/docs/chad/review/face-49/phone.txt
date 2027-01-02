@@ -1,0 +1,16 @@
+New head 3720290 bytes
+portrait [ 390, 844, 390, 844, 'Chad study · 42,634 triangles' ]
+frames [ 390, 844, 390, 844, 'Chad study · 44,810 triangles' ]
+landscape [ 667, 375, 667, 375, 'Chad study · 42,634 triangles' ]
+expression [ 667, 375, 667, 375, 'Chad study · 42,634 triangles' ]
+PASS offline portrait, glasses, landscape and expressions []
+
+Repeat using node tools/chad/turntable-check.mjs --face
+New head 3720290 bytes
+portrait Chad study · 42,634 triangles
+frames Chad study · 44,810 triangles
+landscape Chad study · 42,634 triangles
+expression Chad study · 42,634 triangles
+mouth Chad study · 42,634 triangles
+full Chad study · 42,634 triangles
+Exit 0. The two HTML builds were byte-identical.

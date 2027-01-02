@@ -3,6 +3,7 @@
 // a headless software renderer, where a single frame lasts several seconds.
 // --seat checks settled shoe clearance in portrait and landscape, then
 // returns to Idle to verify that the camera comes up with him.
+// --face checks the standalone close-up, glasses and expression controls.
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
@@ -11,9 +12,11 @@ import {resolve} from 'node:path';
 import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
 const seat=process.argv.includes('--seat'),settled=seat||process.argv.includes('--settled');
-const root=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--')) || 'tests/out/chad/turntable');
+const face=process.argv.includes('--face');
+assert(!(face&&settled),'Run the close-up separately from the movement checks');
+const root=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--')) || (face?'tests/out/chad/face-viewer':'tests/out/chad/turntable'));
 mkdirSync(root,{recursive:true});
-await studio(root,false);
+await studio(root,false,'studio.ts',face);
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
 try{
@@ -21,6 +24,7 @@ try{
   const page=await ctx.newPage(),errors=[],seen=[];
   page.setDefaultTimeout(180000);
   page.on('pageerror',e=>{console.error(String(e).slice(0,300));errors.push(String(e))});
+  if(face)page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))errors.push(r.url().slice(0,100))});
   page.on('console',m=>{if(m.type()==='error'){console.error(m.text().slice(0,260));errors.push(m.text())}});
   await page.goto(pathToFileURL(root+'/index.html').href);
   await page.waitForFunction(()=>window.__turntable&&window.__chadMaps===0);
@@ -80,7 +84,22 @@ try{
     assert(observed.clock>=wanted&&observed.frames>=Math.ceil(wanted/.05));
     console.log(name,'additional rendered frames',observed.frames);
   };
-  if(seat){
+  if(face){
+    const button=name=>page.getByRole('button',{name,exact:true});
+    const expectGlasses=async on=>assert.equal(await button('Glasses').getAttribute('aria-pressed'),String(on));
+    await expectGlasses(false);
+    assert(await button('smirk').isVisible());
+    await shot('portrait');
+    await tap('Glasses');await expectGlasses(true);await shot('frames');
+    assert.notEqual(seen[0].info,seen[1].info,'The visible mesh count must change');
+    await tap('Glasses');await expectGlasses(false);
+    await page.setViewportSize({width:667,height:375});
+    await shot('landscape');
+    assert.equal(seen[0].info,seen[2].info);
+    await tap('smirk');assert(await button('laugh').isVisible());await shot('expression');
+    await tap('Mouth · rest');assert(await button('Mouth · mbp').isVisible());await shot('mouth');
+    await tap('Full body');assert(await button('Face').isVisible());await shot('full');
+  }else if(seat){
     await tap('Sit');await allowMotion('Sit');await shot('sit');
     await page.setViewportSize({width:844,height:390});
     await shot('wide-sit');

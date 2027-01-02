@@ -2,7 +2,7 @@
 // mouth lining use the existing Portrait material and its plain UV island.
 import type * as THREE from 'three';
 import type {Surface, Level} from './mesh';
-import {g,lipSeam,portrait,step,tau} from './sculpt';
+import {g,lidHeight,lipSeam,portrait,step,tau} from './sculpt';
 
 export const MOODS=['calm','smirk','laugh','focus','annoyed','surprised','pain','tired'] as const;
 export const VISEMES=['rest','mbp','fv','th','dt','kg','ch','s','l','ah','ee','oh','oo'] as const;
@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,.94,.05,.65,1.04,1.2,.23,.21,.91,0],
+  smirk:    [0,1.26,0,.19,.77,.77,.12,.16,.918,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.55,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -36,6 +36,9 @@ const depth=[0,1.6,3.1,5.25,3.2,1.55,1.55,1.12,0];
 const paint=[0x622e25,0x481a16,0x954939,0x300f0d,0x2c110c,0xc6af95,0xe1d3bc,0x6b3127,0x562620];
 const square=(x:number)=>x*x;
 const aperture=(t:number)=>Math.max(0,1-t*t);
+// The upper lid travels further than the lower. Both arrive at the
+// same shallow arc between the two original corners of the eye.
+const closedLid=(t:number)=>110+1.43*t-1.19*aperture(t);
 
 // Split a single existing row at the lip seam. Both lip borders and the
 // receding lining have exactly the same end points, including in a profile.
@@ -175,25 +178,27 @@ export function attachFace(group:THREE.Group){
       lastV=viseme;lastS=s;
     }else if(!fresh&&lastBlink===close&&lastX===gx&&lastY===gy)return;
     if(fresh||lastBlink!==close||lastX!==gx||lastY!==gy){
-      const open=Math.max(.035,(1-close)*a[8]);
+      const open=Math.max(.012,(1-close)*a[8]);
       for(let eye=0;eye<eyes.length;eye++){
         const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?25:13;
         for(let i=r.start;i<r.end;i++){
           const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
-          const line=110+1.32*t-1.7*span;
+          const line=closedLid(t);
           const y=line+(1000*base[j+1]-line)*open;
           p[j+1]=y*.001;
           p[j+2]=base[j+2]-.0037*span*(1-open);
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=t*14*sign-3.8*gx,dy=y-110.35-2.3*gy;
-          const d=dx*dx+dy*dy,iris=step(37,26,d),pupil=step(7,3,d);
-          const shine=step(1.6,0,square(dx+1.52)+square(dy-1.68))*.76+.18*step(1.1,0,square(dx-1.8)+square(dy+.62));
-          const lit=.74+.26*step(3,-6,dy);
-          const steel=(.45+.55*step(30,15,d))*(1-.94*pupil);
-          c[j]=(.63*(1-iris)+.057*iris*steel)*lit+shine;
-          c[j+1]=(.53*(1-iris)+.127*iris*steel)*lit+shine;
-          c[j+2]=(.44*(1-iris)+.21*iris*steel)*lit+shine;
+          const dx=t*14*sign-3.8*gx,dy=y-110.34-2.3*gy;
+          const d=dx*dx+dy*dy,iris=step(37,29,d),pupil=step(7.6,3.8,d);
+          const shine=step(1.55,0,square(dx+1.2)+square(dy-1.38))*.86+.23*step(.95,0,square(dx-1.91)+square(dy+.68));
+          // The orbital rim shades the sclera and the top of the iris.
+          const lowerRim=step(.0,1.48,y-lidHeight(t,0));
+          const lit=(.27+.73*step(.46,3.14,lidHeight(t,1)-y))*(.25+.75*span)*(.68+.32*lowerRim);
+          const steel=(.19+.81*step(31,15,d))*(1-.96*pupil);
+          c[j]=(.44*(1-iris)+.084*iris*steel)*lit+shine;
+          c[j+1]=(.325*(1-iris)+.143*iris*steel)*lit+shine;
+          c[j+2]=(.29*(1-iris)+.228*iris*steel)*lit+shine;
         }
         for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];
@@ -202,7 +207,7 @@ export function attachFace(group:THREE.Group){
           for(let i=lid.start;i<lid.end+2;i++){
             const id=i<lid.end?Math.floor((i-lid.start)/ring):i===lid.end?0:12;
             const j=i*3,t=id/6-1;
-            p[j+1]=base[j+1]+.001*((side-.45)*9.35+1.7)*aperture(t)*(open-1);
+            p[j+1]=base[j+1]+.001*(lidHeight(t,side)-closedLid(t))*(open-1);
           }
         }
       }

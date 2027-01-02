@@ -579,3 +579,15 @@ NEXT. Verify the v17 ZIP, keep the v16 copy and hand the separate face work to t
 Verified tests/out/chad/OC-Ultra-Chad-v17.zip with 391 distinct entries and 69,003,513 bytes. SHA-256 is 53e755cd481162a4928f86b68cc6c6eed1a2780dae33c5fab7f5d23530a98e21. Every ZIP entry passed CRC and the five manifest digests matched. The updated page, both GLBs, new 12-second running film, older staged 30-second study and six sheets covering the entire new film are included. The Vite large chunk warning remains. I ended the supplemental queue after the packed-page check to hand off the requested face update. Its extra interruption pass did not complete. No new bend, host CPU or whole-cast result is claimed for this last timing change. The version 16 archive is unchanged.
 
 NEXT. The separate portrait pass can proceed from this pinned motion build. Keep the model opt-in and recheck the package after any further artwork changes.
+
+## Jan 1, 19:07 PT · Face only
+
+[Close-ups](review/face-49/comparison.png) · [Four-pass review and remaining differences](review/face-49/README.md)
+
+Matched the latest rooftop portrait more closely in the opt-in model. The brows and lids sit lower, the jaw is broader, the nose uses recessed shading and the mouth is less raised. Adjusted the blink to fit the new eye opening. Refined the curl and the stubble transition. Rebuilt the four maps and menu card. The standalone studio now accepts --face for a bare-faced close-up with working glasses, expression and mouth controls.
+
+The face, body, 12 silhouette pairs, skin and static cost checks passed. The largest outline difference was 1.200%. Ultra now has 44,810 triangles and four primitives with the glasses. Retro has 14,772 triangles and two primitives. TypeScript, the game build, single-file packaging and the six package fault checks passed. Vite still reports a large chunk. The offline HTML passed the touch check in 390 by 844 and 667 by 375 Chromium. Hardware, every venue and the whole movement suite were not retested for this portrait change.
+
+Verified all 23 files in tests/out/chad/face49/OC-Ultra-Chad-Face.zip against their originals including the 4,798,660-byte neutral GLB and the exact HTML tested. The ZIP has 11,147,667 bytes and SHA-256 14636474ceebebbe179df02b25191e3580394007cc37bc33cb4df64e02bd83b9. Version 17 is preserved and predates this face.
+
+NEXT. Check the hair part, temple shading and chin in moving light on a physical phone. Keep the current switch until the owner approves.
