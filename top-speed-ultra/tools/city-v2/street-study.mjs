@@ -81,6 +81,8 @@ window.view=(v,t,shrubs=true,seconds=0,motion=1)=>{
  b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'?{contents:readFileSync(path,'utf8'),loader:'text'}:undefined);
 }}]});
 const views={
+ hatch:[-7818.16,1.6,-8429.38,-7822.85,1.75,-8430.79],
+ hatchwalk:[-7816.37,1.69,-8424.09,-7822.83,1.9,-8430.61],
  passage:[-7856.81,1.52,-8484.65,-7841.68,1.42,-8484.88],
  gallery:[-7854.54,1.58,-8506.83,-7850.81,1.97,-8498.33],
  veranda:[-7898,1.55,-8430,-7909,2.8,-8436],

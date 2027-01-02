@@ -399,3 +399,13 @@ Completed the original golden-hour run on the comparison build. The [clip](works
 The production build through the first palm change passed and produced a 28,272,932 byte open-streets test copy. The new bark lighting build is separate. The ongoing repeat suite reproduced the baseline closed-state curb failure in anaheim-side-streets and label exception in anaheim-stubs. The open-state side-streets check passed.
 
 NEXT. Check the later build, inspect the counter study and repeat open and closed tests on the final source. Keep the Diamond night film, the remaining street survey and the device trials open.
+
+### 1 January 2027, 18:36 Pacific • Cometa side window
+
+Compared the [entrance at walking height](workshop/cometa-side.jpg) and the [close and distant views](workshop/cometa-hatch.jpg) at the same locations. The east end had a green rectangle opening onto turf. It now has a recessed service window, a shelf, a canopy and a proper paved approach. The small door window still has a thick dark band at noon and a purple reflection at night. The appearance checks use the isolated street scene. The hatch and hatchwalk views are available in street-study.
+
+The integrated pickup test passed 270 samples. Blocking the opening and shortening the shelf both failed as expected. The building suite checked 34,489 wall probes per tier, 271 style pairs, and 590 Ultra sill corners. The clearance suite passed 177,880 Ultra and 76,164 Retro road points plus 15 service paths and 21 approach rays per tier. The revised tile retains all 3,908 wet panels and its 12,808 triangles. Compared directly to the grain study the revision saves 216 upload bytes. The six closed shaders and the closed and Retro controls were unchanged. The total open delta from wall38, including the palms, is -4,101 bytes and +518 triangles.
+
+The preceding full build with the new tree lighting passed. Its owner copy with streets open is 28,273,665 bytes. The new pickup build and some original test repeats are still running. With streets open, the former side-streets, stubs and tapers checks passed. With streets closed, all three checks failed.
+
+NEXT. Check the completed production build and review this corner in motion. The second street, the rest of the survey, high-speed trials, soak and physical phone remain outstanding.

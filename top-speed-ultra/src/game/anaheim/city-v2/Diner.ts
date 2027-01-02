@@ -113,6 +113,62 @@ function pier(w:Wall,mid:number,ultra:boolean) {
   });
 }
 
+// A walk-up window in Cometa's east return. Cut both openings out of
+// the wall. The recessed glass sees the same room as the long panes.
+function pickup(w:Wall,end:number) {
+  const b=w.b, sand=0xdeb587, post=(u:number,y:number,h:number,d:number,t:number,color:number)=>
+    b.quad(color,w.X(u,d),y,w.Z(u,d),w.X(u,t),y,w.Z(u,t),w.X(u,t),h,w.Z(u,t),w.X(u,d),h,w.Z(u,d));
+  const shelf=(l:number,r:number,y:number,d:number,t:number,color:number)=>
+    b.quad(color,w.X(l,d),y,w.Z(l,d),w.X(l,t),y,w.Z(l,t),w.X(r,t),y,w.Z(r,t),w.X(r,d),y,w.Z(r,d));
+  for(const [l,r] of [[0,.53],[1.67,2.10],[4.54,end]])w.face(l,r,-.105,3.94,0,sand);
+  for(const [l,r] of [[.53,1.67],[2.10,4.54]]){
+    w.face(l,r,2.24,3.94,0,sand);
+    for(const u of [l,r])post(u,l<1?-.08:.98,2.24,-.12,.057,bronze);
+    shelf(l,r,2.24,-.12,.057,bronze);
+  }
+  w.face(2.10,4.54,-.105,.98,0,0xc25c38);
+  // Continue the skirt up to each jamb, leaving the doorway clear.
+  for(const [l,r] of [[0,.53],[1.67,w.width]]){
+    w.face(l,r,-.06,.48,.057,0x916149);
+    shelf(l,r,.48,0,.057,0xb5845d);
+  }
+  for(const u of [0,w.width])post(u,-.06,.48,0,.057,0x916149);
+  w.face(.53,1.67,-.087,1.34,-.12,enamel);
+  w.face(.53,1.67,2.04,2.24,-.12,enamel);
+  for(const u of [.53,1.53])w.face(u,u+.14,1.34,2.04,-.12,enamel);
+  w.pane(.67,1.53,1.34,2.04,0,15,true,true);
+  w.face(.59,1.61,-.065,.31,-.109,0xac967a);
+  w.face(1.46,1.51,.83,1.23,-.043,cream);
+  for(const y of [.85,1.21])shelf(1.46,1.51,y,-.12,-.043,bronze);
+  // Sliding sash and a folded metal counter with a deep return.
+  w.pane(2.10,4.54,.98,2.24,0,18,true,true);
+  w.face(3.24,3.30,.98,2.24,-.05,bronze);
+  w.face(2.10,4.54,2.16,2.24,-.045,bronze);
+  shelf(2.04,4.60,.98,-.12,.51,cream);
+  w.face(2.04,4.60,.87,.98,.51,enamel);
+  shelf(2.04,4.60,.87,0,.51,bronze);
+  for(const u of [2.04,4.60])post(u,.87,.98,0,.51,enamel);
+  // A slim upswept visor. Return the enamel around both tips.
+  w.face(.19,4.84,2.59,2.89,0,coral,1.06);
+  w.face(.19,4.84,2.43,2.73,0,0xa16638,1.06);
+  w.face(.19,4.84,2.73,2.89,1.06,coral);
+  b.code(1,2440);
+  for(const u of [.19,4.84]){
+    const p=(d:number,y:number)=>[w.X(u,d),y,w.Z(u,d)];
+    b.quad(cream,...p(0,2.43),...p(1.06,2.73),...p(1.06,2.89),...p(0,2.59));
+  }
+  w.face(.19,4.84,2.723,2.759,1.071,cream);
+  w.face(.27,4.76,2.671,2.713,.89,-0xffde97,1.035);
+  for(const u of [.34,4.69]){
+    // Fold each brace into an angle iron, from the wall to the soffit.
+    w.face(u-.036,u+.036,2.04,2.698,0,enamel,.922);
+    const x=u+(u<1 ? .036 : -.036), p=(d:number,y:number)=>[w.X(x,d),y,w.Z(x,d)];
+    b.quad(bronze,...p(0,2.04),...p(0,1.97),...p(.922,2.628),...p(.922,2.698));
+  }
+  b.pad(w.X(.84,1.02),w.Z(.84,1.02),9.17,2.42,w.a,0xc6a982);
+  b.uplight(10,24);
+}
+
 function windowRow(w:Wall,lo:number,hi:number,ultra:boolean) {
   const n=Math.max(1,Math.round((hi-lo)/3.15)), step=(hi-lo)/n, b=w.b;
   if(!ultra) {
@@ -141,7 +197,15 @@ function windowRow(w:Wall,lo:number,hi:number,ultra:boolean) {
       w.box(m,2.97,.17,.14,.068,.13,bronze);
       w.face(a+.09,r-.09,.563,.93,.003,0xa03222);
       w.face(a+.09,r-.09,.93,.99,.013,0xefb580);
-      w.box(m,2.53,.069,step,.055,.185,cream);
+      // Continuous transom. Keep the bay corners for lighting, omit
+      // the two buried caps where each pair of neighbouring bars met.
+      const d=-.0235,t=.1615,y=2.5025,h=2.5575;
+      w.face(a,r,y,h,t,cream);
+      w.face(r,a,y,h,d,cream);
+      const p=(u:number,q:number,k:number)=>[w.X(u,q),k,w.Z(u,q)];
+      b.quad(cream,...p(a,d,h),...p(a,t,h),...p(r,t,h),...p(r,d,h));
+      if(j===0)b.quad(cream,...p(a,d,y),...p(a,t,y),...p(a,t,h),...p(a,d,h));
+      if(j===n-1)b.quad(cream,...p(r,t,y),...p(r,d,y),...p(r,d,h),...p(r,t,h));
     }
   }
   for(let j=0;j<=n;j++){
@@ -196,16 +260,20 @@ export function diner(b:Batch,lot:Lot,ultra:boolean) {
     } else {
       if(j===0||j===7) {
         const s=Math.min(5,r*.25);
-        w.face(0,s,-.07,3.94,0,0xdeb587);w.face(r-s,r,-.07,3.94,0,0xdeb587);
+        if(j===0)pickup(w,s);
+        else w.face(0,s,-.07,3.94,0,0xdeb587);
+        w.face(r-s,r,-.07,3.94,0,0xdeb587);
       } else w.face(0,r,-.07,3.94,0,0xdeb587);
       b.tone(.7,.7,1,.84);
-      w.box(r*.5,.21,.002,r,.54,.11,0x916149);
+      if(j!==0)w.box(r*.5,.21,.002,r,.54,.11,0x916149);
       if(j===0||j===7){
         const s=Math.min(5,r*.25);
         windowRow(w,s,r-s,ultra);
         if(ultra) {
-          w.box(1.1,1.09,.07,1.04,2.2,.16,enamel);
-          w.box(1.4,1.04,.18,.17,.04,.1,cream);
+          if(j===7){
+            w.box(1.1,1.09,.07,1.04,2.2,.16,enamel);
+            w.box(1.4,1.04,.18,.17,.04,.1,cream);
+          }
           w.box(r-1,2.12,.08,.13,4.4,.19,bronze);
           w.box(r-1.8,1.39,.13,.54,.74,.25,0xb1a695);
           w.box(r-1.8,2.86,.082,.067,2.35,.09,0x8f7455);
@@ -215,7 +283,14 @@ export function diner(b:Batch,lot:Lot,ultra:boolean) {
   }
   roof(b,x,z,lot.h/10,ultra);
   // Two blades of the kitchen exhaust above the low roof.
-  b.box(x+7,4.77,z-7,2.18,1.15,1.32,0,0xa69e8d);
+  // The lid overlaps the case by 2 cm. Only the four sides are visible.
+  if(ultra) {
+    const v=[[5.91,-7.66],[5.91,-6.34],[8.09,-6.34],[8.09,-7.66]];
+    for(let i=0;i<4;i++){
+      const [a,c]=v[i],[d,e]=v[(i+1)%4];
+      b.quad(0xa69e8d,x+a,4.195,z+c,x+d,4.195,z+e,x+d,5.345,z+e,x+a,5.345,z+c);
+    }
+  } else b.box(x+7,4.77,z-7,2.18,1.15,1.32,0,0xa69e8d);
   b.box(x+7,5.37,z-7,2.32,.09,1.49,0,0x776d58);
   const bx=x-20.5,bz=z+.78;
   blade(b,bx,bz,ultra);
