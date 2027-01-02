@@ -487,3 +487,11 @@ NEXT. Verify the former crop, both seated orientations and the return to standin
 Re-rendered the full figure at four angles and the head at each of the four detail levels. I compared the older driver and new neutral one from the same camera and checked the portrait with and without the dark frames. Chad is recognizable from the brow line, low side part and silhouette. The stubble looks like individual marks. The body and face have adult proportions. The front pose holds a small smile. The jacket has a firm edge in the profile, though the neutral sleeves are quite straight. The timed controls show the separate moving poses. The five concerns are broad hair locks, angular eye openings, straight neutral wrists, lack of back-panel contrast and simplified fingers at the far level.
 
 NEXT. Check both orientations after the interactive seated-lens correction and test the packaged game after Vite finishes.
+
+## Jan 1, 17:14 PT · Production and seated framing
+
+The full build passed on the current game code. The levels step, TypeScript, 1,007 Vite modules and single-file packer all completed. Large chunks produced a warning. The new static production check parsed the three script sections and found the opt-in model and foot and lamp calls. The five WebPs are byte-for-byte the shipped sources. The test rejected an altered portrait and removed actor request. The existing seated skirt test resumed after the build. No row has finished at this point.
+
+The portrait seat test read zero pixels below the earlier shoes. With the camera following his actual hip height the same test measured 45 pixels below the shoes when seated in portrait and 29 in landscape. It returned to the normal 18 pixels after a tap on Idle. I reviewed the three new images. His face, thick frames, hair part, stubble and adult proportions read as the same Chad. The sleeves sit naturally at the elbow, although the pose keeps his hands raised momentarily when he stands. The five open concerns are the lack of a physical chair in the study, the tilted palms on rising, the wide shoulders from a low camera, the soft knee break and the separate in-car contact.
+
+NEXT. Compare the newly generated stride frames with the paired film after the lens-only change. Save the validated kit and account for the continuing seated skirt run.

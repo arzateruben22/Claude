@@ -382,3 +382,30 @@ The separate `luna-markup.mjs` check still fails the original `26 · 170 cm Lock
 The frozen neutral body uses the original 24-degree lens, 464 × 870 pixels per angle, at 5.07 m. The four binding poses let the arm length and shoulder breadth be compared directly. The old and current head comparison uses the same 1.344 m camera distance for both faces. The separate four-level and eyewear studies use their own closer lenses. The portrait pose has a slight smirk. No facial shapes or joints were changed between its glasses and no-glasses images.
 
 These stills are useful for comparing geometry. Use the chest-height studio and film to see his actual resting posture, wrist bend and stride. At the very lowest level the hand is a single simplified shape and the shoes and shoulders show their facets. The closer levels keep the separate fingers and the stubble.
+
+## January 1 · Seated camera in the standalone viewer
+
+[Original seated crop](review/fit/Seat-before.png) · [Corrected portrait](review/fit/Seat.png) · [Corrected landscape](review/fit/Seat-wide.png) · [Standing again](review/fit/Seat-rise.png)
+
+The first 19-state pass waited for actual rendered frames. I reviewed each image. The 34-frame sit showed a problem in portrait. Both shoes touched the lower edge of the canvas. In the standalone page the camera now follows up to 19 cm of the seated hip drop, easing to the usual view as he rises. No game camera or recorded walk camera was adjusted.
+
+| Touch state | Size | Bottom clearance |
+| --- | --- | ---: |
+| Earlier sit | 390 × 844 | 0 px |
+| Revised sit | 390 × 844 | 45 px |
+| Revised sit | 844 × 390 | 29 px |
+| After tapping Idle | 844 × 390 | 18 px |
+
+The last image shows the shoes back at the original standing margin. His hands are still settling. The viewer shows the seated animation in isolation, without a chair. This test measures framing and cannot verify a seat in the car.
+
+```sh
+node tools/chad/turntable-check.mjs tests/out/chad/seat25 --seat --before=docs/chad/review/fit/Seat-before.png
+```
+
+The game's updated production build completed successfully with levels, TypeScript, 1,007 transformed Vite modules and the single-file packer. Vite warned that some chunks exceed 4,000 kB after minification. The packer reported 12,402 KB of JavaScript plus 31 chunks of 14,350 KB collectively, 499.6 KB CSS and 14,929.1 KB of inlined images. Those are whole-game figures.
+
+The production package check parsed all three script sections. The optional driver registration, lazy load, memory fallback, final footstep and lamp contact hooks were present. Five shipped WebPs matched their source bytes, including the 13,252-byte card, for 1,242,434 bytes in total. The in-memory negative controls removed the lazy request and changed one byte of the portrait. Both faults were detected. Node emitted its standard experimental VM module warning. This static check validates the package contents. It cannot measure first selection time on a phone.
+
+```sh
+node --experimental-vm-modules tools/chad/package-check.mjs --self-test
+```

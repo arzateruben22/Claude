@@ -111,7 +111,16 @@ function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
     const b=model.getObjectByName('head')!;
     look.set(0,.069,.027).applyMatrix4(b.matrixWorld);
   }else if(headOnly)look.copy(focus).applyAxisAngle(axis.set(0,1,0),angle);
-  else look.set(0,.94,0);
+  else {
+    look.set(0,.94,0);
+    // As the hips descend, the seated toes reach towards the lens.
+    // Follow the physical drop so the camera eases back up on standing.
+    // Keep the fixed measurement cameras and the walking lens unchanged.
+    if(!capture&&!original&&actor?.seated?.()){
+      const height=model.getObjectByName('hips')!.getWorldPosition(focus).y;
+      look.y-=.19*(1-THREE.MathUtils.smoothstep(height,.59,.88));
+    }
+  }
   const distance=headOnly?scale*3.36*Math.max(1,.84/camera.aspect):5.07*Math.max(1,.52/camera.aspect);
   // Keep the original measurement camera available for A/B comparisons.
   // The portable page opens at a standing observer's chest height instead
