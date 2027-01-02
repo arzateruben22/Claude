@@ -6,7 +6,7 @@
 <title>Layover Barbers, Fullerton: next open chair and times today</title>
 <meta name="description" content="See who’s free today and take the time, with the price before you book. Four barbers across from the station in Fullerton.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#C6C9CC">
+<meta name="theme-color" content="#0E0907">
 <link rel="icon" href="img/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,7 +17,7 @@
 document.documentElement.className = "js";
 /* A press before the page’s scripts are in is kept, and honored the moment they are: the button and the cut. */
 addEventListener("click", function (event) {
-  var one = !window.chairHeard && event.target.closest && event.target.closest("#take, #desk-take, #for");
+  var one = !window.chairHeard && event.target.closest && event.target.closest("#take, #for");
   if (!one) return;
   if (window.pressed) window.pressed.classList.remove("is-wanted");
   window.pressed = one;
@@ -32,104 +32,77 @@ addEventListener("click", function (event) {
 <script defer src="shared.js"></script>
 <script defer src="sheets.js"></script>
 <script defer src="app.js"></script>
-<script defer src="room.js"></script>
+<script defer src="stage.js"></script>
 </head>
 <body>
 <div class="page">
-  <header class="open" id="top">
-    <div class="shop" id="shop">
-      <div class="shop__frame" id="frame">
-        <img class="shop__still js-only" id="still" src="img/shop-0800.webp" width="1920" height="1024" fetchpriority="high" alt="A barbershop with four red chairs, cocoa tile and a clock. The sun throws the name on the window across the floor.">
-        <noscript><img class="shop__still" src="img/shop-1100.webp" width="1920" height="1024" alt="A barbershop with four red chairs, cocoa tile and a clock. The sun throws the name on the window across the floor."></noscript>
-        <video class="shop__film" id="film" muted playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>
-        <span class="lamps js-only" id="lamps" aria-hidden="true"></span>
-        <svg class="shop__clock js-only" viewBox="-100 -100 200 200" aria-hidden="true"><path id="hand-hour" d="M-5 16h10l-1.500-66h-7z"/><path id="hand-minute" d="M-3.500 20h7l-1-100h-5z"/><circle r="6"/></svg>
-        <div class="js-only" id="chairs"></div>
+  <div class="stage" id="stage">
+    <img class="stage__still" id="still" src="img/stage-dark.webp" width="1890" height="832" fetchpriority="high" alt="Four oxblood barber chairs in a dark shop, each with a mirror, its barber’s name on the wall and a lamp over it.">
+    <noscript><img class="stage__still stage__still--lit" src="img/stage-lit.webp" width="1890" height="832" alt=""></noscript>
+    <canvas class="stage__light js-only" id="light" aria-hidden="true"></canvas>
+    <div class="stage__view js-only" id="view"></div>
+    <div class="stage__words js-only" id="words"></div>
+
+    <header class="bar" id="bar">
+      <h1>Layover<span class="vh"> Barbers, Fullerton</span></h1>
+      <nav aria-label="On this page">
+        <a href="#prices">Prices</a>
+        <a href="#find">Find us</a>
+        <a href="account.html">Your visits</a>
+      </nav>
+    </header>
+
+    <section class="panel js-only" aria-labelledby="when">
+      <div class="panel__in" id="panel">
+        <h2 class="vh" id="when" tabindex="-1">Next open chair, today</h2>
+        <div class="ask">
+          <button type="button" class="ask__one" id="for" aria-haspopup="dialog"><span id="for-what">Haircut, 40 min</span></button>
+          <button type="button" class="ask__one ask__day" id="day-open" aria-haspopup="dialog" aria-label="Pick another day"><span id="day-what">Today</span></button>
+          <div class="days">
+            <div class="days__tabs" role="tablist" aria-label="Day" id="tabs"><button type="button" class="day-tab" role="tab" aria-selected="true">Today</button></div>
+            <button type="button" class="day-tab" id="more" aria-haspopup="dialog"><span id="more-what">Calendar</span></button>
+          </div>
+        </div>
+        <div class="crew" id="crew" role="radiogroup" aria-label="Barber"><span class="crew__one">Anyone</span><span class="crew__one">Manny</span><span class="crew__one">Dre</span><span class="crew__one">Marisol</span><span class="crew__one">Jun</span></div>
+        <div class="dial is-empty" id="dial"></div>
+        <div class="say">
+          <p id="note" hidden></p>
+          <button type="button" class="text-button" id="usual" hidden></button>
+          <button type="button" class="text-button" id="back" hidden></button>
+        </div>
+        <div class="buy">
+          <p class="buy__cost" id="cost">$38</p>
+          <button type="button" class="button" id="take">Take the next open chair</button>
+        </div>
       </div>
-      <div class="shop__bar">
-        <h1>Layover<span class="vh"> Barbers, Fullerton</span></h1>
-        <nav aria-label="On this page">
-          <a href="#prices">Prices</a>
-          <a href="#find">Find us</a>
-          <a href="account.html">Your visits</a>
-        </nav>
-      </div>
-    </div>
-    <div class="desk js-only" id="desk">
-      <div class="rail" id="rail" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="480" aria-valuemax="1140" aria-valuenow="480">
-        <div class="rail__line" id="rail-line"></div>
-        <span class="rail__stop" id="rail-stop"></span>
-      </div>
-      <div class="desk__time">
-        <p class="desk__top"><span id="desk-when">Next open chair</span> <button type="button" class="text-button" id="desk-for" aria-haspopup="dialog" aria-label="Change the cut">Haircut, 40 min</button></p>
-        <p class="time" id="desk-time"><span class="time__hold" aria-hidden="true"></span></p>
-      </div>
-      <div class="desk__who">
-        <p id="desk-who">Haircut $38. Out in 40&nbsp;minutes.</p>
-        <div class="crew" id="crew" role="radiogroup" aria-label="Barber"></div>
-      </div>
-      <button type="button" class="button desk__take" id="desk-take">Take it</button>
-    </div>
-    <p class="demo">Demo site: sample shop, prices, hours and openings. The room is a 3D model, lit by the sun over Fullerton on December 22. The four chairs, the counter and the card are generated pictures.</p>
-  </header>
+      <script>
+      /* The cut and the price above are a copy of shop.js. A device that was here before has them as the shop last had
+         them (keepFirst in shared.js), and they go in before the first frame. */
+      try {
+        JSON.parse(localStorage.getItem("timetable:first")).forEach(function (text, i) {
+          if (typeof text === "string" && i < 2) document.getElementById(i ? "cost" : "for-what").textContent = text;
+        });
+      } catch (err) { /* a first visit, or a browser that keeps nothing */ }
+      </script>
+      <p class="vh" id="live" aria-live="polite"></p>
+    </section>
+  </div>
 
   <main>
     <section class="call no-js">
       <h2>Call <a href="tel:+17145550142">(714) 555-0142</a> and we’ll tell you who’s free.</h2>
     </section>
 
-    <section class="hero js-only" id="hero" aria-labelledby="day-h">
-      <div class="pickday">
-        <h2 id="day-h">Every chair, today</h2>
-        <p class="where__open" id="open-now"></p>
-        <div class="days" id="days">
-          <div class="days__tabs" role="tablist" aria-label="Day" id="tabs"><button type="button" class="day-tab" role="tab" aria-selected="true">Today</button></div>
-          <button type="button" class="day-tab" id="more" aria-haspopup="dialog">More</button>
-        </div>
-        <div class="ask">
-          <button type="button" class="ask__one" id="for" aria-haspopup="dialog">For <b id="for-what">Haircut, 40 min</b></button>
-          <span class="ask__one ask__by"><label for="by">Out by</label> <b id="by-what" aria-hidden="true">any time</b><select id="by" disabled><option value="">any time</option></select></span>
-        </div>
-      </div>
-      <div class="day" id="day">
-        <div class="line" style="--c:#8A5318;--i:0"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Manny</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#46525E;--i:1"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Dre</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#7E1F24;--i:2"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Marisol</b><span>$38</span></p><div class="line__times"></div></div>
-        <div class="line" style="--c:#5A3424;--i:3"><span class="line__pic" aria-hidden="true"></span><p class="line__who"><b>Jun</b><span>$30</span></p><div class="line__times"></div></div>
-      </div>
-      <div class="bar" id="block">
-        <div class="bar__when">
-          <h3 id="when" tabindex="-1">Next open chair</h3>
-          <p class="time" id="time"><span class="time__hold" aria-hidden="true"></span></p>
-        </div>
-        <div class="bar__who">
-          <p class="who" id="who">Haircut $38. Out in 40&nbsp;minutes.</p>
-          <button type="button" class="text-button" id="back" hidden>Back to the first chair</button>
-          <button type="button" class="text-button usual" id="usual" hidden></button>
-        </div>
-        <button type="button" class="button" id="take">Take the next open chair</button>
-      </div>
-      <script>
-      /* The words and the prices above are a copy of shop.js. A device that was here before has them as the shop last
-         published them (keepFirst in shared.js), and they go in before the first frame. */
-      try {
-        JSON.parse(localStorage.getItem("timetable:first")).forEach(function (text, i, all) {
-          var prices = document.querySelectorAll("#day .line__who span");
-          if (all.length !== prices.length + 1 || typeof text !== "string") return;
-          (i ? prices[i - 1] : document.getElementById("who")).textContent = text;
-          if (!i) document.getElementById("desk-who").textContent = text;
-        });
-      } catch (err) { /* a first visit, or a browser that keeps nothing */ }
-      </script>
-      <div class="under">
-        <p><span id="key"></span> <span id="sample">Sample openings.</span> <span id="notes">Jun is an apprentice. Lower price, and no haircuts with a beard yet.</span></p>
-        <p class="under__watch"><span id="watch-words">Nothing that works? We’ll email you if something opens.</span> <button type="button" class="text-button" id="watch">Watch today</button></p>
-      </div>
-      <p class="vh" id="live" aria-live="polite"></p>
+    <section class="under js-only" aria-label="Good to know">
+      <p class="under__open" id="open-now"></p>
+      <p class="under__by"><label for="by">Train to catch? Out by</label> <b id="by-what" aria-hidden="true">any time</b><select id="by" disabled><option value="">any time</option></select></p>
+      <p class="under__watch"><span id="watch-words">Nothing that works? We’ll email you if something opens.</span> <button type="button" class="text-button" id="watch">Watch today</button></p>
+      <p class="under__notes"><span id="notes">Jun is an apprentice. Lower price, and no haircuts with a beard yet.</span></p>
+      <p class="demo">Demo site: sample shop, prices, hours and openings. The pictures are generated.</p>
     </section>
 
     <section class="prices" id="prices" aria-labelledby="prices-h">
-      <img class="prices__pic" src="img/counter.webp" srcset="img/counter-750.webp 750w, img/counter.webp 1122w" sizes="(min-width: 60rem) 40vw, 100vw" width="1122" height="1402" loading="lazy" alt="The walnut counter in low sun: a red clipper, scissors, a brush, a comb and a jar of combs in blue.">
+      <img class="prices__pic lights" src="img/counter.webp" srcset="img/counter-750.webp 750w, img/counter.webp 1122w" sizes="(min-width: 60rem) 40vw, 100vw" width="1122" height="1402" loading="lazy" alt="The walnut counter in low sun: a red clipper, scissors, a brush, a comb and a jar of combs in blue.">
       <div class="prices__list">
       <h2 id="prices-h">Prices</h2>
       <p class="lead js-only">Tap one to see who’s free.</p>
@@ -139,28 +112,28 @@ addEventListener("click", function (event) {
           <p class="svc__price"><span data-fill="price">$38</span></p>
           <p class="svc__about"><span data-fill="desc">Any cut, clippers or scissors. Neck shaved, styled.</span> <span class="svc__time" data-fill="minutes">40 min</span></p>
           <p class="svc__own" data-fill="own">$30 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="haircut"><span class="vh">See times for Haircut</span></a>
+          <a class="svc__go js-only" href="#stage" data-see="haircut"><span class="vh">See times for Haircut</span></a>
         </li>
         <li class="svc" data-service="haircut-beard">
           <h3 class="svc__name" data-fill="name">Haircut and beard</h3>
           <p class="svc__price"><span data-fill="price">$55</span></p>
           <p class="svc__about"><span data-fill="desc">The haircut, plus the beard shaped and lined.</span> <span class="svc__time" data-fill="minutes">1 hour</span></p>
           <p class="svc__own" data-fill="own"></p>
-          <a class="svc__go js-only" href="#hero" data-see="haircut-beard"><span class="vh">See times for Haircut and beard</span></a>
+          <a class="svc__go js-only" href="#stage" data-see="haircut-beard"><span class="vh">See times for Haircut and beard</span></a>
         </li>
         <li class="svc" data-service="kids">
           <h3 class="svc__name" data-fill="name">Kids, 12 and under</h3>
           <p class="svc__price"><span data-fill="price">$28</span></p>
           <p class="svc__about"><span data-fill="desc">Haircut for kids, clippers or scissors.</span> <span class="svc__time" data-fill="minutes">40 min</span></p>
           <p class="svc__own" data-fill="own">$22 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="kids"><span class="vh">See times for Kids, 12 and under</span></a>
+          <a class="svc__go js-only" href="#stage" data-see="kids"><span class="vh">See times for Kids, 12 and under</span></a>
         </li>
         <li class="svc" data-service="beard">
           <h3 class="svc__name" data-fill="name">Beard</h3>
           <p class="svc__price"><span data-fill="price">$22</span></p>
           <p class="svc__about"><span data-fill="desc">Shaped, lined, hot towel.</span> <span class="svc__time" data-fill="minutes">20 min</span></p>
           <p class="svc__own" data-fill="own">$16 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="beard"><span class="vh">See times for Beard</span></a>
+          <a class="svc__go js-only" href="#stage" data-see="beard"><span class="vh">See times for Beard</span></a>
         </li>
       </ul>
       <p class="extras" id="extras">Add to a cut: wash first, $8 and 20 min. Design, $15 and 20 min. Hot towel, $5 and no extra time.</p>
@@ -172,20 +145,20 @@ addEventListener("click", function (event) {
       <p class="lead js-only">Tap a name to see their next openings.</p>
       <table class="map" role="table" aria-labelledby="week-h">
         <tbody role="rowgroup">
-          <tr role="row"><td role="cell"></td><th role="columnheader" scope="col" style="--c:#8A5318"><span>Manny</span></th><th role="columnheader" scope="col" style="--c:#46525E"><span>Dre</span></th><th role="columnheader" scope="col" style="--c:#7E1F24"><span>Marisol</span></th><th role="columnheader" scope="col" style="--c:#5A3424"><span>Jun</span></th></tr>
-          <tr role="row" data-dow="2"><th role="rowheader" scope="row"><abbr title="Tuesday">Tue</abbr></th><td role="cell" class="on first" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on first" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on first" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
-          <tr role="row" data-dow="3"><th role="rowheader" scope="row"><abbr title="Wednesday">Wed</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on last" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
-          <tr role="row" data-dow="4"><th role="rowheader" scope="row"><abbr title="Thursday">Thu</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" data-who="Marisol">Off</td><td role="cell" class="on" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
-          <tr role="row" data-dow="5"><th role="rowheader" scope="row"><abbr title="Friday">Fri</abbr></th><td role="cell" class="on" data-who="Manny" style="--c:#8A5318">8 to 4</td><td role="cell" class="on" data-who="Dre" style="--c:#46525E">11 to 7</td><td role="cell" class="on first" data-who="Marisol" style="--c:#7E1F24">11 to 7</td><td role="cell" class="on last" data-who="Jun" style="--c:#5A3424">12 to 7</td></tr>
-          <tr role="row" data-dow="6"><th role="rowheader" scope="row"><abbr title="Saturday">Sat</abbr></th><td role="cell" class="on last" data-who="Manny" style="--c:#8A5318">8 to 5</td><td role="cell" class="on last" data-who="Dre" style="--c:#46525E">8 to 5</td><td role="cell" class="on" data-who="Marisol" style="--c:#7E1F24">8 to 5</td><td role="cell" data-who="Jun">Off</td></tr>
-          <tr role="row" data-dow="0"><th role="rowheader" scope="row"><abbr title="Sunday">Sun</abbr></th><td role="cell" data-who="Manny">Off</td><td role="cell" data-who="Dre">Off</td><td role="cell" class="on last" data-who="Marisol" style="--c:#7E1F24">10 to 3</td><td role="cell" class="on first last" data-who="Jun" style="--c:#5A3424">10 to 3</td></tr>
+          <tr role="row"><td role="cell"></td><th role="columnheader" scope="col"><span>Manny</span></th><th role="columnheader" scope="col"><span>Dre</span></th><th role="columnheader" scope="col"><span>Marisol</span></th><th role="columnheader" scope="col"><span>Jun</span></th></tr>
+          <tr role="row" data-dow="2"><th role="rowheader" scope="row"><abbr title="Tuesday">Tue</abbr></th><td role="cell" class="on first" data-who="Manny">8 to 4</td><td role="cell" class="on first" data-who="Dre">11 to 7</td><td role="cell" class="on first" data-who="Marisol">11 to 7</td><td role="cell" class="on first" data-who="Jun">12 to 7</td></tr>
+          <tr role="row" data-dow="3"><th role="rowheader" scope="row"><abbr title="Wednesday">Wed</abbr></th><td role="cell" class="on" data-who="Manny">8 to 4</td><td role="cell" class="on" data-who="Dre">11 to 7</td><td role="cell" class="on last" data-who="Marisol">11 to 7</td><td role="cell" class="on" data-who="Jun">12 to 7</td></tr>
+          <tr role="row" data-dow="4"><th role="rowheader" scope="row"><abbr title="Thursday">Thu</abbr></th><td role="cell" class="on" data-who="Manny">8 to 4</td><td role="cell" class="on" data-who="Dre">11 to 7</td><td role="cell" data-who="Marisol">Off</td><td role="cell" class="on" data-who="Jun">12 to 7</td></tr>
+          <tr role="row" data-dow="5"><th role="rowheader" scope="row"><abbr title="Friday">Fri</abbr></th><td role="cell" class="on" data-who="Manny">8 to 4</td><td role="cell" class="on" data-who="Dre">11 to 7</td><td role="cell" class="on first" data-who="Marisol">11 to 7</td><td role="cell" class="on last" data-who="Jun">12 to 7</td></tr>
+          <tr role="row" data-dow="6"><th role="rowheader" scope="row"><abbr title="Saturday">Sat</abbr></th><td role="cell" class="on last" data-who="Manny">8 to 5</td><td role="cell" class="on last" data-who="Dre">8 to 5</td><td role="cell" class="on" data-who="Marisol">8 to 5</td><td role="cell" data-who="Jun">Off</td></tr>
+          <tr role="row" data-dow="0"><th role="rowheader" scope="row"><abbr title="Sunday">Sun</abbr></th><td role="cell" data-who="Manny">Off</td><td role="cell" data-who="Dre">Off</td><td role="cell" class="on last" data-who="Marisol">10 to 3</td><td role="cell" class="on first last" data-who="Jun">10 to 3</td></tr>
           <tr role="row" data-dow="1"><th role="rowheader" scope="row"><abbr title="Monday">Mon</abbr></th><td role="cell" class="shut" colspan="4">Closed</td></tr>
         </tbody>
       </table>
     </section>
 
     <section class="ahead" id="ahead" aria-labelledby="ahead-h">
-      <img class="ahead__pic" src="img/card.webp" srcset="img/card-750.webp 750w, img/card.webp 1536w" sizes="(min-width: 60rem) 50vw, 100vw" width="1536" height="1024" loading="lazy" alt="A Layover card with five circles, two of them punched.">
+      <img class="ahead__pic lights" src="img/card.webp" srcset="img/card-750.webp 750w, img/card.webp 1536w" sizes="(min-width: 60rem) 50vw, 100vw" width="1536" height="1024" loading="lazy" alt="A Layover card with five circles, two of them punched.">
       <div class="ahead__one">
         <h2 id="ahead-h">Five cuts, paid ahead</h2>
         <p id="pack-words">Five haircuts for $170 instead of $190. Any barber, no expiry. Sign in when you book and each cut comes off your count.</p>
@@ -198,7 +171,7 @@ addEventListener("click", function (event) {
     </section>
 
     <section class="find" id="find" aria-labelledby="find-h">
-      <img class="find__pic" src="img/front.webp" srcset="img/front-960.webp 960w, img/front.webp 2400w" sizes="(min-width: 60rem) 100vw, 180vw" width="2400" height="1080" loading="lazy" alt="The shop from across the street at dusk, its name on the lit window.">
+      <img class="find__pic lights" src="img/front.webp" srcset="img/front-960.webp 960w, img/front.webp 2400w" sizes="(min-width: 60rem) 100vw, 180vw" width="2400" height="1080" loading="lazy" alt="The shop from across the street at night: its name in black and gold on the lit window, the red chairs behind it.">
       <h2 id="find-h">Find us</h2>
       <div class="find__where">
         <p class="big">118 Sample Street, Fullerton.</p>
@@ -222,6 +195,7 @@ addEventListener("click", function (event) {
   </main>
 
   <footer class="foot">
+    <p class="foot__name" aria-hidden="true">Layover</p>
     <a href="account.html">Your visits</a>
     <p class="demo">Demo site: sample shop, prices, hours and address</p>
     <a href="owner.html">Owner</a>

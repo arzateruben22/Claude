@@ -12,11 +12,10 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 - `bigTime`: The time in big figures: what a screen reader says, the digits one by one, and AM or PM.
 - `MINE`: So that someone who booked yesterday finds it today without the email: when, who with and the key of its link. No name, no email. A visit leaves the list when it is over, canceled, or the shop does not know it any more. A signed-in client's next visits are kept too, wherever they were booked (theirs: true), until they sign out.
 - `packWords`: "Five haircuts for $170 instead of $190. Any barber, no expiry."
-- `holdWords`: "Haircut $38. Out in 40 minutes.": the line under the block before a time is known.
-- `first`: index.html has that line and the prices under the names written out, so that the first frame is whole. They are a copy, and the owner can change a price in the console. So the device keeps them as they are now, and the few lines after the names in index.html put them in before the next first frame. owner.html keeps them too, the moment a price goes on the site.
+- `first`: index.html has the first cut and the prices written out, so that the first frame is whole. They are a copy, and the owner can change a price in the console. So the device keeps them as they are now, and the few lines after the names in index.html put them in before the next first frame. owner.html keeps them too, the moment a price goes on the site.
 - `fetched`: The other page is fetched the moment a finger goes down on a link to it, so that it is there when the finger lifts.
 - `makeSheet`: One dialog for everything that opens over the page. The phone’s Back button undoes the last step and then closes it, like Close and Escape do. backTo() is where the keyboard goes when what opened it is gone.
-- `opts`: fill(dialog) puts it together. more: { carry: an element whose time moves into the heading, closed() }
+- `opts`: fill(dialog) puts it together. more: { closed() }
 - `back`: A step further inside the same sheet. undo() puts the one before back.
 - `back`: Back to its first step, without undoing the others one by one.
 - `check`: True when every field with a rule passes. If not, the first one that does not gets the keyboard.
@@ -30,9 +29,16 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 - `directions`: A made-up street has no map: the demo leads to the address on this site.
 - `mailLine`: There is no email in a demo, so the page hands over the link that would have been in it.
 
-## room.js
+## stage.js
 
-- The file: The room at the top. The film is sought and never played: a frame for every five minutes, a keyframe every fourth. Until it is in, and where it can not be played, there is a picture for each hour. The rail stops only at times someone can have.
+- The file: The picture at the top. One photograph of the four chairs in daylight, relit in a fragment shader: what each lamp throws on the wall, the counter and the leather, its glow, the light the window gives by the hour of the time that is chosen, and the street in the mirrors. The words in the mirrors are real text in `#words`, a layer the size of the photograph that follows the camera, so they can be read, selected and pressed. Everything is measured in pixels of the photograph (1890 x 832).
+- `aim`: Where the camera stands for a chair. On a wide screen all four are in view and it only leans towards the one that was picked; on a phone one mirror fills the width. The lamps stay under the bar and the headrest over the controls, whatever the height.
+- `closer`: While a sheet is open the camera goes up to the mirror, in the part of the screen the sheet leaves free.
+- `sky`: How high the sun stands over Fullerton at that minute of that day, and the light that makes: day, the low sun, dusk, the street lamps.
+- `tick`: Draws only while something moves. At rest nothing is drawn and the battery is left alone.
+- Lamps flicker on, as old ones do. With reduced motion they are simply on, the camera cuts, and nothing leans with the pointer.
+- `webglcontextlost`: The phone took the graphics card back: the still picture with all lamps on takes its place.
+- A sheet over a canvas: some browsers leave out the part of the canvas that a solid sheet hides and then take out the wrong part. So an open sheet is .999 opaque (page.css).
 
 ## sheets.js
 
@@ -55,7 +61,12 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 
 ## app.js
 
-- The file: The page: the days, the block, the diagram, and the lists under them. Everything the visitor has chosen is in one object, `choice`. What the shop answered for it is in `seen`. paint() draws the first screen from those two and from nothing else, so nothing of an earlier choice can stay behind. A stop is only ever drawn from an opening the core returned. sheets.js has what opens over the page.
+- The file: The page: the days, the names, the dial, the button, and the lists under them. Everything the visitor has chosen is in one object, `choice`. What the shop answered for it is in `seen`. paint() draws the first screen from those two and from nothing else, so nothing of an earlier choice can stay behind. A time is only ever drawn from an opening the core returned. sheets.js has what opens over the page.
+- `who`: choice.who is null for anyone, or one barber. With anyone, the dial has every time at least one chair has, and the lamps say which; with one barber it has theirs.
+- `slotAt`: The dial stops at a time, not at a chair. It keeps the chair you were at when that one is free then, or takes the free one nearest to it.
+- `paintDial`, `roll`: A row that scrolls, with the time in the middle taken: a thumb, a wheel, a mouse that drags it, the arrow keys. What a finger does is heard when the row rests, so that a long pull is one choice.
+- `board`: What the four mirrors say, for stage.js: the time taken, who is free then too, when the others are next free, and why one is not.
+- `topWords`: The small line over the time: "Free in 20 min", "Next opening", "You’re booked".
 - `ask`: The question behind every look at the shop. A visit that is being moved does not stand in its own way.
 - `price`: What the choice costs with this person, by the shop’s own rules. Null when they do not do it.
 - `cost`: The same in words. A visit that a paid cut covers costs "a paid cut", and only its extras have a price. brief: for under a name, where there is room for two words.
@@ -63,23 +74,15 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 - `isOffered`: Moving keeps the price that was agreed, so a chair with another price is a new booking, and not offered. A paid cut covers the cut with anyone: there only the extras have a price to compare.
 - `look`: why: "service", "day", "clock" or "taken": what made us ask, so that the block can say what happened.
 - `soonest`: Nobody finishes in time: the soonest finish of the day, and a sentence that says so.
-- `resting`: gentle: moving with the arrow keys. The words change at once, the color and the voice wait until the hand rests.
-- `goToBlock`: From a price, a name or "Your usual": sets the block and goes to it. Back returns to where the visitor was.
+- `goToBlock`: From a price, a name or "Your usual": sets the choice and goes up to it. Back returns to where the visitor was.
 - `pickSlot`: A slot of any day becomes the choice, with the day around it.
-- `frame`: Which stretch of the day is on the screen, in ms. All of it when it fits.
 - `paint`: how: "words" leaves the color to the caller, "flood" lets it run in, anything else sets it at once.
 - `keepFirst`: The first line and the prices as they are now go into the device's copy for the next first frame (shared.js).
 - `showsMine`: A visit of their own comes before the next open chair: it is what they open the page for.
-- `setTime`: The time, digit by digit. One that changed opens from narrow to full width in its own box; the rest stay still.
-- `paintDay`: The lines. Thick is the union of the openings, so the page never needs to know who else is booked.
-- `on`: The chosen barber's line comes down from the block, and runs on behind those sentences.
-- `words`: On a phone a barber's column is too narrow for a sentence. One whose line has no times today says why above the lines, at full width, and the column keeps only its end bar.
 - `watchable`: The list takes someone for a day with nothing left, or for a person with nothing left on it. With openings all over the day there is nothing to wait for.
-- `pour`: From the stop up its own line, then over the block from the point where the line meets it. The words are already new when this starts. A second tap in the middle puts the first one in its end state and starts from there.
 - `paintHours`: Days with the same hours stand together, and the next three weeks' odd days are named with their date.
 - `weekOrder`: The week begins after the day the shop is closed, so that the lines run through.
 - `paintWeek`: The next seven days as they will be: a day the shop is closed or closes early shows here as it does in the hours.
-- `node`: The arrows go where they point: along a line, or to the nearest time on the next one.
 - `findUsual`: This device was here before: the same service with the same person, one tap away.
 - `MOVE`: account.html sends someone here with their visit, because this is where the times are: the same lines, theirs first, and only the button does something else. The link’s token stays in this tab.
 - `pickUp`: "Same again" from the account, or a time from the waiting list: the choice waits on this device for this page.
@@ -90,10 +93,10 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 ## account.js
 
 - The file: The page behind every link the shop emails, and the client’s own page. A visit, the sign-in and the client’s page are drawn here. A pay link, a gift card, what was bought and a place on the waiting list are the core’s own parts, with this page’s words. The link’s key is taken out of the address by the core; the history entry remembers which kind of link it was, so a reload shows the same thing again.
-- `screen`: The shape every screen of this page has: the block with the answer, the buttons in it, and the rest beside it.
+- `screen`: The shape every screen of this page has: the time in the barber's own mirror with only that lamp on, the buttons under it, and the rest beside it. Without a time the row of lamps stands over the words.
 - `waiting`: Until the shop has answered: the name of the page and the place of the time. No word about waiting.
 - `fromMemory`: A visit this device booked is drawn from what it remembers, and the shop's answer follows.
-- `showVisit`: The time is what someone opens this link for, so it is the biggest thing on the page.
+- `showVisit`: The time is what someone opens this link for, so it is the biggest thing on the page, in the same mirror they booked it in.
 - `move`: The times are on the first screen, so that is where a visit is moved: the same lines, theirs first.
 - `doneWords`: After: what was charged, what is on its way back, and where to.
 - `kind`: A gift card is drawn by style.css; what is left on it is the thick part of its line.

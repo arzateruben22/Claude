@@ -108,21 +108,12 @@ window.LayoverShared = function (core) {
     return (name || pack.name) + " for " + core.money(pack.priceCents) + " instead of " + core.money(each.priceCents * pack.count) + ". Any barber, " + (pack.expiresDays ? "good for " + pack.expiresDays + " days." : "no expiry.");
   }
   /* "Haircut $38. Out in 40 minutes." */
-  function holdWords(what, quote, cost) {
-    const minutes = lasts(quote ? quote.minutes : what.minutes).replace(/ min/, "\u00a0minutes").replace(/ hr/, "\u00a0hour").replace(/^(\d+) /, "$1\u00a0");
-    return what.name + (cost.charAt(0) === "a" ? ", " : " ") + cost + ". Out in " + minutes + ".";
-  }
+  /* The cut and its price, for the first frame of the next visit. */
   let first = "";
   function keepFirst() {
     const what = core.shop.services[0];
     const paid = core.account.signedIn() && (core.recall("cuts") || []).includes(what.id);
-    const ask = function (who) {
-      const quote = core.local.quote({ kind: "booking", lines: [{ id: what.id, qty: 1, options: [], variants: {} }], slot: who && { resourceId: who.id } });
-      return quote.ok ? quote : null;
-    };
-    const now = JSON.stringify([holdWords(what, ask(), paid ? "a paid cut" : core.money(what.priceCents))].concat(core.shop.resources.filter(function (one) { return one.kind === "staff"; }).map(function (one) {
-      return does(one, what) && ask(one) ? paid ? "Paid cut" : core.money(ask(one).totalCents) : "\u00a0";
-    })));
+    const now = JSON.stringify([what.name + ", " + lasts(what.minutes), paid ? "Paid cut" : core.money(what.priceCents)]);
     if (now === first) return;
     first = now;
     try { localStorage.setItem(core.shop.id + ":first", now); } catch (err) { /* then the next visit opens with the prices in the file */ }
@@ -134,7 +125,7 @@ window.LayoverShared = function (core) {
     const page = link && link.getAttribute("href").split(/[#?]/)[0];
     if (!page || fetched[page] || location.pathname.endsWith("/" + page)) return;
     fetched[page] = true;
-    [page].concat(page === "account.html" ? ["account.js"] : ["sheets.js", "app.js"]).forEach(function (href) {
+    [page].concat(page === "account.html" ? ["account.js"] : ["sheets.js", "app.js", "stage.js"]).forEach(function (href) {
       const hint = make("link");
       hint.rel = "prefetch";
       hint.href = href;
@@ -187,7 +178,6 @@ window.LayoverShared = function (core) {
         sheet.top();
       };
       if (!wasOpen) push();
-      if (opts.carry) return Kit.swap(show, [["time", opts.carry, function () { return dialog.querySelector(".sheet__time"); }]]);
       show();
       if (!wasOpen && !Kit.still()) dialog.animate([{ transform: getComputedStyle(dialog).getPropertyValue("--from") }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
       return Promise.resolve();
@@ -400,11 +390,11 @@ window.LayoverShared = function (core) {
     return core.parts.pay(place, payment, Object.assign(payOptions({ level: 3, focus: true }), more, { text: payWords((more || {}).text) }));
   }
   function payOptions(more) {
-    const ink = "#2B1A14";
-    const font = new URL("fonts/special-gothic.woff2", document.baseURI).href;
+    const ink = "#F1E8DA";
+    const font = new URL("fonts/libre-franklin.woff2", document.baseURI).href;
     return Object.assign({
-      appearance: { theme: "flat", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#ffffff", colorDanger: ink, borderRadius: "0px", fontFamily: "'Libre Franklin', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "2px solid " + ink }, ".Label": { fontWeight: "700" } } },
-      fonts: [{ family: "Special Gothic", src: "url(" + font + ")", weight: "400 700" }],
+      appearance: { theme: "night", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#231A15", colorDanger: ink, borderRadius: "0px", fontFamily: "'Libre Franklin', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "1px solid #8D7E70" }, ".Label": { fontWeight: "700" } } },
+      fonts: [{ family: "Libre Franklin", src: "url(" + font + ")", weight: "100 900" }],
       text: payWords()
     }, more);
   }
@@ -483,6 +473,6 @@ window.LayoverShared = function (core) {
     linesWords, makeSheet, mine, keepMine, dropMine, dollars, typed, field, wrong, boxOf, check, said, nameField,
     emailField, sendButton, keepBox, keepMe, refuse, clearRefusal, working, errorWords, payStep, payOptions,
     cardWords, payLine, trip, calendar, directions, mailLine, optionIds, visitHref, alertLine, bigTime, dateLine,
-    signOut, orList, holdWords, keepFirst, packWords
+    signOut, orList, keepFirst, packWords
   };
 };

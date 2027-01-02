@@ -46,14 +46,30 @@
   }
   function say(words) { live.textContent = ""; setTimeout(function () { live.textContent = words; }, 60); }
 
-  /* The shape every screen of this page has. */
-  function screen(color, block, buttons, rest) {
+  /* The shape every screen of this page has: the time in the barber’s own mirror, and under it what you can do. */
+  function screen(barber, block, buttons, rest) {
     const section = make("section", "visit");
     const top = make("div", "block");
     const take = make("div", "take");
-    if (color) section.style.setProperty("--c", color);
-    top.append.apply(top, block.filter(Boolean));
-    top.classList.toggle("is-five", top.querySelectorAll(".time__digit").length > 3);
+    const words = block.filter(Boolean);
+    if (barber && barber.id) {
+      const at = words.findIndex(function (node) { return node.matches(".time"); });
+      const room = make("div", "block__room"), glass = make("div", "block__glass"), pic = make("img", "block__pic");
+      const lead = at > 0 ? at - 1 : at;
+      pic.src = "img/visit-" + barber.id + ".webp";
+      pic.width = 840;
+      pic.height = 1200;
+      pic.alt = "";
+      section.style.setProperty("--c", barber.color);
+      top.classList.add("is-mirror");
+      const note = words.find(function (node) { return node.matches(".visit__note"); });
+      const before = words.slice(0, lead).filter(function (node) { return node !== note; });
+      if (before.length) { const head = make("div", "block__head"); head.append.apply(head, before); section.append(head); }
+      glass.append.apply(glass, words.slice(lead));
+      room.append(pic, glass);
+      top.append(room);
+      if (note) take.append(note);
+    } else top.append.apply(top, words);
     take.append.apply(take, buttons.filter(Boolean));
     section.append(top);
     if (take.childNodes.length) section.append(take);
@@ -77,7 +93,7 @@
   }
   function fromMemory(one) {
     const barber = person(one.resourceId);
-    draw([screen(barber.color, [make("h1", "", barber.name + " has you at"), bigTime(one.start), make("p", "who", dateLine(one))], [])]);
+    draw([screen(barber, [make("h1", "", barber.name + " has you at"), bigTime(one.start), make("p", "who", dateLine(one))], [])]);
   }
 
   /* A link that is too old, or not one of ours. */
@@ -143,7 +159,7 @@
     }
     if (core.previewLine()) rest.push(make("p", "c-note c-note--preview", core.previewLine()));
     document.title = (pending ? "Not booked yet" : short(booking.start) + " with " + barber.name) + ", " + core.shop.name;
-    draw([screen(barber.color, [status, make("h1", "", title), bigTime(booking.start), make("p", "who", dateLine(booking))], buttons, rest)], focus || !!words);
+    draw([screen(barber, [status, make("h1", "", title), bigTime(booking.start), make("p", "who", dateLine(booking))], buttons, rest)], focus || !!words);
     if (words) say(words);
   }
 
@@ -305,7 +321,7 @@
       rest.push(sample);
     }
     document.title = "Your visits, " + core.shop.name;
-    draw([screen(null, [note ? make("p", "visit__note", note) : null, make("h1", "", "Your visits"), make("p", "", "Type your email and we send you a link. There’s no password."), form], [], rest)], focus);
+    draw([screen(null, [note ? make("p", "visit__note", note) : null, make("h1", "sign-h", "Your visits"), make("p", "", "Type your email and we send you a link. There’s no password."), form], [], rest)], focus);
     if (note) say(note);
   }
 
@@ -333,16 +349,16 @@
 
     const next = me.upcoming[0];
     const pending = core.recall("again");
-    const block = [make("h1", "", "Your visits"), make("p", "visit__line", me.client.name)];
+    const block = [make("h1", "sign-h", "Your visits"), make("p", "visit__line", me.client.name)];
     me.upcoming.slice(0, 2).forEach(function (one) { S.keepMine(one, one.token, true); });
     const buttons = [];
-    let color = null;
+    let whose = null;
     if (pending && pending.open && pending.slot && pending.slot.start > core.time.now()) {
-      color = person(pending.slot.resourceId).color;
+      whose = person(pending.slot.resourceId);
+      block.push(make("p", "visit__next", "You picked, with " + whose.name), bigTime(pending.slot.start), make("p", "who", (S.isToday(S.dateOf(pending.slot.start)) ? "Today, " : "") + S.dayName(S.dateOf(pending.slot.start)) + "."));
       buttons.push(S.link("button", "Go on with " + S.when(pending.slot.start) + " with " + person(pending.slot.resourceId).name, "index.html"));
     } else if (next) {
-      const barber = person(next.resourceId);
-      color = barber.color;
+      const barber = whose = person(next.resourceId);
       block.push(make("p", "visit__next", "Next, with " + barber.name), bigTime(next.start), make("p", "who", dateLine(next)));
       buttons.push(S.link("button", "Move or cancel", visitLink(next)));
     } else {
@@ -363,7 +379,7 @@
     rest.push(S.button("text-button", "Sign out", async function (node) { await S.working(node, S.signOut); turn += 1; showSignIn("You’re signed out.", true); }));
     if (core.previewLine()) rest.push(make("p", "c-note c-note--preview", core.previewLine()));
     document.title = "Your visits, " + core.shop.name;
-    const node = screen(color, block, buttons, rest);
+    const node = screen(whose, block, buttons, rest);
     node.classList.add("mine");
     draw([node], focus);
   }

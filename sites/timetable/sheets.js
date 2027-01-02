@@ -157,7 +157,6 @@ window.LayoverSheets = function (page) {
     let quote = null;
     let asked = 0;
     sheet.open("booking", draw, {
-      carry: sheet.isOpen() ? null : document.querySelector("#time .time__signs"),
       closed: function () { seen.still = false; letGo().then(function (stands) { if (!stands) page.look("clock"); }); }
     });
 

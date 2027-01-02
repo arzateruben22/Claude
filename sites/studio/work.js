@@ -58,13 +58,13 @@ window.STUDIO = {
       light: "#DFE2E4", ground: "#DFE2E4", strip: 150, mid: 340, slice: 440, band: 205,
       pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Open a sample client’s page"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
 
-    { id: "timetable", style: "Sundial", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
-      note: "Sundial, sample shop", asks: "Can I get in today?", at: "11:20",
-      leads: "The shop itself, from open to close. Pull the day along and the sun crosses the floor.",
-      try: "Pull the day along",
+    { id: "timetable", style: "Lamplight", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
+      note: "Lamplight, sample shop", asks: "Can I get in today?", at: "11:20",
+      leads: "A dark shop. A lamp is on over every chair that’s free, and the time stands in that barber’s mirror.",
+      try: "Pull the times along and watch the lamps",
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
-      palette: ["#E3E6E9", "#5A3424", "#2B1A14", "#7E1F24", "#D9A94A"], type: ["Manufacturing Consent", "Libre Franklin"],
-      light: "#F4E3BC", ground: "#C6C9CC", strip: 120, mid: 120, slice: 132, band: 180,
+      palette: ["#0E0907", "#862329", "#FFDFA6", "#F1E8DA"], type: ["Manufacturing Consent", "Libre Franklin"],
+      light: "#FFDFA6", ground: "#0E0907", strip: 120, mid: 120, slice: 132, band: 180,
       pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Open a sample client’s page"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
     { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade

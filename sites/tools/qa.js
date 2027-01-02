@@ -249,8 +249,8 @@ function measure() {
         const ar = a.getBoundingClientRect();
         const clipX = as.overflowX === "hidden" || as.overflowX === "clip";
         const clipY = as.overflowY === "hidden" || as.overflowY === "clip";
-        if (clipX && r.left < ar.right - 1 && r.right > ar.right + 1.5) hit = a;
-        if (clipX && r.right > ar.left + 1 && r.left < ar.left - 1.5) hit = a;
+        if (clipX && !rolls && r.left < ar.right - 1 && r.right > ar.right + 1.5) hit = a;
+        if (clipX && !rolls && r.right > ar.left + 1 && r.left < ar.left - 1.5) hit = a;
         if (clipY && r.top < ar.bottom - 1 && r.bottom > ar.bottom + 3) hit = a;
         if (/auto|scroll/.test(as.overflowX) && a !== document.documentElement && a !== document.body && a.scrollWidth > a.clientWidth + 1) rolls = true;
       }
