@@ -1,0 +1,16 @@
+> top-speed-ultra@0.1.0 build
+> node scripts/levels.mjs && tsc --noEmit -p tsconfig.game.json && vite build && node scripts/single-file.mjs
+levels: 972 roads moved, 207597 samples, 87036 bytes, 3 roads cut back (passes 7296 ms under Node, of them trimEnds 55 ms)
+✓ 1008 modules transformed.
+(!) Some chunks are larger than 4000 kB after minification. Consider:
+✓ built in 2m 7s
+single-file: 12402 KB js (+ 31 chunks, 14357 KB, loaded on demand), 499.6 KB css, 14929.1 KB of images inlined; artifact page marked as the owner test build (owner mode on)
+Parsed all three folded scripts e69f12a39d9618be2640a5b4d5ca48f00d51f0349972b6090c2a42a885d34b94
+Found opt-in driver, load and fallback hooks, foot solver, controller history, pose replay, pavement contacts and lamp contacts actor-CxOYAbah.js 9be03eba27e0d5e8893365e27b2face2b6f6e7744885095cec07c3633632936f
+card.webp 14422 0e553ec83b36ff1c7431afc3ffd283273ab87aa13b48a20f0845d98f86135db1
+portrait-lite.webp 134914 f6ffd77588367971f94847e30a9bca5ef5ff7e98c54af01ef5f2b62ecb13d071
+portrait.webp 871664 9c3b44f7ef60df6ca77381e6e5b3b6dd3cad6cb65a1f5379f60220563c083506
+surface-lite.webp 32782 458db68dbfbf5d7900f00f1c985325fc22938f82f9c418bbf12a38b378bc6f98
+surface.webp 152998 fb5f13c9dc66b35a0e1c94e0ae2fa957e3a9afaf70d26e01e1efa7d6d5413ca5
+Five identical WebP files including card 1206780 bytes
+Caught a missing driver request, deleted controller history, missing pose cache, disconnected foot height, absent elevation solver and changed portrait byte in memory.

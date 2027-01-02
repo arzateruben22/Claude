@@ -24,10 +24,12 @@ The review builds are isolated from the release. Real iPhone thermal limits, col
 
 The owner supplied two rooftop illustrations as the latest art direction. OpenAI image generation was used for the separately delivered concept portrait edits. Those images are outside the game and Git source tree. The wave curves, original frames, hinge forms, joints and face controls in the game are authored geometry. No scan, external asset library or celebrity likeness was used. Local FFmpeg with libx264 encodes review films only. FFmpeg's configured GPL components and x264 are not distributed as part of the game.
 
-The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-49/designer.png.
+The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-50/designer.png.
 
 ```sh
-magick docs/chad/review/face-49/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
+magick docs/chad/review/face-50/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
 ```
 
 For a scale comparison only, see the [FAA Human Factors Design Standard, 2016, Exhibit 5.12.3.2.1](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf#page=539). The cited figures are aggregate adult measurements. No photographs, individual likenesses, model data, charts or PDF pages are redistributed. The descriptive age and sex ranges in a reference population do not set a costume size or define attractiveness.
+
+For the 50th portrait review, the live 3D studio adds a sunset lighting preset and an optional original GLSL illustration pass in tools/chad/ink.ts. It takes its contours from scene depth and local brightness. The gradient and line pattern are procedural. Neither the illustrated reference nor an external background is bundled. The game imports neither studio module.

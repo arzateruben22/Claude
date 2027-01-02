@@ -591,3 +591,15 @@ The face, body, 12 silhouette pairs, skin and static cost checks passed. The lar
 Verified all 23 files in tests/out/chad/face49/OC-Ultra-Chad-Face.zip against their originals including the 4,798,660-byte neutral GLB and the exact HTML tested. The ZIP has 11,147,667 bytes and SHA-256 14636474ceebebbe179df02b25191e3580394007cc37bc33cb4df64e02bd83b9. Version 17 is preserved and predates this face.
 
 NEXT. Check the hair part, temple shading and chin in moving light on a physical phone. Keep the current switch until the owner approves.
+
+## Jan 1, 19:21 PT · Rooftop portrait
+
+[Four iterations and checks](review/face-50/README.md) · [Matched camera](review/face-50/comparison.png) · [Sunset](review/face-50/rooftop.png) · [Frames](review/face-50/rooftop-frames.png)
+
+Worked only on Chad's face, hair, card and review tools from 024c08cf7. Compared the landmarks against the owner's latest illustration. Adjusted the jaw taper, ears, nose, smirk, gaze, brows, complexion and stubble. Replaced the wide group of uniform locks with layered curves, a combed underlayer, a shared strand texture and finer breaks in the silhouette. The review page now offers optional sunset lighting and live ink outlines on the 3D head. These studio treatments are separate from the opt-in game model.
+
+Passed the pose and expression checks, body, silhouette, skin, cost, 120 outfit poses, fallback, touch viewer, type checks, game build and packed-file checks. The game still reports a large chunk warning. The four triangle counts are 44,964, 14,862, 11,094 and 2,472. The largest of twelve silhouette differences was 1.203%. The five packaged images total 1,206,780 bytes. Chromium touch sizes were 390 by 844 and 667 by 375. The viewer and mesh were tested separately from the complete game. No physical phone timing, thermal, full movement suite or every-venue review is claimed for this change.
+
+Verified the 30 entries in tests/out/chad/face50/OC-Ultra-Chad-Rooftop.zip. It is 18,970,392 bytes with SHA-256 d726d680044d7a1ec3543b1676dc5cc6d7b72c70dee3c235b5710e7821ff4196. The four-scene neutral GLB is 4,767,808 bytes. The previous portrait package is unchanged.
+
+NEXT. Check the new curls in motion against street and venue lights on a physical phone. The strongest remaining difference from the drawing is the grouping of the hair, especially where the crown turns. Keep the current switch until the owner approves.

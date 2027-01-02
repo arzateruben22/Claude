@@ -96,6 +96,13 @@ try{
     await page.setViewportSize({width:667,height:375});
     await shot('landscape');
     assert.equal(seen[0].info,seen[2].info);
+    const pressed=async name=>await button(name).getAttribute('aria-pressed')==='true';
+    assert(await pressed('Sunset')&&!await pressed('Ink'));
+    await tap('Sunset');assert(!await pressed('Sunset'));await shot('studio');
+    await tap('Ink');assert(await pressed('Sunset')&&await pressed('Ink'));await shot('ink');
+    for(const sample of seen.slice(3))assert.equal(seen[0].info,sample.info);
+    assert.notDeepEqual(readFileSync(root+'/ink.png'),readFileSync(root+'/landscape.png'));
+    await tap('Ink');assert(!await pressed('Ink'));
     await tap('smirk');assert(await button('laugh').isVisible());await shot('expression');
     await tap('Mouth · rest');assert(await button('Mouth · mbp').isVisible());await shot('mouth');
     await tap('Full body');assert(await button('Face').isVisible());await shot('full');

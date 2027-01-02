@@ -1,0 +1,34 @@
+PASS coastline_tee
+PASS orange_grove_tee
+PASS nightwave_bomber
+PASS pier_club_jacket
+PASS prism_street_set
+PASS santa_ana_set
+PASS aurora_shift_set
+PASS high_tide_set
+PASS nightfall_tailoring
+PASS silverline_racing
+PASS 120 poses. Peak triangles { ultra: 44964, retro: 14862, mid: 11094, far: 2472 }
+PASS all deliberately invalid sleeves and uncovered gloves rejected
+PASS opaque local file origin
+PASS release default and late enable
+PASS missing Ultra portrait
+PASS broken Retro surface
+PASS decoded but empty map
+PASS slow decode and late completion
+PASS low memory at boot, during decode and before construction
+PASS crowd
+PASS staff
+PASS outfits and other drivers
+PASS failed actor construction
+PASS armed Ultra preview and existing figure
+PASS armed Retro preview and existing figure
+DETECTED automatic
+DETECTED memory
+DETECTED broken
+DETECTED late
+DETECTED retain
+DETECTED crowd
+DETECTED staff
+DETECTED never
+PASS 13 cases, 8 deliberate failures detected. CPU only.

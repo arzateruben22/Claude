@@ -1,0 +1,70 @@
+ultra 400 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 0.576 ms per pose (Node only)
+retro 240 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.168 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.067 ms per pose (Node only)
+far static face, no added mouth geometry
+ultra {"heightMm":1878.81,"soleMm":0,"heads":7.87,"shoulderSpanMm":448,"watchX":[219.97,299.45],"watchCentreMm":10.66,"fingers":[{"side":"L","reachMm":188,"thighFraction":0.606,"innerXmm":219.22,"wristXmm":254},{"side":"R","reachMm":188,"thighFraction":0.606,"innerXmm":219.22,"wristXmm":254}],"studs":[],"unexpectedAtEar":[],"leftPartMm":[36.23,40.95,38.23,47.12,45.56,47.59,41.76],"brightSamples":7}
+ultra Portrait {"triangles":25348,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+ultra Acetate {"triangles":1536,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+ultra Lenses {"triangles":640,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+ultra Tailoring {"triangles":17440,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+retro {"heightMm":1880.1,"soleMm":0,"heads":7.875,"shoulderSpanMm":448,"watchX":[222,298],"watchCentreMm":10.82,"fingers":[{"side":"L","reachMm":188,"thighFraction":0.606,"innerXmm":220.35,"wristXmm":254},{"side":"R","reachMm":188,"thighFraction":0.606,"innerXmm":220.35,"wristXmm":254}],"studs":[],"unexpectedAtEar":[],"leftPartMm":[36.94,34.07,44.25,41.01,45.39,44.89,44.89],"brightSamples":7}
+retro Portrait {"triangles":8466,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+retro Tailoring {"triangles":6396,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+mid {"heightMm":1879.87,"soleMm":0,"heads":7.874,"shoulderSpanMm":448,"watchX":[222,298],"watchCentreMm":10.82,"fingers":[{"side":"L","reachMm":188,"thighFraction":0.606,"innerXmm":220.35,"wristXmm":254},{"side":"R","reachMm":188,"thighFraction":0.606,"innerXmm":220.35,"wristXmm":254}],"studs":[],"unexpectedAtEar":[],"leftPartMm":[35.59,33.41,45.57,41.27,44.5,49.85,42.7],"brightSamples":7}
+mid Portrait {"triangles":6866,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+mid Tailoring {"triangles":4228,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+far {"heightMm":1876.24,"soleMm":0,"heads":7.859,"shoulderSpanMm":448,"watchX":[222,286],"watchCentreMm":9,"fingers":[{"side":"L","reachMm":188,"thighFraction":0.606,"innerXmm":224,"wristXmm":254},{"side":"R","reachMm":188,"thighFraction":0.606,"innerXmm":224,"wristXmm":254}],"studs":[],"unexpectedAtEar":[],"leftPartMm":[20.22,45.36,45.36,45.36,48.08,48.08,48.08],"brightSamples":7}
+far Tailoring {"triangles":2472,"invalidPositions":0,"invalidNormals":0,"degenerate":0,"boundary":0,"nonManifold":0,"sameDirection":0,"windingFaces":0,"opposedNormals":0,"invertedIslands":0,"invertedFaces":0,"byPart":{"boundary":{},"sameDirection":{},"opposedNormals":{},"invertedFaces":{}}}
+Boundary counts include open trims and hair cards. A boundary alone does not prove a visible gap.
+Signed adjacency examines local winding. The ear check covers named fittings and nearby geometry, excluding texture-only paint.
+PASS measured proportions and bind geometry
+yaw 0 pitch 0  8576/713008 pixels  1.203%
+yaw 45 pitch 0  4600/655963 pixels  0.701%
+yaw 90 pitch 0  3332/403200 pixels  0.826%
+yaw 135 pitch 0  4564/656685 pixels  0.695%
+yaw 180 pitch 0  8576/713008 pixels  1.203%
+yaw 225 pitch 0  4600/655963 pixels  0.701%
+yaw 270 pitch 0  3332/403200 pixels  0.826%
+yaw 315 pitch 0  4564/656685 pixels  0.695%
+yaw 45 pitch 20  5178/639976 pixels  0.809%
+yaw -45 pitch 20  5014/639051 pixels  0.785%
+yaw 135 pitch -15  4973/650096 pixels  0.765%
+yaw -135 pitch -15  5140/650644 pixels  0.790%
+PASS all 12 bind silhouettes
+PASS ultra face [ 227, 160, 125 ] hands [ [ 223, 156, 119 ], [ 223, 156, 119 ] ] wheel and sill [ 223, 156, 119 ]
+PASS retro face [ 227, 160, 125 ] hands [ [ 223, 156, 119 ], [ 223, 156, 119 ] ] wheel and sill [ 223, 156, 119 ]
+Source WebPs 1192358 bytes, review JPEGs 524957 bytes. App download not measured here.
+Chad / ultra 44964 triangles, 4 primitives, 1 skinned
+Chad / retro 14862 triangles, 2 primitives, 1 skinned
+Chad / mid 11094 triangles, 2 primitives, 1 skinned
+Chad / far 2472 triangles, 1 primitive, 1 skinned
+tests/out/chad/chad.glb 4767808 bytes including all scenes and JPEG fallback maps. Full figure.
+┌─────────┬─────────┬───────┬────────────┬──────┬───────────┬───────────────┐
+│ (index) │ level   │ tris  │ primitives │ maps │ webpBytes │ rgba8MipBytes │
+├─────────┼─────────┼───────┼────────────┼──────┼───────────┼───────────────┤
+│ 0       │ 'ultra' │ 44964 │ 4          │ 2    │ 1024662   │ 13981016      │
+│ 1       │ 'retro' │ 14862 │ 2          │ 2    │ 167696    │ 3495256       │
+│ 2       │ 'mid'   │ 11094 │ 2          │ 2    │ 167696    │ 3495256       │
+│ 3       │ 'far'   │ 2472  │ 1          │ 2    │ 167696    │ 3495256       │
+└─────────┴─────────┴───────┴────────────┴──────┴───────────┴───────────────┘
+PASS static levels, triangles, primitives and estimated texture allocations.
+Review GLB 4767808 bytes, all scenes and compatibility images. One primitive counts as one base pass draw.
+UNVERIFIED game draw calls, CPU time, app download, lazy loading, compression, release and device memory.
+┌─────────┬─────────┬───────┬────────────┬──────┬───────────┬───────────────┐
+│ (index) │ level   │ tris  │ primitives │ maps │ webpBytes │ rgba8MipBytes │
+├─────────┼─────────┼───────┼────────────┼──────┼───────────┼───────────────┤
+│ 0       │ 'ultra' │ 44964 │ 4          │ 2    │ 1024662   │ 13981016      │
+│ 1       │ 'retro' │ 14862 │ 2          │ 2    │ 167696    │ 3495256       │
+│ 2       │ 'mid'   │ 11094 │ 2          │ 2    │ 167696    │ 3495256       │
+│ 3       │ 'far'   │ 2472  │ 1          │ 2    │ 167696    │ 3495256       │
+└─────────┴─────────┴───────┴────────────┴──────┴───────────┴───────────────┘
+PASS static levels, triangles, primitives and estimated texture allocations.
+Review GLB 4767808 bytes, all scenes and compatibility images. One primitive counts as one base pass draw.
+UNVERIFIED game draw calls, CPU time, app download, lazy loading, compression, release and device memory.
+Rejected missing level
+Rejected oversized far mesh
+Rejected extra far draw
+Rejected Ultra maps on Retro

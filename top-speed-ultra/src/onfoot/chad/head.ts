@@ -31,7 +31,9 @@ function headSurface(s:Surface,q:Level) {
   // Additional angular samples across mouth and nose and contour rows at the
   // vermilion borders, orbital margin and nostrils.
   const rows=[0,2,5,9,14,19,24,28,31,34,36,38,40,42,43.5,44.5,46,48,50,52,55,59,63,65,67,69,71,73,76,79,82,86,91,96,100,104,108,112,116,120,124,128,133,139,147,155,161,166,170,174,178,183,188,193,198,203,208,213,217,220,222.5,224,225.4,225.96];
-  const heights=q==='ultra'?rows:rows.filter((_,i)=>i===rows.length-1||i%budget(q,1,2,2,4)===0);
+  // Four stations beneath the layered crown can share the surrounding
+  // spans. Keep every sample along the lids, nose, mouth and hairline.
+  const heights=q==='ultra'?rows.filter(y=>y!==183&&y!==193&&y!==208&&y!==222.5):rows.filter((_,i)=>i===rows.length-1||i%budget(q,1,2,2,4)===0);
   const theta=(u:number)=>tau*(u-.5)+.54*Math.sin(tau*u);
   const y=(v:number)=>heights[Math.round(v*(heights.length-1))];
   const first=s.patch('skin',n,heights.length-1,(u,v)=>portrait(theta(u),y(v)),0xffffff,false,true,(u,v)=>[theta(u)/tau+.5,y(v)/226]);
@@ -52,23 +54,23 @@ function headSurface(s:Surface,q:Level) {
 
 function ear(s:Surface,sd:number,q:Level) {
   const n=budget(q,24,12,10,6);
-  s.oval('pinna',[sd*73,91,-3],[10,28,15],0xd99172,n,Math.floor(n*.65),-.19);
+  s.oval('pinna',[sd*75,91,-3],[11,28,15],0xd99172,n,Math.floor(n*.65),-.19);
   if(q==='far')return;
   // Concha, helix, antihelix, tragus.
-  s.oval('concha',[sd*80.35,92,-3],[2.4,14,8],0xbe7659,n,Math.floor(n/2),-.25);
+  s.oval('concha',[sd*82.25,92,-1],[3.5,15.4,8.6],0xa4513b,n,Math.floor(n/2),-.25);
   const helix:Point[]=[];
   for(let i=0;i<=n;i++){
     const t=tau*(.78*i/n-.075),h=22*Math.sin(t);
-    helix.push([sd*(77+1.75*Math.sin(t)),92+h,-4+(10.8+3.6*Math.sin(t))*Math.cos(t)-.2*h]);
+    helix.push([sd*(80+1.97*Math.sin(t)+2.5*Math.cos(t)),92+h,-3+(11.9+3.6*Math.sin(t))*Math.cos(t)-.2*h]);
   }
   s.cord('helix',helix,2.2,2.36,0xd98f6e,budget(q,8,5,4,3));
-  s.cord('fold',[[sd*78,78,-5],[sd*81,86,-9],[sd*82,95,-9],[sd*82,103,-3],[sd*80,105,3]],2,2,0xd78c69,6);
+  s.cord('fold',[[sd*80,78,-5],[sd*83,86,-9],[sd*84,95,-9],[sd*84,103,-3],[sd*83,105,3]],2,2,0xd78c69,6);
   if(q==='ultra'){
-    s.oval('canal',[sd*82.25,91,-.8],[.8,5.1,3.6],0x8d5038,9,6);
-    s.cord('crus',[[sd*82,94,1],[sd*82.5,95,-4],[sd*82.5,100,-6],[sd*80,109,-7]],1.15,1.95,0xd38968,7);
+    s.oval('canal',[sd*85,91,2],[1.35,4.8,4.1],0x672e21,9,6);
+    s.cord('crus',[[sd*85,94,3],[sd*85.5,95,-4],[sd*85.5,100,-6],[sd*83,109,-7]],1.15,1.95,0xd38968,7);
   }
-  s.oval('tragus' ,[sd*80,89,5],[3.3,5,3.6],0xcb7d58,8,5);
-  s.oval('lobe',[sd*74,71,1],[6,7.4,7],0xdb8b68,8,5);
+  s.oval('tragus' ,[sd*83,89,7],[3.3,5,3.6],0xcb7d58,8,5);
+  s.oval('lobe',[sd*75,71,1],[6,7.4,7],0xdb8b68,8,5);
 }
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
@@ -77,7 +79,7 @@ function features(s:Surface,sd:number,q:Level) {
     const n=hi?24:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
-      const t=2*u-1,x=sd*(31+14*t);
+      const t=2*u-1,x=sd*(30.65+14.99*t);
       const y=lidHeight(t,v);
       const z=portrait(Math.asin(x/73),y)[2]+.44+2.64*(1-t*t)*Math.sin(Math.PI*v);
       return [x,y,z];
@@ -98,7 +100,7 @@ function features(s:Surface,sd:number,q:Level) {
     if(hi)for(const top of [0,1]){
       const edge:Point[]=[];
       for(let i=0;i<=12;i++)edge.push(socket(i/12,top));
-      s.cord('lid',edge,top?1.15:.46,top?1.12:.47,top?0x39221a:0x9e6048,5);
+      s.cord('lid',edge,top?1.2:.46,top?1.05:.49,top?0x1d0f12:0x894e3e,5);
     }
   }
 }
@@ -145,7 +147,18 @@ export function chadHead(q:Level,top?:string) {
   headSurface(skin,q);
   headwear(skin,q,top);
   mouth(skin,q);
-  for(const d of [-1,1]){ear(skin,d,q);features(skin,d,q)}
+  for(const d of [-1,1]){
+    const start=skin.p.length;
+    ear(skin,d,q);
+    // Splay the entire auricle together, including the concha and tragus.
+    const a=.59,cs=Math.cos(a),sn=Math.sin(a);
+    for(let k=start;k<skin.p.length;k+=3){
+      const x=d*skin.p[k]-.075,z=skin.p[k+2]+.003;
+      skin.p[k]=d*(.074+x*cs-z*sn);
+      skin.p[k+2]=.001+x*sn+z*cs;
+    }
+    features(skin,d,q);
+  }
   const far=q!=='ultra';
   glasses(far?skin:rim,q==='ultra'?lens:far?skin:rim,q);
   group.add(skin.finish('Portrait',complexion(q)));

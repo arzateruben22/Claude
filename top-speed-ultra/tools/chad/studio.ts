@@ -1,5 +1,6 @@
 // The cast selector's own Chad, geometry and fully painted face atlas.
 import * as THREE from 'three';
+import {inkStudy} from './ink';
 import {buildPerson,type Person} from '../../src/onfoot/people';
 import {armPose} from '../../src/onfoot/lot57/npcs';
 import {gesture} from '../../src/onfoot/chad/gesture';
@@ -22,10 +23,49 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene(), rig=new THREE.Group();
 scene.background=new THREE.Color(0xc9ccd2);
-scene.add(rig,new THREE.HemisphereLight(0xf4f6ff,0x716875,1.35));
+const studio=new THREE.Group(),terrace=new THREE.Group();
+scene.add(rig,studio,terrace);
+studio.add(new THREE.HemisphereLight(0xf4f6ff,0x716875,1.35));
 for(const [color,power,x,y,z] of [[0xfff2e4,2.1,1.5,3,3],[0xe4efff,1.15,-2.5,2,-2.5],[0xffffff,.56,-3,.6,1]]){
-  const lamp=new THREE.DirectionalLight(color,power); lamp.position.set(x,y,z); scene.add(lamp);
+  const lamp=new THREE.DirectionalLight(color,power); lamp.position.set(x,y,z); studio.add(lamp);
 }
+// Review lighting only. Keep the lamps fixed in space as the user turns
+// the head, so they reveal the silhouette from the back and sides too.
+const facePage=!!document.querySelector('main[data-face]');
+let sunset=facePage,pen=false;
+let ink:ReturnType<typeof inkStudy>|undefined;
+function portraitRender(useInk:boolean){
+  if(useInk)return (ink??=inkStudy(renderer))(scene,camera);
+  renderer.render(scene,camera);
+  return renderer.info.render;
+}
+let backdrop:THREE.CanvasTexture|undefined;
+const headTilt=new THREE.Euler(.078,.012,.186);
+function lightPortrait(on:boolean){
+  if(on===terrace.visible)return;
+  if(on&&!backdrop){
+    terrace.add(new THREE.HemisphereLight(0xbcc6ff,0x8c758f,.87));
+    for(const [color,power,x,y,z] of [
+      [0xffd6c7,1.91,.62,1.05,2.4], // bounced warmth from the terrace
+      [0xffa441,13.5,-1.16,.36,-2.58], // setting sun behind his right temple
+      [0xa4baff,2.45,1.25,1.7,-2.5], // sky
+      [0xffd5ad,.42,-1.8,-.45,1.5],
+      [0xe2d8ff,.56,-.74,2.65,-.84],
+    ]){
+      const lamp=new THREE.DirectionalLight(color,power);lamp.position.set(x,y,z);terrace.add(lamp);
+    }
+    const strip=document.createElement('canvas');
+    strip.width=1;strip.height=512;
+    const ctx=strip.getContext('2d')!,g=ctx.createLinearGradient(0,0,0,512);
+    g.addColorStop(0,'#20294a');g.addColorStop(.17,'#706788');g.addColorStop(.34,'#e29766');
+    g.addColorStop(.43,'#844e62');g.addColorStop(.84,'#131d36');
+    ctx.fillStyle=g;ctx.fillRect(0,0,1,512);
+    backdrop=new THREE.CanvasTexture(strip);backdrop.colorSpace=THREE.SRGBColorSpace;
+  }
+  studio.visible=!on;terrace.visible=on;
+  scene.background=on?backdrop!:new THREE.Color(args.has('portrait')?0xcac8d0:0xc9ccd2);
+}
+terrace.visible=false;
 const camera=new THREE.PerspectiveCamera(24,1,.026,30);
 let model:THREE.Group, actor:Person|undefined;
 let mode:Mode=hasHead?'candidate':'original',level:Level='ultra',head=mode==='candidate'&&!whole;
@@ -100,6 +140,8 @@ async function load(next:Mode,q:Level){
 }
 function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   const original=mode==='original';
+  const evening=facePage&&sunset&&headOnly&&!original;
+  if(facePage)lightPortrait(evening);
   if(!headOnly&&!original&&!whole)throw Error('A head-only candidate cannot be captured as a body.');
   if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -128,9 +170,16 @@ function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   const chest=!capture||args.has('chest');
   const elev=headOnly?tilt:chest?Math.asin((1.42-look.y)/distance)+tilt:.043;
   camera.position.set(look.x,look.y+distance*Math.sin(elev),look.z+distance*Math.cos(elev));
-  camera.lookAt(look);renderer.render(scene,camera);
+  camera.lookAt(look);
+  // Keep the portrait lean separate from the actor's animation.
+  const skull=facePage&&headOnly&&!original?model.getObjectByName('head'):null;
+  const pose=skull?.quaternion.clone();
+  if(skull)skull.rotation.copy(headTilt);
+  const stats=portraitRender(evening&&pen);
+  if(skull&&pose)skull.quaternion.copy(pose);
+  // The orthographic background quad belongs to the page, not the model.
   return {mode,level,angle,tilt,at:look.toArray(),distance,cameraHeight:camera.position.y,width:w,height:h,
-    triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};
+    triangles:stats.triangles-(evening?2:0),calls:stats.calls};
 }
 async function begin(){
   await load(mode,(args.get('level')??'ultra') as Level);
@@ -200,11 +249,12 @@ async function begin(){
       const skull=model.getObjectByName('head')!;
       scene.background=new THREE.Color(0xcac8d0);
       const fill=new THREE.DirectionalLight(0xffddc0,.34);
-      fill.position.set(0,-1.8,3.5);scene.add(fill);
+      fill.position.set(0,-1.8,3.5);studio.add(fill);
       const rim=new THREE.DirectionalLight(0xddecff,2.08);
-      rim.position.set(2,2,-3);scene.add(rim);
-      const bounce=new THREE.HemisphereLight(0xf9f3ed,0x92838a,.42);scene.add(bounce);
-      Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean)=>{
+      rim.position.set(2,2,-3);studio.add(rim);
+      const bounce=new THREE.HemisphereLight(0xf9f3ed,0x92838a,.42);studio.add(bounce);
+      Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean,evening=false,drawInk=false)=>{
+        lightPortrait(evening);
         const rooftop=name==='smirk'&&Math.abs(angle)<.2;
         const h=rooftop?1350:close?800:1024,w=rooftop?900:close?700:820;
         renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -217,8 +267,12 @@ async function begin(){
           skull.rotation.set(.092,-.01,.148);
           rig.rotation.y=.012;
           look.set(0,1.63,.008);camera.position.set(0,1.704,2.2);
+          if(evening){
+            skull.rotation.copy(headTilt);
+            look.set(.005,1.601,.008);camera.position.set(.005,1.675,2.2);
+          }
         }
-        camera.lookAt(look);renderer.render(scene,camera);
+        camera.lookAt(look);portraitRender(drawInk);
         return canvas.toDataURL('image/png').split(',')[1];
       }});
     }
@@ -230,7 +284,7 @@ async function begin(){
   }
   // The optional close-up starts with the same quiet expression as
   // the reference portraits. Preserve the full-body viewer defaults.
-  if(expression && level==='ultra' && document.querySelector('main[data-face]')){
+  if(expression && level==='ultra' && facePage){
     head=true;glasses=false;lenses();
     mood=MOODS.indexOf('smirk');expression.pose(MOODS[mood]);
   }
@@ -259,6 +313,10 @@ async function begin(){
       button(MOODS[mood],false,()=>{mood=(mood+1)%MOODS.length;vowel=0;expression!.pose(MOODS[mood])});
       button('Mouth · '+VISEMES[vowel],false,()=>{vowel=(vowel+1)%VISEMES.length;expression!.pose(MOODS[mood],VISEMES[vowel],vowel?1:0)});
       if(level==='ultra')button('Glasses',glasses,()=>{glasses=!glasses;lenses()});
+      if(facePage){
+        button('Sunset',sunset,()=>{sunset=!sunset;pen=false});
+        button('Ink',pen,()=>{pen=!pen;if(pen)sunset=true});
+      }
     }
     if(actor&&!head)for(const item of ['idle','walk','jog','run','wave','talk','sit'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
       action=item;time=0;

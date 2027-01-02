@@ -38,7 +38,8 @@ export function groom(s:Surface,n:number,rows:number[]){
   s.mark('whiskers',first);
   const top=s.p.length/3;
   const colors=[0x0f1014,0x191a21,0x242730,0x13161e,0x19191c];
-  for(let j=0;j<28;j++){
+  // Only the exposed edge of the part needs individual fibres.
+  for(let j=0;j<5;j++){
     const dir=rnd()<.78?-1:1, v0=.08+.735*rnd(), start=.02+rnd()*.07;
     const len=dir<0?.52+.48*rnd():.18+.24*rnd(),w=.08+.20*rnd();
     const shade=tint(colors),mx=.28+.72*rnd();

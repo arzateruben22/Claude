@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,1.26,0,.19,.77,.77,.12,.16,.918,0],
+  smirk:    [0,2.41,0,.59,.86,1.02,-.08,-.09,.913,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.55,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -189,16 +189,16 @@ export function attachFace(group:THREE.Group){
           p[j+2]=base[j+2]-.0037*span*(1-open);
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=t*14*sign-3.8*gx,dy=y-110.34-2.3*gy;
-          const d=dx*dx+dy*dy,iris=step(37,29,d),pupil=step(7.6,3.8,d);
-          const shine=step(1.55,0,square(dx+1.2)+square(dy-1.38))*.86+.23*step(.95,0,square(dx-1.91)+square(dy+.68));
+          const dx=(t*14.99+.62)*sign-3.8*gx,dy=y-110.79-2.3*gy;
+          const d=dx*dx+dy*dy,iris=step(38,30,d),pupil=step(7,3.1,d);
+          const shine=step(1.42,0,square(dx+1.58)+square(dy-.86))*1.36+.21*step(.99,0,square(dx-2.21)+square(dy+.82));
           // The orbital rim shades the sclera and the top of the iris.
           const lowerRim=step(.0,1.48,y-lidHeight(t,0));
           const lit=(.27+.73*step(.46,3.14,lidHeight(t,1)-y))*(.25+.75*span)*(.68+.32*lowerRim);
-          const steel=(.19+.81*step(31,15,d))*(1-.96*pupil);
-          c[j]=(.44*(1-iris)+.084*iris*steel)*lit+shine;
-          c[j+1]=(.325*(1-iris)+.143*iris*steel)*lit+shine;
-          c[j+2]=(.29*(1-iris)+.228*iris*steel)*lit+shine;
+          const steel=(.075+.925*step(31,18,d))*(1-.98*pupil)*(.78+.47*step(1,-3.4,dy));
+          c[j]=(.48*(1-iris)+.081*iris*steel)*lit+shine;
+          c[j+1]=(.39*(1-iris)+.134*iris*steel)*lit+shine;
+          c[j+2]=(.35*(1-iris)+.223*iris*steel)*lit+shine;
         }
         for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];

@@ -1,0 +1,8 @@
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+0 diagnostics
