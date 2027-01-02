@@ -6,12 +6,20 @@ These are development checkpoints on this branch. A pass applies only to the lis
 
 | Original check | Before | Later checkpoint |
 | --- | --- | --- |
-| onfoot-walkers | Pass, High 42 m backwards movement up to 22.09 cm | [12/12 passed](review/walkers.log) after intermediate leg updates, peak backward ankle movement 0.00 cm at printed precision |
-| onfoot-motion, onfoot-stride-strip, onfoot-talkwalk | See baseline | Full comparison pending |
-| sportsbar-crowd | Pass | [Pass](review/sportsbar-after.log) on the updated crowd |
+| onfoot-walkers | Pass, High 42 m backwards movement up to 22.09 cm | [12/12 passed](review/walkers-31.txt) after intermediate leg updates, peak backward ankle movement 0.00 cm at printed precision |
+| onfoot-motion | 42/42 dances, 14/14 turns | [42/42 dances, 14/14 turns](review/legacy-studio-31.txt), peak vertical hip speed 0.66 m/s |
+| onfoot-stride-strip | Interrupted | No complete run on this revision |
+| onfoot-talkwalk | Not run | Not run |
+| sportsbar-crowd | Pass | [Pass](review/bar-crowd-31.txt) on the updated crowd |
 | probe-motion | Pass | [Pass](review/probe-31.txt), a traffic reflection check |
-| walk-light, cast-perf | See baseline | Full comparison pending |
-| Luna family | Figure passed, two earlier failures, remaining cases incomplete | [Figure passed](review/luna-figure-31.txt). [Cases and markup failed again](review/luna-failures-31.txt). Other cases incomplete |
+| walk-light, cast-perf | Not run | Not run |
+| luna-figure | 30/30 | [30/30](review/luna-figure-31.txt) |
+| luna-cases | Failed at module resolution in all three states | [Stock command failed](review/luna-failures-31.txt). [Separate diagnostic](review/luna-diagnostic-31.txt) had zero failing assertions in all three states |
+| luna-markup | Height and lock text assertion failed | [Same assertion failed](review/luna-failures-31.txt) |
+| luna-seated-skirt | Interrupted after four rows | Not run |
+| luna-build, luna-menu, luna-game-shoot, luna-memory | Not run | Not run |
+
+The Luna switch helper was used for the on and off diagnostics. It has no independent assertions. The heavier original checks listed above require their own game or venue runs. Their absence leaves the full cast memory, crowd rendering, lighting, dialogue and clothing checks open. I did not run a back-to-back 120-second performance test during simultaneous software rendering on this host.
 
 ## Local animation tests
 
@@ -135,3 +143,16 @@ The [pinned studio](review/standalone-30.json) at 6d143e11e passed the [touch an
 ### Luna module resolution diagnostic
 
 The [unchanged cases and markup commands](review/luna-failures-31.txt) still fail. A separate [Node diagnostic](review/luna-diagnostic-31.txt) supplies the missing `.ts` extension only for the `../platform` import in `src/ultra/bridge.ts`. The shipped and forced-on runs each passed 11 checks and skipped one. The forced-off run passed 4 and skipped 8. No assertions failed under this resolver. It is a test-only hook. The game, server, switch and assertions are unchanged. The separate markup failure remains.
+
+
+### Mixed draw intervals and repeat input
+
+The [touch review](TOUCH.md) has a separate build and uses the two production animators side by side. The [mixed interval test](review/cadence.txt) at 87920ba81 covered seven regular bodies and both fitted driver detail levels. At 3,546 displayed instants, the movement stayed within 1 mm and 1° of the corresponding 60 Hz reference. The injected 35 mm displacement failed all nine runs. The comparison includes skipped draws, duplicate draws, stops, reversals and restarts. It does not measure actual display timing.
+
+### Original dance and turn studio
+
+The [original studio check](review/legacy-studio-31.txt) ran against a fresh 109-module build of fad364941. The first browser launch stopped because this host has Chromium 1254 and the installed test dependency requested 1194. A temporary path inside the ignored test output directed Playwright to 1254, matching the original run. The unchanged test passed all 42 dance and 14 turn checks. The worst reported supporting foot travel remained 0.00 cm. Peak vertical hip speed through two right-angle turns fell from 1.83 m/s to 0.66 m/s. The original 2 m/s limit stayed in place.
+
+### Remaining review limits
+
+The footage covers eight paired actions, the shorter real-speed samples and one stationary venue camera. The [scores and weakest five](REVIEW.md) apply to those samples. Three full review rounds for every movement on every body and a real-venue replay of each movement are incomplete. The desk checks cannot establish a hardware frame-rate score, input-to-display latency, thermal behavior or full-scene memory. See [integration gaps](INTEGRATION.md) for the event, vehicle and interaction work that still requires game hooks.

@@ -2,6 +2,8 @@
 
 [Two-minute comparison](review/OC-Ultra-motion-comparison.mp4) · [One minute on the patio](review/patio-60.mp4) · [Original movement reel](before/OC-Ultra-motion-clean.mp4) · [Before measurements](METRICS-BEFORE.md) · [Priority list](WORST-30.md) · [Original tests](BASELINE.md) · [New checks](TESTS.md) · [Chronology](LOG.md) · [Sources](SOURCES.md) · [Provisional review](REVIEW.md) · [Integration and remaining gaps](INTEGRATION.md)
 
+For direct control, open the [separate touch review](TOUCH.md). It pairs the dressed driver with the regular cast, uses the same touch input and shows a reversal from both views. The main studio below has the full movement catalog.
+
 ## Open the studio
 
 Run `node tools/motion/build.mjs tests/out/motion/site` from `top-speed-ultra`. Serve the single file `tests/out/motion/site/index.html` and visit it in the phone browser. It runs as a separate viewer. It uses the source at build time, so rebuild to check another revision. The compiled HTML is a review artifact and is outside the game download.

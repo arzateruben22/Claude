@@ -442,3 +442,9 @@ The [minute on the patio](review/patio-60.mp4) passed the [camera and file check
 ## Jan 1 · 17:51 PT · Regular phone review
 
 The [two screen checks](review/phone-30.txt) passed using the archived 6d143e11e studio. I reviewed both full page captures at [375 × 667](review/latest-portrait.png) and [667 × 375](review/latest-landscape.png). Step advanced exactly one tick. The landscape note continues below the first screen. The separate [Luna import diagnostic](review/luna-diagnostic-31.txt) found no failing assertions in any switch state once Node resolved the existing TypeScript file. The stock command remains broken. Next finish the original dance and turn studio and repeat the heavier venue and device checks under controlled load.
+
+## Jan 1 · 17:56 PT · Original dance and turn check
+
+A clean [109-module studio build](review/legacy-studio-31.txt) at fad364941 passed the original 42 dance and 14 turn checks. The first launch requested missing Chromium 1194. The unchanged test ran with the installed Chromium 1254 used in the baseline. Both checks reported 0.00 cm of support drift. Peak vertical hip speed fell from 1.83 m/s to 0.66 m/s. The [shared touch review](TOUCH.md) also matched 3,546 displayed poses under irregular draw intervals and caught each of nine injected faults.
+
+Next run the outstanding [full game and venue checks](TESTS.md) under controlled load. Verify performance, input response and cost on an iPhone. Check the [integration gaps](INTEGRATION.md), the five weakest motions and the incomplete action-by-action reviews before rating this work complete.

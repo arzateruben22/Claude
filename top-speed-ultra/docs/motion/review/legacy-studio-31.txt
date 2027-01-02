@@ -1,0 +1,25 @@
+Original studio check. Tests and project scripts unchanged.
+Original 55addddc6 in Chromium 1254
+Dances 42/42 passed, worst supporting foot travel 0.00 cm
+Turns 14/14 passed, peak vertical hip speed 1.83 m/s
+
+Revised studio fad364941
+STUDIO_OUT=$PWD/tests/out/motion/legacy-studio31 node node_modules/vite/bin/vite.js build --config control/gfx/onfoot-animation-2026-12-07/scripts/vite.studio.config.ts
+vite v5.4.10 building for production...
+transforming...
+✓ 109 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../tests/out/motion/legacy-studio31/index.html                    0.31 kB │ gzip:   0.24 kB
+../../../../../tests/out/motion/legacy-studio31/assets/index--1B-YlK2.js  2,003.87 kB │ gzip: 874.80 kB
+✓ built in 3m 50s
+e64a9442fa1f5dbdd28acfc8517356f9a2ffa2345116481e3189f003df6feabc  tests/out/motion/legacy-studio31/index.html
+34e8bfd84e359ae9c05dc15d8adcdb21071f830eaf9e7d71d1b43814bbb690d7  tests/out/motion/legacy-studio31/assets/index--1B-YlK2.js
+
+First launch. The project requested the missing 1194 executable and exited before checks.
+browserType.launch: Executable doesn't exist at playwright-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell
+
+Retried the same command using a temporary executable path to the installed Chromium 1254 used in the original run.
+node tests/onfoot-motion.mjs tests/out/motion/legacy-studio31
+Dances 42/42 passed, worst supporting foot travel 0.00 cm
+Turns 14/14 passed, peak vertical hip speed 0.66 m/s
