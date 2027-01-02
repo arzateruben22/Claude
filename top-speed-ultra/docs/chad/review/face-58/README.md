@@ -1,0 +1,38 @@
+# Chad at night
+
+[With sunglasses](Chad-frames.jpg) · [Without sunglasses](Chad.jpg) · [Turn in both looks](Chad.mp4) · [Same head under studio lights](sculpt.jpg)
+
+![Rooftop study with and without frames](pair.jpg)
+
+These two stills use the game mesh with the studio's rooftop, reflection and illustration passes. The drawing supplied by the owner guided the shape. The changing light in the actual venue is a separate check.
+
+## What changed
+
+The front wave now turns back into the temple at different heights. I shifted triangles from the hidden return surfaces to the larger turns, tapered the reflections at the roots and varied the direction of the fine strands in the original texture. The sideburns, ear and neck keep the shape from 57. The light on the temples, face, throat and hands follows the existing venue fill. The extra reflection on dark hair is confined to the head material.
+
+[57 left, 58 right at four angles](comparison.jpg) · [Side by side](profile.jpg) · [Earlier side view and two revisions](profiles.jpg) · [Above the part and under the frames](crown.jpg) · [Eight angles](angles.jpg) · [Two tiers](tiers.jpg)
+
+## Checks
+
+The film lasts 8.5 seconds at 24 fps. I reviewed the 204 frames on contact sheets and examined the larger turns, eyes and glasses change. [Twelve samples](contact.jpg) · [Blink and profile](motion.jpg). The GLB is a skinned model with four neutral scenes. [Independent import](glb.jpg). Animation lives in the game and viewer. [Phone viewport](phone.png).
+
+| Model | 57 triangles | 58 triangles | Limit | Primitives | WebP bytes | RGBA8 with mips |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ultra | 44,954 | 44,992 | 45,000 | 4 | 963,176 | 13,981,016 |
+| Retro | 14,238 | 14,238 | 15,000 | 2 | 154,450 | 3,495,256 |
+| Mid | 10,526 | 10,526 | 12,000 | 2 | 154,450 | 3,495,256 |
+| Far | 2,496 | 2,496 | 2,500 | 1 | 154,450 | 3,495,256 |
+
+Primitives count the model once. A reflected or shadow view can draw it again. The texture column is a calculated cost for the maps used at that detail, excluding staging, renderer allocations and the separate lite pair that Ultra can load. No device performance claim follows from it.
+
+The [two venue material checks](lighting-tests.txt) use the actual wrappers for the bar and Lot 57. They verify the order of the fill and reflection, original textures and stable cache keys. The host test initially imported a prop as an empty object. Using a URL for GLB imports in this check fixed the fixture. Five deliberate defects per surface and tier were rejected. The late start records for [Retro one](retro-late.json) and [Retro two](retro-again.json) show why the existing eight-second deadline selected the fallback, even with the image bytes cached.
+
+[Source and reuse](../../SOURCES.md) · [Earlier review](../face-57/README.md)
+
+[Geometry tests](geometry.txt) · [Pose and fallback results](poses.txt) · [Production build and package](build.txt)
+
+The isolated production build passed with the existing chunk size warning. All five WebP files matched the source, 1,132,330 bytes including the portrait card. The original character stays available. This preview requires explicit activation.
+
+## Integration rehearsal
+
+A throwaway copy based on 65b3b8bd5 built the standalone club at 4,606,810 bytes to the precision reported by Vite. It included earlier city, motion and driver snapshots, before the last wisps, later dialogue and pickup edits. Three files needed manual decisions. I kept the motion implementation of player history and its floor callback in the on-foot entry point. Regular people used the motion animator. The fitted driver imported its own copy of the earlier driver animator. The result is a compile experiment only. It does not verify interactions or the latest branch tips. No branches were merged.

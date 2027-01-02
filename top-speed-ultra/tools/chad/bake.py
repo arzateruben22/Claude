@@ -268,9 +268,14 @@ silk=phase+1.85*np.cos(phase*.042+length*6.48)+.047*fleck
 grain=np.cos(silk*1.29+.32*np.sin(silk*.65))
 glint=s(.38,.99,grain)*(.51+.49*np.cos(length*10+.29*silk))
 ribbon=s(.18,.96,np.sin(.261*silk+.81*np.sin(.097*silk)+.61*np.cos(length*7.2)))
-tone=(tone*.83+glint*(34+46*gloss)+ribbon*(5.+9.*gloss))*(.72+.3*s(0,.31,length))
-wave=image(np.stack((tone*1.014,tone*.957,tone*.948+1.72),2))
-wave_finish=image(np.stack((88+48*fibres+21*ridges+21*wisp+39*glint+17*ribbon,205-21*ridges-16*fibres-21*wisp-23*strand-31*glint,occl*255),2))
+# Narrow, broken glints track the fine grain inside the broad curves.
+# Alternate their length and brightness between adjacent fibre groups.
+tuft=s(.48,.92,np.cos(.096*silk+.47*np.sin(.32*silk+length*5.6)))
+thread=s(.62,.99,np.sin(silk*1.48-.84*np.sin(.19*silk+length*6)))
+thread*=g(length-.47-.14*np.cos(silk*.035),.21)
+tone=(tone*.76+glint*(21+38*gloss)+ribbon*(4.+7.*gloss)+thread*(36+46*tuft))*(.72+.3*s(0,.31,length))
+wave=image(np.stack((tone*.978,tone*.971,tone*.996+1.83),2))
+wave_finish=image(np.stack((88+48*fibres+21*ridges+21*wisp+39*glint+17*ribbon,197-17*ridges-16*fibres-17*wisp-20*strand-27*glint-25*thread,occl*255),2))
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
 dots=ImageDraw.Draw(hairimg,'RGBA')

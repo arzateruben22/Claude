@@ -716,3 +716,24 @@ Five remaining distractions are the grouped curls in profile, interruptions in t
 The isolated game build and package checks passed with the existing large chunk warning. The first temporary overhead probe timed out waiting for a control in the wrong camera mode. The saved capture uses the appropriate control for each lens. Repeated front, side and overhead PNGs matched. The face, body, silhouette, complexion, skinning, wardrobe, fallback, cost, fresh GLB import and touch viewer checks passed. A standalone storefront check with a warm cache passed at noon, sunset and night on both settings. The Ultra night shot still loses dark hair detail. The 22 archive members were verified against the sources. Chad remains opt-in.
 
 NEXT. Check cold entry, frame time and memory on an iPhone, live car exits and returns, other venues and the combined build. Keep activation with the owner.
+
+## Jan 2, 01:10 PT · Portrait 58
+
+[Actual mesh, turn, side by side and cost](review/face-58/README.md). Started from 5cc1d26d1. In the first pass I opened the large waves and separated the dark roots from the reflection. A hard step remained where two tips crossed in profile. Shifted control points, softened the cross section of the larger locks, changed the fibre spacing and adjusted the thin wisps seen above the crown. The venue light now uses the existing fill at the time of each draw. The owner preview remains off by default.
+
+1. Still Chad? Yes. Black hair swept from the left part, blue eyes, a compact curl, short stubble, wide shoulders and thick black sunglasses.
+2. First impression? A stylised adult man in the rooftop and studio views. The expression is more neutral than the owner's smile.
+3. Part? Clear on his left in the high views. Two waves cover the front end of the part.
+4. Stubble? The cheek and sideburn have a short grain. It merges below the jaw at a distance.
+5. Body with the face covered? The neck tapers naturally in both profiles, and the collar encloses it. The underlying body is unchanged. The standing rig measures 1.880 m.
+6. Face with the body covered? The ear folds and eye sockets read well in three quarters. The cheek is still very smooth.
+7. Suit weight? The dark lapels have thickness. The open shirt points still look stiff.
+8. Motion? I reviewed the 204 frames on contact sheets and the enlarged profiles. The jaw and nape remained stable through the turn and the sunglasses held their position. The 704 original suit poses and 120 outfit poses are separate numerical checks.
+
+Five remaining distractions are the two fine arcs high on the crown against a bright wall, the grouped tips in profile, sharper edges in Retro, the glasses arm disappearing at one angle and stiff shirt points.
+
+The geometry, imported GLB, texture, pose, wardrobe, fallback, viewer and shader composition tests passed. The club and Lot 57 checks use the actual shader hooks. Two attempts to load the Retro preview under concurrent compilation and software rendering crossed the real eight-second deadline despite cached bytes. Both correctly used the original driver. The application timer is unchanged.
+
+NEXT. Finish the storefront captures on both settings, compare the shadow detail against 57, collect the package checks and inspect the freshly staged Rossini sequence. A real phone remains necessary for graphics memory and pacing. Leave activation to the owner.
+
+The isolated game build subsequently passed with the large chunk warning. The [package record](review/face-58/build.txt) includes five byte-identical maps and the deliberately broken package cases. A separate combined-source trial compiled the standalone bar. See the review for the three conflicts and limits. The first final Ultra capture missed the deadline. Its repeat selected the actual preview.

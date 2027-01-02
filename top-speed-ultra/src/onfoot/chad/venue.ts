@@ -91,6 +91,45 @@ export function groundChad(root:Group|undefined,batch:InstancedMesh|undefined,co
   if(at>count)batch.instanceMatrix.needsUpdate=true;
 }
 
+// Both venues add their local reflected light before the standard material
+// writes its linear colour. Use that light as the source of a broad bounce.
+// Keep the face and the neck on the same curve, including the hands.
+const bounced=new WeakSet<Material>();
+function bounce(mesh:Mesh|undefined,hair:boolean){
+  if(!mesh||Array.isArray(mesh.material))return;
+  const m=mesh.material;
+  if(bounced.has(m))return;
+  bounced.add(m);
+  const prior=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
+  m.onBeforeCompile=(shader,renderer)=>{
+    prior(shader,renderer);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      {
+        // Incidence is attenuated at grazing angles where the venue
+        // already supplies rim light. No fill means no new light.
+        vec3 base = diffuseColor.rgb;
+        float faceOn = max(0.0, dot(normal, normalize(vViewPosition)));
+        float keySide = max(0.0, dot(normal, vec3(-.48,.51,.71)));
+        float light = min(.15, totalEmissiveRadiance.r / max(base.r,.015));
+        float shade = 1.0 - smoothstep(.13,.54,outgoingLight.r);
+        float skin = smoothstep(.05,.28,base.r-base.b);
+        outgoingLight += base * vec3(1.0,1.11,1.34) * skin * light
+          * (.31 + .88*keySide) * shade * smoothstep(.0,.57,faceOn);
+        ${hair?`
+        // Fresnel alone outlines the head. A soft, directional reflection
+        // between the crown and the ear separates the dark, swept groups.
+        float dark = 1.0 - smoothstep(.022,.13,base.r);
+        float satin = smoothstep(.34,.96,keySide);
+        float fibre = min(1.,base.g*21.0);
+        outgoingLight += vec3(.58,.72,1.) * light * dark * shade
+          * (.016+.115*satin) * (.29+.93*fibre) * smoothstep(.04,.42,faceOn);
+        `:''}
+      }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey=()=>key+(hair?'|chad-satin':'|chad-bounce');
+}
+
 // The low preset's stepped palette crushes deep wool and turns the shirt
 // white at sunset. Remap its vertex colours once per preset change, keeping
 // skin, wristwatch, buttons and vivid outfit colours in their original range.
@@ -99,6 +138,8 @@ export function dressForVenue(root:Group,low:boolean){
   if(!root.userData.realChad)return;
   const m=root.getObjectByName('Tailoring') as Mesh|undefined;
   if(!m)return;
+  bounce(root.getObjectByName('Portrait') as Mesh|undefined,true);
+  bounce(m,false);
   const attr=m.geometry.getAttribute('color'),prior=original.get(m);
   if(!low){
     if(prior){attr.array.set(prior);attr.needsUpdate=true;original.delete(m)}

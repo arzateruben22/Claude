@@ -1,0 +1,5 @@
+ultra both venue hooks preserve the fill, rim and driver lighting in order
+ultra stable materials, same maps, one bounce per surface, hair limited to head
+retro both venue hooks preserve the fill, rim and driver lighting in order
+retro stable materials, same maps, one bounce per surface, hair limited to head
+Rejected five injected faults per surface and tier

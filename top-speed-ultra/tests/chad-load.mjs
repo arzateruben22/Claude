@@ -2,7 +2,7 @@
 // the bundle. WebP decoding is checked separately in the complexion test.
 import {build} from 'esbuild';
 import {Texture,TextureLoader} from 'three';
-export async function load(includes=''){
+export async function load(includes='',modelLoader='empty'){
   const result=await build({
     stdin:{resolveDir:process.cwd(),contents:`
       export {realDriver} from './src/onfoot/chad/actor';
@@ -10,7 +10,7 @@ export async function load(includes=''){
       export {IDS,change,defaults,resolve} from './src/ultra/wardrobe/outfits';
       ${includes}`},
     format:'esm',platform:'node',bundle:true,write:false,
-    loader:{'.glb':'empty','.webp':'empty','.png':'empty','.jpg':'empty','.svg':'empty'},
+    loader:{'.glb':modelLoader,'.webp':'empty','.png':'empty','.jpg':'empty','.svg':'empty'},
     plugins:[{name:'shared-three',setup(b){
       b.onResolve({filter:/^three(\/.*)?$/},a=>({path:import.meta.resolve(a.path),external:true}));
     }}]
