@@ -174,7 +174,17 @@ export class Animator {
     return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
   }
 
+  // The last requested player pose belongs to the last fixed position.
+  // A slower draw can also contain a stop and a restart before that one.
+  private requested?: 'walk'|'idle';
   play(n: AnimName) {
+    if(this.driverStride){
+      if(n==='walk'||n==='idle'){this.requested=n;return;}
+      this.requested=undefined;
+    }
+    this.selectPose(n);
+  }
+  private selectPose(n: AnimName) {
     if (n === this.anim) return;
     this.prev = this.anim; this.anim = n; this.blend = 0;
   }
@@ -359,6 +369,7 @@ export class Animator {
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
+    const driverTurning = this.driverStride && Math.abs(this.yawRate) > .35;
     if (this.moving && !was) {
       // setting off: the foot further back steps first
       const b0 = (F[0].x - this.vx) * vhx + (F[0].z - this.vz) * vhz, b1 = (F[1].x - this.vx) * vhx + (F[1].z - this.vz) * vhz;
@@ -377,7 +388,15 @@ export class Animator {
         const ex = f.x - hm.x, ez = f.z - hm.z, along = ex * vhx + ez * vhz, side = Math.abs(ex * vhz - ez * vhx);
         // (a blocky figure's foot steps sooner when the body turns off it: 0.3 leg lengths aside put a foot under the
         // other hip on a corner, the square legs crossed)
-        if (-along > stanceLen - lead + 0.16 * Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) { this.phase = (duty + 1 - 0.5 * i) % 1; break; }
+        // In a sprint bend the stance interval changes under the runner.
+        // Let the trailing shoe step off before the knee reaches full lock.
+        const overreach = this.driverStride && Math.abs(this.yawRate) > 1 && ex * ex + ez * ez > (.52 * Lg) ** 2;
+        if (overreach || -along > stanceLen - lead + 0.16 * Lg || side > (this.blocky ? 0.14 : 0.3) * Lg || along > lead + 0.3 * Lg) {
+          // Rounding back inside stance can pin the Oxford for another
+          // three steps while the pelvis is already turning away.
+          this.phase = (duty + 1 - 0.5 * i + (driverTurning ? 1e-8 : 0)) % 1;
+          break;
+        }
       }
     }
     for (let i = 0; i < 2; i++) {
@@ -397,7 +416,10 @@ export class Animator {
         if (!f.down) {
           if (f.dur > 0) { f.dur = 0; }
           const s = stance ? Math.min(1, f.s + dt / 0.09) : (ph - duty) / (1 - duty);
-          f.s = Math.max(f.s, this.driverStride && this.accel < -1.5 ? this.driverStride.finalSwing(f.s, s, stance, dt) : s);
+          const planned = this.driverStride && this.accel < -1.5 ? this.driverStride.finalSwing(f.s, s, stance, dt) : s;
+          // A phase correction for the other leg can skip a fifth of
+          // this swing. Finish it in physical time through a sharp bend.
+          f.s = Math.max(f.s, driverTurning ? Math.min(f.s + dt * 3.6, planned) : planned);
           // (a blocky figure's swing is closer to even over the ground: eased in fully, its foot hung back behind the
           // body for the first third of a long jogging swing while the body ran on)
           // The advancing ankle decelerates before planting. Subtract the
@@ -440,15 +462,44 @@ export class Animator {
 
   /** advance and write the pose into the bones; returns the head's aim (yaw, pitch) for the eyes */
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
+    const driver=this.driverStride, prev=group.userData.previousStep;
+    if(driver && this.requested){
+      const count=prev?.tick-this.lastStep;
+      const live=prev?.recent && this.inited && !this.wasSit && !this.trans && dt<.085;
+      if(live && !count && dt<1/60 && group.position.x===this.lx && group.position.z===this.lz &&
+          group.position.y===this.ly && group.rotation.y===this.lyaw){
+        driver.repeat(prev,bones);
+        return {yaw:0,pitch:0};
+      }
+      if(live && count>0 && count<=4 && dt>0){
+        // Solve intervening foot contacts with each position's heading.
+        // Skinning, hair, face and gesture overlays still run once per draw.
+        for(let left=count-1;left>0;left--){
+          const sample=left===1 ? prev : prev.recent[(prev.tick-left+1)&1];
+          this.selectPose(sample.walking?'walk':'idle');
+          this.advance(1/60,bones,rest,headWorld,group,sample);
+        }
+        this.lastStep=prev.tick-1;
+        dt=1/60;
+      }
+      this.selectPose(this.requested);
+    }
+    const gaze=this.advance(dt,bones,rest,headWorld,group);
+    if(driver && prev?.recent)driver.remember(prev,bones);
+    return gaze;
+  }
+  private advance(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[],
+    headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D,
+    mid?: { x:number; y:number; z:number; heading:number }) {
     this.t += dt; this.dt = dt;
     // Both fixed steps inform the plant and swing decisions. Pose and skin the
     // body once, independent of how many times the simulation just advanced.
     const prev = group.userData.previousStep;
-    const paired = prev && prev.tick === this.lastStep + 2 && this.inited && !this.wasSit &&
+    const paired = !mid && prev && prev.tick === this.lastStep + 2 && this.inited && !this.wasSit &&
       !this.trans && (this.anim === 'walk' || (this.moving && this.anim === 'idle')) && dt > 0 && dt < 0.1;
     if (paired) this.locomote(dt / 2, group, prev);
-    this.locomote(paired ? dt / 2 : dt, group);
-    if (prev) this.lastStep = prev.tick;
+    this.locomote(paired ? dt / 2 : dt, group, mid);
+    if (prev && !mid) this.lastStep = prev.tick;
     this.blend = Math.min(1, this.blend + dt / 0.35);
     const w = this.blend * this.blend * (3 - 2 * this.blend);
     this.pose(this.anim, this.a);
@@ -476,7 +527,7 @@ export class Animator {
       this.rotPost(B.armR, [0, 1, 0], -3.8 * DEG * this.sitW);
     }
     // aim the head and neck at the target (in the drawn body's frame); with no target the head leads a turn
-    const dyaw = wrap(this.vyaw - group.rotation.y);
+    const dyaw = wrap(this.vyaw - (mid?.heading ?? group.rotation.y));
     let ty = 0, tp = 0;
     if (this.lookTarget) {
       const hp = headWorld(_p);
@@ -492,6 +543,7 @@ export class Animator {
     this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * (this.lookTarget ? 0.6 : 0.45));
     this.rotPost(B.neck, [1, 0, 0], -this.pitch * 0.3); this.rotPost(B.head, [1, 0, 0], -this.pitch * 0.6);
     this.legs(rest);
+    if(mid)return {yaw:ty,pitch:tp};
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
     const gy = group.rotation.y, c = Math.cos(gy), s = Math.sin(gy), ex = this.vx - group.position.x, ez = this.vz - group.position.z;
@@ -590,6 +642,9 @@ export class Animator {
         // A sidestep lands flat. Backing up reverses the roll, with a smaller
         // angle as the toe rather than the heel comes off the floor.
         pitch *= this.forward >= 0 ? this.forward : 0.45 * this.forward;
+        // The travel vector passes through zero in a quick about-face.
+        // Settle the sole flat before projecting it onto the new direction.
+        if (this.driverStride && Math.abs(this.yawRate) > .35) pitch *= sm(this.spd / .6);
         f.pitch = pitch;
       }
       const pz = this.driverStride ? this.driverStride.pivot(pitch) : pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);

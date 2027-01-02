@@ -1,0 +1,5 @@
+Exit 0
+run ultra 30 Hz, peak 0.000 degrees, 0.000 mm [ 3, 'clavR' ]
+run ultra 120 Hz, peak 0.000 degrees, 0.000 mm [ 3, 'clavR' ]
+turn/stop/restart ultra 30 Hz, peak 0.000 degrees, 0.000 mm [ 115, 'footR' ]
+turn/stop/restart ultra 120 Hz, peak 0.000 degrees, 0.000 mm [ 115, 'footR' ]

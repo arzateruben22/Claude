@@ -1,0 +1,5 @@
+Exit 1
+run ultra 30 Hz, peak 0.000 degrees, 0.000 mm [ 3, 'clavR' ]
+run ultra 120 Hz, peak 71.118 degrees, 20.566 mm [ 58, 'shinR' ]
+turn/stop/restart ultra 30 Hz, peak 0.185 degrees, 0.820 mm [ 60, 'shinL' ]
+turn/stop/restart ultra 120 Hz, peak 85.255 degrees, 44.773 mm [ 99, 'shinL' ]

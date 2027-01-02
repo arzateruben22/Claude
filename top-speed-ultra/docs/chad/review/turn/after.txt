@@ -1,0 +1,39 @@
+Exit 0
+ultra 92 20.382 mm@ 256 19.297 degrees shinR @ 44
+ultra 79 13.838 mm@ 100 19.297 degrees shinR @ 44
+ultra 82 13.867 mm@ 103 19.297 degrees shinR @ 44
+ultra 85 13.890 mm@ 106 21.943 degrees shinL @ 104
+ultra 88 14.113 mm@ 109 19.297 degrees shinR @ 44
+ultra 91 14.286 mm@ 112 19.297 degrees shinR @ 44
+ultra 94 14.534 mm@ 115 19.297 degrees shinR @ 44
+ultra 97 14.620 mm@ 118 19.297 degrees shinR @ 44
+ultra 100 14.468 mm@ 121 19.297 degrees shinR @ 44
+ultra 103 14.473 mm@ 124 19.297 degrees shinR @ 44
+ultra drop 1 0.000 mm 0.000 foreL
+ultra drop 32 0.000 mm 0.000 clavR
+ultra drop 86 0.000 mm 0.000 neck
+ultra drop 129 0.000 mm 0.000 head
+ultra drop 167 0.000 mm 0.000 clavL
+ultra drop 197 0.000 mm 0.000 handR
+ultra drop 219 0.000 mm 0.000 head
+ultra drop 272 0.000 mm 0.000 handR
+ultra missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 20.38 mm 21.94 degrees
+retro 92 20.382 mm@ 256 19.297 degrees shinR @ 44
+retro 79 13.838 mm@ 100 19.297 degrees shinR @ 44
+retro 82 13.867 mm@ 103 19.297 degrees shinR @ 44
+retro 85 13.890 mm@ 106 21.943 degrees shinL @ 104
+retro 88 14.113 mm@ 109 19.297 degrees shinR @ 44
+retro 91 14.286 mm@ 112 19.297 degrees shinR @ 44
+retro 94 14.534 mm@ 115 19.297 degrees shinR @ 44
+retro 97 14.620 mm@ 118 19.297 degrees shinR @ 44
+retro 100 14.468 mm@ 121 19.297 degrees shinR @ 44
+retro 103 14.473 mm@ 124 19.297 degrees shinR @ 44
+retro drop 1 0.000 mm 0.000 foreL
+retro drop 32 0.000 mm 0.000 clavR
+retro drop 86 0.000 mm 0.000 neck
+retro drop 129 0.000 mm 0.000 head
+retro drop 167 0.000 mm 0.000 clavL
+retro drop 197 0.000 mm 0.000 handR
+retro drop 219 0.000 mm 0.000 head
+retro drop 272 0.000 mm 0.000 handR
+retro missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 20.38 mm 21.94 degrees

@@ -507,3 +507,11 @@ NEXT. Verify the release archive and check the latest production menu and picker
 The local handoff file is tests/out/chad/OC-Ultra-Chad-v14.zip, 62,829,884 bytes. SHA-256 is aca9ad590208d74eaf1bf938f9d9047d6819f57360def717bcc9ba3b4f505710. It contains 304 distinct entries. All CRC checks and the five listed file digests passed. Open-Chad.html includes the seated-camera fix. The December 30-second exercise remains separately identified. The January 12-second film is the current moving reference.
 
 NEXT. Check the production menu and picker and record the result. The unchanged full Luna skirt run continues separately. Physical iPhone timing, the complete room and surface list, and the live car transfer are still open.
+
+## Jan 1, 17:36 PT · Controller reversal and duplicate frames
+
+The exact Part 3 reversal path on the new dressed driver exposed a problem the earlier uninterrupted checks did not exercise. Ultra and Retro had 39.239 mm and 40.278° peaks and diverged by 636.276 mm and 180° when the controller advanced three or four ticks per draw. The changes preserve those intervening positions and address the locked heel and abrupt swing. The new full-body runs measured 20.382 mm and 21.943°, with less than 0.001 mm and 0.001° difference on matched delayed draws. The deliberate displacement and shin error failed as intended.
+
+The separate 120 Hz turn probe initially reached 44.773 mm and 85.255° deviation. Reusing the clean pose on a duplicate controller tick resolved this. Both full tiers then passed all 12 idle, run and corner comparisons, including repeated paused frames. I saved the numbers in review/turn. Rebuilding the moving GLB preserved every byte of the straight-line performance. The shipped production menu had loaded the new 320 × 400 Chad card on first appearance in the earlier game build. The picker capture is still running. The post-correction production build began at 17:34 PT.
+
+NEXT. Confirm the final delayed-draw test after adding the 120 Hz path, finish the updated studio and production build, inspect the live picker and refresh the package.

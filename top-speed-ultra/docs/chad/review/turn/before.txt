@@ -1,0 +1,97 @@
+Exit 1
+ultra 92 39.239 mm@ 185 40.278 degrees shinR @ 186
+ultra 79 13.838 mm@ 100 32.453 degrees shinL @ 99
+ultra 82 13.867 mm@ 103 23.455 degrees shinR @ 113
+ultra 85 13.890 mm@ 106 34.004 degrees shinL @ 105
+ultra 88 14.113 mm@ 109 19.297 degrees shinR @ 44
+ultra 91 14.286 mm@ 112 19.297 degrees shinR @ 44
+ultra 94 14.534 mm@ 115 33.850 degrees footR @ 114
+ultra 97 14.598 mm@ 118 35.027 degrees shinR @ 117
+ultra 100 14.468 mm@ 121 23.859 degrees shinL @ 125
+ultra 103 14.473 mm@ 124 19.297 degrees shinR @ 44
+ultra drop 1 0.000 mm 0.000 foreL
+ultra drop 32 0.286 mm 0.688 armR
+ultra drop 43 2.158 mm 1.076 shinL
+ultra drop 44 4.083 mm 1.907 shinL
+ultra drop 45 6.008 mm 2.704 shinL
+ultra drop 46 7.933 mm 3.613 shinL
+ultra drop 47 9.514 mm 4.619 shinL
+ultra drop 86 1.295 mm 2.271 armR
+ultra drop 129 1.978 mm 3.634 armR
+ultra drop 134 29.506 mm 25.128 shinR
+ultra drop 135 73.035 mm 35.862 shinR
+ultra drop 136 122.719 mm 43.883 shinR
+ultra drop 137 169.039 mm 55.894 shinL
+ultra drop 138 201.691 mm 65.762 shinL
+ultra drop 139 224.504 mm 73.464 shinL
+ultra drop 140 307.718 mm 89.392 shinL
+ultra drop 142 368.052 mm 90.114 shinL
+ultra drop 144 391.311 mm 89.579 shinL
+ultra drop 148 347.566 mm 93.010 thighR
+ultra drop 149 323.424 mm 96.687 thighR
+ultra drop 150 377.802 mm 103.342 thighR
+ultra drop 151 346.867 mm 106.622 thighR
+ultra drop 152 326.004 mm 109.885 thighR
+ultra drop 153 383.408 mm 115.162 thighR
+ultra drop 154 354.707 mm 116.686 thighR
+ultra drop 155 335.018 mm 117.619 thighR
+ultra drop 156 392.435 mm 180.000 shinR
+ultra drop 159 396.361 mm 180.000 shinR
+ultra drop 167 323.635 mm 180.000 shinR
+ultra drop 173 459.467 mm 180.000 shinR
+ultra drop 174 465.470 mm 180.000 shinR
+ultra drop 175 549.575 mm 180.000 shinR
+ultra drop 176 554.085 mm 180.000 shinR
+ultra drop 177 636.276 mm 146.251 thighR
+ultra drop 197 111.595 mm 56.935 shinL
+ultra drop 219 12.251 mm 27.226 shinL
+ultra drop 272 8.985 mm 20.341 shinR
+ultra missed draw 636.276 mm 180.000 degrees, 60 Hz root and limb peaks 39.24 mm 40.28 degrees
+retro 92 39.239 mm@ 185 40.278 degrees shinR @ 186
+retro 79 13.838 mm@ 100 32.453 degrees shinL @ 99
+retro 82 13.867 mm@ 103 23.455 degrees shinR @ 113
+retro 85 13.890 mm@ 106 34.004 degrees shinL @ 105
+retro 88 14.113 mm@ 109 19.297 degrees shinR @ 44
+retro 91 14.286 mm@ 112 19.297 degrees shinR @ 44
+retro 94 14.534 mm@ 115 33.850 degrees footR @ 114
+retro 97 14.598 mm@ 118 35.027 degrees shinR @ 117
+retro 100 14.468 mm@ 121 23.859 degrees shinL @ 125
+retro 103 14.473 mm@ 124 19.297 degrees shinR @ 44
+retro drop 1 0.000 mm 0.000 foreL
+retro drop 32 0.286 mm 0.688 armR
+retro drop 43 2.158 mm 1.076 shinL
+retro drop 44 4.083 mm 1.907 shinL
+retro drop 45 6.008 mm 2.704 shinL
+retro drop 46 7.933 mm 3.613 shinL
+retro drop 47 9.514 mm 4.619 shinL
+retro drop 86 1.295 mm 2.271 armR
+retro drop 129 1.978 mm 3.634 armR
+retro drop 134 29.506 mm 25.128 shinR
+retro drop 135 73.035 mm 35.862 shinR
+retro drop 136 122.719 mm 43.883 shinR
+retro drop 137 169.039 mm 55.894 shinL
+retro drop 138 201.691 mm 65.762 shinL
+retro drop 139 224.504 mm 73.464 shinL
+retro drop 140 307.718 mm 89.392 shinL
+retro drop 142 368.052 mm 90.114 shinL
+retro drop 144 391.311 mm 89.579 shinL
+retro drop 148 347.566 mm 93.010 thighR
+retro drop 149 323.424 mm 96.687 thighR
+retro drop 150 377.802 mm 103.342 thighR
+retro drop 151 346.867 mm 106.622 thighR
+retro drop 152 326.004 mm 109.885 thighR
+retro drop 153 383.408 mm 115.162 thighR
+retro drop 154 354.707 mm 116.686 thighR
+retro drop 155 335.018 mm 117.619 thighR
+retro drop 156 392.435 mm 180.000 shinR
+retro drop 159 396.361 mm 180.000 shinR
+retro drop 167 323.635 mm 180.000 shinR
+retro drop 173 459.467 mm 180.000 shinR
+retro drop 174 465.470 mm 180.000 shinR
+retro drop 175 549.575 mm 180.000 shinR
+retro drop 176 554.085 mm 180.000 shinR
+retro drop 177 636.276 mm 146.251 thighR
+retro drop 197 111.595 mm 56.935 shinL
+retro drop 219 12.251 mm 27.226 shinL
+retro drop 272 8.985 mm 20.341 shinR
+retro missed draw 636.276 mm 180.000 degrees, 60 Hz root and limb peaks 39.24 mm 40.28 degrees

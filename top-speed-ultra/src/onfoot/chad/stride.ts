@@ -1,4 +1,5 @@
-import {B} from '../people/body';
+import {B,BONES} from '../people/body';
+import type {Bone} from 'three';
 import {DEG,clamp,smooth} from '../people/math';
 
 type Axis=[number,number,number];
@@ -19,6 +20,21 @@ export class ChadStride{
   private priorY=0;
   private priorDt=0;
   private balance=0;
+
+  // Capture the pose before a venue adds a hand gesture or an accessory.
+  // Repeated draws of a controller tick start from the same unmodified pose.
+  private readonly drawn=new Float64Array(3+4*BONES.length);
+  private clock?:object;
+  remember(clock:object,bones:Bone[]){
+    this.clock=clock;
+    bones[0].position.toArray(this.drawn);
+    for(let i=0;i<BONES.length;i++)bones[i].quaternion.toArray(this.drawn,3+4*i);
+  }
+  repeat(clock:object,bones:Bone[]){
+    if(this.clock!==clock){this.remember(clock,bones);return}
+    bones[0].position.fromArray(this.drawn);
+    for(let i=0;i<BONES.length;i++)bones[i].quaternion.fromArray(this.drawn,3+4*i);
+  }
 
   // The reach solver can hold the pelvis down until the precise instant
   // the last heel rises. Ease out with the velocity actually achieved on

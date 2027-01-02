@@ -1,0 +1,7 @@
+Exit 0
+ultra ten reversals, 60 Hz peaks 20.382 mm 21.943 degrees shinL
+ultra seven delayed draws 0.000 mm 0.00001 degrees
+Caught a displaced root and snapped knee in memory.
+retro ten reversals, 60 Hz peaks 20.382 mm 21.943 degrees shinL
+retro seven delayed draws 0.000 mm 0.00001 degrees
+Caught a displaced root and snapped knee in memory.

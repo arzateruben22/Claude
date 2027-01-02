@@ -421,3 +421,28 @@ node tools/chad/kit-check.mjs tests/out/chad/seat25 tests/out/chad/poses25 --sel
 ```
 
 The full unchanged seated skirt test was still running at this checkpoint. The level 0 lace dress passed the bar stool case with 49 views. This is one of 135 rows. Other unverified commands and device items remain open.
+
+## January 1 · Tight reversal and slow draws
+
+The previous straight-line and arm tests missed a serious cornering fault. With the actual controller the rear heel could roll up as the direction passed through zero. A change to the support interval could also leave a shoe planted until the knee locked, then skip part of the other swing. A missed draw could lose two whole controller positions. I retained the original [failed comparison](review/turn/before.txt) and [corrected run](review/turn/after.txt). These are the measurement lines from the probes. The temporary skeleton-only tuning script initially omitted its final assertion import. I corrected that script and relied on the separate dressed-driver checks below for acceptance.
+
+The controller keeps two additional positions in a pair of reusable slots. The new driver uses the walking state and heading from each intervening 60 Hz step. In a sharp bend the following shoe releases earlier, the moving leg finishes in physical time and the sole flattens as the direction changes. The ordinary cast keeps its existing animator path. This branch does not change stick handling, travel speeds or the body meshes.
+
+| Test, both Ultra and Retro | Previous | Corrected | Limit |
+| --- | ---: | ---: | ---: |
+| Largest root displacement between 60 Hz poses | 39.239 mm | 20.382 mm | <24 mm |
+| Largest limb rotation between 60 Hz poses | 40.278° | 21.943° | <24° |
+| Matched root displacement after dropped draws | 636.276 mm | 0.000 mm | <1 mm |
+| Matched rotation after dropped draws | 180.000° | 0.00001° | <1° |
+
+The test moves the real player on unobstructed level ground at 60 Hz. The main trace has 300 ticks, with a reversal at tick 92, a sharp corner and a stop and restart. The delayed pass groups three or four simulation ticks into one draw seven times. It has 282 comparable positions. A further nine timings repeat the reversal from tick 79 through 103 in three-tick increments. Both intentional faults, a displaced root and a snapped shin, were rejected in both tiers. See [negative controls](review/turn/injected.txt).
+
+A second problem appeared when the display drew one controller tick twice. The [120 Hz corner](review/turn/repeat-before.txt) diverged from 60 Hz by 44.773 mm and 85.255°. The replacement driver now stores its clean pose before any venue hand gesture. It restores that pose on a repeated controller tick. [Both display rates](review/turn/repeat-after.txt) matched at the printed precision. The [12 final comparisons](review/turn/rates.txt) include 25 seconds of standing, a two-second run and a six-second turn with braking and restart. In the turning case each alternate rate redraws the frozen pose 12 times at seconds two and four. The largest standing differences were 0.0155 mm and 0.2257°. Run and turn differences were below 0.0001 mm and 0.0001° at 30 and 120 Hz. An inserted 30 mm shift was rejected in each case. These compare animation states at common times. They do not establish phone frame delivery.
+
+```sh
+node tests/chad-reversal.mjs --self-test
+node tests/chad-rate.mjs --self-test
+node tools/chad/interruptions.mjs --self-test
+```
+
+The animated GLB rebuilt with exactly the same SHA-256 as before the corner changes. It contains the original straight-line walk, jog and sprint. The steering cases require the interactive player. The earlier v14 handoff predates the reversal and redraw changes. When joining Part 3, keep a single copy of the two controller samples, player clock and pose storage.
