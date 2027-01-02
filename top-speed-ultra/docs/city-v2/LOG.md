@@ -323,3 +323,13 @@ NEXT. Check the two builds, the actual wide captures and the real Harbor drive i
 Compared the original and stride21 wide Ultra frame at golden hour at Harbor 01. The position and heading matched exactly. Draws went from 380 to 366, triangles from 1,127,177 to 983,909. No nonfinite pixels appeared in the filtered map. A temporary navigation hint appeared in the new picture. The replacement removed the canyon of vertical signs and the wet sheen from this dry shot. The cross street is dark and the forecourt is still sparse. The first frame of the 36 mph cockpit drive shows the roofline and mirror cut across the diner sign. Look again as the car passes. Nothing in this comparison proves the daylight problem is fixed.
 
 NEXT. Inspect proof21, film21 and release25-build. The open shader equivalence and cumulative direct geometry checks passed. The queued coast27 build uses all 1,023 game files byte-identical to this revision. Continue verification in parallel with the frozen original suite.
+
+### 1 January 2027, 17:06 Pacific • matched comparison and independent review
+
+Release25 passed the TypeScript check and production build, including 1,007 transformed modules. The local phone page with both street overrides is 28,269,506 bytes against the original 28,157,986. This is an interim file. The main release switch stayed closed. Coast27 passed typecheck and is building.
+
+The six golden hour views matched by camera between aligned and proof21. The offline reader uses reduced review copies and retains the PNG sources and camera records separately. Checked the reader at 375 × 667 in both orientations. Reproduce with node tools/city-v2/block-review.mjs --before=aligned --after=proof21 --light=golden. Run the same command for night, wet and noon as those sequences finish. See workshop/harbor-review.md for the independent review and its missing measurements.
+
+A new regression appeared on review26. The unchanged open anaheim-frontage check found 20 or more missing walls. The original passed open. The rendering pass had removed some walls after the frontage plan had already exposed them to other consumers. The candidate now makes this decision in the shared plan. Its open frontage check passed with 15,482 slots on 121 streets. The first rerun lacked the original test in its snapshot. Copied the unchanged test and ran it there.
+
+NEXT. Inspect the new driveway and skyline studies against the earlier frames. Verify the 35 mph post is outside the driveway, record the original grid sign and forecourt checks plus the injected faults, then commit only the tested files. The existing baseline browser tests, new Node comparison, real camera, film and phone build are still running.

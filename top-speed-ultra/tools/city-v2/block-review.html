@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Harbor Boulevard · @@TIME@@</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101219;color:#f5f3ed;font:15px/1.4 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:clamp(12px,3vw,34px)}
+header,nav,.action,.mark{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{font-size:12px;letter-spacing:1px;color:#ffbb78;text-transform:uppercase}
+header strong{font-size:16px;letter-spacing:-.3px;font-weight:850;font-style:italic;color:#fafafa}
+h1{margin:14px 0 0;font-size:clamp(24px,4vw,40px);letter-spacing:-.05em;line-height:1.2}
+#location{color:#cccfd7;font-size:14px;margin:4px 0 14px;min-height:2.8em}
+figure{position:relative;isolation:isolate;margin:0;overflow:hidden;border-radius:10px;background:#050811;aspect-ratio:2556/1179;--edge:50%}
+img{position:absolute;width:100%;height:100%;left:0;top:0}
+#before{clip-path:inset(0 calc(100% - var(--edge)) 0 0)}
+#edge{position:absolute;left:var(--edge);top:0;bottom:0;background:#fcfaf4;width:2px;filter:drop-shadow(0 0 2px #000)}
+#edge:after{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;place-content:center;font-weight:900;background:#fff;color:#141926;width:32px;height:32px;border-radius:50%}
+figure input{cursor:ew-resize;touch-action:pan-y;position:absolute;width:100%;height:100%;top:0;left:0;opacity:0;margin:0}
+figure:focus-within{outline:3px solid #ffbb78}
+button{background:#242936;color:inherit;cursor:pointer;font:inherit;font-weight:580;border:1px solid #343947;border-radius:9px;min-height:44px;flex:1;padding:4px;font-variant-numeric:tabular-nums}
+button:focus-visible{outline:2px solid #ffbb78}
+button[aria-pressed=true]{background:#f9b673;border-color:#f9b673;color:#191311}
+button:hover{border-color:#ffd19c}
+nav{margin:14px 0 8px}
+.action{margin:12px 0}
+.mark{color:#bdc6d8;font-size:12px;margin-top:12px}
+aside{margin-top:20px;padding-top:14px;border-top:1px solid #343947;color:#aeb5c4;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:10px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 0}th:first-child,td:first-child{text-align:left}thead th{font-size:12px;color:#b4bdcf}td{width:28%}
+#stamp{font:11px/1.4 monospace;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:550px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0 14px;padding:9px}
+ figure{grid-column:1;grid-row:1/7;align-self:center}
+ header,h1,#location,nav,.action,.mark{grid-column:2;margin:2px 0}
+ header{font-size:10px} header strong{font-size:13px}h1{font-size:21px}
+ #location{font-size:12px;min-height:3.3em}
+ nav{display:grid;grid-template-columns:repeat(3,1fr)}
+ nav button{min-height:36px}.action button{font-size:12px;min-height:38px}
+ table,aside{grid-column:1/-1}
+}
+</style>
+<main>
+<header><strong>OC ULTRA</strong><span>@@TIME@@</span></header>
+<h1>South Harbor</h1>
+<div id="location" aria-live="polite"></div>
+<figure>
+<img id="after" alt="Rebuilt Harbor">
+<img id="before" alt="Original Harbor">
+<div id="edge"></div>
+<input aria-label="Amount of the original view shown on the left" type="range" min="0" max="100" value="50">
+</figure>
+<div class="action">
+<button data-percent="100">Original</button><button data-percent="50">Split</button><button data-percent="0">Rebuild</button>
+</div>
+<div class="mark"><span>Drag to compare</span><span id="camera"></span></div>
+<nav aria-label="Street cameras"></nav>
+<table>
+<thead><tr><th>Game reading</th><th>Original</th><th>Rebuild</th></tr></thead>
+<tbody></tbody></table>
+<aside>Ultra graphics sold separately. These reduced copies show the same six parked cameras in two development builds. The GPU estimate is per view. Phone frame rate and memory safety remain unverified.<p id="stamp"></p></aside>
+</main>
+<script>
+const views=@@RECORDS@@;
+const $=s=>document.querySelector(s),range=$('input'),modes=[...document.querySelectorAll('[data-percent]')];
+function divide(p){
+  p=Number(p);
+  range.value=p;
+  $('figure').style.setProperty('--edge',p+'%');
+  $('#edge').hidden=p===0||p===100;
+  for(const b of modes)b.setAttribute('aria-pressed',Number(b.dataset.percent)===p);
+}
+range.oninput=()=>divide(range.value);
+for(const b of modes)b.onclick=()=>divide(b.dataset.percent);
+const buttons=views.map((pair,i)=>{
+  const b=document.createElement('button');
+  b.textContent=String(i+1).padStart(2,'0');
+  b.setAttribute('aria-label','Camera '+(i+1)+', '+pair[0].subject);
+  b.onclick=()=>show(i);
+  $('nav').append(b);
+  return b;
+});
+const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+function show(i){
+  const pair=views[i];
+  $('#location').textContent=pair[0].subject;
+  $('#camera').textContent=pair[0].cam==='chase'?'Chase camera':'Driver’s seat';
+  $('#before').src=pair[0].jpg;
+  $('#after').src=pair[1].jpg;
+  $('#stamp').textContent='Build hashes   '+pair.map(row=>row.revision).join('  /  ');
+  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+  $('tbody').replaceChildren();
+  for(const [label,key] of [['Draw calls','calls'],['Triangles','tris'],['GPU model, MiB','mib']]){
+    const tr=$('tbody').insertRow();
+    tr.insertCell().textContent=label;
+    for(const frame of pair) tr.insertCell().textContent=format.format(Number(frame[key]));
+  }
+}
+show(0);divide(50);
+</script>
+</html>
