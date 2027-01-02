@@ -46,33 +46,72 @@ function headSurface(s:Surface,q:Level) {
     }
     s.cap(rim,n,center,color,flip);
   };
-  seal(first,[0,1.5,63],0xa56951,true);
+  seal(first,[0,4.24,68],0xa56951,true);
   seal(first+(n+1)*(heights.length-1),[-3.2,238.4,-7],0x131417,false);
   if(q==='ultra')groom(s,n,heights);
   wavesOfHair(s,q);
 }
 
 function ear(s:Surface,sd:number,q:Level) {
-  // One continuous auricle, sampled from the centre of the concha over
-  // the rim to the skull. Both the relief and the tint use the same folds.
+  // The inner rim and the perimeter take different paths. Start at the
+  // canal, circle the tragus, then turn up into the fork of the antihelix,
+  // around the bowl and down across the notch above the lobe.
   const n=budget(q,32,18,14,6), m=budget(q,18,11,10,4);
-  const section=(u:number,v:number)=>{
-    const a=tau*u,b=v*Math.PI,r=Math.sin(b),out=Math.cos(b);
-    const y=27.5*Math.sin(a)*r,z=(14.6+.063*y)*Math.cos(a)*r;
-    const bowl=g(y-1,10.5)*g(z-1.7,7.2),canal=g(y+1,4.6)*g(z-3,3.3);
-    const ridge=g(r-.84,.098)*step(-17,-4,y);
-    const fold=g(z+5.4-.016*y*y,2.7)*g(y-5,12);
-    const lip=g(z-8.2,3.4)*g(y+1,5.1);
-    const relief=step(.01,.36,out)*(3.27*ridge+2.74*fold+3.31*lip-4.84*bowl-2.06*canal);
-    const shadow=step(0,.41,out)*(.34*bowl+.33*canal+.27*g(r-.67,.13)*step(-9,8,y)-.09*ridge-.19*fold-.13*lip);
-    return {x:73.5+9.6*out+.05*y+relief,y:91+y,z:-3+z-.205*y,shadow};
-  };
+  // Inner z, y, relief and outer z, y, relief in mm, before the ear splays.
+  const stations=[
+    [ 8,-1, 8,  14,-1, 2], [ 8, 4, 6,  15, 7, 5],
+    [ 5, 7, 4,  13,16, 6], [ 3, 9, 4,   8,24, 7],
+    [ 0, 8, 5,   0,28, 8], [-5,10, 6, -9,26, 7],
+    [-8, 8, 7, -15,20, 7], [-9, 5, 7, -16,11, 7],
+    [-8,-1, 7, -16, 0, 6], [-6,-6, 7, -13,-10,5],
+    [-4,-9, 6,  -9,-17,4], [ 0,-11,7,  -5,-24,3],
+    [ 4,-12,7,   1,-26,2], [ 6,-10,4,   8,-24,2],
+    [ 7,-8, 3,  12,-18,2], [ 8,-5, 8,  13,-9, 2]
+  ];
+  const columns=Array.from({length:n},(_,i)=>{
+    const a=i*16/n,k=Math.floor(a),t=a-k;
+    const at=(col:number)=>{
+      const A=stations[(k+15)%16][col],B=stations[k%16][col];
+      const C=stations[(k+1)%16][col],D=stations[(k+2)%16][col];
+      return B+.5*t*((C-A)+t*((2*A-5*B+4*C-D)+t*(3*(B-C)+D-A)));
+    };
+    const lobe=step(-7,-22,at(4)),roll=step(1,13,at(4)-.83*at(3));
+    const lip=at(2),helix=at(5);
+    // Relative radius, relief, ambient occlusion. Spend more rings on
+    // the visible ridges than the return to the temporal bone.
+    const bands=[
+      [0,2.1,.9],[.22,2.25,.82],[.46,2.53,.57],[.68,2.85,.38],
+      [.82,3.73,.34],[.94,.73*lip+1,.15],[1,lip+.51,.029],
+      [1.16,.76*lip+1,.111],[1.33,3.91,.38],[1.53,3.42,.5],
+      [1.66,helix+1,.07],[1.82,helix+1.51,-.027],[1.96,helix,-.035],
+      [2,1,.07],[1.88,-2,.14],[1.7,-4,.2],[1.4,-6,.24],[.8,-8,.25],[0,-9,.25]
+    ];
+    return (v:number)=>{
+      const j=Math.min(17,Math.floor(18*v)),f=18*v-j;
+      const mix=(i:number)=>bands[j][i]*(1-f)+bands[j+1][i]*f;
+      const r=mix(0),inner=Math.min(1,r),outer=Math.max(0,r-1);
+      const z=3*(1-inner)+at(0)*(inner-outer)+at(3)*outer;
+      const y=-2*(1-inner)+at(1)*(inner-outer)+at(4)*outer;
+      const face=step(.76,.68,v),bump=face*step(.34,.44,v);
+      const smooth=bump*(1-roll);
+      const fork=g(z+7-.41*(y-10),2.78)*g(y-13,7.4)*face;
+      const crus=g(y-3+.52*z,2.19)*g(z-4,4.1)*face;
+      const x=mix(1)*(1-smooth)+(7.3-2.6*lobe-3.7*sq(r-1.34))*smooth+1.42*fork+2.19*crus;
+      const attach=step(6,14,z)*step(12,1,y)+step(-16,-26,y)*.42;
+      const root=step(1.1,1.9,r)*step(.81,.68,v);
+      const notch=g(y+7,2.6)*g(z-7.6,3.78)*face;
+      const sulcus=g(y-15+.65*z,2.48)*g(z-1,6)*face;
+      const shadow=mix(2)*(1-smooth)+.037*smooth-.104*fork-.224*crus+.17*notch+.07*attach+.21*sulcus;
+      return {x:74.57+x-1.26*sulcus-5.2*attach*root-1.71*notch,y:91+.982*y+sd*.41,z:-4+1.054*z-.16*y,shadow};
+    };
+  });
+  const section=(u:number,v:number)=>columns[Math.round(u*n)%n](v);
   s.patch('pinna',n,m,(u,v)=>{
     const {x,y,z}=section(u,v);
     return [sd*x,y,z];
   },(u,v)=>{
-    const d=section(u,v).shadow;
-    return (Math.round(216-146*d)<<16)+(Math.round(142-155*d)<<8)+Math.round(108-118*d);
+    const d=Math.min(.95,Math.max(-.14,section(u,v).shadow));
+    return (Math.round(219-162*d)<<16)+(Math.round(144-139*d)<<8)+Math.round(109-105*d);
   },sd<0);
 }
 function features(s:Surface,sd:number,q:Level) {
@@ -85,13 +124,13 @@ function features(s:Surface,sd:number,q:Level) {
       const y=lidHeight(t,v);
       const a=Math.asin(x/73);
       const lower=portrait(a,lidHeight(t,0))[2],upper=portrait(a,lidHeight(t,1))[2];
-      const z=lower+(upper-lower)*v+.54+(1-t*t)*(.31+.88*4*v*(1-v));
+      const z=lower+(upper-lower)*v+.43+(1-t*t)*(.26+1.23*4*v*(1-v));
       return [x,y,z];
     };
     const start=s.patch('eye',n,hi?12:6,socket,(u,v)=>{
       const value=Math.round(84+128*(1-sq(2*u-1))*step(1,.64,v));
       return (value<<16)+(value<<8)+value;
-    },sd<0,false,(u,v)=>[irisU(sd*((2*u-1)*14.99+.62)),irisV(lidHeight(2*u-1,v)-110.8)]);
+    },sd<0,false,(u,v)=>[irisU(sd*((2*u-1)*14.99+.62)),irisV(lidHeight(2*u-1,v)-111.31)]);
     // Both lid rims share their corner points. Join the sclera behind
     // them in the orbit, using the moving edge vertices directly.
     const back=s.point([sd*31,110,59],0x75493a);
@@ -105,11 +144,11 @@ function features(s:Surface,sd:number,q:Level) {
       // Rounded lash margin, lid plane and fold. The hidden return sits
       // behind the cheek, so the whole lid can travel across the globe.
       const rim=top?[
-        [-.38,-1.7,0x66322b],[-.4,.04,0x2b1616],[-.24,.84,0x211012],[.77,1.09,0x261615],
-        [1.47,1.21,0x613429],[2.43,1.14,0x955340],[3.43,.81,0x7b4836],[4.2,-1.94,0x99503e]
+        [-.38,-1.7,0x66322b],[-.41,.04,0x231319],[-.31,.84,0x180f12],[1.02,1.49,0x211418],
+        [1.77,1.21,0x532a22],[2.43,1.14,0xb86e4f],[3.43,.81,0x562e22],[4.2,-1.94,0x99503e]
       ]:[
-        [-.12,-1.6,0x83463c],[-.12,.02,0x965040],[.02,.46,0xad6353],[.52,.71,0xc68068],
-        [1.24,.89,0xd28b69],[2.12,.61,0xd78e72],[3,.12,0xcf8564],[3.94,-1.96,0xc07961]
+        [-.12,-1.6,0x83463c],[-.12,.02,0x864537],[.02,.51,0xa95a49],[.59,.82,0xce8466],
+        [1.32,1.14,0xe0a27a],[2.39,.75,0xd28f69],[3,.12,0xbe7457],[3.94,-1.96,0xc07961]
       ];
       const rev=(sd>0)===!!top;
       const center=(v:number)=>socket(v,top);
@@ -125,25 +164,27 @@ function features(s:Surface,sd:number,q:Level) {
 }
 
 function glasses(s:Surface,lens:Surface,q:Level) {
+  // Keep the lens, its rear cap and the bevel concentric.
+  const cx=35.7,cy=100.27;
   const black=0x0a0a10, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
   const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.433);
   for(const d of [-1,1]){
     const shape=(u:number,dr:number,depth:number):Point=>{
       const a=u*tau,x=exp(Math.cos(a)),y=exp(Math.sin(a));
-      const t=35.7+(25.21+dr)*x+4.16*x*y;
-      return [d*t,102.1+(13.8+dr*(.86+.11*y))*y+1.42*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
+      const t=cx+(24.82+dr)*x+3.64*x*y;
+      return [d*t,cy+(13.44+dr*(.86+.11*y))*y+.84*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
     };
     const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.29,4.15],[4.64,4.15],[5.87,2.85],[5.87,-3.55],[4.91,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[5.87,3],[5.87,-3],[0,-3]];
     s.patch('frame',n,sections.length-1,(u,v)=>{
       const [a,b]=sections[Math.round(v*(sections.length-1))];return shape(u,a,b);
     },black,d>0);
-    const center:Point=[35.7*d,102.1,96.3];
+    const center:Point=[cx*d,cy,96.3];
     const bands=q==='ultra'?5:2;
     const p=lens.patch('glass',n,bands,(u,v)=>{
       const [x,y]=shape(u,.65,.55);
-      return [center[0]+v*(x-center[0]),102.1+v*(y-102.1),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-102.1)/15*v-2.4*sq((y-102.1)/15*v)];
+      return [center[0]+v*(x-center[0]),cy+v*(y-cy),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-cy)/15*v-2.4*sq((y-cy)/15*v)];
     },0x1e2430,d>0);
-    lens.cap(p+bands*(n+1),n,[35.7*d,102.1,92.7],0x101419,d>0);
+    lens.cap(p+bands*(n+1),n,[cx*d,cy,92.7],0x101419,d>0);
     const arm:Point[]=[[65*d,111,87],[70*d,111,83],[73*d,111.5,70],[76*d,113,36],[78*d,115,7],[78*d,113,-14],[77*d,106,-32]];
     if(q==='far')s.cord('arm',arm.slice(0,5),3,6,black,sides);
     else{
@@ -153,12 +194,12 @@ function glasses(s:Surface,lens:Surface,q:Level) {
         return [x+3.14*exp(Math.cos(u*tau)),y+(8.9-5.6*v)*exp(Math.sin(u*tau)),z];
       },black,true);
       s.cap(base,sides,arm[0],black);s.cap(base+(arm.length-1)*(sides+1),sides,arm[arm.length-1],black,true);
-      s.cord('hinge',[[62.1*d,111,93.3],[66.5*d,111,91.75]],.81,1.36,0xc19a61,sides);
+      s.cord('hinge',[[62.1*d,109.8,93.3],[66.5*d,109.8,91.75]],.81,1.36,0xc19a61,sides);
       s.cord('hinge',[[75.8*d,111.5,69],[76.8*d,112,58]],.94,1.24,0xb9976f,sides);
       s.oval('nose pad',[d*9.5,104,92.1],[2.1,5.6,4.8],0x19191e,sides,4);
     }
   }
-  s.cord('bridge',[[-11,112,98.6],[-5,110.5,98.9],[5,110.5,98.9],[11,112,98.6]],3.86,5.73,black,sides);
+  s.cord('bridge',[[-11,110.3,98.6],[-5,108.7,98.9],[5,108.7,98.9],[11,110.3,98.6]],3.86,5.73,black,sides);
 }
 export function chadHead(q:Level,top?:string) {
   const skin=new Surface(),rim=new Surface(),lens=new Surface(),group=new T.Group();
@@ -166,12 +207,13 @@ export function chadHead(q:Level,top?:string) {
   headSurface(skin,q);
   headwear(skin,q,top);
   mouth(skin,q);
-  // Keep rear skin UVs above the two swatches at the foot of the map.
-  // Do this after grooming and splitting the mouth on the master grid.
+  // The stroke texture and eye occupy their own UV islands. Remap
+  // only the back of the head, after the last anatomical projection.
+  // The pixel bounds here match pack() in tools/chad/bake.py.
   const head=skin.ranges.find(r=>r.part==='skin')!;
   for(let i=head.start;i<head.end;i++){
     const u=skin.uv[2*i];
-    skin.uv[2*i+1]=Math.max(skin.uv[2*i+1],.116*step(.22,.158,u));
+    if(u<562/2048)skin.uv[2*i]=216/2048+u*(346/562);
   }
   for(const d of [-1,1]){
     const start=skin.p.length;

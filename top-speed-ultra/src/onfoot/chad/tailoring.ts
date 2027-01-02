@@ -36,8 +36,8 @@ export const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)
 const throat=[
   // height, breadth radius, depth radius, centre
   [1435,83,75,39],[1490,89,80,12],[1530,87,86,0],[1550,82,84,-2],
-  [1574,72,76,-5],[1597,62.5,68.5,-8],[1617,57.5,62.8,-8.5],[1638,53,59.5,-8],
-  [1660,49,57,-6],[1690,47,55,0],[1720,45,46,15]
+  [1574,72,76,-5],[1597,62.5,68.5,-8],[1617,57,62.5,-9.6],[1638,53.2,59.1,-8.81],
+  [1660,50.6,56.42,-5.73],[1690,49.4,55.9,-3.71],[1720,46,53,-1.8]
 ];
 function neckline(s:Surface,q:Level,closed=false){
   const az=budget(q,44,24,18,10);
@@ -48,32 +48,40 @@ function neckline(s:Surface,q:Level,closed=false){
   // Concentrate meridians on the hyoid and the paired sternomastoids.
   const point=(u:number,v:number)=>{
     const a=tau*(u-.5)+.38*Math.sin(tau*u),cs=Math.cos(a),y=rows[Math.round(v*(rows.length-1))];
-    const x=mix(throat,y,1)*Math.sin(a),r=Math.abs(x);
+    // A shallow groove behind the sternomastoid runs from the
+    // mastoid process down and forward towards the clavicle.
+    const rise=step(1588,1622,y)*step(1718,1681,y);
+    const cord=cs-.62+.00844*(y-1628);
+    const muscle=rise*(5.4*g(cord,.237)-1.96*g(cord+.28,.215)+1.24*g(cord+.75,.31));
+    const mastoid=step(1641,1692,y)*step(1721,1704,y)*g(cs+.144,.62);
+    const x=(mix(throat,y,1)+muscle+4.71*mastoid)*Math.sin(a),r=Math.abs(x);
     const ridge=r-11-.322*(y-1542);
     const window=step(1523,1563,y)*step(1682,1647,y)*step(.18,.76,cs);
     const tendon=(5.3*g(ridge,10.8)-1.9*g(ridge+13,7))*window;
     const clavicle=(3*g(y-1541-.26*r,6.4)-1.3*g(y-1552-.26*r,7))*step(1,15,r)*step(60,38,r);
     const hollow=-2.9*g(x,13)*g(y-1540,9)-.9*g(x,5.6)*g(y-1504,39);
-    const larynx=4.4*g(x,11)*g(y-1609,12)-1.15*g(x,10)*g(y-1594,5);
+    const larynx=4.85*g(x,12)*g(y-1613,15.5)-1.15*g(x,10)*g(y-1594,8);
     const w=closed?0:step(.14,.8,cs)*step(1596,1542,y);
     // Curve the soft throat into the jaw while leaving the chin clear.
     // Keep the nape behind it as the wearer tips his head.
-    const underJaw=8.2*step(1619,1657,y)*step(1696,1670,y)*step(.08,.89,cs);
-    const neck=mix(throat,y,3)+mix(throat,y,2)*cs+underJaw;
+    const underJaw=13.81*step(1617,1656,y)*step(1698,1670,y)*step(.08,.89,cs);
+    const neck=mix(throat,y,3)+(mix(throat,y,2)+muscle)*cs+underJaw;
     const z=neck*(1-w)+(front(x,y)+3.3)*w+tendon+(hollow+larynx+clavicle)*step(.46,.91,cs);
-    return {x,y,z,cs,ridge,window};
+    return {x,y,z,cs,ridge,window,muscle,rise};
   };
   s.patch('neck',az,rows.length-1,(u,v)=>{
     const {x,y,z}=point(u,v);return [x,y,z];
   },(u,v)=>{
-    const {y,z,cs,ridge,window}=point(u,v);
+    const {y,z,cs,ridge,window,muscle,rise}=point(u,v);
     // The shadow follows the ascending mandible toward the ear. A dark
     // horizontal band would separate the chin from the neck in profile.
-    const contact=Math.max(1637,Math.min(1696,1663-.49*z));
-    const shadeAtJaw=(.14+.147*step(-54,40,z))*step(contact-38,contact+8,y);
-    const tone=.97+.03*cs-.143*step(1618,1671,y)-.072*g(y-1543,14)-shadeAtJaw
+    const contact=Math.max(1637,Math.min(1696,1660-.51*z));
+    const shadeAtJaw=(.092+.209*step(-48,41,z))*step(contact-29,contact+7,y);
+    const tone=.969+.037*cs-.032*step(1618,1671,y)-.072*g(y-1543,14)-shadeAtJaw+.022*muscle-.071*rise*g(cs+.54,.27)
       +window*(.033*g(ridge,8)-.052*g(ridge+12,7))-.095*step(1506,1440,y);
-    return shade(0xd2926b,tone);
+    // The short hair underneath the occiput tapers into the neck.
+    const nape=step(-.38,-.96,cs)*step(1678,1722,y);
+    return shade(0xd99a74,tone*(1-.58*nape));
   });
 }
 

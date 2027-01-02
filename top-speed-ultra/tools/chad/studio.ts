@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {inkStudy} from './ink';
 import {terraceBackdrop} from './terrace';
+import {faceInk} from './faceInk';
 import {clothInk} from './clothInk';
 import {buildPerson,type Person} from '../../src/onfoot/people';
 import {armPose} from '../../src/onfoot/lot57/npcs';
@@ -59,13 +60,13 @@ function lightPortrait(on:boolean){
       lamp.position.set(x,y,z);
       if(cover){
         if(color===0xffd6c7){
-          lamp.position.set(.21,3.46,2.17);
-          lamp.color.setHex(0xffdfd3);
-          lamp.intensity=1.96;
+          lamp.position.set(.04,3.1,2.45);
+          lamp.color.setHex(0xffdcc9);
+          lamp.intensity=1.68;
         }
         // The sunset casts a second shadow so the backlight cannot
         // shine through overlapping waves on the front of the head.
-        if(color===0xffa441){lamp.position.set(-2.02,2.18,-2.34);lamp.intensity=8.26}
+        if(color===0xffa441){lamp.position.set(-2.14,2.19,-2.21);lamp.intensity=11.2}
         if(color===0xffd6c7||color===0xffa441){
           lamp.target.position.set(0,1.64,0);
           terrace.add(lamp.target);
@@ -78,7 +79,7 @@ function lightPortrait(on:boolean){
           lamp.shadow.radius=4;
         }
         if(color===0xa4baff){lamp.position.set(2.2,1.36,-1.42);lamp.intensity=1.52}
-        if(color===0xffd5ad){lamp.position.set(1.8,-.4,1.9);lamp.intensity=.61}
+        if(color===0xffd5ad){lamp.position.set(1.8,-.4,1.9);lamp.intensity=.56}
       }
       terrace.add(lamp);
     }
@@ -91,6 +92,7 @@ function lightPortrait(on:boolean){
     backdrop=new THREE.CanvasTexture(cover?terraceBackdrop():strip);backdrop.colorSpace=THREE.SRGBColorSpace;
     if(cover){
       clothInk(model);
+      faceInk(model);
       renderer.shadowMap.enabled=true;
       renderer.shadowMap.type=THREE.PCFShadowMap;
       model.traverse(obj=>{
@@ -114,7 +116,7 @@ function reflectHorizon(material:THREE.MeshStandardMaterial,sky:THREE.Texture){
       vec3 ray=reflect(-normalize(vViewPosition),normal);
       vec2 uv=vec2(.52-.67*ray.x,.78+.23*ray.y);
       vec3 reflection=texture2D(sky,clamp(uv,vec2(.01),vec2(.99)),.8).rgb;
-      outgoingLight=.45*outgoingLight+.076*reflection;
+      outgoingLight=.31*outgoingLight+.061*reflection;
       #include <opaque_fragment>
     `);
   };
@@ -297,7 +299,8 @@ async function begin(){
     }
     if(args.has('portrait')){
       expression=attachFace(model);
-      const inspection=args.has('level-camera');
+      const sculptLight=args.has('sculpt-light');
+      const inspection=sculptLight||args.has('level-camera');
       camera.fov=inspection?10:15;
       // Portrait camera keeps a long focal length. Directional lights and
       // environment are shared across all angles, including the bare eyes.
@@ -308,13 +311,39 @@ async function begin(){
       const rim=new THREE.DirectionalLight(0xddecff,2.08);
       rim.position.set(2,2,-3);studio.add(rim);
       const bounce=new THREE.HemisphereLight(0xf9f3ed,0x92838a,.42);studio.add(bounce);
+      // Optional modelling light for the fixed-angle stills. The normal
+      // comparison, touch viewer and turn keep the earlier lighting rig.
+      if(sculptLight){
+        studio.clear();
+        renderer.shadowMap.enabled=true;
+        renderer.shadowMap.type=THREE.PCFShadowMap;
+        model.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=o.receiveShadow=true});
+        studio.add(new THREE.HemisphereLight(0xe3ecff,0xb69687,.84));
+        const lamp=(color:number,power:number,x:number,y:number,z:number,shadow=false)=>{
+          const source=new THREE.DirectionalLight(color,power);
+          source.position.set(x,1.72+y,z);source.target.position.set(0,1.72,0);
+          studio.add(source,source.target);
+          if(!shadow)return;
+          source.castShadow=true;
+          Object.assign(source.shadow.camera,{left:-.26,right:.26,top:.26,bottom:-.26,near:1,far:6});
+          source.shadow.camera.updateProjectionMatrix();
+          source.shadow.mapSize.set(384,384);
+          source.shadow.radius=3.53;
+          source.shadow.bias=-.00023;source.shadow.normalBias=.00127;
+        };
+        lamp(0xffe8db,1.61,2.31,1.92,2.81,true);
+        lamp(0xffeee3,1.02,1.8,2.34,2.78);
+        lamp(0xffdcbb,3.29,-2.21,1.35,-2.72,true);
+        lamp(0xbacfff,1.73,1.82,2.52,-2.01);
+        lamp(0xcddaff,.48,-.62,.56,2.1);
+      }
       Object.assign(window,{__portrait:(angle:number,shades:boolean,name:typeof MOODS[number],close:boolean,evening=false,drawInk=false)=>{
         lightPortrait(evening);
         const rooftop=!inspection&&name==='smirk'&&Math.abs(angle)<.2;
-        const h=cover?1800:inspection?720:rooftop?1350:close?800:1024,w=cover?1200:inspection?600:rooftop?900:close?700:820;
+        const h=sculptLight?1440:cover?1800:inspection?720:rooftop?1350:close?800:1024,w=sculptLight?1200:cover?1200:inspection?600:rooftop?900:close?700:820;
         renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
         glasses=shades;lenses();
-        expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.94)),.035]);
+        expression!.pose(name,'rest',0,0,[Math.max(-1,Math.min(1,-angle*1.94)),cover?-.122:.035]);
         rig.rotation.y=angle+.09;skull.rotation.set(.036,-.09,.012);
         look.set(.019*Math.sin(angle),close?1.748:1.661,.008);
         camera.position.set(0,look.y+.039,close?1.235:1.905);
@@ -331,12 +360,12 @@ async function begin(){
           // A single pivot near the base of the neck distributes the lean
           // across the jacket, collar and head. World lighting stays fixed.
           const lean=.143,base=1.592;
-          rig.rotation.set(-.136,-.155,lean,'ZXY');
+          rig.rotation.set(-.293,-.173,lean,'ZXY');
           rig.position.set(0,-base,0).applyQuaternion(rig.quaternion);
           rig.position.y+=base;
-          model.getObjectByName('neck')!.rotation.x=.255;
-          skull.rotation.set(-.067,.115,.034);
-          look.set(-.018,1.599,.008);camera.position.set(-.018,1.65,2.23);
+          model.getObjectByName('neck')!.rotation.x=.413;
+          skull.rotation.set(-.070,.131,.042);
+          look.set(-.020,1.5965,.008);camera.position.set(-.020,1.647,2.221);
         }
         if(inspection){
           // Fixed, level head for the full turn. The lens and the pivot

@@ -1,0 +1,93 @@
+Studio lighting and tooling
+New head 3678635 bytes
+side
+three-quarter
+straight
+acetate
+src/onfoot/chad/mesh.ts
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+tools/chad/terrace.ts
+tools/chad/clothInk.ts
+tools/chad/faceInk.ts
+0 diagnostics
+
+Touch viewer
+New head 3678645 bytes
+portrait Chad study · 42,366 triangles
+frames Chad study · 44,542 triangles
+landscape Chad study · 42,366 triangles
+studio Chad study · 42,366 triangles
+ink Chad study · 42,366 triangles
+expression Chad study · 42,366 triangles
+mouth Chad study · 42,366 triangles
+full Chad study · 42,366 triangles
+portrait 390 by 844 overflow 0
+frames 390 by 844 overflow 0
+landscape 667 by 375 overflow 0
+studio 667 by 375 overflow 0
+ink 667 by 375 overflow 0
+expression 667 by 375 overflow 0
+mouth 667 by 375 overflow 0
+full 667 by 375 overflow 0
+
+Portraits
+New head 3677894 bytes
+ink
+ink-frames
+rooftop
+rooftop-frames
+designer
+no-frames
+chad
+clear
+eyes
+front
+profile
+laugh
+
+Rooftop pair and targeted TypeScript checks
+New head 3677894 bytes
+cover
+cover-frames
+src/onfoot/chad/mesh.ts
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+tools/chad/terrace.ts
+tools/chad/clothInk.ts
+tools/chad/faceInk.ts
+0 diagnostics
+
+Turn and FFprobe
+New head 3678583 bytes
+retro
+ultra
+Bare 0
+Bare 12
+Bare 24
+Bare 36
+Glasses 0
+Glasses 12
+Glasses 24
+Glasses 36
+144 frames at 24 fps
+codec_name=h264
+width=600
+height=720
+r_frame_rate=24/1
+duration=6.000000
+nb_read_frames=144
+
+Chad-3D.zip 12 members verified 24121072 86ff0752085773ea0867fe143ea53d975954aaa77a877e0c8418680fc478824c

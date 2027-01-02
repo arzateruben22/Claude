@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,1.42,0,1.22,1.42,1.32,-.16,.19,.942,0],
+  smirk:    [0,.61,0,1.04,.9,1.29,-.12,-.24,.944,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.73,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -162,8 +162,14 @@ export function attachFace(group:THREE.Group){
         p[j+1]=base[j+1]+.001*(a[3]*w[k+3]+a[4]*w[k+4]+a[5]*w[k+5]+a[6]*w[k+6]+a[7]*w[k+7]+gap*w[k+8]);
         p[j+2]=base[j+2]+.001*(pout*w[k+2]+gap*w[k+9]-tuck*w[k+10]+.48*a[5]*w[k+5]);
       }
+      // The exported bind mesh needs room for the nine lining rows.
+      // Bring the relaxed edges together in the pose, before fitting the
+      // lining, so pinpoints of the inner lip cannot show in the smile.
+      const contact=.000048*(1-step(0,.8,gap));
       for(let col=0;col<pitch;col++){
         const lo=3*(lower.start+col),hi=3*(upper.start+col),t=2*col/(pitch-1)-1,span=aperture(t);
+        p[lo+1]+=contact*span;
+        p[hi+1]-=contact*span;
         const length=Math.max(0,p[hi+1]-p[lo+1]);
         const incisor=teeth*step(.86,.46,Math.abs(t))*step(.0004,.002,length);
         const tip=tongue*span;
@@ -195,12 +201,12 @@ export function attachFace(group:THREE.Group){
           p[j+2]=base[j+2]-.003*span*(1-open);
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-110.8-2.3*gy;
+          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-111.31-2.3*gy;
           uv.setXY(i,irisU(dx),irisV(dy));
-          const shine=step(2.87,.12,square(dx+1.55)+square(dy-.86));
+          const shine=step(2.87,.12,square(dx+1.55)+square(dy+.27));
           // Leave the shadow on the lid while the iris moves underneath.
           const lowerRim=step(.0,1.27,y-lidHeight(t,0));
-          const lit=(.16+.64*step(.4,3.18,lidHeight(t,1)-y))*(.28+.72*span)*(.69+.31*lowerRim);
+          const lit=(.15+.74*step(.34,2.68,lidHeight(t,1)-y))*(.24+.76*span)*(.71+.29*lowerRim);
           c[j]=lit+.36*shine;
           c[j+1]=lit*(.91+.045*span)+.42*shine;
           c[j+2]=lit*(.86+.047*span)+.48*shine;

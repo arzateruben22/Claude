@@ -50,7 +50,7 @@ paint([240,163,118],.23*g(y-92,16)*g(x-42,15)*fore)
 paint([100,53,38],.065*fore*g(x-49,12.4)*g(y-70-.5*(x-46),11.2))
 paint([248,175,131],.083*fore*g(x-48,12.2)*g(y-87-.3*(x-43),7.8))
 mandible=9+.56*(x-18)
-paint([88,42,31],.25*fore*s(11,35,x)*s(mandible+1.9,mandible-3.4,y))
+paint([88,42,31],.161*fore*s(11,35,x)*s(mandible+1.9,mandible-3.4,y))
 paint([247,174,124],.082*fore*s(20,34,x)*g(y-mandible-3.55,3.84))
 paint([183,78,53],.15*g(y-85,19)*g(x-42,23)*fore)
 paint([211,89,69],.16*g(y-74,15)*g(x,18)*fore)
@@ -91,16 +91,21 @@ paint([177,90,67],.12*fore*g(y-80,10)*g(x-26,12))
 paint([111,63,43],.19*fore*g(y-64-.35*(x-47),14)*g(x-53,12))
 paint([248,186,139],.16*fore*g(y-135,18)*g(x-21,19))
 # A tapered bed beneath individual brow hairs, with a break at the nose.
-arch=sat((x-8.3)/48.7)
-ridge=118.89+7.27*np.sin(2.08*arch)-5.12*arch**6+1.18*arch*np.sign(X)
-paint([46,29,26],.82*fore*s(5,13,x)*s(59,50,x)*g(y-ridge,4.12-1.02*arch))
+def brow(f,side):
+    # Shift the crest towards the outside. The inner brow descends to
+    # a fine point at the nose while the tail breaks over the temple.
+    return 115.95+7.33*np.sin(1.92*f)-2.84*f**7+side*(1.82*f-.92*f*f+.21)
+arch=sat((x-8.1)/48.7)
+ridge=brow(arch,np.sign(X))
+paint([37,20,18],.94*fore*s(8.45,14,x)*s(54.7,48,x)*g(y-ridge,3.83-1.17*arch))
 # Pigment follows the actual concavity of each nasal wing. A
 # narrower dark crescent sits just inside its lower rim.
-wing=y-68.45-.31*(x-10)+.051*(x-10)**2
-paint([138,71,51],.33*g(wing,1.84)*g(x-10,5.4)*fore)
-paint([45,19,17],.85*g(wing,.83)*np.exp(-((x-10)/3.49)**4)*fore)
-paint([244,166,116],.29*g(wing+1.68,.82)*g(x-10,4.8)*fore)
-paint([242,165,117],.36*g(y-75,2.15)*g(x-14.3,3.6)*fore)
+wing=y-68.48-.39*(x-10)+.05*(x-10)**2
+paint([114,55,41],.24*g((x-13.2)**2+.89*(y-72.7)**2-36,14.2)*s(13,19,x)*fore)
+paint([138,71,51],.38*g(wing,1.84)*g(x-10,5.4)*fore)
+paint([45,19,17],.93*g(wing,1.08)*np.exp(-((x-10.78)/4.19)**4)*fore)
+paint([244,166,116],.23*g(wing+1.75,.89)*g(x-10.6,5.1)*fore)
+paint([242,165,117],.26*g(y-74.8,2.42)*g(x-14.3,3.7)*fore)
 paint([139,69,45],.32*g(y-65+.5*g(x,3),1.45)*g(x,5)*fore)
 # Extend the occluded shadow of the upper lid into the orbital corners.
 lid=113.38+.029*(x-31)-.019*(x-31)**2
@@ -135,16 +140,16 @@ paint([124,52,41],.81*lip)
 paint([224,147,117],.91*lip*s(seam+1,seam-5,y))
 paint([249,185,145],.65*lip*g(y-seam+5.12,1.31)*g(x-5,7)*sat(.7+fleck*.37))
 paint([121,56,40],.16*lip*g(y-seam+5,3.1)*sat(.56*fleck+.17*tone+.28*np.cos(3.24*X-.14*y+1.24*fleck)))
-paint([52,17,14],.93*fore*g(y-seam,.79)*s(32,26,x))
-paint([75,31,23],.64*fore*g(y-seam-.4,1.51)*g(x-27.5,3.4))
+paint([52,17,14],.93*fore*g(y-seam,.79)*s(30,24.9,x))
+paint([75,31,23],.64*fore*g(y-seam-.4,1.51)*g(x-26.9,2.56))
 # Two fine horizontal folds catch the raking light above the brow.
 for mid,span in [(138.,25.),(144.,18.)]:
     fold=y-mid-.071*X-.79*np.sin(.21*X+.017*mid)-.15*fleck
     paint([109,54,39],.19*fore*g(X+3,span)*g(fold,.38))
     paint([254,180,126],.13*fore*g(X+3,span)*g(fold+.64,.48))
 paint([156,86,58],.35*fore*g(y-seam-6.9,3.25)*g(x,25))
-paint([82,40,29],.44*fore*g(y-seam-.58,1.7)*g(x-28,1.84))
-paint([99,44,31],.19*fore*g(x-29.3+.45*(y-48)+.08*fleck,.65)*g(y-48,3.51)*s(-33,18,X))
+paint([82,40,29],.44*fore*g(y-seam-.58,1.7)*g(x-27.1,1.62))
+paint([99,44,31],.19*fore*g(x-27.9+.45*(y-48)+.08*fleck,.65)*g(y-48,3.51)*s(-33,18,X))
 paint([241,160,124],.27*fore*g(x-27.9,3)*g(y-42,2.5))
 paint([101,49,37],.28*fore*g(y-31.5,2.72)*g(x,14))
 rough-=18*lip
@@ -168,10 +173,10 @@ beard*=1-.4*g(x-13,17)*g(y-20,10)-.29*g(y-66,22)*g(x-41,19)
 beard*=1+.18*tone+.13*fleck
 beard*=1-.31*g(x,3.2)*g(y-57,6)
 beard=np.maximum(beard,.85*fore*g(y-57.25+.006*x*x,3.1)*s(28,16,x)*(1-.5*g(x,3)))
-beard*=s(0,5,y)
+beard*=s(0,4,y)*(1-.22*s(13,29,x)*s(mandible+3,mandible-5,y))
 beard*=1-.31*g(y-46,9)*g(x-39,13)
 beard=np.maximum(beard,.89*fore*g(y-54.8+.009*x*x,3.4)*s(26,19,x)*(1-.3*g(x,3)))
-paint([69,54,45],beard*.226)
+paint([69,54,45],beard*.193)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
@@ -184,7 +189,10 @@ peak=s(-.28,-.10,v)
 edge=np.interp(a,[0,.18,.37,.60,.79,.90,.97,1.025,1.09,1.14,1.21,1.31,1.42,1.59,1.75,1.9,2.1,2.45,3.1416],[163,166,169,170,164,154,146,139,129,113,93,81,84,93,88,76,67,59,56]).astype('f')
 border=y-edge+fleck*.27+tone*.61+.28*np.sin(27*angle)
 side=s(.95,1.23,a)
-fade=s(-2-side*4,5+17*side,border)**.76
+# Leave a scissor taper behind the ear, then blend into short hair
+# at the occipital ridge where the back of the neck meets the scalp.
+back=s(1.74,2.7,a)
+fade=s(-2-side*4,5+17*side+8*back,border-2.23*back)**.8
 fade*=1-.095*side*s(49,0,border)
 # Fine short combed strokes above the ear, laid just behind vertical at the sideburn.
 sideflow=(a*115+(.24+1.0*s(1.48,1.05,a))*y+.28*fleck+.65*tone)
@@ -209,7 +217,8 @@ cap=sat(fade*(1-.63*part))
 paint(np.stack([hair*.87,hair*.91,hair*1.04],2),cap)
 rough+=cap*(24+6*strands+6*stream+5*pore-12*shine)
 relief+=cap*(16*strands+12*stream)-part*38
-# The comb at the nape is also the strand field for the raised locks.
+# Reserve a separate island for the locks. Hold these fields until
+# the skin and short hair are finished, including the left rear scalp.
 # Stroke width varies across a lock and the sheen travels along its length.
 # No separate image, draw pass, or transparent layers.
 cross=(angle+np.pi)*W/(2*np.pi)
@@ -226,9 +235,8 @@ light=.366+.13*np.sin(cross*.066)+.053*np.cos(phase*.232)
 gloss=g(length-light,.174)+.58*g(length-.76-.106*np.sin(.043*sweep),.093)
 tone=3.8+8.9*ridges+10*fibres+1.65*pore+gloss*(43*ridges+42*fibres-9)
 tone+=wisp*(g(length-.44-.19*np.cos(.049*sweep),.28)*42+9)
-paint(np.stack((tone*.968,tone*.896,tone*.982+1.48),2),band)
-rough=rough*(1-band)+band*(195-36*ridges-20*fibres-18*wisp)
-relief=relief*(1-band)+band*(58*fibres+21*ridges-36+24*wisp)
+wave=image(np.stack((tone*.968,tone*.896,tone*.982+1.48),2))
+wave_finish=image(np.stack((92+58*fibres+21*ridges+24*wisp,195-36*ridges-20*fibres-18*wisp,occl*255),2))
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
 dots=ImageDraw.Draw(hairimg,'RGBA')
@@ -247,7 +255,7 @@ def fringe(mask,count,alpha,length,comb=0.):
             dx+=comb*dy*np.sign(u0-W/2)*(direction+.16*math.sin(u0*.03))
         shade=int(21+21*t)
         dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,1] if comb else [1,1,1,2]))
-fringe(beard,21400,(74,159),9.38,.75)
+fringe(beard,19500,(81,176),9.56,.72)
 fringe(s(-5,4,border)*s(30,0,border)*side,17000,(84,202),2.8)
 fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
 # Tapered top comb lanes, from the part over the front towards his right.
@@ -276,16 +284,125 @@ for j in range(2750):
             dots.line((last,(xx,yy)),fill=(*val,int(opacity*math.sin(t*math.pi)**.64)),width=width)
         last=(xx,yy)
 for sign in [-1,1]:
-    for j in range(795):
+    for j in range(562):
         f=r.random()
-        mm=7.12+49.42*f+r.uniform(-1.8,1.55)*(1-f)
-        z=118.09+7.27*math.sin(2.08*f)-5.12*f**6+sign*1.18*f+r.gauss(0,1.62)*(1-.46*f)
+        mm=9.25+44.68*f+r.uniform(-1.8,1.55)*(1-f)
+        z=brow(f,sign)-.46+r.gauss(0,1.26)*(1-.46*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
-        dots.line((pos,h,pos+sign*(.5+f*11+r.random()*4),h-10.1*(1-f)+f*5.4+r.uniform(-3.2,2.3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
+        dots.line((pos,h,pos+sign*(.7+f*14+r.random()*6),h-10.1*(1-f)+f*2.8+r.uniform(-3.2,2.3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
+# Tapered curved brush marks in the same millimetres as the sculpt. Project
+# each point into the head's UVs before rasterising, so the ends follow the
+# curvature at the temples and jaw. Supersample only the facial region.
+def facial_detail(atlas):
+    pen=random.Random(1435)
+    area=(580,221,1468,1024)
+    scale=3
+    def enlarge(im):
+        return im.resize((scale*im.width,scale*im.height),Image.Resampling.BICUBIC)
+    base=atlas.crop(area)
+    field=enlarge(base)
+    brush=ImageDraw.Draw(field,'RGBA')
+    def point(x,h):
+        row=min(H-1,max(0,int(H*(1-h/226))))
+        longitude=math.asin(max(-.965,min(.965,x/rad[row,0])))
+        return ((W*(.5+longitude/math.tau)-area[0])*scale,(H*(1-h/226)-area[1])*scale)
+    def line(start,bend,end,width,alpha,color=(48,20,17)):
+        n=12
+        rail=[]
+        for i in range(n+1):
+            t=i/n
+            rail.append(point(*((1-t)**2*p+2*(1-t)*t*q+t*t*r for p,q,r in zip(start,bend,end))))
+        left,right=[],[]
+        for i,(px,py) in enumerate(rail):
+            ax,ay=rail[max(i-1,0)]
+            bx,by=rail[min(i+1,n)]
+            w=.5*width*scale*H/226*math.sin(math.pi*i/n)**.59/max(.001,math.hypot(bx-ax,by-ay))
+            dx,dy=(by-ay)*w,(ax-bx)*w
+            left.append((px+dx,py+dy))
+            right.append((px-dx,py-dy))
+        brush.polygon(left+right[::-1],(*color,alpha))
+    for side in [-1,1]:
+        def mark(a,b,c,width,alpha,color=(48,20,17)):
+            line((a[0]*side,a[1]),(b[0]*side,b[1]),(c[0]*side,c[1]),width,alpha,color)
+        # The lower rim breaks before the inner corner. The outer lid
+        # turns into a short fan at the far end of the orbital ridge.
+        mark((15,109),(22,120.1),(35,116.5),.55,111)
+        mark((23,115.7),(34,120.4),(47,111.3),.61,105)
+        mark((14,110),(17,107),(22,105),.6,123)
+        mark((44,110.6),(47.1,112.6),(48.3,111.6),.74,124)
+        mark((44.5,110.6),(47.7,110.1),(52.7,108.2),.61,126)
+        mark((41,107),(44,106.7),(50,103.8),.56,107)
+        mark((19.7,104.7),(30,99.8),(43.8,107.6),.44,92)
+        mark((25,101),(35,99.6),(40,103.4),.36,64)
+        mark((23,104.7),(35,101.8),(43.6,108.1),.67,122,(255,190,141))
+        mark((35,98.6),(44,101.6),(46,105.3),.41,74)
+        mark((12,117),(10,121),(13.7,125.4),.53,103)
+        mark((9,117),(6.7,121),(10,126+side),.41,118)
+        mark((6.72,118.6),(5.1,121),(4.4,123.2),.37,66)
+        # The wings curl back behind the nose. Break the contour at
+        # the light on the tip, then pick it up at the philtrum.
+        mark((13.8,77.9),(20.9,77.2),(18.8,71.2),.48,89)
+        mark((19.3,73.6),(19,69.5),(12.9,68.6),.47,98)
+        mark((14.9,67.6),(13.6,71.4),(6.8,66.9),.78,144)
+        mark((14.1,67),(8,67.3),(5,64.6),.55,98)
+        mark((8.4,66.6),(4,62.2),(.57,63.3),.51,73)
+        mark((8.6,68),(11.5,66.6),(14,67.6),.65,127,(253,176,105))
+        mark((17,65),(24,59),(27,51),.55,84)
+        mark((27.3,50.1),(30,47.6),(28.5,44+side),.45,107)
+        mark((26,47+side),(28.3,46+side),(28.6,45),.73,126)
+        mark((8,32.8),(2,30.6),(-4,31.7),.5,121)
+        # Short tapered hatching follows the cheek, not the screen.
+        for j in range(15):
+            u=36+j*.83
+            h=90+.64*(u-42)+pen.uniform(-2.5,1)
+            d=pen.uniform(2,8)
+            mark((u,h),(u+.48*d,h-.43*d),(u+.81*d,h-d),pen.uniform(.18,.35),pen.randint(38,102))
+        # Brow roots stand upright then turn into overlapping bundles.
+        # A lower, straighter peak on one side carries the half smile.
+        for j in range(220):
+            f=pen.random()
+            u=8.42+44.52*f
+            h=brow(f,side)+pen.uniform(-2.74,1.27)*(1-.59*f)
+            dh=pen.uniform(1.48,4.41)*(1-f)-f**3*4.1
+            du=pen.uniform(3.5,7.6)*min(1,f*4)+pen.uniform(-.64,2.24)*(1-f)
+            mark((u,h),(u+du*.23,h+dh*.71+1.26),(u+du,h+dh),pen.uniform(.24,.55),pen.randint(108,235),(22,12,14))
+        # Distinct outward fans either side of the philtrum.
+        for j in range(67):
+            u=pen.uniform(1.1,25.8)
+            h=pen.gauss(56.8,1.44)-.0094*u*u
+            d=pen.uniform(1.4,3.82)
+            mark((u,h),(u+d*.69,h-.84),(u+d,h-d*.96),pen.uniform(.17,.45),pen.randint(77,176),(36,24,21))
+    line((-15,112),(-8.2,109),(-9.35,99),.55,53)
+    line((-9.6,88),(-10.1,83),(-12.1,80),.42,59)
+    line((-13.1,78),(-15.1,73.1),(-11.3,72.7),.52,74)
+    line((-10,75),(-7,79),(-3,76.8),1.2,124,(255,194,122))
+    line((-24,45.1),(-11,42.8),(-3,44.6),1.2,195)
+    line((-5,44.7),(.2,43.7),(5.4,44.5),.88,207)
+    line((4,44.2),(15,43),(26,46),1.1,189)
+    line((-10,38),(-4,36.8),(1,38.3),.83,111,(255,199,166))
+    # Subtract the unpainted resample to preserve the original skin
+    # texture at every texel beyond a brush footprint.
+    def reduce(im):
+        return np.asarray(im.resize(base.size,Image.Resampling.LANCZOS),dtype='i')
+    diff=reduce(field)-reduce(enlarge(base))
+    atlas.paste(image(np.asarray(base)+diff),area)
+facial_detail(hairimg)
+# Pack the rear meridians into the interval to the right of the
+# lock swatch, without moving the face or the front part line. Keep
+# enough gutter for bilinear filtering at both texture resolutions.
+def pack(im,strands):
+    scalp=im.crop((0,0,562,H)).resize((346,H),Image.Resampling.LANCZOS)
+    im.paste(scalp,(216,0))
+    im.paste(scalp.crop((0,0,1,H)).resize((6,H)),(210,0))
+    tile=strands.crop((0,0,420,H)).resize((210,H),Image.Resampling.LANCZOS)
+    mask=image(band[:,:420]*255).resize((210,H),Image.Resampling.LANCZOS)
+    im.paste(tile,(0,0),mask)
+pack(hairimg,wave)
 # One reserved swatch for vertex-coloured fittings.
 dots.rectangle((0,H-22,36,H-1),fill='white')
 finish=image(np.stack((128+relief,rough,occl*255),2))
+pack(finish,wave_finish)
 ImageDraw.Draw(finish).rectangle((0,H-22,36,H-1),fill=(128,142,255))
 # The eye shares the skin material. The master reserves a hidden area under
 # the nape for one moving iris. Its origin, scale and padding are in sculpt.ts.
@@ -299,17 +416,17 @@ fibres=angle+.026*np.sin(17*angle+.8*distance)+.039*np.sin(7*angle-1.1*distance)
 rays=np.sin(fibres*44)+.71*np.sin(fibres*81+.33*distance)+.44*np.cos(fibres*131)
 collar=2.98+.24*np.sin(angle*8)+.18*np.cos(angle*19)
 ring=.72+.14*rays+.16*np.sin(distance*4+np.sin(angle*14))+.2*g(distance-collar,.25)
-light=(.82-.22*np.tanh(dy/2))*ring*s(5.56,4.39,distance)
-blue=np.array([16,24,36])+light[:,:,None]*np.array([97,135,168])
+light=(.81-.21*np.tanh(dy/2))*ring*s(5.02,4.05,distance)
+blue=np.array([16,24,36])+light[:,:,None]*np.array([90,124,161])
 blue+=g(distance-collar,.42)[:,:,None]*np.array([15,12,5])
-blue=blue+(np.array([8,10,16])-blue)*s(2.43,2.18,distance)[:,:,None]
-sclera=np.array([226,211,201])-s(6.5,19,distance)[:,:,None]*np.array([28,37,37])
-eye=sclera+(blue-sclera)*s(5.88,5.44,distance)[:,:,None]
+blue=blue+(np.array([8,10,16])-blue)*s(2.37,2.11,distance)[:,:,None]
+sclera=np.array([216,199,191])-s(6.5,19,distance)[:,:,None]*np.array([28,37,37])
+eye=sclera+(blue-sclera)*s(5.25,4.97,distance)[:,:,None]
 eye+=g(dx+1.45,2.58)[:,:,None]*g(dy-1.6,.99)[:,:,None]*np.array([25,27,32])
-catch=s(.87,.5,np.hypot(dx+1.55,dy-.79))+.46*s(.76,.12,np.hypot(dx-2.12,dy+1.05))
+catch=s(.85,.3,np.hypot(dx+1.55,dy+.31))+.46*s(.76,.12,np.hypot(dx-2.12,dy+1.05))
 eye+=(np.array([253,250,244])-eye)*catch[:,:,None]
 hairimg.paste(image(eye),(41,H-100))
-ImageDraw.Draw(finish).rectangle((41,H-100,214,H-1),fill=(128,111,255))
+ImageDraw.Draw(finish).rectangle((41,H-100,214,H-1),fill=(128,158,255))
 for name,im,q in [('portrait',hairimg,94),('surface',finish.resize((W//2,H//2),Image.Resampling.LANCZOS),92)]:
     im.save(dst/(name+'.webp'),quality=q,method=4)
     im.resize((im.width//2,im.height//2),Image.Resampling.LANCZOS).save(dst/(name+'-lite.webp'),quality=90,method=4)

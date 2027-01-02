@@ -7,6 +7,7 @@ import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
 const set=process.argv[2]||'look-01';
 const cover=process.argv.includes('--cover');
+const sculpt=process.argv.includes('--sculpt');
 const dir=resolve('tests/out/chad',set);
 mkdirSync(dir,{recursive:true});await studio(dir,false);
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
@@ -16,9 +17,12 @@ try{
   const errors=[];
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,600))});
   page.on('pageerror',e=>{errors.push(String(e));console.log(String(e).slice(0,200))});
-  await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&portrait=1'+(cover?'&cover=1':''));
+  await page.goto(pathToFileURL(dir+'/index.html').href+'?body=1&capture=1&portrait=1'+(sculpt?'&sculpt-light=1':cover?'&cover=1':''));
   await page.waitForFunction(()=>window.__portrait&&window.__chadMaps===0);
-  for(const [title,...shot] of [
+  for(const [title,...shot] of sculpt?[
+    ['side',1.55,false,'smirk',false],['three-quarter',.64,false,'smirk',false],
+    ['straight',0,false,'smirk',false],['acetate',.45,true,'smirk',false],
+  ]:[
     ['ink',0,false,'smirk',false,true,true],['ink-frames',0,true,'smirk',false,true,true],
     ['rooftop',0,false,'smirk',false,true],['rooftop-frames',0,true,'smirk',false,true],
     ['designer',0,true,'smirk',false],['no-frames',0,false,'smirk',false],

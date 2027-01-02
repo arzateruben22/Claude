@@ -653,3 +653,26 @@ The owner asked for slightly fuller lips. Started from ef8c27ebe and changed the
 The face, skin, geometry, cost, silhouette, bend, outfits, fallback and touch viewer checks passed. The isolated game build, TypeScript and package checks passed with the existing Vite chunk warning. The ZIP contains seven verified files including the new full-resolution PNGs, the turn, viewer and GLB. Size 17,718,666 bytes. SHA-256 3d40944712a1835f6060c8bfa912ef6c67757580e1ac7db71dd884cd9f944fdc.
 
 NEXT. Review his smile in conversation and the unchanged performance budget on a physical phone. Preserve the opt-in setting.
+
+## Jan 1, 21:44 PT · Portrait 55
+
+[Profile before and after](review/face-55/profile.jpg) · [Angles](review/face-55/angles.jpg) · [Studio light](review/face-55/sculpt.jpg) · [Rooftop](review/face-55/pair.jpg) · [Turn](review/face-55/Chad.mp4) · [ZIP](review/face-55/Chad-3D.zip)
+
+Started with d29e5e9ec. The owner highlighted the side view after the first likeness changes. The new ear has inner and outer curves, a canal and an attached lobe. The brow, eyes, nasal wings, chin, back of the skull and jaw were rebuilt against both profiles. The neck now widens near the ear. The long hair and left rear scalp have separate texture regions. The short hair above and behind the ear now uses the scalp surface.
+
+I rejected a tighter neutral mouth that failed three geometry checks. Closing the relaxed mouth in the expression controller instead preserves the original space between the lining rows. A stronger jaw angle left a step below the ear, despite passing the checks. I reduced its displacement and kept it off the lowest chin rings. A lighting trial left fine lines across the neck. The delivered studio images use filtered shadow maps and a second fill.
+
+1. Still Chad? Yes. The sweep, eyes, full lips, slight smirk and frames preserve his identity.
+2. First impression? A stylized adult. Stronger in the three-quarter view than in strict profile.
+3. Part line? Visible on his left from above and at an angle. The front waves partly cover it.
+4. Stubble? The hairs fan out over the upper lip. They merge into a darker patch under the jaw at smaller sizes.
+5. Body without the face? The new neck has a clearer taper between the collar and the mastoid. Below the shoulders the previous figure is unchanged.
+6. Face without the body? The nose, eye socket and ear have more depth. The exposed eye still looks glassy at a grazing angle.
+7. Suit weight? The facing and rolled collar catch different light. The opening is still stiff.
+8. Motion? Both sides are visible through the turn. The video returns to centre to switch the frames. It does not test a full walk cycle.
+
+Five remaining faults in order are the grouped front waves, the join behind the jaw in strong side light, the relatively smooth neck, the eyes at grazing angles and the rigid collar.
+
+The geometry, expression, static cost, 12 Ultra and Retro silhouette pairs, skin, motion samples, 120 outfit poses, fallback cases and touch viewer passed. The isolated game build, TypeScript and package checks passed with the existing large chunk warning. The ZIP was read back and all twelve files checked against their inputs. The game model remains opt-in. See [the review](review/face-55/README.md) for numbers and limits.
+
+NEXT. Check the same angles in a night venue and profile the full character on a physical phone. Preserve the owner's activation control.
