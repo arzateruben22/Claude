@@ -1,0 +1,39 @@
+Lot 57 crosswalk. LOD 1 Danny Tran, 28 distinct sole vertices on each shoe.
+Original e744a4127 and revised ce84ec230. Both builds ran Player, WalkGrid, ColliderSet and buildPerson with identical input schedules.
+The grid and route are in tests/motion-kerb.mjs. This comparison uses one entry per unique rendered sole location in the bind mesh and the test also checks duplicates.
+Each cell is the original peak followed by the revised peak. Values here are per displayed frame. A 30 Hz draw contains two simulation ticks. A 120 Hz display repeats a tick.
+
+surface gait Hz | ankle Y mm | shin angle deg | hip Y mm | sole sink mm
+up walk 30 | 160.22 -> 55.99 | 51.82 -> 21.52 | 48.62 -> 32.93 | 0.52 -> 0.00
+up walk 60 | 155.24 -> 28.73 | 54.19 -> 12.17 | 33.44 -> 16.90 | 0.52 -> 0.00
+up walk 120 | 155.24 -> 28.73 | 54.19 -> 12.17 | 33.44 -> 16.90 | 0.52 -> 0.00
+up jog 30 | 161.56 -> 61.67 | 180.00 -> 30.83 | 69.14 -> 34.93 | 0.00 -> 0.00
+up jog 60 | 153.54 -> 30.83 | 180.00 -> 16.58 | 40.22 -> 17.76 | 0.00 -> 0.00
+up jog 120 | 153.54 -> 30.83 | 180.00 -> 16.58 | 40.22 -> 17.76 | 0.00 -> 0.00
+down walk 30 | 145.15 -> 54.67 | 52.21 -> 33.95 | 42.34 -> 31.26 | 0.53 -> 0.00
+down walk 60 | 138.40 -> 27.48 | 49.04 -> 17.93 | 30.88 -> 23.14 | 0.90 -> 0.00
+down walk 120 | 138.40 -> 27.48 | 49.04 -> 17.93 | 30.88 -> 23.14 | 0.90 -> 0.00
+down jog 30 | 170.58 -> 55.00 | 46.46 -> 28.76 | 107.58 -> 55.72 | 0.00 -> 0.00
+down jog 60 | 161.63 -> 27.50 | 45.66 -> 16.93 | 116.26 -> 28.69 | 0.00 -> 0.00
+down jog 120 | 161.63 -> 27.50 | 45.66 -> 16.93 | 116.26 -> 28.69 | 0.00 -> 0.00
+diag walk 30 | 159.69 -> 54.55 | 57.92 -> 24.93 | 62.06 -> 33.05 | 138.04 -> 0.00
+diag walk 60 | 155.39 -> 28.66 | 53.89 -> 13.00 | 35.13 -> 17.86 | 138.04 -> 0.00
+diag walk 120 | 155.39 -> 28.66 | 53.89 -> 13.00 | 35.13 -> 17.86 | 138.04 -> 0.00
+diag jog 30 | 154.87 -> 61.67 | 180.00 -> 24.93 | 74.84 -> 39.80 | 150.00 -> 0.00
+diag jog 60 | 152.82 -> 30.83 | 180.00 -> 13.05 | 42.74 -> 20.57 | 150.00 -> 0.00
+diag jog 120 | 152.82 -> 30.83 | 180.00 -> 13.05 | 42.74 -> 20.57 | 150.00 -> 0.00
+flat walk 30 | 23.34 -> 23.34 | 21.52 -> 21.52 | 15.74 -> 15.74 | 0.00 -> 0.00
+flat walk 60 | 12.40 -> 12.40 | 11.57 -> 11.57 | 9.57 -> 9.57 | 0.00 -> 0.00
+flat walk 120 | 12.40 -> 12.40 | 11.57 -> 11.57 | 9.57 -> 9.57 | 0.00 -> 0.00
+flat jog 30 | 26.53 -> 26.53 | 25.85 -> 25.85 | 19.27 -> 19.27 | 0.00 -> 0.00
+flat jog 60 | 20.44 -> 20.44 | 13.66 -> 13.66 | 12.13 -> 12.13 | 0.00 -> 0.00
+flat jog 120 | 20.44 -> 20.44 | 13.66 -> 13.66 | 12.13 -> 12.13 | 0.00 -> 0.00
+
+24 pairs of runs. The input tick, player height and forward position matched exactly over all 5040 sample pairs.
+Each flat trace matched byte for byte. The values below are SHA-256 digests of the uncompressed traces for each pair, including hips, ankles, local shin orientations and low shoe vertices.
+walk 30 37694bfbe254f4fa7f94b4e41ded752d9801542e70595a29dddf4226883aae60
+walk 60 5320fbe98248116219d2dde3b925d3e518e448ab634f132391c5b9698c488d26
+walk 120 26ab1967914595a26b597733650bc29bed741a581fc460b0051876c1d38fdba6
+jog 30 dbc54b48405cb7ed3f4c9fe5ba35c26aac5030c12ab539b0f2b840d5c18bc7d0
+jog 60 7b5fd844215f0f7008ed9db858ba10cbe5be5616077c112dc26e78bf58843d4d
+jog 120 a217fddcb717c0f63da90ecd07b842462e0b3b0d649bde57b2b6b0a6ab3bdcc3

@@ -1,0 +1,94 @@
+// node tests/motion-kerb.mjs [--break]
+// An actual Lot 57 crosswalk step. Compare drawn soles and joint changes
+// on the avatar. The negative control disconnects the ground sampler.
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const src=resolve('src'),file=resolve('tests/out/motion/kits/kerb-'+process.pid+'.cjs');
+await build({
+  stdin:{contents:`
+    export * as THREE from 'three';
+    export {buildPerson} from './onfoot/people';
+    export {castPerson} from './onfoot/cast';
+    export {B} from './onfoot/people/body';
+    export {Player} from './onfoot/lot57/player';
+    export {WalkGrid} from './onfoot/lot57/walkgrid';
+    export {ColliderSet} from './onfoot/lot57/collide';`,resolveDir:src},
+  outfile:file,bundle:true,format:'cjs',platform:'node',target:'es2022',
+  define:{'import.meta.env':'{}','import.meta.url':'"http://x/"'},
+  loader:{'.webp':'dataurl','.png':'dataurl','.glb':'dataurl','.jpg':'dataurl','.svg':'dataurl','.woff2':'dataurl'},
+  plugins:[{name:'game',setup(b){
+    b.onResolve({filter:/^@game\//},a=>b.resolve('./'+a.path.slice(6),{resolveDir:src,kind:'import-statement'}));
+    b.onResolve({filter:/\?url$/},a=>({path:resolve(a.resolveDir,a.path.replace(/\?url$/,''))}));
+  }}],
+});
+const {THREE,buildPerson,castPerson,B,Player,WalkGrid,ColliderSet}=(await import(pathToFileURL(file))).default;
+const broken=process.argv.includes('--break'),failed=[];
+function replay(mode,hz,run){
+  const p=buildPerson({...castPerson('danny-tran'),quality:'high',lod:1});
+  const grid=new WalkGrid(-10,-8.4,10,10);
+  grid.region.fill(1);grid.free.fill(1);
+  // A 0.15 m step at z=1.60. Walking remains legal on both sides.
+  if(mode!=='flat')for(let j=0;j<grid.nz;j++)if(mode==='down'?j<20:j>=20)
+    grid.raised.fill(1,j*grid.nx,(j+1)*grid.nx);
+  const player=new Player(new ColliderSet(),grid,()=>false);
+  assert(player.place(0,0));
+  if(mode==='diagonal')player.heading=player.yaw=.44;
+  const g=p.group;
+  g.userData.previousStep=player.previousStep;
+  if(!broken)g.userData.footHeight=player.ground;
+  let mesh;
+  g.traverse(m=>{if(m.isSkinnedMesh&&m.parent.visible)mesh=m});
+  const bones=mesh.skeleton.bones,{position,skinIndex}=mesh.geometry.attributes;
+  const soles=[B.footL,B.footR].map(index=>{
+    const vertices=new Set();
+    for(let i=0;i<position.count;i++)if(skinIndex.getX(i)===index&&position.getY(i)<.012)vertices.add(i);
+    assert(vertices.size>=4,'Missing shoe geometry');
+    return vertices;
+  });
+  const v=new THREE.Vector3(),last=[null,null],shins=[B.shinL,B.shinR],ankles=[B.footL,B.footR];
+  let tick=0,hip,below=0,knee=0,ankle=0,pelvis=0,top=0;
+  for(let frame=0;frame<hz*3;frame++){
+    const previous=tick;
+    while(tick<Math.floor(frame*60/hz)){
+      const move=tick>=12&&tick<(run?67:125);
+      player.step({x:0,y:move?(run?1:.8):0,run:move&&run});
+      top=Math.max(top,player.speed);tick++;
+    }
+    g.position.set(player.x,player.y,player.z);g.rotation.y=player.heading;
+    g.userData.floor=player.ground(player.x,player.z);
+    p.play(player.speed>.15?'walk':'idle');p.update(frame?1/hz:0);g.updateMatrixWorld(true);
+    // At 120 Hz every other draw repeats a simulation tick. At 30 Hz
+    // two simulation ticks contribute to each displayed distance.
+    const ticks=Math.max(1,tick-previous);
+    const y=bones[B.hips].matrixWorld.elements[13];
+    if(frame)pelvis=Math.max(pelvis,Math.abs(y-hip)/ticks);
+    hip=y;
+    for(let j=0;j<2;j++){
+      const q=bones[shins[j]].quaternion,y=bones[ankles[j]].matrixWorld.elements[13];
+      if(last[j]){
+        knee=Math.max(knee,180/Math.PI*q.angleTo(last[j].q)/ticks);
+        ankle=Math.max(ankle,Math.abs(y-last[j].y)/ticks);
+      }
+      last[j]={q:q.clone(),y};
+      for(const i of soles[j]){
+        mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);
+        below=Math.max(below,grid.height(v.x,v.z)-v.y);
+      }
+    }
+  }
+  p.dispose();
+  assert(Math.abs(top-(run?3:1.4))<1e-5&&player.z>2&&player.speed<.001,'Crossing or stop failed');
+  return {below,knee,ankle,pelvis};
+}
+for(const mode of ['flat','up','down','diagonal'])for(const run of [false,true]){
+  for(const hz of [30,60,120]){
+    const name=mode+' '+(run?'jog':'walk')+' '+hz+' Hz';
+    const {below,knee,ankle,pelvis}=replay(mode,hz,run);
+    const mm=m=>(1000*m).toFixed(2);
+    console.log(name,'per tick: ankle',mm(ankle),'mm, shin',knee.toFixed(2),'deg, hip',mm(pelvis),'mm. Sole below',mm(below),'mm');
+    if(!(below<.01&&ankle<.035&&knee*60<1100&&pelvis*60<2))failed.push(name);
+  }
+}
+assert.deepEqual(failed,[],'Player stepped through the pavement or snapped over a kerb');

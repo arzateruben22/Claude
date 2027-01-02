@@ -448,3 +448,9 @@ The [two screen checks](review/phone-30.txt) passed using the archived 6d143e11e
 A clean [109-module studio build](review/legacy-studio-31.txt) at fad364941 passed the original 42 dance and 14 turn checks. The first launch requested missing Chromium 1194. The unchanged test ran with the installed Chromium 1254 used in the baseline. Both checks reported 0.00 cm of support drift. Peak vertical hip speed fell from 1.83 m/s to 0.66 m/s. The [shared touch review](TOUCH.md) also matched 3,546 displayed poses under irregular draw intervals and caught each of nine injected faults.
 
 Next run the outstanding [full game and venue checks](TESTS.md) under controlled load. Verify performance, input response and cost on an iPhone. Check the [integration gaps](INTEGRATION.md), the five weakest motions and the incomplete action-by-action reviews before rating this work complete.
+
+## Jan 1 · 18:15 PT · Vertical foot travel over a kerb
+
+A forward jog onto a 15 cm kerb turned Danny's shin 180° between ticks 43 and 44. Walking obliquely put a corner through the raised pavement. At ce84ec230 the player checks the four corners, lifts before moving over the edge and delays lowering until the heel clears. The shin keeps the correct hinge direction at high knee lift. Movement input, position and the camera path are unchanged.
+
+[All 24 crossings and controls](review/kerb-control-32.txt) passed, and all 18 intentional terrain faults were detected. The [before and after record](review/kerb-pairs-32.txt) includes the exact flat checks. Next verify the first redraw on an inclined start. A synthetic 7% grade put the toe 10.29 mm below the surface until the first simulation tick. The later reference-style changes and their tests are independent.

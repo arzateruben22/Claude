@@ -156,3 +156,11 @@ The [original studio check](review/legacy-studio-31.txt) ran against a fresh 109
 ### Remaining review limits
 
 The footage covers eight paired actions, the shorter real-speed samples and one stationary venue camera. The [scores and weakest five](REVIEW.md) apply to those samples. Three full review rounds for every movement on every body and a real-venue replay of each movement are incomplete. The desk checks cannot establish a hardware frame-rate score, input-to-display latency, thermal behavior or full-scene memory. See [integration gaps](INTEGRATION.md) for the event, vehicle and interaction work that still requires game hooks.
+
+### Player crossings at a 15 cm kerb
+
+The [paired measurements](review/kerb-pairs-32.txt) cover Danny walking and jogging on flat ground, stepping up, stepping down and crossing obliquely. The test uses the actual player, an empty collider set and a walk grid with a raised section at z = 1.60 m. Shoes use the geometry of the drawn level-one mesh. The original sole test tracked a contact point. It could pass while the ankle crossed the full riser in a single frame.
+
+At 60 Hz the uphill jog's largest vertical ankle step fell from 153.54 mm to 30.83 mm. The largest shin rotation fell from 180° to 16.58°. The downhill jog's largest hip drop fell from 116.26 mm to 28.69 mm. The 24 route and rate combinations used the same controller input. Forward position and player height matched across 5,040 displayed samples, and all six flat-run traces were byte-identical.
+
+Run `node tools/motion/checks.mjs kerb` and then `node tools/motion/checks.mjs kerb --break`. In the [test record](review/kerb-control-32.txt) the first fixture failed during asset loading. After bundling the required asset URLs, the unchanged pose and shoe limits passed at 30, 60 and 120 Hz. Disconnecting the avatar's terrain sampler failed all 18 step crossings while the six flat controls passed. This covers a controlled pedestrian crossing. It does not establish that every slope, bystander, shoe shape or step height is clear.

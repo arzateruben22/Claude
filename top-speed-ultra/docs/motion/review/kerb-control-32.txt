@@ -1,0 +1,82 @@
+Source ce84ec230. CPU test with the real Player and skinned mesh.
+Initial fixture attempts exited before animation because an empty imported asset was not a URL. The test bundles its assets as data URLs as in the original figure check.
+node tools/motion/checks.mjs kerb
+tests/out/motion/checks/ce84ec230-normal-1798855949013
+flat walk 30 Hz per tick: ankle 11.67 mm, shin 10.76 deg, hip 7.87 mm. Sole below 0.00 mm
+flat walk 60 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat walk 120 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat jog 30 Hz per tick: ankle 13.26 mm, shin 12.92 deg, hip 9.63 mm. Sole below 0.00 mm
+flat jog 60 Hz per tick: ankle 20.44 mm, shin 13.66 deg, hip 12.13 mm. Sole below 0.00 mm
+flat jog 120 Hz per tick: ankle 20.44 mm, shin 13.66 deg, hip 12.13 mm. Sole below 0.00 mm
+up walk 30 Hz per tick: ankle 28.00 mm, shin 10.76 deg, hip 16.46 mm. Sole below 0.00 mm
+up walk 60 Hz per tick: ankle 28.73 mm, shin 12.17 deg, hip 16.90 mm. Sole below 0.00 mm
+up walk 120 Hz per tick: ankle 28.73 mm, shin 12.17 deg, hip 16.90 mm. Sole below 0.00 mm
+up jog 30 Hz per tick: ankle 30.83 mm, shin 15.42 deg, hip 17.47 mm. Sole below 0.00 mm
+up jog 60 Hz per tick: ankle 30.83 mm, shin 16.58 deg, hip 17.76 mm. Sole below 0.00 mm
+up jog 120 Hz per tick: ankle 30.83 mm, shin 16.58 deg, hip 17.76 mm. Sole below 0.00 mm
+down walk 30 Hz per tick: ankle 27.33 mm, shin 16.98 deg, hip 15.63 mm. Sole below 0.00 mm
+down walk 60 Hz per tick: ankle 27.48 mm, shin 17.93 deg, hip 23.14 mm. Sole below 0.00 mm
+down walk 120 Hz per tick: ankle 27.48 mm, shin 17.93 deg, hip 23.14 mm. Sole below 0.00 mm
+down jog 30 Hz per tick: ankle 27.50 mm, shin 14.38 deg, hip 27.86 mm. Sole below 0.00 mm
+down jog 60 Hz per tick: ankle 27.50 mm, shin 16.93 deg, hip 28.69 mm. Sole below 0.00 mm
+down jog 120 Hz per tick: ankle 27.50 mm, shin 16.93 deg, hip 28.69 mm. Sole below 0.00 mm
+diagonal walk 30 Hz per tick: ankle 27.27 mm, shin 12.46 deg, hip 16.52 mm. Sole below 0.00 mm
+diagonal walk 60 Hz per tick: ankle 28.66 mm, shin 13.00 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal walk 120 Hz per tick: ankle 28.66 mm, shin 13.00 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal jog 30 Hz per tick: ankle 30.83 mm, shin 12.46 deg, hip 19.90 mm. Sole below 0.00 mm
+diagonal jog 60 Hz per tick: ankle 30.83 mm, shin 13.05 deg, hip 20.57 mm. Sole below 0.00 mm
+diagonal jog 120 Hz per tick: ankle 30.83 mm, shin 13.05 deg, hip 20.57 mm. Sole below 0.00 mm
+kerb PASS 34.87s
+
+node tools/motion/checks.mjs kerb --break
+tests/out/motion/checks/ce84ec230-broken-1798855986409
+flat walk 30 Hz per tick: ankle 11.67 mm, shin 10.76 deg, hip 7.87 mm. Sole below 0.00 mm
+flat walk 60 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat walk 120 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat jog 30 Hz per tick: ankle 13.26 mm, shin 12.92 deg, hip 9.63 mm. Sole below 0.00 mm
+flat jog 60 Hz per tick: ankle 20.44 mm, shin 13.66 deg, hip 12.13 mm. Sole below 0.00 mm
+flat jog 120 Hz per tick: ankle 20.44 mm, shin 13.66 deg, hip 12.13 mm. Sole below 0.00 mm
+up walk 30 Hz per tick: ankle 28.81 mm, shin 10.76 deg, hip 25.32 mm. Sole below 144.85 mm
+up walk 60 Hz per tick: ankle 39.31 mm, shin 11.57 deg, hip 36.92 mm. Sole below 149.25 mm
+up walk 120 Hz per tick: ankle 39.31 mm, shin 11.57 deg, hip 36.92 mm. Sole below 149.25 mm
+up jog 30 Hz per tick: ankle 40.39 mm, shin 12.92 deg, hip 22.96 mm. Sole below 150.00 mm
+up jog 60 Hz per tick: ankle 43.34 mm, shin 13.66 deg, hip 25.84 mm. Sole below 150.00 mm
+up jog 120 Hz per tick: ankle 43.34 mm, shin 13.66 deg, hip 25.84 mm. Sole below 150.00 mm
+down walk 30 Hz per tick: ankle 23.70 mm, shin 10.76 deg, hip 22.08 mm. Sole below 134.42 mm
+down walk 60 Hz per tick: ankle 35.34 mm, shin 11.57 deg, hip 33.08 mm. Sole below 134.42 mm
+down walk 120 Hz per tick: ankle 35.34 mm, shin 11.57 deg, hip 33.08 mm. Sole below 134.42 mm
+down jog 30 Hz per tick: ankle 41.97 mm, shin 12.92 deg, hip 38.87 mm. Sole below 34.22 mm
+down jog 60 Hz per tick: ankle 47.24 mm, shin 13.66 deg, hip 44.16 mm. Sole below 34.22 mm
+down jog 120 Hz per tick: ankle 47.24 mm, shin 13.66 deg, hip 44.16 mm. Sole below 34.22 mm
+diagonal walk 30 Hz per tick: ankle 34.28 mm, shin 12.46 deg, hip 32.20 mm. Sole below 150.00 mm
+diagonal walk 60 Hz per tick: ankle 39.88 mm, shin 13.00 deg, hip 36.46 mm. Sole below 150.00 mm
+diagonal walk 120 Hz per tick: ankle 39.88 mm, shin 13.00 deg, hip 36.46 mm. Sole below 150.00 mm
+diagonal jog 30 Hz per tick: ankle 37.82 mm, shin 12.70 deg, hip 23.06 mm. Sole below 150.00 mm
+diagonal jog 60 Hz per tick: ankle 40.32 mm, shin 13.25 deg, hip 27.65 mm. Sole below 150.00 mm
+diagonal jog 120 Hz per tick: ankle 40.32 mm, shin 13.25 deg, hip 27.65 mm. Sole below 150.00 mm
+AssertionError Player stepped through the pavement or snapped over a kerb
++ actual - expected
+
++ [
++   'up walk 30 Hz',
++   'up walk 60 Hz',
++   'up walk 120 Hz',
++   'up jog 30 Hz',
++   'up jog 60 Hz',
++   'up jog 120 Hz',
++   'down walk 30 Hz',
++   'down walk 60 Hz',
++   'down walk 120 Hz',
++   'down jog 30 Hz',
++   'down jog 60 Hz',
++   'down jog 120 Hz',
++   'diagonal walk 30 Hz',
++   'diagonal walk 60 Hz',
++   'diagonal walk 120 Hz',
++   'diagonal jog 30 Hz',
++   'diagonal jog 60 Hz',
++   'diagonal jog 120 Hz'
++ ]
+- []
+
+kerb CAUGHT 49.59s
