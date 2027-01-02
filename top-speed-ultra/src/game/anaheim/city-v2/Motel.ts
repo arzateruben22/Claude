@@ -308,8 +308,30 @@ function passage(b:Batch,p:number[][],ultra:boolean) {
   // Finish at the inner corners. Overlapping the returns led to a
   // flickering seam across both walls beside the service entrance.
   for(const [i,j] of [[24,21],[17,27]]) {
-    b.quad(shadow,...P(i,-.1),...P(j,-.1),...P(j,soffit),...P(i,soffit));
-    b.tone(.5,.5,.82,.82);
+    if(!ultra) {
+      b.quad(shadow,...P(i,-.1),...P(j,-.1),...P(j,soffit),...P(i,soffit));
+      b.tone(.5,.5,.82,.82);
+      continue;
+    }
+    // Read the direction of the drive from the street, even at a grazing
+    // angle. Follow both surveyed returns, including the angled north wall.
+    // The lamp pair already hanging overhead lights the painted upper band.
+    const at=(x:number,y:number)=>[x,y,p[i][1]+(p[j][1]-p[i][1])*(x-p[i][0])/(p[j][0]-p[i][0])];
+    const band=(lo:number,hi:number,paint:number)=>{
+      b.quad(paint,...P(i,lo),...P(j,lo),...P(j,hi),...P(i,hi));
+    };
+    band(-.1,.26,0x583d33);
+    band(.26,.87,teal);
+    band(.87,.959,saffron);
+    const [left,right]=p[i][0]<p[j][0]?[-7850.14,-7845.36]:[-7845.36,-7850.14];
+    const xs=[p[i][0],left,-7847.75,right,p[j][0]];
+    const edge=[2110,2425,2240,2425,2110];
+    for(let k=1;k<xs.length;k++){
+      const a=xs[k-1],c=xs[k];
+      b.quad(0xf8cc9d,...at(a,.959),...at(c,.959),...at(c,soffit),...at(a,soffit));
+      b.tone(.75,.75,.99,.99);
+      b.code(1,2060,2060,edge[k],edge[k-1]);
+    }
   }
   b.quad(0xba896a,...P(25,soffit),...P(26,soffit),...P(18,soffit),...P(20,soffit));
   if(!ultra){

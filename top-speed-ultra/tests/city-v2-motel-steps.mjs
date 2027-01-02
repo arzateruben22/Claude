@@ -34,3 +34,34 @@ const three=Math.max(...counts.map((_,i)=>counts.slice(i,i+3).reduce((a,b)=>a+b,
 console.log('Motel vertices',idle.light.length,'steps',counts.length,'peak one',peak,'peak three',three);
 // Three operations between consecutive clock checks in HarborAhead.
 assert(peak<=1500 && three<=3000,'Unbounded work between clock checks');
+
+// Cast a ray through both side walls of the drive. The north one is
+// angled and uses the opposite winding to the south one. A reversed
+// light ramp crossed the same plane three times at a shallow angle.
+const points=Array.from({length:direct.pos.length/3},(_,i)=>direct.pos.slice(3*i,3*i+3));
+const indices=direct.indices.concat(direct.trim);
+let probes=0;
+for(const [i,j] of [[24,21],[17,27]]) {
+  const x=k=>(lot.x+lot.p[2*k])*.1, z=k=>(lot.z+lot.p[2*k+1])*.1;
+  const line=a=>z(i)+(z(j)-z(i))*(a-x(i))/(x(j)-x(i));
+  const faces=[];
+  for(let k=0;k<indices.length;k+=3) {
+    const tri=indices.slice(k,k+3).map(index=>points[index]);
+    if(tri.every(([a,,b])=>Math.abs(b-line(a))<.001))faces.push(tri);
+  }
+  for(const y of [.184,.577,.913,1.438,2.617])for(let n=0;n<31;n++){
+    const u=x(i)+(x(j)-x(i))*(n+.437)/31;
+    let hits=0;
+    for(const tri of faces) {
+      let inside=false;
+      for(let k=0;k<3;k++){
+        const [a,b]=tri[k], [c,d]=tri[(k+1)%3];
+        if((b>y)!==(d>y)&&u<a+(y-b)*(c-a)/(d-b))inside=!inside;
+      }
+      if(inside)hits++;
+    }
+    assert.equal(hits,1,'Drive wall '+i+' at '+u.toFixed(2)+', '+y+' m overlaps or has a gap');
+    probes++;
+  }
+}
+console.log('Both drive walls',probes,'single surfaces');
