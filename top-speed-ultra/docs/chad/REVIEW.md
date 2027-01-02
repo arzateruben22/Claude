@@ -29,7 +29,7 @@ node tools/chad/reimport.mjs
 
 The first command rebuilds tests/out/chad/chad.glb from the master. Its four named scenes have the same 26-joint skeleton and their own levels. The studio page in tests/out/chad/site/index.html embeds the textures and controls. On Ultra, tap Glasses to remove or restore the frames. Tap Walk, Jog or Run to compare the three motions. Drag sideways to rotate, or up and down to change the view height. The studio starts at a camera height of 1.42 m. Walk, Jog and Run now ease between speeds, with a final step before a gesture. The rig and neutral geometry are in the GLB. Motion, eye controls and the expression system run in the TypeScript driver.
 
-For an animated file, the third command produces Chad-motion.glb. This separate 3,641,880-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
+For an animated file, the third command produces Chad-motion.glb. This separate 3,641,872-byte Ultra model contains one 12-second in-place performance. All 721 keys on 27 tracks matched the body rig. An earlier independent Three.js import and four poses retained 44,924 triangles and four draws. The GLB includes wrist and large-knuckle animation. Use the HTML version for the additional finger bends, hem, hair and facial motion. The game does not download either review GLB. The fourth command loads the exported animation in an independent browser scene to inspect the poses and verifies the draw count.
 
 For a game preview, serve the production dist directory including od-chad/ from the same web origin. Set window.__realChad to 'ultra' or 'retro' before loading the page. Select Chad after the optional loader is ready. A model already on screen will keep its original appearance until selected again. The default game continues using the original until approved. In the owner preview, the ten Classic wardrobe sets now fit the new figure. Equipped clothing still requires the same ownership as before. The HTML studio is portable. Opening the game itself over file URLs cannot safely supply these external textures to WebGL, so the source now takes the fallback path there.
 
@@ -302,3 +302,25 @@ python3 tools/chad/review-reel.py tests/out/chad/walk-next --paired
 ```
 
 [The chest-height review](review/fit/Chest-height.png) uses the active actor as he stands when the page opens. In all four views the camera is 1.42 m above the floor and the lens is 5.07 m from its aim point. The file [chest.json](review/fit/chest.json) records the angles, render costs and page hash. Use `node tools/chad/review.mjs --body --set=chest23 --chest` to reproduce it. Use the original unaltered camera for direct measurements against the old rig.
+
+## January 1 · Jaw, neck and quick changes of direction
+
+[Isolated three-way comparison](review/fit/Jaw-trials.png) · [Original above, chosen treatment below](review/fit/Jaw.png)
+
+The original profile had a sharp join under the jaw. Increasing the depth of the upper throat alone made the nape too thick. A shadow that depended on the angle around the neck also produced a slight band. The chosen version uses the centre of the throat to soften the turn into the chin. The shadow height follows the depth of each point on the skin up toward the ear. The collar and the head itself are unchanged. The three lenses and lighting match by column. Each picture uses the actual game rig.
+
+The neutral body check still reports 1,879.31 mm standing height, 7.872 head lengths and a 448 mm shoulder joint span. Each of the 12 silhouette comparisons passed. The changed portion of the union occupied 0.699 to 1.209 percent. The primitive and map estimates remain in the table above.
+
+An additional test moved at 1.3, 2.7 and 4.3 m/s, released instantly, restarted after 0.2 seconds, released again and ran through a 90-degree turn. The test reads each arm's local rotation so a body turn cannot be mistaken for a wrist snap.
+
+| Maximum angle in one frame | 30 Hz | 60 Hz | 120 Hz |
+| --- | ---: | ---: | ---: |
+| Upper arm | 15.72° | 7.84° | 3.93° |
+| Elbow | 16.95° | 9.56° | 4.85° |
+| Wrist | 2.68° | 1.46° | 0.78° |
+
+Run `node tools/chad/interruptions.mjs --self-test` for the same path and three deliberate joint faults at each rate. The 30 Hz case supplies two simulation positions per rendered update. The check tests rotational continuity. It does not establish zero foot travel during a turn.
+
+The consistency check rejected the old neutral body paired with the refined moving body even though the neutral files had equal lengths. The matching exports have identical Ultra vertex and skin data, 26 joint names, inverse bind transforms and two portrait images. The moving export contains 721 keys on each of 27 tracks. The test also rejected altered geometry and a missing track in memory. The portable HTML and recording pages were byte-identical. Reproduce with `node tools/chad/kit-check.mjs tests/out/chad/viewer23 tests/out/chad/walk24 --self-test` after generating both pages and both GLBs.
+
+Before the throat correction the browser touch run traversed 19 states in portrait and landscape, including both eyewear choices. The layouts fit. On this host the fixed wall-clock delay sometimes captured a movement before the requested one had begun. In particular, Wave still showed the preceding Run. The optional `--settled` flag for turntable-check.mjs counts time in actual rendered frames so gestures have time to start on a slow host.

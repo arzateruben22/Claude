@@ -431,3 +431,13 @@ All four frames of the live rig rendered at 1.42 m with 44,924 triangles and fou
 The five things that stand out are a sharp diagonal where jaw meets throat in profile, a very wide shoulder-to-head ratio, straight wrists from the side, a dark back vent and limited cloth breakup at the knees. A side-on stylized silhouette remains. The neutral comparison sheet in fit/Standing.png still uses the earlier sleeve.
 
 NEXT. Collect the phone control and production checks. The production type stage completed. Vite is transforming the game now.
+
+## Jan 1, 16:18 PT · Neckline and interruption checks
+
+The production build on e15c67961 passed TypeScript, 1,007 transformed modules and the single-file packer. It warned that chunks exceed 4,000 KB. The portable page passed the touch and layout assertions at 390 × 844 and 844 × 390. I looked at its 19 control states and the head comparison. The software renderer sometimes took longer per frame than the wall-clock test expected. The snapshots verify the UI. The paired movie provides stronger movement evidence.
+
+I kept the starting camera and tried two upper-throat shapes in isolation. A dark line was still visible in profile. The third trial curves gently below the jaw and uses depth to place its shadow. It keeps the collar unchanged and softens the transition. The change uses existing vertices in all four levels. Head shape, hair part and stubble are untouched. In isolation this is still a stylized adult Chad. The head scale reads more clearly in the chest-high shot. The chest and waist retain a strong taper and the cloth looks heavier than the skin. The five things left on this close view are clumped hair, stylized lips, a very even neck tone, limited collar folds and small details fading at game distance.
+
+A new hard interruption test caught deliberate arm, wrist and elbow faults at 30, 60 and 120 Hz. The measured poses, 12 outlines, static costs and kit consistency check passed on the new geometry. The matching viewer and recorder page hash is cf12a8db08c6d98e636b71ab142d0eeda45e81f972eb1f06f7ea869c3b9a6115. Both exported rigs use the refined throat. The new 12-second recording is underway. The first production check finished before this small change. The 100-pose hand check cleared. The first skin check could not launch its local Python decoder. The same command ran with subprocess access and passed the Ultra, Retro and all 30 deliberate grey-material checks.
+
+NEXT. Check the complete revised recording and the reimported animation, repeat the remaining load and pose checks and the production build, save the consistent kit and continue the live-surface matrix.

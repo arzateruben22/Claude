@@ -36,8 +36,8 @@ export const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)
 const throat=[
   // height, breadth radius, depth radius, centre
   [1435,83,75,39],[1490,89,80,12],[1530,87,86,0],[1550,82,84,-2],
-  [1574,74,78,-5],[1597,65,71,-6],[1617,61,66,-6],[1638,59,62,-4],
-  [1660,55,55,3],[1690,51,50,11],[1720,45,42,20]
+  [1574,74,78,-5],[1597,65,71,-6],[1617,61,67,-6],[1638,58,64,-4],
+  [1660,54,60,0],[1690,51,54,8],[1720,45,46,15]
 ];
 function neckline(s:Surface,q:Level,closed=false){
   const az=budget(q,44,24,18,10);
@@ -56,15 +56,22 @@ function neckline(s:Surface,q:Level,closed=false){
     const hollow=-2.9*g(x,13)*g(y-1540,9)-.9*g(x,5.6)*g(y-1504,39);
     const larynx=4.4*g(x,11)*g(y-1609,12)-1.15*g(x,10)*g(y-1594,5);
     const w=closed?0:step(.14,.8,cs)*step(1596,1542,y);
-    const neck=mix(throat,y,3)+mix(throat,y,2)*cs;
+    // Curve the soft throat into the jaw while leaving the chin clear.
+    // Keep the nape behind it as the wearer tips his head.
+    const underJaw=7.6*step(1615,1654,y)*step(1696,1670,y)*step(.08,.89,cs);
+    const neck=mix(throat,y,3)+mix(throat,y,2)*cs+underJaw;
     const z=neck*(1-w)+(front(x,y)+3.3)*w+tendon+(hollow+larynx+clavicle)*step(.46,.91,cs);
     return {x,y,z,cs,ridge,window};
   };
   s.patch('neck',az,rows.length-1,(u,v)=>{
     const {x,y,z}=point(u,v);return [x,y,z];
   },(u,v)=>{
-    const {y,cs,ridge,window}=point(u,v);
-    const tone=.97+.03*cs-.135*step(1618,1671,y)-.072*g(y-1543,14)
+    const {y,z,cs,ridge,window}=point(u,v);
+    // The shadow follows the ascending mandible toward the ear. A dark
+    // horizontal band would separate the chin from the neck in profile.
+    const contact=Math.max(1637,Math.min(1696,1663-.49*z));
+    const shadeAtJaw=(.115+.12*step(-54,40,z))*step(contact-38,contact+8,y);
+    const tone=.97+.03*cs-.135*step(1618,1671,y)-.072*g(y-1543,14)-shadeAtJaw
       +window*(.033*g(ridge,8)-.052*g(ridge+12,7))-.095*step(1506,1440,y);
     return shade(0xd2926b,tone);
   });

@@ -1,4 +1,6 @@
 // Exercise the actual bundled review page by touch in both orientations.
+// --settled also waits for visible movement. This can take much longer on
+// a headless software renderer, where a single frame lasts several seconds.
 import {chromium} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -6,7 +8,8 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {studio} from './build.mjs';
 import assert from 'node:assert/strict';
-const root=resolve(process.argv[2] || 'tests/out/chad/turntable');
+const settled=process.argv.includes('--settled');
+const root=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--')) || 'tests/out/chad/turntable');
 mkdirSync(root,{recursive:true});
 await studio(root,false);
 const browser=await chromium.launch({executablePath:process.env.CHAD_CHROME||undefined,
@@ -29,9 +32,28 @@ try{
     writeFileSync(root+'/review.json',JSON.stringify(seen,null,1));
   };
   const tap=async name=>{await page.getByRole('button',{name,exact:true}).tap();await page.waitForTimeout(320)};
+  // The studio caps one motion frame at 50 ms. A fixed wall-clock delay
+  // can otherwise capture a sprint after the user has just tapped Wave.
+  // Wait on real frames and the same capped time as the page under test.
+  const allowMotion=async name=>{
+    if(!settled)return;
+    const wanted={Walk:.84,Jog:.68,Run:.68,Wave:1.57,Talk:.85,Sit:1.68}[name];
+    const observed=await page.evaluate(async wanted=>{
+      let clock=0,frames=0;
+      let last=await new Promise(requestAnimationFrame);
+      while(clock<wanted){
+        const now=await new Promise(requestAnimationFrame);
+        clock+=Math.min(.05,(now-last)/1000);
+        last=now;frames++;
+      }
+      return {clock,frames};
+    },wanted);
+    assert(observed.clock>=wanted&&observed.frames>=Math.ceil(wanted/.05));
+    console.log(name,'additional rendered frames',observed.frames);
+  };
   await shot('stand');
   for(const m of ['Walk','Jog','Run','Wave','Talk','Sit']){
-    await tap(m);await page.waitForTimeout(600);await shot(m.toLowerCase());
+    await tap(m);await Promise.all([page.waitForTimeout(600),allowMotion(m)]);await shot(m.toLowerCase());
   }
   await tap('Idle');await tap('Ultra');
   await tap('Glasses');await shot('bare-body');await tap('Glasses');await tap('Face');await shot('face');
@@ -42,7 +64,7 @@ try{
   await page.setViewportSize({width:844,height:390});
   for(const m of ['Mid','Far','Ultra']){await tap(m);await shot('wide-'+m.toLowerCase())}
   for(const m of ['Walk','Jog','Run']){
-    await tap(m);await shot('wide-'+m.toLowerCase());
+    await tap(m);await allowMotion(m);await shot('wide-'+m.toLowerCase());
   }
   await page.goto(pathToFileURL(root+'/index.html').href+'?capture=1&body=1&match=1');
   await page.waitForFunction(()=>window.__chad&&window.__chadMaps===0);
