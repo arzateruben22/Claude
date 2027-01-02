@@ -31,6 +31,24 @@ export function drivewayAt(x:number,z:number,margin:number) {
 // new lot. Reuse its three quads. Join the edge of link 13 to the covered
 // span on 1457 and the shared aisle on 3780. Flare and grade are estimates.
 function harborApron(b:Batch,graph:StreetGraph,p:number[],covered:boolean) {
+  // The matching light sources live across the tile edge on the
+  // building batches. Carry their falloff across the join. Their original
+  // batches alone own the wet glints. No additional lighting pass.
+  const spill=(x:number,z:number)=>{
+    const lamp={x,z};
+    b.lamps.push(lamp);
+    b.dryLamps.add(lamp);
+  };
+  if(covered && b.harborDetail){
+    spill(-7845.36,-8484.9);
+    spill(-7850.14,-8484.9);
+    for(const z of [-8476.6,-8493.3])
+      spill(-7852.81+(z+8473)*.053,z);
+  }else if(!covered){
+    spill(-7855.7,-8439.32);
+    spill(-7848.2,-8436.1);
+    spill(-7845.54,-8465.42);
+  }
   const road=graph.links[13],path=road.path();
   const x=p[1]/10,z=p[2]/10,s=road.nearest(x,z).s;
   const edge=(ds:number)=>{

@@ -1,4 +1,4 @@
-// node tests/city-v2-apron.mjs [--src=.] [--break-grade] [--break-post]
+// node tests/city-v2-apron.mjs [--src=.] [--break-grade] [--break-post] [--break-light]
 // Both Harbor entrances must sit on the concrete, outside the drivable edge,
 // and clear the low court surfaces. Compare the same mouth on the closed map.
 import {build} from 'esbuild';
@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import assert from 'node:assert/strict';
-const {values:v}=parseArgs({options:{src:{type:'string',default:'.'},'break-grade':{type:'boolean'},'break-post':{type:'boolean'}}});
+const {values:v}=parseArgs({options:{src:{type:'string',default:'.'},'break-grade':{type:'boolean'},'break-post':{type:'boolean'},'break-light':{type:'boolean'}}});
 const root=resolve(v.src);
 const source=JSON.parse(readFileSync(resolve(root,'src/data/anaheim/harbor-v2.json'),'utf8'));
 const {outputFiles}=await build({stdin:{resolveDir:root,contents:`
@@ -14,7 +14,7 @@ const {outputFiles}=await build({stdin:{resolveDir:root,contents:`
  export {Batch} from './src/game/anaheim/StreetMesh';
  export {atPanel,gridPanels,gridPanelMesh} from './src/game/anaheim/GridSigns';
  export {forecourts} from './src/game/anaheim/Forecourts';
- export {approachHarbor} from './src/game/anaheim/city-v2/HarborLoader';
+ export {approachHarbor,harborBuilding} from './src/game/anaheim/city-v2/HarborLoader';
 `},platform:'node',bundle:true,format:'cjs',write:false,define:{'import.meta.env':'{}'},
   plugins:[{name:'raw',setup(b){
     b.onLoad({filter:/\.json$/},({path,suffix})=>suffix==='?raw'?{contents:readFileSync(path,'utf8'),loader:'text'}:undefined);
@@ -76,6 +76,19 @@ for(const open of [false,true]){
       const lips=rows.filter(r=>r.color===0xd1bda0);
       assert.equal(lips.length,open?1:0,'Visible front ramps at '+id);
       if(!open)continue;
+      // Every light crossing the tile seam must come from a real fitting.
+      // Only that fitting may contribute glints and reflection records.
+      const buildings=new Batch();
+      buildings.harborDetail=ultra;
+      for(const lot of source.lots.filter(q=>q.id===3868||q.id===3869))
+        assert(mod.exports.harborBuilding(buildings,[lot.x,lot.z],ultra,graph));
+      assert.equal(b.lamps.length,id===3780?3:ultra?4:0);
+      if(b.lamps.length && v['break-light'])b.lamps[0].z+=.4;
+      for(const lamp of b.lamps){
+        assert(b.dryLamps.has(lamp),'extra glint on apron');
+        assert(buildings.lamps.some(real=>Math.hypot(real.x-lamp.x,real.z-lamp.z)<.002),
+          'no matching lamp '+JSON.stringify(lamp));
+      }
       const [a,c,d,f]=lips[0].corners;
       if(v['break-grade'])a[1]=-.09;
       const road=graph.links[13];
