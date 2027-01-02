@@ -93,3 +93,9 @@ The [384 rows](before.csv) are from a single standalone build, identified by its
 Figures are separate maxima. The game counters include mirror and probe work but omit some subsequent effects. Peak GPU tracking starts after placement, so it cannot establish a peak during tile construction. The host used software graphics with concurrent jobs. The frame timings must never be used as phone FPS. The earlier texture-count anomaly still needs an on-device check.
 
 To export the table again after selecting and validating all camera poses, run `node tools/city-v2/station-table.mjs aligned docs/city-v2/before.csv`.
+
+### CPU comparison against the original
+
+[All 40 commands](workshop/node-comparison.csv) include the closed results, the open retries after each failure and the wall times on review26. Empty retry fields mean the first command succeeded. Wall times are for the complete Node processes on a shared host. They cannot measure frame rate. The earlier baseline neon2 failure was a child-process restriction and passed on retry with subprocesses enabled.
+
+The review26 snapshot (source manifest SHA-256 beginning ab54f4b36e9c) had 25 default passes, 14 passes only when opened and one open failure. Open frontage newly lost at least 20 sections of street wall. A separate open run at verge30 after the shared-plan repair in 393d03835 passed with 15,482 occupied slots, 121 streets and 13,364 mirror faces under the 15,500 limit. All 15 closed failures also occurred on the original. The complete comparison predates the later changes to the driveways, street trees and diner. Keep the 40-command rerun on the finished block open.

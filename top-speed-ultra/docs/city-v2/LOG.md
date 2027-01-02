@@ -409,3 +409,11 @@ The integrated pickup test passed 270 samples. Blocking the opening and shorteni
 The preceding full build with the new tree lighting passed. Its owner copy with streets open is 28,273,665 bytes. The new pickup build and some original test repeats are still running. With streets open, the former side-streets, stubs and tapers checks passed. With streets closed, all three checks failed.
 
 NEXT. Check the completed production build and review this corner in motion. The second street, the rest of the survey, high-speed trials, soak and physical phone remain outstanding.
+
+### 1 January 2027, 18:45 Pacific • original road checks
+
+The [40-command repeat](workshop/node-comparison.csv) on the review26 snapshot ended with 25 passes at defaults, 14 more on the open retry and one new failure on the open streets. The original closed game already failed the same 15 cases at defaults. See [the baseline](BASELINE.md) for command details and the original child-process exception.
+
+The open frontage regression was corrected at 393d03835. I repeated the unchanged open check on 94b5dd88b. It passed with 13,364 mirror faces and 15,482 slots. None of the 3,798 checked sight lines were blocked by a frontage. The source manifest for counter46 matched all 1,023 recorded hashes in the checkout. Ten earlier source entries changed since review26, so only the open frontage repeat applies to this later revision.
+
+NEXT. Record the counter46 production build and phone file. Complete the remaining on-road views, both sets of browser tests, the other city blocks and the hardware checks. The original grid-drive browser run is still on the first low traffic capture.
