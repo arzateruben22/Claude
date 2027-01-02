@@ -1,0 +1,6 @@
+portrait { offscreen: [], width: 375, pageWidth: 375, people: 233, moves: 77 }
+landscape { offscreen: [], width: 667, pageWidth: 667, people: 233, moves: 77 }
+patio-60.mp4   60.00 seconds
+stride-28.mp4   16.00 seconds
+
+9812894 33bb60056295e8d6454a7d833b58931d59a8cf4fdaa43806132ff6e5c70df173

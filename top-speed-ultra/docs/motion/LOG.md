@@ -524,3 +524,9 @@ The first dialogue recorder used an unavailable bar camera, followed by a standa
 NEXT. Collect the fresh standalone and patio evidence in tests/out/motion/live49, verify the actual Lot 57 crowd against the frozen build and review the separate skirt path.
 
 The fresh standalone venue build succeeded after the foot change and contains both guestSpeech and speechShape. The 34-file motion type check returned zero diagnostics. The isolated production49 game build predates the foot change. Its result must be reported separately.
+
+## 2 January, 01:45 Pacific. Studio delivery and shoes
+
+The [studio archive](review/Motion-Studio.zip) passed a CRC check and byte comparison against the originals. I reviewed both phone layouts. FFprobe reported 120, 60 and 16 seconds for the included earlier films. The [shoe test](review/tread/heels.txt) passed all three draw levels and rejected the injected displacement. See the review for the exact scope.
+
+NEXT. Check the second patio still and the saved conversation samples, then the production50 build and the Lot 57 paired measurement.
