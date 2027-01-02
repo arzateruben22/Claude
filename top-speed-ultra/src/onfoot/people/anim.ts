@@ -104,11 +104,11 @@ interface Foot {
   pitch: number; pitch0: number;               // the foot's pitch now (heel up positive) and at lift-off
   err: number;
   // Heights in world metres, held for the full swing and any repeated draw.
-  fromLevel: number; toLevel: number; stepDir: number;
+  fromLevel: number; toLevel: number; stepDir: number; kick: number;
   support: number; split: boolean; clearanceY: number;
 }
 const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, s: 0, fx: 0, fz: 0, fyaw: 0, dur: 0, flight: 0, lift: 0, h: 0, pitch: 0, pitch0: 0, err: 0,
-  fromLevel: 0, toLevel: 0, stepDir: 0, support: NaN, split: false, clearanceY: NaN });
+  fromLevel: 0, toLevel: 0, stepDir: 0, kick: 0, support: NaN, split: false, clearanceY: NaN });
 const RISER = .09; // distinguish the 15 cm pavement lip from a shallow grade
 
 /** how a seat is entered and left: the body's travel takes the first part of a sit and the last part of a stand */
@@ -341,6 +341,10 @@ export class Animator {
   private liftOff(f: Foot, dur: number, lift: number) {
     f.fromLevel = f.toLevel = f.support;
     f.stepDir = 0;
+    // Commit to the heel lift at takeoff. A thumb release halfway
+    // through the stride must never straighten the foot in one tick.
+    f.kick = this.playerClock && this.blocky && !dur && !this.trans
+      ? sm(this.raceTime/.95) * this.armRun * sm((this.forward-.35)/.6) * sm((this.armPace-1.92)/1.03) : 0;
     f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; f.flight = 0; }
 
   private lastStep = 0;
@@ -468,7 +472,7 @@ export class Animator {
 
     // ---- the gait for this speed: the share of a cycle a foot is down, the cycle's length, how far a stance travels
     const Lg = this.legL, sC = Math.min(spd, 3.6);
-    const duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.blocky ? 0.32 : 0.38, this.runW);
+    let duty = mix(0.64 - 0.04 * Math.min(sC, 1.8), this.blocky ? 0.32 : 0.38, this.runW);
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
     // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
@@ -487,6 +491,15 @@ export class Animator {
     const stride = (1 + rhythm) * (1 - 0.54 * this.lateral ** 2 - 0.22 * Math.max(0, -this.forward));
     const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg * stride;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
+    // Settle into about 3.2 steps/s on a straight after the first
+    // two strides. Keep the same time on the floor and let the
+    // recovery travel further. Tight turns still get short steps.
+    if (this.playerClock && this.blocky && this.runW > 0) {
+      const settle = sm((this.raceTime-.56)/.53) * this.runW * sm((this.forward-.72)/.27);
+      const next = mix(Tc, .624 + .18*(Tc-.54), settle);
+      duty *= Tc/next;
+      Tc = next;
+    }
     // On a tight walking turn the inside leg can pull the pelvis down in a single frame.
     // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
     const turn = this.blocky ? sm((Math.abs(this.yawRate) - 0.5) / 2.5) * (1 - this.runW) : 0;
@@ -573,10 +586,26 @@ export class Animator {
           // the riser. Only the shoe changes timing, never the controller.
           let progress = e;
           if (terrain) {
-            const ahead = .18*this.runW*(1-f.s);
+            // The landing estimate settles earlier at cruising speed.
+            // End the lookahead before the final approach so a toe
+            // landing just short of the step can come down smoothly.
+            const ahead = .18*this.runW*(1-f.s)*(1-f.kick*sm((f.s-.36)/.30));
             f.toLevel = this.supportAt(Lx+vhx*ahead,Lz+vhz*ahead,this.vyaw);
+            // A full running stride can gain more than 9 cm on a gentle
+            // hill. Only time a kerb lift for an abrupt change of level.
+            if (Math.abs(f.toLevel-f.fromLevel) > RISER) {
+              const mid = this.supportAt((f.fx+Lx+vhx*ahead)*.5,(f.fz+Lz+vhz*ahead)*.5,this.vyaw);
+              if (Math.abs(mid-f.fromLevel) > .005 && Math.abs(mid-f.toLevel) > .005) f.toLevel = f.fromLevel;
+            }
             if (f.s < .13 && Math.abs(f.toLevel-f.fromLevel) > RISER) f.stepDir = Math.sign(f.toLevel-f.fromLevel);
-            if (f.stepDir > 0) progress *= .09+.91*sm((f.s-.245)/.545);
+            if (f.stepDir > 0) {
+              // At full stride a walking delay leaves the trailing foot
+              // beyond leg reach. Start forward sooner, easing through
+              // the first few ticks as the toe clears the riser.
+              const walk = .09+.91*sm((f.s-.245)/.545);
+              const run = .225+.105*sm((f.s-.17)/.12)+.67*sm((f.s-.12)/.50);
+              progress *= mix(walk,run,f.kick);
+            }
             else if (f.stepDir < 0) progress += .03*(1-e)*sm(f.s/.55);
           }
           f.x = f.fx + (Lx - f.fx) * progress; f.z = f.fz + (Lz - f.fz) * progress;
@@ -645,6 +674,17 @@ export class Animator {
         if (!count && dt < 1/60) {
           // The first draw can precede even the first simulation tick.
           if (!repeated) {
+            // A freshly attached avatar was built on a flat floor. On a
+            // grade, resolve its standing pose once before caching tick 0.
+            const ground = group.userData.footHeight;
+            if (!prev.tick && this.blocky && ground) {
+              const {x,y,z} = group.position, d = this.ballFwd;
+              if (Math.abs(ground(x,z+d)-ground(x,z-d)) > .001 ||
+                  Math.abs(ground(x+d,z)-ground(x-d,z)) > .001) {
+                this.snap(x,y,z,group.rotation.y);
+                return this.advance(0,bones,rest,headWorld,group);
+              }
+            }
             saveDraw(bones,prev.drawn);
             return this.gaze;
           }
@@ -950,6 +990,7 @@ export class Animator {
     // Pace follows actual speed. No change to the movement controller.
     const drive = sm((this.armPace-2.25)/.83);
     const sprint = sm((this.armPace-3.12)/1.18);
+    const express = this.blocky && this.playerClock ? run*drive : 0;
     const start = run*sm(this.raceTime/.14)*(1-sm((this.raceTime-.38)/.65));
     const brake = g*sm((-this.accel-1.45)/5)*sm((this.spd-1.0)/.85);
     const loose = this.party ? 1 : this.trained ? 0 : .4;
@@ -959,7 +1000,7 @@ export class Animator {
     this.rotPost(B.spine,X,DEG*run*(2.9+1.5*drive-.9*sw*sw));
     this.rotPost(B.neck,X,-DEG*run*2.4);
     this.rotPost(B.chest,Y,-DEG*(1.6+1.5*loose)*run*sw);
-    this.rotPost(B.chest,Z,DEG*run*loose*2.1*sw);
+    this.rotPost(B.chest,Z,DEG*(run*loose*2.1 + express*2.7)*sw);
     // the pelvis turns with the leading leg and the chest against it; the swinging side's hip drops a little (not a
     // blocky figure's: its hips and chest are two blocks, and turned against each other they read as a twisted waist)
     if (this.blocky && !this.modest) {
@@ -970,9 +1011,12 @@ export class Animator {
       this.rotPost(B.neck,Y,2.0*DEG*sw);
       this.rotPost(B.hips,Z,1.25*DEG*drop*style.roll);
       this.rotPost(B.spine,Z,-.95*DEG*drop);
-      this.bank += (clamp(-this.yawRate*this.spd*.025,-.085,.085)-this.bank)*this.ease(.14);
+      // Lean through a steering arc from the spine. Let the head
+      // follow part of it without moving the first-person camera.
+      const limit = .085 + .074*express;
+      this.bank += (clamp(-this.yawRate*this.spd*(.025+.015*express),-limit,limit)-this.bank)*this.ease(.14);
       this.rotPost(B.spine,Z,this.bank*g);
-      this.rotPost(B.neck,Z,-.72*this.bank*g);
+      this.rotPost(B.neck,Z,-(.72-.16*express)*this.bank*g - 1.5*DEG*express*sw);
     } else if (!this.blocky) {
       this.rotPost(B.hips, Y, (6 + 3 * run) * DEG * sw); this.rotPost(B.chest, Y, -(9 + 5 * run) * DEG * sw);
       this.rotPost(B.hips, Z, 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
@@ -984,8 +1028,10 @@ export class Animator {
     this.rotPost(B.spine, X, lean * 0.6); this.rotPost(B.chest, X, lean * 0.4); this.rotPost(B.neck, X, -lean * 0.35); this.rotPost(B.head, X, -lean * 0.3);
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
-    const reach = 36 + 6*drive + 5*sprint + 2.4*start;
-    const elbow = 62 + 6*drive + 4*sprint;
+    // Carry the front wrist to collar height and let the rear hand
+    // fall past the waist. Keep a visible space at the elbows.
+    const reach = 36 + 6*drive + 5*sprint + 2.4*start + 6*express;
+    const elbow = 62 + 6*drive + 4*sprint + 9*express;
     const amp = mix(29 * style.swing * Math.pow(spdK, 0.7), reach, run) * DEG, post = 1 - 0.4 * this.body.posture;
     this.followSwing += (sw-this.followSwing)*this.ease(.065);
     const lag = this.followSwing, bend = style.elbow*DEG*walk;
@@ -1020,8 +1066,8 @@ export class Animator {
     this.rotPost(B.handR,Y,-set*(8-3*lag));
     this.rotPost(B.handL,X,-set*(sw-lag)*8);
     this.rotPost(B.handR,X,set*(sw-lag)*9);
-    this.rotPost(B.armL,Z,set*(2.1*loose-2.5*fl));
-    this.rotPost(B.armR,Z,-set*(2.0*loose-2.5*fr));
+    this.rotPost(B.armL,Z,set*(2.1*loose-2.5*fl + 5*express));
+    this.rotPost(B.armR,Z,-set*(2.0*loose-2.5*fr + 5*express));
     this.rotPost(B.foreL,this.armFlexL,-bend);
     this.rotPost(B.foreR,this.armFlexR,-bend - 9*DEG*carry);
     this.rotPost(B.clavL, Y, -3 * DEG * fl * g); this.rotPost(B.clavR, Y, -3 * DEG * fr * g);
@@ -1098,7 +1144,7 @@ export class Animator {
           if (!f.down && Math.abs(f.toLevel-f.fromLevel) > RISER) {
             // Finish the rise before crossing, or let the heel clear
             // before lowering. Reduce the normal jog arc over the step.
-            const travel = f.toLevel > f.fromLevel ? sm(f.s/.335) : sm((f.s-.49)/.51);
+            const travel = f.toLevel > f.fromLevel ? sm(f.s/mix(.335,.115,f.kick)) : sm((f.s-.49)/.51);
             h = Math.max(base,mix(f.fromLevel,f.toLevel,travel)+f.h*.31);
           }
           if (!f.down && Number.isFinite(f.clearanceY)) {
@@ -1108,6 +1154,15 @@ export class Animator {
           f.clearanceY = h;
           if (h !== ground+f.h) o.y = h-this.vy+ay;
         }
+      }
+      // Fold the trailing shoe beneath the knee in the first half of
+      // flight. Rotate at the ankle, after the stance solver. No part
+      // of the accent survives contact with the road.
+      if (f.kick > 0 && !f.stepDir && !f.down && !sit && !this.trans) {
+        const k = f.kick * sm((f.s-.13)/.33) * sm((.96-f.s)/.50);
+        o.pitch += 53*DEG*k;
+        o.y += .052*k;
+        o.z -= .044*k;
       }
       // The inside foot leads the ascent and leaves last. Clear the steel plate
       // with the toe before bringing the ankle forward over the edge.
@@ -1256,7 +1311,7 @@ export class Animator {
       _v.copy(_a).multiplyScalar(cosA).addScaledVector(_k, sinA);
       // A high knee can pass the projected forward axis. Preserve the
       // hinge direction there instead of turning the shin half a turn.
-      const folded = this.playerClock && this.footHeight && _p.dot(_k)*cosA < _p.dot(_a)*sinA;
+      const folded = this.playerClock && _p.dot(_k)*cosA < _p.dot(_a)*sinA;
       if (this.hinge || folded) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
       _v.multiplyScalar(-this.L1).addScaledVector(_a,dd).normalize();
       this.frame(_v, _p, _qs);

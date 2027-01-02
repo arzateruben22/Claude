@@ -1,0 +1,60 @@
+tests/out/motion/checks/93cd5dd49-normal-1798856379839
+PASS mateo-reyes period 37.50/37.60 heel 62.8 ankle 0.253 wrist -0.023 peak 18.03 shinL/401 hip mm 13.95
+PASS danny-tran period 37.20/37.20 heel 62.3 ankle 0.253 wrist -0.034 peak 15.89 shinR/80 hip mm 12.62
+PASS marcus-bell period 37.80/38.00 heel 61.2 ankle 0.233 wrist -0.039 peak 14.88 shinR/319 hip mm 14.49
+PASS kate-morgan period 37.40/37.40 heel 61.5 ankle 0.254 wrist -0.036 peak 16.69 shinR/364 hip mm 12.89
+PASS leila-farahani period 37.20/37.20 heel 62.3 ankle 0.265 wrist -0.037 peak 16.60 shinL/83 hip mm 14.52
+PASS jas-cruz period 36.60/36.40 heel 61.8 ankle 0.261 wrist -0.035 peak 17.72 shinR/74 hip mm 13.65
+PASS chad period 37.80/38.00 heel 63.1 ankle 0.274 wrist -0.104 peak 16.81 shinL/338 hip mm 15.69
+recovery PASS 26.59s
+mateo-reyes missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.42 mm 14.85 degrees
+danny-tran missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.19 mm 16.48 degrees
+marcus-bell missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 18.90 mm 14.03 degrees
+kate-morgan missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 14.46 mm 16.74 degrees
+leila-farahani missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.00 mm 17.65 degrees
+jas-cruz missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.86 mm 18.34 degrees
+chad missed draw 0.000 mm 0.000 degrees, 60 Hz root and limb peaks 15.06 mm 14.20 degrees
+reversal PASS 6.22s
+PASS mateo-reyes air 50 frames, elbow 91.4 degrees, knee speed 949 at 113 change 34043 at 192 launch 770
+PASS danny-tran air 52 frames, elbow 89.1 degrees, knee speed 954 at 86 change 33278 at 31 launch 723
+PASS marcus-bell air 52 frames, elbow 88.5 degrees, knee speed 892 at 173 change 29082 at 30 launch 662
+PASS kate-morgan air 51 frames, elbow 88.8 degrees, knee speed 932 at 73 change 32060 at 30 launch 734
+PASS leila-farahani air 51 frames, elbow 89.5 degrees, knee speed 996 at 89 change 35397 at 31 launch 771
+PASS jas-cruz air 58 frames, elbow 89.5 degrees, knee speed 1064 at 80 change 39056 at 31 launch 859
+PASS chad air 47 frames, elbow 90.8 degrees, knee speed 960 at 174 change 31614 at 30 launch 697
+run PASS 0.20s
+flat walk 30 Hz per tick: ankle 11.67 mm, shin 10.76 deg, hip 7.87 mm. Sole below 0.00 mm
+flat walk 60 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat walk 120 Hz per tick: ankle 12.40 mm, shin 11.57 deg, hip 9.57 mm. Sole below 0.00 mm
+flat jog 30 Hz per tick: ankle 17.04 mm, shin 14.06 deg, hip 9.63 mm. Sole below 0.00 mm
+flat jog 60 Hz per tick: ankle 20.44 mm, shin 15.23 deg, hip 12.13 mm. Sole below 0.00 mm
+flat jog 120 Hz per tick: ankle 20.44 mm, shin 15.23 deg, hip 12.13 mm. Sole below 0.00 mm
+up walk 30 Hz per tick: ankle 28.00 mm, shin 10.76 deg, hip 16.46 mm. Sole below 0.00 mm
+up walk 60 Hz per tick: ankle 28.73 mm, shin 12.17 deg, hip 16.90 mm. Sole below 0.00 mm
+up walk 120 Hz per tick: ankle 28.73 mm, shin 12.17 deg, hip 16.90 mm. Sole below 0.00 mm
+up jog 30 Hz per tick: ankle 30.83 mm, shin 15.42 deg, hip 17.47 mm. Sole below 0.00 mm
+up jog 60 Hz per tick: ankle 30.83 mm, shin 16.58 deg, hip 17.76 mm. Sole below 0.00 mm
+up jog 120 Hz per tick: ankle 30.83 mm, shin 16.58 deg, hip 17.76 mm. Sole below 0.00 mm
+down walk 30 Hz per tick: ankle 27.33 mm, shin 16.98 deg, hip 15.63 mm. Sole below 0.00 mm
+down walk 60 Hz per tick: ankle 27.48 mm, shin 17.93 deg, hip 23.14 mm. Sole below 0.00 mm
+down walk 120 Hz per tick: ankle 27.48 mm, shin 17.93 deg, hip 23.14 mm. Sole below 0.00 mm
+down jog 30 Hz per tick: ankle 27.50 mm, shin 14.67 deg, hip 27.86 mm. Sole below 0.00 mm
+down jog 60 Hz per tick: ankle 27.50 mm, shin 17.03 deg, hip 28.69 mm. Sole below 0.00 mm
+down jog 120 Hz per tick: ankle 27.50 mm, shin 17.03 deg, hip 28.69 mm. Sole below 0.00 mm
+diagonal walk 30 Hz per tick: ankle 27.27 mm, shin 12.46 deg, hip 16.52 mm. Sole below 0.00 mm
+diagonal walk 60 Hz per tick: ankle 28.66 mm, shin 13.00 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal walk 120 Hz per tick: ankle 28.66 mm, shin 13.00 deg, hip 17.86 mm. Sole below 0.00 mm
+diagonal jog 30 Hz per tick: ankle 30.83 mm, shin 12.46 deg, hip 19.90 mm. Sole below 0.00 mm
+diagonal jog 60 Hz per tick: ankle 30.83 mm, shin 13.05 deg, hip 20.57 mm. Sole below 0.00 mm
+diagonal jog 120 Hz per tick: ankle 30.83 mm, shin 13.05 deg, hip 20.57 mm. Sole below 0.00 mm
+kerb PASS 15.52s
+z 30Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+z 60Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+z 120Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+x 30Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+x 60Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+x 120Hz first sink mm 7.861 next sink mm 7.861 change mm 0.000
+flat 30Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+flat 60Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+flat 120Hz first sink mm 0.000 next sink mm 0.000 change mm 0.000
+slope PASS 8.82s

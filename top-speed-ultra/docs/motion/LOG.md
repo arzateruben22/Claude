@@ -458,3 +458,9 @@ A forward jog onto a 15 cm kerb turned Danny's shin 180° between ticks 43 and 4
 ### 1 January 2027, 18:16 Pacific • pavement film
 
 Captured both revisions at the same 240 positions, checked the rendered samples and validated the 16 second, 240 frame file. See TOUCH.md. The arm and heel recovery pass based on the two owner videos is in progress separately. Initial changes need additional checks on the shorter rigs and step contact.
+
+### 1 January 2027, 18:25 Pacific • second running reference
+
+[Running study and raw measurements](review/stride/README.md). Incorporated both owner recordings into an original player gait. A fuller heel recovery, higher leading wrist and banking into a turn retain actual controller positions. The first two attempts found a short-body reversal and long-run step failure. Both have regression coverage, including a full stride sweep over the same 15 cm kerb. All 120 samples of the crossing suite passed. The long approaches still allow a 3.87 mm sole dip. The flat/grade redraw and deliberate fault checks are separate.
+
+NEXT. Verify the paired film and touch studio. Recheck the independently dressed driver and the full city on a physical phone. Complete the older non-running items in REVIEW.md.
