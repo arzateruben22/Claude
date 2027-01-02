@@ -48,6 +48,7 @@ upscale/house-menu upscale-templates/house-menu
 upscale/studio     upscale-templates/studio
 fade-district     fade-district
 md-cleaning       md-cleaning
+cumulus           cumulus
 work-order        work-order
 route             route
 paint-code        paint-code

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cumulus, hand car wash in Costa Mesa (demo)</title>
+<meta name="description" content="A hand car wash by appointment, from $70. Pick a day and a time and see your price for your car. A sample shop with made-up facts.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#8fbde6">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/zen-maru-gothic-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zen-maru-gothic-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/calendar.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="../core/kit/book.js"></script>
+<script defer src="foam.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs"><symbol id="car-coupe" viewBox="-116 -6 232 600"><path class="body" d="M0 0C57.7 0 86.5 13.2 89.3 52.8L93.0 132.0L93.0 343.2C93.0 428.1 78.1 440 52.1 440L0 440L-52.1 440C-78.1 440 -93.0 428.1 -93.0 343.2L-93.0 132.0L-89.3 52.8C-86.5 13.2 -57.7 0 0 0Z"/><path class="glass" d="M-78.1 154.0Q0 134.2 78.1 154.0L65.1 202.4Q0 193.6 -65.1 202.4ZM-65.1 299.2Q0 305.8 65.1 299.2L74.4 363.0Q0 376.2 -74.4 363.0Z"/><path class="mirror" d="M92.1 169.4l9 4l-8 9M-92.1 169.4l-9 4l8 9"/></symbol>
+<symbol id="car-sedan" viewBox="-116 -6 232 600"><path class="body" d="M0 0C57.7 0 86.5 12.2 89.3 48.8L93.0 146.4L93.0 380.6C93.0 477.8 78.1 488 52.1 488L0 488L-52.1 488C-78.1 488 -93.0 477.8 -93.0 380.6L-93.0 146.4L-89.3 48.8C-86.5 12.2 -57.7 0 0 0Z"/><path class="glass" d="M-78.1 146.4Q0 124.4 78.1 146.4L65.1 190.3Q0 180.6 -65.1 190.3ZM-65.1 336.7Q0 344.0 65.1 336.7L74.4 378.2Q0 392.8 -74.4 378.2Z"/><path class="mirror" d="M92.1 163.5l9 4l-8 9M-92.1 163.5l-9 4l8 9"/></symbol>
+<symbol id="car-suv" viewBox="-116 -6 232 600"><path class="body" d="M0 0C62.0 0 93.0 10.0 96.0 39.8L100.0 149.4L100.0 388.4C100.0 490.5 84.0 498 56.0 498L0 498L-56.0 498C-84.0 498 -100.0 490.5 -100.0 388.4L-100.0 149.4L-96.0 39.8C-93.0 10.0 -62.0 0 0 0Z"/><path class="glass" d="M-84.0 134.5Q0 112.0 84.0 134.5L70.0 174.3Q0 164.3 -70.0 174.3ZM-70.0 433.3Q0 440.7 70.0 433.3L80.0 460.6Q0 475.6 -80.0 460.6Z"/><path class="mirror" d="M99.0 151.9l9 4l-8 9M-99.0 151.9l-9 4l8 9"/></symbol>
+<symbol id="car-truck" viewBox="-116 -6 232 600"><path class="body" d="M0 0C62.9 0 94.4 10.3 97.4 41.2L101.5 176.4L101.5 458.6C101.5 582.7 85.3 588 56.8 588L0 588L-56.8 588C-85.3 588 -101.5 582.7 -101.5 458.6L-101.5 176.4L-97.4 41.2C-94.4 10.3 -62.9 0 0 0Z"/><path class="glass" d="M-85.3 152.9Q0 126.4 85.3 152.9L71.0 194.0Q0 182.3 -71.0 194.0ZM-85.3 320.5H85.3V570.4H-85.3Z"/><path class="mirror" d="M100.5 173.5l9 4l-8 9M-100.5 173.5l-9 4l8 9"/></symbol>
+</svg>
+<a class="skip" href="#book">Skip to booking</a>
+
+<header class="bar">
+  <a class="name" href="#top">Cumulus</a>
+  <nav aria-label="Page">
+    <a href="#book">Prices</a>
+    <a href="#find">Find us</a>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="stage" id="stage">
+    <div class="scene" aria-hidden="true">
+      <picture>
+        <source media="(min-width: 40em) and (min-aspect-ratio: 5/4)" srcset="img/still-wide.webp">
+        <img class="still" src="img/still-tall.webp" width="780" height="1688" alt="" fetchpriority="high">
+      </picture>
+      <canvas id="foam"></canvas>
+    </div>
+
+    <section class="step step--open" data-step="open" aria-labelledby="s-open">
+      <div class="words">
+        <h1 id="s-open">Hand car wash, by appointment</h1>
+        <p class="lead">From <b data-from>$70</b> in Costa Mesa. <span id="next" aria-live="polite">Open Tuesday to Sunday.</span></p>
+        <p class="go"><a class="swipe" href="#book" id="take"><span>Book a time</span></a> <a class="plain" href="#book">All times</a></p>
+        <p class="hint"><span id="hint">Go on, wipe the foam.</span> <button type="button" class="plain" id="rinse">Rinse it off</button></p>
+        <p class="demo">Demo site: sample shop, prices, hours and address</p>
+      </div>
+    </section>
+
+    <section class="step step--yours" data-step="yours" aria-labelledby="s-yours">
+      <div class="words">
+        <h2 id="s-yours">Which one is&nbsp;yours?</h2>
+        <form id="yours">
+          <fieldset class="sizes"><legend class="seen">Size</legend>
+            <label class="size"><input type="radio" name="size" value="coupe" checked><svg viewBox="0 0 232 600" aria-hidden="true"><use href="#car-coupe"/></svg><span>Coupe</span></label>
+            <label class="size"><input type="radio" name="size" value="sedan"><svg viewBox="0 0 232 600" aria-hidden="true"><use href="#car-sedan"/></svg><span>Sedan</span></label>
+            <label class="size"><input type="radio" name="size" value="suv"><svg viewBox="0 0 232 600" aria-hidden="true"><use href="#car-suv"/></svg><span>SUV</span></label>
+            <label class="size"><input type="radio" name="size" value="truck"><svg viewBox="0 0 232 600" aria-hidden="true"><use href="#car-truck"/></svg><span>Truck</span></label>
+          </fieldset>
+          <fieldset class="paints js"><legend class="seen">Color</legend>
+            <label class="paint" style="--dab:#5c1018"><input type="radio" name="paint" value="oxblood" checked><span><b class="seen">Oxblood</b></span></label>
+            <label class="paint" style="--dab:#15181c"><input type="radio" name="paint" value="black"><span><b class="seen">Black</b></span></label>
+            <label class="paint" style="--dab:#8e99a3"><input type="radio" name="paint" value="silver"><span><b class="seen">Silver</b></span></label>
+            <label class="paint" style="--dab:#f4f6f7"><input type="radio" name="paint" value="white"><span><b class="seen">White</b></span></label>
+            <label class="paint" style="--dab:#12366f"><input type="radio" name="paint" value="blue"><span><b class="seen">Blue</b></span></label>
+            <label class="paint" style="--dab:#124332"><input type="radio" name="paint" value="green"><span><b class="seen">Green</b></span></label>
+            <label class="paint" style="--dab:#b5620d"><input type="radio" name="paint" value="amber"><span><b class="seen">Amber</b></span></label>
+          </fieldset>
+        </form>
+        <p class="now" id="now" aria-live="polite">Coupe or sedan, from <b data-from>$70</b>. SUV $20 more, truck $30 more.</p>
+      </div>
+    </section>
+
+    <section class="step step--outside" data-step="outside" aria-labelledby="s-outside">
+      <div class="words">
+        <h2 id="s-outside">Outside</h2>
+        <p class="cost"><b data-price="outside">$70</b> <span data-long="outside">45 minutes</span></p>
+        <p>Foam, hands and two buckets. No brushes.</p>
+        <ul><li>Body washed by hand</li><li>Wheels, tires and arches</li><li>Door jambs and fuel flap</li><li>Warm air, then a clean towel</li></ul>
+        <a class="swipe" href="#book" data-book="outside"><span>Book outside</span></a>
+      </div>
+    </section>
+    <section class="step step--inside-out" data-step="inside-out" aria-labelledby="s-inside-out">
+      <div class="words">
+        <h2 id="s-inside-out">Inside and out</h2>
+        <p class="cost"><b data-price="inside-out">$150</b> <span data-long="inside-out">1 hour 45 minutes</span></p>
+        <p>Everything outside, then every seat, mat and window inside.</p>
+        <ul><li>Everything in Outside</li><li>Seats, carpet and trunk vacuumed</li><li>Leather cleaned and fed</li><li>Windows and screens</li></ul>
+        <a class="swipe" href="#book" data-book="inside-out"><span>Book inside and out</span></a>
+      </div>
+    </section>
+    <section class="step step--coat" data-step="coat" aria-labelledby="s-coat">
+      <div class="words">
+        <h2 id="s-coat">The coat</h2>
+        <p class="cost"><b data-price="coat">$320</b> <span data-long="coat">3 hours</span></p>
+        <p>Inside and out, then a ceramic coat wiped on by hand. Rain rolls off for about six months.</p>
+        <ul><li>Everything in Inside and out</li><li>Paint cleaned with clay</li><li>Ceramic coat on paint, glass and wheels</li><li>An hour to dry under the lamps</li></ul>
+        <a class="swipe" href="#book" data-book="coat"><span>Book the coat</span></a>
+      </div>
+    </section>
+  </div>
+
+  <section class="book" id="book" aria-labelledby="b-title">
+    <div class="book__what">
+      <h2 id="b-title">Book</h2>
+      <form id="washes">
+        <fieldset><legend class="seen">Wash</legend>
+          <label class="wash"><input type="radio" name="wash" value="outside" checked><span class="wash__in"><span class="wash__name">Outside</span><b class="wash__price" data-price="outside">$70</b><span class="wash__long" data-long="outside">45 minutes</span></span></label>
+          <label class="wash"><input type="radio" name="wash" value="inside-out"><span class="wash__in"><span class="wash__name">Inside and out</span><b class="wash__price" data-price="inside-out">$150</b><span class="wash__long" data-long="inside-out">1 hour 45 minutes</span></span></label>
+          <label class="wash"><input type="radio" name="wash" value="coat"><span class="wash__in"><span class="wash__name">The coat</span><b class="wash__price" data-price="coat">$320</b><span class="wash__long" data-long="coat">3 hours</span></span></label>
+        </fieldset>
+      </form>
+      <p class="book__car"><span id="car-words">Prices are for a coupe or a sedan. SUV $20 more, truck $30 more.</span> <a class="plain js" href="#s-yours" id="other-car">Change the car</a></p>
+      <p class="book__terms">Nothing is charged when you book. Free to cancel until 12 hours before, $35 after that.</p>
+    </div>
+    <div class="book__when" id="when">
+      <p>To book without this page, call <a href="tel:+17145550162">(714) 555-0162</a>.</p>
+    </div>
+  </section>
+
+  <section class="find" id="find" aria-labelledby="f-title">
+    <div class="find__words">
+      <h2 id="f-title">Pull in from Alder&nbsp;Lane</h2>
+      <p>418 Alder Lane, Costa Mesa, CA 92627</p>
+      <p>Stop at the white line and leave the key in the car. There is a bench, Wi-Fi and a window onto your bay.</p>
+      <p><a class="plain" href="tel:+17145550162">(714) 555-0162</a></p>
+      <table class="hours">
+        <caption class="seen">Hours</caption>
+        <tr data-dow="1"><th scope="row">Monday</th><td>Closed</td></tr>
+        <tr data-dow="2"><th scope="row">Tuesday to Saturday</th><td>8 AM to 6 PM</td></tr>
+        <tr data-dow="0"><th scope="row">Sunday</th><td>9 AM to 5 PM</td></tr>
+      </table>
+    </div>
+    <div class="plan">
+      <svg viewBox="0 0 900 760" role="img" aria-label="The shop from above: a driveway from Alder Lane, a white line to stop at, three bays side by side and a waiting room to their right.">
+        <rect class="plan__floor" x="70" y="40" width="760" height="330" rx="10"/>
+        <path class="plan__wall" d="M70 372V50a10 10 0 0 1 10-10h740a10 10 0 0 1 10 10v322M270 40v210M470 40v210M670 40v330M670 300h60M790 300h40"/>
+        <path class="plan__door" d="M78 372h184M278 372h184M478 372h184"/>
+        <path class="plan__line" d="M92 446h368"/>
+        <path class="plan__street" d="M0 690h60q28 0 28-28V500M0 758h900M900 690H492q-28 0-28-28V500"/>
+        <path class="plan__way" d="M880 724H300q-24 0-24-24V488"/><path class="plan__way" d="M262 500l14-18 14 18"/>
+        <g class="plan__car plan__car--you" id="plan-car"><use href="#car-coupe" x="102" y="62" width="136" height="290"/></g>
+        <g class="plan__car"><use href="#car-suv" x="302" y="60" width="136" height="296"/></g>
+        <g class="plan__bench"><rect x="700" y="70" width="100" height="26" rx="6"/></g>
+        <g class="plan__words"><text x="170" y="412">Bay 1</text><text x="370" y="412">Bay 2</text><text x="570" y="412">Bay 3</text><text x="750" y="180">Waiting<tspan x="750" dy="1.15em">room</tspan></text><text class="to-right" x="304" y="510">Stop here</text><text x="700" y="668">Alder Lane</text></g>
+      </svg>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot__name" aria-hidden="true">Cumulus</p>
+  <p>Cumulus is a made-up car wash for this demo. Its prices, hours, address and phone number are samples.</p>
+  <p><a href="account.html">Your visits</a> <a href="owner.html">Owner</a></p>
+  <p class="foot__credit">The car is a 3D model, not a customer’s car: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" rel="noopener">CarConcept</a> by Eric Chadwick, © Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>, repainted and washed by us.</p>
+</footer>
+</body>
+</html>

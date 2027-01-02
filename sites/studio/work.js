@@ -116,6 +116,16 @@ window.STUDIO = {
       light: "#A8E6FF", ground: "#0B0D10", strip: 30, mid: 390, slice: 40, band: 330,
       pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Open a sample client’s visits"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
 
+    { id: "cumulus", style: "Foam", trade: "carcare", client: "Cumulus Hand Car Wash", short: "Cumulus", status: "sample",
+      note: "Foam, sample shop", asks: "When can you take my car?", at: "11:20",
+      leads: "One wet car, seen from above. A cloud of foam rolls over it, and the next free time is written in the foam with a finger.",
+      both: "Book a wash on the left. It lands on the right",
+      try: "Wipe the foam off with a finger",
+      built: ["Prices change with your car", "The page takes your car’s own paint", "Books the day and the time in place", "Keeps a card. Nothing is charged until the day"],
+      palette: ["#8FBDE6", "#FFFFFF", "#0C2033", "#5C0F14"], type: ["Zen Maru Gothic"],
+      light: "#8FBDE6", ground: "#8FBDE6", strip: 196, mid: 200, slice: 760, band: 200,
+      pages: [["site", "work/cumulus/index.html"], ["client", "work/cumulus/account.html", "Open a sample client’s visits"], ["owner", "work/cumulus/owner.html", "Check out the car in bay 1"]] },
+
     { id: "last-rinse", style: "Last Rinse", trade: "carcare", client: "Last Rinse Mobile Detail", short: "Last Rinse", status: "sample", off: true, stands: true, // the car wash on the public copy
       note: "Last Rinse, sample car wash", asks: "How much if you come to me?", at: "10:10",
       leads: "Scroll and a muddy coupe is washed, buffed and driven into the sunset.",

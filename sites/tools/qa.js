@@ -10,6 +10,8 @@
 //        --at <HH:MM>    the hour a demo is opened at (?demoTime=, core/API.md section 10), so that pictures
 //                        taken at night show the shop open: --at 11:20. Without it the real time counts
 //        QA_JOBS=2       how many pages to open at once (default 6)
+//        QA_STILL=1      without WebGL: what a visitor without it sees, and much faster where the computer has no
+//                        graphics chip. Run a page with a drawing once with it, and once without it and --quick
 //
 // Exit code 1 when any check fails. CHECK lines are not failures: they need a person
 // (or an agent) to look at the named screenshot and decide.
@@ -80,7 +82,7 @@ async function start(opts) {
   opts = opts || {};
   const { chromium } = require("playwright");
   const { server, base } = await serve(opts.root);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.QA_STILL ? { args: ["--disable-3d-apis"] } : {});
   return { browser, base, server, allow: new Set(opts.allow || []), close: async () => { await browser.close(); server.close(); } };
 }
 
@@ -206,10 +208,20 @@ function measure() {
   const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const behind = (el) => {               // a shape of the element's own, drawn behind its words with ::before or ::after
+    for (const which of ["::before", "::after"]) {
+      const ps = getComputedStyle(el, which);
+      if (/^(none|normal)$/.test(ps.content) || ps.display === "none" || ps.position !== "absolute" || !(parseInt(ps.zIndex, 10) < 0) || /inset\([^)]*100%/.test(ps.clipPath)) continue;
+      const c = parse(ps.backgroundColor);
+      if (c && c.a > 0) return c;
+    }
+    return null;
+  };
   const backdrop = (el) => {             // the solid colour behind el, or null when a picture or gradient is involved
     const layers = [];
     for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
-      const cs = getComputedStyle(a);
+      const cs = getComputedStyle(a), b = behind(a);
+      if (b) { layers.push(b); if (b.a >= 1) break; }
       if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
       const c = parse(cs.backgroundColor);
       if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; }

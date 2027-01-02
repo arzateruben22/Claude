@@ -1,0 +1,10 @@
+What the site is made with, besides our own work
+
+The car
+  "CarConcept" from the Khronos glTF Sample Assets, https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+  Model by Eric Chadwick, (c) Darmstadt Graphics Group GmbH, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode).
+  It started from a public-domain model by Unity Fan. We changed it: new light, new paint, no logos or plates, and the foam and the water are ours.
+  base.webp, tint.webp, glide.webp, foam.webp, inside.webp and the two stills were rendered from it.
+
+The typeface
+  Zen Maru Gothic by Yoshimichi Ohira, SIL Open Font License 1.1 (fonts/LICENSE.txt). Three weights, Latin only.
