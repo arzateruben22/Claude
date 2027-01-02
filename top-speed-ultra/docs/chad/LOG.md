@@ -631,3 +631,15 @@ The unchanged face test, geometry, skin, 12 silhouettes, 704 poses, 120 outfit p
 Chad-3D.zip contains seven verified entries at 17,531,506 bytes. SHA-256 bf3170a157e55b4543060ebe5d05978a2c3962c98ae42d367765df7e6c81ba43. The larger local archive tests/out/chad/face52/OC-Ultra-Chad-52.zip includes additional studio and phone views.
 
 NEXT. Check hair highlights in moving light and the contrast of the stubble and folded collar on a physical phone. Keep the current game default pending owner review.
+
+## Jan 1, 20:38 PT · Structured face and jaw
+
+[Portrait 53](review/face-53/README.md) · [Jaw comparison](review/face-53/jaw.jpg) · [Rooftop pair](review/face-53/pair.jpg) · [Turn](review/face-53/Chad.mp4) · [PNG, video, viewer and GLB](review/face-53/Chad-3D.zip)
+
+Started from 658450342. Rebuilt the cheek and jaw planes, flattened the chin slightly and straightened the lower edge up to the angle below the ear. The sharper initial sculpt cast too much shadow through the middle of the cheek. I softened the transition after reviewing the three-quarter turn. The same model shows both the cheek lift in the smile and more brow above the sunglasses. Updated hair waves, nose, lips and beard strokes. Extra cloth details and the second shadow map are limited to the cover capture. The original character remains the default.
+
+The isolated game build, TypeScript and packaged file checks passed with Vite's large chunk warning. The face, geometry, skin, twelve silhouette pairs, static cost, bend, outfits, fallback and mobile viewer checks passed. The biggest silhouette difference was 1.227%. I inspected four stages of the blink and twelve decoded samples of the turn. The five WebPs total 1,197,730 bytes. The full body GLB, viewer, both rooftop PNGs, film, instructions and license are in the 17,725,535 byte ZIP with SHA-256 1544a18dceb2542fbca0f45a1883d4de4b85a80a0f68f3f3c6747af3d09ec5d1.
+
+The five separate Ultra face timing runs ranged from 0.195 to 1.484 ms per update on desktop Node. A further run measured 1.624 ms followed by eight batched means between 0.268 and 0.338 ms. These timings do not establish the whole character budget on iPhone.
+
+NEXT. Check the jaw shadows in the actual night venues, inspect the fine shirt seams in close-up, and profile complete character updates and uploads on an iPhone.

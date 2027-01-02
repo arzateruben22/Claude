@@ -14,7 +14,7 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,2.12,0,1.23,1.64,1.23,-.78,-.18,.973,0],
+  smirk:    [0,1.42,0,1.22,1.42,1.32,-.16,.19,.942,0],
   laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.73,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
@@ -182,9 +182,11 @@ export function attachFace(group:THREE.Group){
       lastV=viseme;lastS=s;
     }else if(!fresh&&lastBlink===close&&lastX===gx&&lastY===gy)return;
     if(fresh||lastBlink!==close||lastX!==gx||lastY!==gy){
-      const open=Math.max(.012,(1-close)*a[8]);
+      const opened=(1-close)*a[8];
       for(let eye=0;eye<eyes.length;eye++){
         const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?33:13;
+        // His smile lifts one cheek. The eye above it narrows a touch.
+        const open=Math.max(.012,opened*(mood==='smirk'&&sign>0?.963:1));
         for(let i=r.start;i<r.end;i++){
           const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
           const line=closedLid(t);
@@ -198,7 +200,7 @@ export function attachFace(group:THREE.Group){
           const shine=step(2.87,.12,square(dx+1.55)+square(dy-.86));
           // Leave the shadow on the lid while the iris moves underneath.
           const lowerRim=step(.0,1.27,y-lidHeight(t,0));
-          const lit=(.16+.64*step(.4,3.18,lidHeight(t,1)-y))*(.28+.72*span)*(.53+.47*lowerRim);
+          const lit=(.16+.64*step(.4,3.18,lidHeight(t,1)-y))*(.28+.72*span)*(.69+.31*lowerRim);
           c[j]=lit+.36*shine;
           c[j+1]=lit*(.91+.045*span)+.42*shine;
           c[j+2]=lit*(.86+.047*span)+.48*shine;

@@ -85,7 +85,7 @@ export class Surface {
         radial.y-=.13;radial.normalize();
         dir.fromBufferAttribute(normal,i);
         if(dir.dot(radial)>.04){
-          dir.lerp(radial,.50).normalize();
+          dir.lerp(radial,.41).normalize();
           normal.setXYZ(i,dir.x,dir.y,dir.z);
         }
       }

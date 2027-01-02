@@ -46,6 +46,12 @@ paint([250,178,131],.18*g(y-40,5)*g(x-30,4)*fore)
 paint([147,78,59],.31*g(y-112,14)*g(x-30,20)*fore)
 paint([104,53,40],.24*g(y-113,8)*g(x-30,20)*fore)
 paint([240,163,118],.23*g(y-92,16)*g(x-42,15)*fore)
+# Plane changes on the malar ridge and the ascending jaw.
+paint([100,53,38],.065*fore*g(x-49,12.4)*g(y-70-.5*(x-46),11.2))
+paint([248,175,131],.083*fore*g(x-48,12.2)*g(y-87-.3*(x-43),7.8))
+mandible=9+.56*(x-18)
+paint([88,42,31],.25*fore*s(11,35,x)*s(mandible+1.9,mandible-3.4,y))
+paint([247,174,124],.082*fore*s(20,34,x)*g(y-mandible-3.55,3.84))
 paint([183,78,53],.15*g(y-85,19)*g(x-42,23)*fore)
 paint([211,89,69],.16*g(y-74,15)*g(x,18)*fore)
 paint([133,61,48],.2*g(y-66,2.7)*g(x,17)*fore)
@@ -86,8 +92,8 @@ paint([111,63,43],.19*fore*g(y-64-.35*(x-47),14)*g(x-53,12))
 paint([248,186,139],.16*fore*g(y-135,18)*g(x-21,19))
 # A tapered bed beneath individual brow hairs, with a break at the nose.
 arch=sat((x-8.3)/48.7)
-ridge=118.51+7.84*np.sin(2.04*arch)-5.31*arch**6+.86*arch*np.sign(X)
-paint([46,29,26],.82*fore*s(6,12,x)*s(59,50,x)*g(y-ridge,4.19-.94*arch))
+ridge=118.89+7.27*np.sin(2.08*arch)-5.12*arch**6+1.18*arch*np.sign(X)
+paint([46,29,26],.82*fore*s(5,13,x)*s(59,50,x)*g(y-ridge,4.12-1.02*arch))
 # Pigment follows the actual concavity of each nasal wing. A
 # narrower dark crescent sits just inside its lower rim.
 wing=y-68.45-.31*(x-10)+.051*(x-10)**2
@@ -97,7 +103,7 @@ paint([244,166,116],.29*g(wing+1.68,.82)*g(x-10,4.8)*fore)
 paint([242,165,117],.36*g(y-75,2.15)*g(x-14.3,3.6)*fore)
 paint([139,69,45],.32*g(y-65+.5*g(x,3),1.45)*g(x,5)*fore)
 # Extend the occluded shadow of the upper lid into the orbital corners.
-lid=113.71+.026*(x-31)-.019*(x-31)**2
+lid=113.38+.029*(x-31)-.019*(x-31)**2
 paint([79,45,34],.38*g(y-lid,1.4)*g(x-31,17)*fore)
 paint([129,64,45],.23*g(y-lid+1.26,3.51)*g(x-32,20)*fore)
 paint([141,72,48],.24*g(y-104.9-.062*(x-31)-.021*(x-32)**2,.97)*outer)
@@ -124,12 +130,12 @@ paint([126,62,40],.23*fore*g(x-4,1.05)*g(y-60,4.9))
 # Shape of the relaxed smirk, cupid's bow and lower vermilion.
 seam=44.2+1.05*(x/27)**2+.021*X+.38*np.cos(X/4)-.33*g(x-15,5)
 width=g(x,28.6)*s(34,26,x)
-lip=fore*s(1.62,-1.35,np.abs(y-seam)-np.where(y>seam,4.52+2.67*g(x-5.7,4.25),8.85)*width)*s(32,24,x)
+lip=fore*s(1.62,-1.35,np.abs(y-seam)-np.where(y>seam,4.52+2.67*g(x-5.7,4.25),9.25)*width)*s(31,23,x)
 paint([124,52,41],.81*lip)
-paint([214,142,116],.88*lip*s(seam+1,seam-5,y))
-paint([237,167,126],.48*lip*g(y-seam+4.9,1.19)*g(x-5,7)*sat(.7+fleck*.37))
+paint([224,147,117],.91*lip*s(seam+1,seam-5,y))
+paint([249,185,145],.65*lip*g(y-seam+5.12,1.31)*g(x-5,7)*sat(.7+fleck*.37))
 paint([121,56,40],.16*lip*g(y-seam+5,3.1)*sat(.56*fleck+.17*tone+.28*np.cos(3.24*X-.14*y+1.24*fleck)))
-paint([52,17,14],.93*fore*g(y-seam,.85)*s(32,26,x))
+paint([52,17,14],.93*fore*g(y-seam,.79)*s(32,26,x))
 paint([75,31,23],.64*fore*g(y-seam-.4,1.51)*g(x-27.5,3.4))
 # Two fine horizontal folds catch the raking light above the brow.
 for mid,span in [(138.,25.),(144.,18.)]:
@@ -140,7 +146,7 @@ paint([156,86,58],.35*fore*g(y-seam-6.9,3.25)*g(x,25))
 paint([82,40,29],.44*fore*g(y-seam-.58,1.7)*g(x-28,1.84))
 paint([99,44,31],.19*fore*g(x-29.3+.45*(y-48)+.08*fleck,.65)*g(y-48,3.51)*s(-33,18,X))
 paint([241,160,124],.27*fore*g(x-27.9,3)*g(y-42,2.5))
-paint([117,60,44],.18*fore*g(y-32,2.63)*g(x,14))
+paint([101,49,37],.28*fore*g(y-31.5,2.72)*g(x,14))
 rough-=18*lip
 relief-=lip*8*np.cos(X*4+.17*y+.81*fleck)
 # Stubble distribution. A cool undertone and thousands of individual hairs with
@@ -165,7 +171,7 @@ beard=np.maximum(beard,.85*fore*g(y-57.25+.006*x*x,3.1)*s(28,16,x)*(1-.5*g(x,3))
 beard*=s(0,5,y)
 beard*=1-.31*g(y-46,9)*g(x-39,13)
 beard=np.maximum(beard,.89*fore*g(y-54.8+.009*x*x,3.4)*s(26,19,x)*(1-.3*g(x,3)))
-paint([69,54,45],beard*.271)
+paint([69,54,45],beard*.226)
 # Comb field mapped to polar scalp. Part goes from +X temple to the crown.
 R=np.sqrt((226-y)/50)
 u=R*np.sin(angle)
@@ -218,10 +224,10 @@ fibres=.48+.26*np.cos(phase*1.84+.6*np.sin(.68*phase))+.16*np.cos(.87*sweep)+.10
 wisp=s(.55,.99,np.cos(phase*.71+2.3*np.sin(phase*.253)+.62*length))
 light=.366+.13*np.sin(cross*.066)+.053*np.cos(phase*.232)
 gloss=g(length-light,.174)+.58*g(length-.76-.106*np.sin(.043*sweep),.093)
-tone=3.2+8.9*ridges+10*fibres+1.65*pore+gloss*(28*ridges+37*fibres-9)
+tone=3.8+8.9*ridges+10*fibres+1.65*pore+gloss*(43*ridges+42*fibres-9)
 tone+=wisp*(g(length-.44-.19*np.cos(.049*sweep),.28)*42+9)
 paint(np.stack((tone*.968,tone*.896,tone*.982+1.48),2),band)
-rough=rough*(1-band)+band*(199-30*ridges-18*fibres-16*wisp)
+rough=rough*(1-band)+band*(195-36*ridges-20*fibres-18*wisp)
 relief=relief*(1-band)+band*(58*fibres+21*ridges-36+24*wisp)
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
@@ -233,15 +239,15 @@ def fringe(mask,count,alpha,length,comb=0.):
         if r.random()>amount:continue
         t=r.random()
         dx=(1 if u0>W/2 else -1)*(r.uniform(-.6,1.2)+.6)
-        dy=length*r.uniform(.38,1.27)
+        dy=length*r.uniform(.57,1.35)
         # Upper lip fans outwards. Chin strokes grow more vertically.
         if comb:
             lip_line=H*(1-51/226)
-            direction=.98 if v0<lip_line else .16+.74*sat((abs(u0-W/2)-60)/236)
+            direction=1.06 if v0<lip_line else .58-.98*sat((abs(u0-W/2)-74)/170)
             dx+=comb*dy*np.sign(u0-W/2)*(direction+.16*math.sin(u0*.03))
         shade=int(21+21*t)
-        dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,2]))
-fringe(beard,25050,(70,147),7.54,.65)
+        dots.line((u0,v0,u0+dx,v0+dy),fill=(shade,shade-4,shade-6,r.randint(*alpha)),width=r.choice([1,1,1,1] if comb else [1,1,1,2]))
+fringe(beard,21400,(74,159),9.38,.75)
 fringe(s(-5,4,border)*s(30,0,border)*side,17000,(84,202),2.8)
 fringe(g(border,1.35)*(1-side),1500,(58,170),-4.6)
 # Tapered top comb lanes, from the part over the front towards his right.
@@ -270,13 +276,13 @@ for j in range(2750):
             dots.line((last,(xx,yy)),fill=(*val,int(opacity*math.sin(t*math.pi)**.64)),width=width)
         last=(xx,yy)
 for sign in [-1,1]:
-    for j in range(910):
+    for j in range(795):
         f=r.random()
-        mm=8.3+48.7*f
-        z=117.88+7.84*math.sin(2.04*f)-5.31*f**6+sign*.86*f+r.gauss(0,1.81)*(1-.56*f)
+        mm=7.12+49.42*f+r.uniform(-1.8,1.55)*(1-f)
+        z=118.09+7.27*math.sin(2.08*f)-5.12*f**6+sign*1.18*f+r.gauss(0,1.62)*(1-.46*f)
         pos=W*(.5+sign*math.asin(mm/74)/math.tau)
         h=H*(1-z/226)
-        dots.line((pos,h,pos+sign*(3+f*8+r.random()*4),h-9.4*(1-f)+f*6+r.uniform(-2.1,2.1)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
+        dots.line((pos,h,pos+sign*(.5+f*11+r.random()*4),h-10.1*(1-f)+f*5.4+r.uniform(-3.2,2.3)),fill=(28,19,18,r.randint(82,245)),width=r.choice([1,2,2,3]))
 # One reserved swatch for vertex-coloured fittings.
 dots.rectangle((0,H-22,36,H-1),fill='white')
 finish=image(np.stack((128+relief,rough,occl*255),2))
@@ -294,13 +300,13 @@ rays=np.sin(fibres*44)+.71*np.sin(fibres*81+.33*distance)+.44*np.cos(fibres*131)
 collar=2.98+.24*np.sin(angle*8)+.18*np.cos(angle*19)
 ring=.72+.14*rays+.16*np.sin(distance*4+np.sin(angle*14))+.2*g(distance-collar,.25)
 light=(.82-.22*np.tanh(dy/2))*ring*s(5.56,4.39,distance)
-blue=np.array([16,24,36])+light[:,:,None]*np.array([92,130,161])
+blue=np.array([16,24,36])+light[:,:,None]*np.array([97,135,168])
 blue+=g(distance-collar,.42)[:,:,None]*np.array([15,12,5])
 blue=blue+(np.array([8,10,16])-blue)*s(2.43,2.18,distance)[:,:,None]
 sclera=np.array([226,211,201])-s(6.5,19,distance)[:,:,None]*np.array([28,37,37])
 eye=sclera+(blue-sclera)*s(5.88,5.44,distance)[:,:,None]
 eye+=g(dx+1.45,2.58)[:,:,None]*g(dy-1.6,.99)[:,:,None]*np.array([25,27,32])
-catch=s(.99,.57,np.hypot(dx+1.55,dy-.86))+.46*s(.76,.12,np.hypot(dx-2.12,dy+1.05))
+catch=s(.87,.5,np.hypot(dx+1.55,dy-.79))+.46*s(.76,.12,np.hypot(dx-2.12,dy+1.05))
 eye+=(np.array([253,250,244])-eye)*catch[:,:,None]
 hairimg.paste(image(eye),(41,H-100))
 ImageDraw.Draw(finish).rectangle((41,H-100,214,H-1),fill=(128,111,255))

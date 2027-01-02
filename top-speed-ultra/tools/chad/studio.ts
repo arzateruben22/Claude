@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {inkStudy} from './ink';
 import {terraceBackdrop} from './terrace';
+import {clothInk} from './clothInk';
 import {buildPerson,type Person} from '../../src/onfoot/people';
 import {armPose} from '../../src/onfoot/lot57/npcs';
 import {gesture} from '../../src/onfoot/chad/gesture';
@@ -59,10 +60,15 @@ function lightPortrait(on:boolean){
       if(cover){
         if(color===0xffd6c7){
           lamp.position.set(.21,3.46,2.17);
-          lamp.target.position.set(0,1.64,0);
-          terrace.add(lamp.target);
           lamp.color.setHex(0xffdfd3);
           lamp.intensity=1.96;
+        }
+        // The sunset casts a second shadow so the backlight cannot
+        // shine through overlapping waves on the front of the head.
+        if(color===0xffa441){lamp.position.set(-2.02,2.18,-2.34);lamp.intensity=8.26}
+        if(color===0xffd6c7||color===0xffa441){
+          lamp.target.position.set(0,1.64,0);
+          terrace.add(lamp.target);
           lamp.castShadow=true;
           lamp.shadow.mapSize.set(2048,2048);
           Object.assign(lamp.shadow.camera,{left:-.43,right:.43,top:.43,bottom:-.43,near:2.1,far:4.6});
@@ -71,7 +77,6 @@ function lightPortrait(on:boolean){
           lamp.shadow.normalBias=.00076;
           lamp.shadow.radius=4;
         }
-        if(color===0xffa441){lamp.position.set(-2.12,.54,-2.25);lamp.intensity=7.9}
         if(color===0xa4baff){lamp.position.set(2.2,1.36,-1.42);lamp.intensity=1.52}
         if(color===0xffd5ad){lamp.position.set(1.8,-.4,1.9);lamp.intensity=.61}
       }
@@ -85,6 +90,7 @@ function lightPortrait(on:boolean){
     ctx.fillStyle=g;ctx.fillRect(0,0,1,512);
     backdrop=new THREE.CanvasTexture(cover?terraceBackdrop():strip);backdrop.colorSpace=THREE.SRGBColorSpace;
     if(cover){
+      clothInk(model);
       renderer.shadowMap.enabled=true;
       renderer.shadowMap.type=THREE.PCFShadowMap;
       model.traverse(obj=>{
@@ -329,7 +335,7 @@ async function begin(){
           rig.position.set(0,-base,0).applyQuaternion(rig.quaternion);
           rig.position.y+=base;
           model.getObjectByName('neck')!.rotation.x=.255;
-          skull.rotation.set(-.088,.156,.034);
+          skull.rotation.set(-.067,.115,.034);
           look.set(-.018,1.599,.008);camera.position.set(-.018,1.65,2.23);
         }
         if(inspection){

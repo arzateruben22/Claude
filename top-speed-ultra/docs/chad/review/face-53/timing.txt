@@ -1,0 +1,65 @@
+Portrait 53, face pose CPU only
+
+The first section repeats node tools/chad/face-test.mjs in five separate Node processes once the other character checks and renders had finished. The game build was still running. The test animates the gaze, blink and speech for 60 warm-up updates, then records the mean process CPU time over 360 poses.
+
+The second section uses a separate temporary copy of the same script. It preserves all original assertions and the original timing window, then runs eight more batches on the same Ultra instance, before disposal. Each extra batch runs animate(i) for i from 0 through 359. Mean process CPU time is the sum of the user and system microseconds divided by 360000. Mean wall time is elapsed performance.now() in milliseconds divided by 360.
+
+Process CPU includes any work other threads in the process perform during the sample. No value measures GPU uploads, other animation or a physical iPhone.
+
+Separate Node process 1
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 0.353 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.057 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.096 ms per pose (Node only)
+far static face, no added mouth geometry
+Separate Node process 2
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 1.484 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.094 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.049 ms per pose (Node only)
+far static face, no added mouth geometry
+Separate Node process 3
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 0.389 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.057 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.057 ms per pose (Node only)
+far static face, no added mouth geometry
+Separate Node process 4
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 0.413 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.036 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.048 ms per pose (Node only)
+far static face, no added mouth geometry
+Separate Node process 5
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 0.195 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.208 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.754 ms per pose (Node only)
+far static face, no added mouth geometry
+
+Additional run with eight follow-up batches. The original timing result is printed after them.
+Ultra additional 360 updates, batch 1, mean CPU 0.268 ms, mean wall 0.259 ms
+Ultra additional 360 updates, batch 2, mean CPU 0.338 ms, mean wall 0.338 ms
+Ultra additional 360 updates, batch 3, mean CPU 0.276 ms, mean wall 0.275 ms
+Ultra additional 360 updates, batch 4, mean CPU 0.285 ms, mean wall 0.284 ms
+Ultra additional 360 updates, batch 5, mean CPU 0.282 ms, mean wall 0.281 ms
+Ultra additional 360 updates, batch 6, mean CPU 0.282 ms, mean wall 0.282 ms
+Ultra additional 360 updates, batch 7, mean CPU 0.274 ms, mean wall 0.274 ms
+Ultra additional 360 updates, batch 8, mean CPU 0.274 ms, mean wall 0.274 ms
+ultra 368 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+ultra mean face update CPU over 360 samples 1.624 ms per pose (Node only)
+retro 208 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+retro mean face update CPU over 360 samples 0.294 ms per pose (Node only)
+mid 176 extra triangles, 8 moods, 12 speech shapes + rest, ah 13.63 mm. Blink, gaze, lip seams and disposal passed.
+mid mean face update CPU over 360 samples 0.073 ms per pose (Node only)
+far static face, no added mouth geometry

@@ -108,7 +108,7 @@ function features(s:Surface,sd:number,q:Level) {
         [-.38,-1.7,0x66322b],[-.4,.04,0x2b1616],[-.24,.84,0x211012],[.77,1.09,0x261615],
         [1.47,1.21,0x613429],[2.43,1.14,0x955340],[3.43,.81,0x7b4836],[4.2,-1.94,0x99503e]
       ]:[
-        [-.12,-1.6,0x83463c],[-.12,.02,0x78443a],[.02,.57,0x915348],[.52,.83,0xc37e67],
+        [-.12,-1.6,0x83463c],[-.12,.02,0x965040],[.02,.46,0xad6353],[.52,.71,0xc68068],
         [1.24,.89,0xd28b69],[2.12,.61,0xd78e72],[3,.12,0xcf8564],[3.94,-1.96,0xc07961]
       ];
       const rev=(sd>0)===!!top;
@@ -126,25 +126,25 @@ function features(s:Surface,sd:number,q:Level) {
 
 function glasses(s:Surface,lens:Surface,q:Level) {
   const black=0x0a0a10, n=budget(q,32,18,14,8),sides=budget(q,8,6,5,4);
-  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.41);
+  const exp=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),.433);
   for(const d of [-1,1]){
     const shape=(u:number,dr:number,depth:number):Point=>{
       const a=u*tau,x=exp(Math.cos(a)),y=exp(Math.sin(a));
-      const t=35.7+(24.32+dr)*x+3.36*x*y;
-      return [d*t,106.15+(14.21+dr)*y+1.71*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
+      const t=35.7+(25.21+dr)*x+4.16*x*y;
+      return [d*t,102.1+(13.8+dr*(.86+.11*y))*y+1.42*x,99.1+depth-.00265*sq(t)-2.4*sq(y)+1.35*y];
     };
-    const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.23,4.15],[5.31,4.15],[6.52,2.85],[6.52,-3.55],[5.46,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[6.52,3],[6.52,-3],[0,-3]];
+    const sections=q==='ultra'?[[0,-2.7],[0,1.85],[1.29,4.15],[4.64,4.15],[5.87,2.85],[5.87,-3.55],[4.91,-4.4],[.55,-4.4],[0,-2.7]]:[[0,-3],[0,3],[5.87,3],[5.87,-3],[0,-3]];
     s.patch('frame',n,sections.length-1,(u,v)=>{
       const [a,b]=sections[Math.round(v*(sections.length-1))];return shape(u,a,b);
     },black,d>0);
-    const center:Point=[35.7*d,106.15,96.3];
+    const center:Point=[35.7*d,102.1,96.3];
     const bands=q==='ultra'?5:2;
     const p=lens.patch('glass',n,bands,(u,v)=>{
       const [x,y]=shape(u,.65,.55);
-      return [center[0]+v*(x-center[0]),106.15+v*(y-106.15),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-106.15)/15*v-2.4*sq((y-106.15)/15*v)];
+      return [center[0]+v*(x-center[0]),102.1+v*(y-102.1),99.1+.55-.00265*sq(center[0]+v*(x-center[0]))+1.35*(y-102.1)/15*v-2.4*sq((y-102.1)/15*v)];
     },0x1e2430,d>0);
-    lens.cap(p+bands*(n+1),n,[35.7*d,106.15,92.7],0x101419,d>0);
-    const arm:Point[]=[[65*d,115,87],[70*d,115,83],[73*d,115,70],[76*d,116,36],[78*d,116,7],[78*d,113,-14],[77*d,106,-32]];
+    lens.cap(p+bands*(n+1),n,[35.7*d,102.1,92.7],0x101419,d>0);
+    const arm:Point[]=[[65*d,111,87],[70*d,111,83],[73*d,111.5,70],[76*d,113,36],[78*d,115,7],[78*d,113,-14],[77*d,106,-32]];
     if(q==='far')s.cord('arm',arm.slice(0,5),3,6,black,sides);
     else{
       // Wide carved acetate near the hinge, tapering behind the ear.
@@ -153,12 +153,12 @@ function glasses(s:Surface,lens:Surface,q:Level) {
         return [x+3.14*exp(Math.cos(u*tau)),y+(8.9-5.6*v)*exp(Math.sin(u*tau)),z];
       },black,true);
       s.cap(base,sides,arm[0],black);s.cap(base+(arm.length-1)*(sides+1),sides,arm[arm.length-1],black,true);
-      s.cord('hinge',[[62.4*d,115,93.1],[67.5*d,115,91.25]],.81,1.36,0xc19a61,sides);
-      s.cord('hinge',[[75.8*d,115,69],[76.8*d,115,58]],.94,1.24,0xb9976f,sides);
+      s.cord('hinge',[[62.1*d,111,93.3],[66.5*d,111,91.75]],.81,1.36,0xc19a61,sides);
+      s.cord('hinge',[[75.8*d,111.5,69],[76.8*d,112,58]],.94,1.24,0xb9976f,sides);
       s.oval('nose pad',[d*9.5,104,92.1],[2.1,5.6,4.8],0x19191e,sides,4);
     }
   }
-  s.cord('bridge',[[-11,116,98.6],[-5,114.8,98.9],[5,114.8,98.9],[11,116,98.6]],4.1,6.4,black,sides);
+  s.cord('bridge',[[-11,112,98.6],[-5,110.5,98.9],[5,110.5,98.9],[11,112,98.6]],3.86,5.73,black,sides);
 }
 export function chadHead(q:Level,top?:string) {
   const skin=new Surface(),rim=new Surface(),lens=new Surface(),group=new T.Group();
