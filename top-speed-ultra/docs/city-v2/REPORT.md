@@ -4,7 +4,7 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
-[Cometa pickup before and after](workshop/cometa-service-comparison.jpg) • [Visual review and checks](workshop/service52.md) • [12 streaming runs](workshop/corridor52.txt) • [Diamond footprint study](DIAMOND.md)
+[Cometa pickup before and after](workshop/cometa-service-comparison.jpg) • [Visual review and checks](workshop/service52.md) • [Rain and pavement](workshop/reflections54.md) • [12 streaming runs](workshop/corridor52.txt) • [Diamond footprint study](DIAMOND.md)
 
 [The diner's side wall and service path](workshop/cometa-side.jpg) and [pickup window](workshop/cometa-hatch.jpg) include the changes at 94b5dd88b. Its test copy is 28,275,993 bytes. The build and open frontage check passed. The earlier 40-command comparison and game drive cover different revisions.
 

@@ -1,0 +1,39 @@
+South Harbor at Orangewood, local CPU trial 58, rejected
+Node and a contended Linux host. Wall time includes competing builds and rendering.
+Both runs used the same scene, production tile builders, 30 simulation ticks/s, and 1 new tile per tick after placement.
+Trial B split non-surveyed outer tiles after a one-cell shift into up to four calls. Each of the first three stopped after 4 ms between generator steps.
+No change to the number of ready geometry slots. The fourth call still had to finish the tile and a single generator step could still run long.
+The trial code is absent from the runtime. Control A is service52. Timing is diagnostic. These are not iPhone frames.
+
+Direction  mph tier    CPU>50ms A/B     wall>50ms A/B     peak CPU ms A/B    peak wall ms A/B
+north      200 Ultra       13 / 11         40 / 76      679.82 / 443.99  1996.21 / 1684.69
+south      200 Ultra        6 / 9          21 / 64       137.7 / 137.4       422 / 777.94
+north      200 Retro        5 / 9          16 / 44      339.01 / 279.81   821.68 / 2103.72
+south      200 Retro        9 / 5          20 / 26      256.69 / 210.03   768.92 / 785.37
+north      120 Ultra       14 / 10         31 / 60      353.17 / 207.2      1048 / 928.62
+south      120 Ultra        0 / 7           6 / 43       47.43 / 219.85   155.17 / 969.49
+north      120 Retro       11 / 6          15 / 33      189.29 / 244.2    452.44 / 904.94
+south      120 Retro        5 / 1          16 / 7       155.71 / 209.14   811.03 / 661.25
+north       60 Ultra        2 / 5          19 / 39      141.21 / 194.93   420.89 / 686.7
+south       60 Ultra        4 / 4          25 / 19       151.5 / 178.11    363.9 / 921.72
+north       60 Retro        8 / 6          22 / 20      245.65 / 345.62  1078.08 / 944.06
+south       60 Retro        7 / 4          12 / 8       114.46 / 163.56   490.16 / 474.57
+over50Cpu 84 / 77
+over50Wall 243 / 439
+over50SurveyArrivalCpu 10 / 2
+corridorChecks 90282 / 90282
+opened 1020 / 1020
+released 1020 / 1020
+pending 0 / 0
+readyArrivals 36 / 36
+surveyArrivals 72 / 72
+
+Geometry and signs with the clock forced forward 5 ms at each check
+-53052 Ultra 4 ticks, matching buffers and records a5cc72a6e2b9b6a0a3f70bb57558f297dad7220b0c2efba0233e1fe2b7d32c42
+-53052 Retro 4 ticks, matching buffers and records a5cc72a6e2b9b6a0a3f70bb57558f297dad7220b0c2efba0233e1fe2b7d32c42
+-52050 Retro 4 ticks, matching buffers and records 0920d321287de145bd60d3a6007df05fc999de1495dc5c9c9c2d20c557cd9734
+-53050 Retro 4 ticks, matching buffers and records d28b8fef76d776dd5868622177ffc900307a63c72e8bb571f1794089c4a4b75b
+-54050 Retro 4 ticks, matching buffers and records 11f3a00d607f1c81e3610d66bd98aba59ac50309c7b73c5c2b6403cbc8ef66b5
+Disposed unfinished work. No GL or phone timing measured.
+
+Rejected. More long wall intervals, no guarantee of a frame bound and later visibility at the outer edge. Do not treat the smaller CPU outlier count as a speed pass.

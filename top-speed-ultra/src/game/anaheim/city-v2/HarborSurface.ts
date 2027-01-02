@@ -282,6 +282,22 @@ export const HARBOR_FINISH = STREETS_CLOSED ? '' : /* glsl */ `
       // this surveyed area. The original sky and lighting own the distance.
       vec2 orange = abs(cityPos.xz - vec2(-7879.2,-8413.75));
       float coastal = urbanHarbor ? 1. - smoothstep(150.,183.,max(orange.x,orange.y)) : 0.;
+      // The ground grid blends grass into straw. Its golden patches can
+      // miss the green-channel test above and reflect shop lights like
+      // asphalt. Use the grid's own level and paving attributes instead.
+      // Only the subsequent mirror reads this mask. Keep lane paint,
+      // kerbs, hardstand and driveways on their existing wet response.
+      if (coastal > 0. && urbanWet > .0 && urbanDetail && urbanRetro < .5 &&
+          ground > .5 && abs(cityNor.y) > .8 && street.x <= .0) {
+        if (street.x == .0 && street.y == .0 && citySkin < .5 && abs(street.z+.10) < .001) {
+          grass = max(grass,coastal);
+        } else if (abs(street.z+.050) < .001 || abs(street.z+.084) < .001) {
+          // Broom-finished walks absorb the film between the wetter
+          // hollows. Anchor the variation to metres, not image pixels.
+          float hollows = smoothstep(.36,.76,cNoise(cityPos.xz*.61));
+          grass = max(grass,coastal*(.89-.33*hollows));
+        }
+      }
       // Cometa's existing warm strip runs under the east visor. Only
       // the service recess, ledge and its apron receive the reflected
       // light. Fold the noon shade and night spill into this material.
