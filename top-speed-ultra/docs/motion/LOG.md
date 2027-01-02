@@ -454,3 +454,7 @@ Next run the outstanding [full game and venue checks](TESTS.md) under controlled
 A forward jog onto a 15 cm kerb turned Danny's shin 180° between ticks 43 and 44. Walking obliquely put a corner through the raised pavement. At ce84ec230 the player checks the four corners, lifts before moving over the edge and delays lowering until the heel clears. The shin keeps the correct hinge direction at high knee lift. Movement input, position and the camera path are unchanged.
 
 [All 24 crossings and controls](review/kerb-control-32.txt) passed, and all 18 intentional terrain faults were detected. The [before and after record](review/kerb-pairs-32.txt) includes the exact flat checks. Next verify the first redraw on an inclined start. A synthetic 7% grade put the toe 10.29 mm below the surface until the first simulation tick. The later reference-style changes and their tests are independent.
+
+### 1 January 2027, 18:16 Pacific • pavement film
+
+Captured both revisions at the same 240 positions, checked the rendered samples and validated the 16 second, 240 frame file. See TOUCH.md. The arm and heel recovery pass based on the two owner videos is in progress separately. Initial changes need additional checks on the shorter rigs and step contact.

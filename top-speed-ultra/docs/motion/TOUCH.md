@@ -35,3 +35,16 @@ The paired film used the earlier Danny take from the 15-second run reel. The scr
 Run `node tests/motion-cadence.mjs` for the regular cast. Add `--chad=/path/to/od-chad/top-speed-ultra` to also run the dressed driver in Ultra and Retro using the Part 4 controller. Append `--break` to displace the root by 35 mm after step 125.
 
 [Recorded results](review/cadence.txt) compare each displayed pose to the same moment of its own 60 Hz reference on an unobstructed flat road. The eight-second test includes 30, 60 and 120 Hz intervals in one run, irregular tick boundaries, up to four controller steps per draw, paused redraws and a stop, reversal and restart. All 3,546 comparisons were inside 1 mm and 1 degree. Deliberate displacement failed for every rig. These figures measure consistency across draw schedules. They do not measure display latency or actual frame rate.
+
+### Step at the edge of the pavement
+
+[Side-by-side study](review/OC-Ultra-Curb.mp4) and [sample frames](review/curb.jpg). Danny uses the actual player, skeleton, mesh, collision set and pavement grid in a side-on lighting studio. Each shot shows one second at 60 ticks/s played back at quarter speed. The old clip uses e744a4127 and the new one uses ce84ec230, before the later running style study. Both captures have exactly the same X and Z and tick at every one of the 240 poses. All four records below measure the largest difference between consecutive right-leg or pelvis samples. See motion-kerb for both shoes, full mesh contact and redraw checks.
+
+| Crossing | Shin rotation before / after | Ankle vertical mm | Hip vertical mm |
+| --- | ---: | ---: | ---: |
+| Walk up | 54.19° / 12.17° | 155.24 / 28.35 | 33.44 / 16.90 |
+| Run up | 180° / 16.58° | 153.54 / 30.83 | 40.22 / 17.76 |
+| Run down | 36.54° / 11.29° | 161.63 / 27.50 | 116.26 / 28.69 |
+| Diagonal run | 180° / 12.85° | 150.25 / 30.83 | 42.74 / 20.57 |
+
+To reproduce, run `node tools/motion/curb-film.mjs <source root> <output folder>` on each revision. Use separate folders under tests/out/motion. Each source tree must resolve this project's dependencies. Then use `node tools/motion/curb-pair.mjs <old output> <new output>` with FFmpeg and DejaVu Sans Bold installed. Omitting the second folder makes a before-only film. The studio disables anisotropic sampling for the preview to keep uniform clothing visible in Mesa. It does not modify the game.
