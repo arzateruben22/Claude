@@ -1,0 +1,36 @@
+{
+  "source": "456971d32",
+  "tier": "ultra",
+  "settings": {
+    "quality": "low",
+    "style": "retro",
+    "character": "chad",
+    "time": "day",
+    "owner": true,
+    "packTest": true
+  },
+  "menu": {
+    "name": "menu",
+    "width": 390,
+    "height": 844,
+    "state": "ready",
+    "menu": {
+      "newPortrait": true,
+      "loaded": true,
+      "width": 320,
+      "height": 400,
+      "box": {
+        "x": 340.3999938964844,
+        "y": 20.399999618530273,
+        "width": 15.20001220703125,
+        "height": 19.000001907348633,
+        "top": 20.399999618530273,
+        "right": 355.6000061035156,
+        "bottom": 39.400001525878906,
+        "left": 340.3999938964844
+      }
+    },
+    "cards": [],
+    "portraitReady": true
+  }
+}

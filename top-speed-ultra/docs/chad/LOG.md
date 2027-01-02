@@ -515,3 +515,11 @@ The exact Part 3 reversal path on the new dressed driver exposed a problem the e
 The separate 120 Hz turn probe initially reached 44.773 mm and 85.255° deviation. Reusing the clean pose on a duplicate controller tick resolved this. Both full tiers then passed all 12 idle, run and corner comparisons, including repeated paused frames. I saved the numbers in review/turn. Rebuilding the moving GLB preserved every byte of the straight-line performance. The shipped production menu had loaded the new 320 × 400 Chad card on first appearance in the earlier game build. The picker capture is still running. The post-correction production build began at 17:34 PT.
 
 NEXT. Confirm the final delayed-draw test after adding the 120 Hz path, finish the updated studio and production build, inspect the live picker and refresh the package.
+
+## Jan 1, 17:46 PT · First menu portrait and original cast
+
+The production menu at 390 × 844 showed the new portrait on first appearance. I verified the loaded 320 × 400 source and inspected the image. The upper-right control clearly shows his dark glasses and hairstyle at small scale. A sliver of underlying content shows below the navigation at the bottom of this existing layout. I left the menu alone. This recording uses the preceding build at 456971d32, before the movement correction.
+
+I repeated the delayed reversal test on both replacement tiers with the redraw correction in place. Results matched the previous successful log exactly. A separate comparison with the unchanged Animator and Player covered 9,450 poses on the nine original rigs at three draw rates, including Luna. All 1,786,050 values matched exactly and 27 deliberately moved hands were rejected. The first test launch was blocked from reading Git. My initial import harness then returned objects for accessory URLs. The corrected harness uses in-memory data URLs and the actual Git reference. It compares skeletons and controller state only.
+
+NEXT. Finish the touch picker, compare the studio samples, verify the new production package and refresh the archive. Continue recording incomplete coverage separately.

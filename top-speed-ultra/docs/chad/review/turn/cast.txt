@@ -1,0 +1,12 @@
+Exit 0
+mateo-reyes 1050 identical poses
+danny-tran 1050 identical poses
+marcus-bell 1050 identical poses
+leila-farahani 1050 identical poses
+jas-cruz 1050 identical poses
+kate-morgan 1050 identical poses
+chad 1050 identical poses
+chadaline 1050 identical poses
+luna 1050 identical poses
+55addddc679ca500d1060b7f3c93c81a285117d2 9450 poses at 30, 60 and 120 Hz, 1786050 finite state values matched exactly
+Rejected an inserted millimetre of hand displacement on each rig and rate.

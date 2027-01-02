@@ -90,7 +90,7 @@ Still open are action-by-action cloth fit, finer accessories, the camera match t
 | Surface | What was checked | Remaining work |
 | --- | --- | --- |
 | Driver page and model picker | Previous production capture, four angles after reselecting. Opt-in prefetch now starts when the menu sees Chad selected. | Verify first selection on a physical phone. |
-| Menu icon, garage, store and pack card | These all read the same portrait table. A new 320 × 400 still from the real 3D portrait only replaces Chad after the opt-in model and still are valid. | Capture the four actual UI surfaces in both orientations. |
+| Menu icon, garage, store and pack card | These all read the same portrait table. A new 320 × 400 still from the real 3D portrait only replaces Chad after the opt-in model and still are valid. | Portrait menu verified on the browser. Capture remaining surfaces and landscape orientation. |
 | Menu film | No film replacement in this round. | Check visible driver identity in the published cut. |
 | Vega & Vinnie’s and Lot 57 | The selected third-person preview keeps one close model across camera switches. It receives the venue's fill. | Verify the complete production path at each tier and time. |
 | Wardrobe | Captured all ten Classic outfits in Ultra and Retro. Checked the core six poses and tier budgets. | Compare trims and gloves in each moving pose. |
@@ -446,3 +446,16 @@ node tools/chad/interruptions.mjs --self-test
 ```
 
 The animated GLB rebuilt with exactly the same SHA-256 as before the corner changes. It contains the original straight-line walk, jog and sprint. The steering cases require the interactive player. The earlier v14 handoff predates the reversal and redraw changes. When joining Part 3, keep a single copy of the two controller samples, player clock and pose storage.
+
+
+## January 1 · Initial menu and first touch
+
+The [portrait menu](review/rooftop/phone/menu.png) is a 390 × 844 phone-sized browser capture from the production code at 456971d32. That build predates the corner adjustment. It used the low-cost scene setting with the Ultra replacement explicitly requested. Without manually preloading or reselecting, the [image check](review/rooftop/phone/menu.json) recorded the new 320 × 400 asset as loaded when the menu opened. The upper-right circular control has a clear dark frame and hair silhouette. Some content below the navigation is visible at the bottom edge. The layout was left unchanged.
+
+The final-source reversal probe repeated the same 20.382 mm and 21.943° peaks and the seven delayed-draw measurements for both tiers after the separate display-clock correction. Its text results matched the preceding run byte for byte. The latest interactive page measures 3,695,453 bytes with SHA-256 e435cd4b7db21ee7c5e49530488f91f1bd6b3180f09c1e2d84af6bc6e7f7afd7.
+
+## January 1 · Original cast movement
+
+Run `node tools/chad/cast-poses.mjs --self-test` in a checkout containing the original revision. The tool reads the reference Player and Animator from Git at 55addddc6 and compares them with the new classes running without the replacement stride. Each pair uses the same game skeleton and body settings. Luna uses her own rig. Each driver waits, walks, accelerates, reverses, changes direction, brakes and restarts over five seconds at 30, 60 and 120 Hz.
+
+The [recorded result](review/turn/cast.txt) covers all six base characters plus the original Chad, Chadaline and Luna. All 9,450 matched poses had identical finite positions, rotations and player state, 1,786,050 values in total. The comparator detected a millimetre of inserted hand displacement at each rate on every skeleton. The test stops at the animator, before the independent cloth, fingers, faces and renderer. Full-frame pixel equality and venue interactions remain unverified.

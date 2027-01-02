@@ -1,5 +1,6 @@
 // node tools/chad/stage.mjs <dist/top-speed-ultra.html> <output> [high|low]
 //   [--model=original|ultra|retro] [--preload] [--time=noon|sunset|night] [--venue=lot57|stoppage]
+//   [--phone] also records the unmodified production menu and picker by touch.
 // CHAD_CHROME overrides the default Playwright browser. One browser per run.
 // Loopback HTTP preserves a shared origin for the WebP assets. --file-url tests file://.
 // Picker lights follow the outfit tier. Only a real venue reflects game time.
@@ -14,7 +15,7 @@ import {parseArgs} from 'node:util';
 
 const {positionals,values}=parseArgs({allowPositionals:true,options:{
   model:{type:'string',default:'original'},preload:{type:'boolean',default:false},time:{type:'string',default:'noon'},
-  venue:{type:'string'},dpr:{type:'string',default:'1'},'file-url':{type:'boolean'}
+  venue:{type:'string'},dpr:{type:'string',default:'1'},'file-url':{type:'boolean'},phone:{type:'boolean'}
 }});
 const [file,output,quality='high']=positionals;
 assert(file&&output&&existsSync(file),'Expected a built game and output directory');
@@ -51,8 +52,9 @@ const record={mode:venue??'picker',scheme:url.protocol,model,quality,time,dpr,
 const save=()=>writeFileSync(join(out,'capture.json'),JSON.stringify(record,null,2)+'\n');
 let page;
 try{
-  const ctx=await browser.newContext({deviceScaleFactor:dpr,viewport:venue?{width:390,height:844}:{width:1280,height:900},
-    hasTouch:!!venue,isMobile:!!venue});
+  const phone=!!(values.phone||venue);
+  const ctx=await browser.newContext({deviceScaleFactor:dpr,viewport:phone?{width:390,height:844}:{width:1280,height:900},
+    hasTouch:phone,isMobile:phone});
   await ctx.addInitScript(({quality,time,model})=>{
     localStorage.setItem('tsu.founderReveal','1');
     localStorage.setItem('lot57.seen','1');
@@ -145,6 +147,19 @@ try{
     record.frames.push(frame);save();report(name);
   };
   if(!venue){
+    const mobileShot=async name=>{
+      const state=await page.evaluate(()=>{
+        const card=document.querySelector('.mp-who-face img');
+        const photos=[...document.querySelectorAll('.cast-card.pack img')];
+        const info=img=>img?{newPortrait:img.src===window.__chadCard,loaded:img.complete&&img.naturalWidth>0,
+          width:img.naturalWidth,height:img.naturalHeight,box:img.getBoundingClientRect().toJSON()}:null;
+        return {width:innerWidth,height:innerHeight,state:window.__chadState,menu:info(card),
+          cards:photos.map(info),portraitReady:!!window.__chadCard,selected:window.__castStage?.id};
+      });
+      (record.phone??=[]).push({name,...state});
+      save();report(name+' '+JSON.stringify(state));
+      await page.screenshot({path:join(out,name+'.png')});
+    };
     record.lighting='Character picker. Fixed key, rim and fill, modified by outfit tier only.';
     await page.waitForFunction(()=>document.querySelector('.overlay.menu')&&!document.querySelector('.overlay.loading-screen'),null,{polling:350});
     report('Menu ready');
@@ -158,10 +173,14 @@ try{
       record.preloaded=record.preflight;
       save();
     }
-    await page.locator('[data-tab="driver"]:visible').first().evaluate(b=>b.click());
+    if(values.phone){
+      await mobileShot('menu');
+      await page.locator('.mp-who:visible').first().tap();
+    }else await page.locator('[data-tab="driver"]:visible').first().evaluate(b=>b.click());
     await page.waitForFunction(()=>window.__castStage||document.querySelector('.mp-who'),null,{polling:250});
     if(!await page.evaluate(()=>!!window.__castStage))await page.locator('.mp-who:visible').first().evaluate(b=>b.click());
     await page.waitForFunction(()=>window.__castStage?.lod===0,null,{polling:300});
+    if(values.phone)await mobileShot('first-selection');
     await preview();
     if(model!=='original'&&!record.preflight.found.length){
       report('Reselecting Chad after the first picker load');
@@ -175,6 +194,13 @@ try{
     assert.equal(record.stage.id,'chad');
     await page.waitForFunction(()=>window.__castStage.settled&&!(window.__chadMaps>0),null,{polling:250});
     await page.waitForTimeout(4500);
+    if(values.phone){
+      await mobileShot('picker');
+      await page.setViewportSize({width:844,height:390});
+      await settle();await mobileShot('picker-wide');
+      await page.setViewportSize({width:1280,height:900});
+      await settle();
+    }
     // Same layout as tools/chad-sheet.mjs. Moving the existing canvas
     // removes menu occlusion. The renderer, lighting and character stay live.
     await page.evaluate(()=>{
