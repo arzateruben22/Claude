@@ -4,7 +4,7 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
-1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg), [two driveway corrections](workshop/driveways.jpg), [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
+1. [First actual golden hour comparison](workshop/harbor-01-golden-ultra-wide.jpg), [driveway corrections](workshop/driveways.jpg), [motel passage](workshop/motel-returns.jpg), [palm studies](workshop/harbor-palms.jpg), [crossing plan](overlay/orangewood.svg) and [lot contours](overlay/frontages.svg). Check the two halves of the intersection, the diner’s angled face and the cut through Sol Nuevo.
 2. [Sidewalk movement, original above the new walk](workshop/Harbor-walk.mp4), [new reception and entrances](workshop/reception-and-fronts.jpg), [day visitors](workshop/seventeenth-day.jpg), [Cometa, Sol Nuevo and the market](workshop/tenth-light-study.jpg), [hotel entrance](workshop/eleventh-entry-study.jpg) and [drive under the rooms](workshop/twelfth-passage-study.jpg). These use actual street geometry and materials under test lights. The first game comparison uses the actual production renderer. Its navigation hint appears only in the new view.
 3. [Independent review of the six golden hour views](workshop/harbor-review.md), [survey and accuracy](SURVEY.md), [rights and credits](SOURCES.md), [original test failures](BASELINE.md) and [running evidence](LOG.md).
 
@@ -17,9 +17,9 @@ The released streets are still closed. The first 300 m now run directly from gam
 | Worst height difference on 12 sourced roofs | — | 0 m | 0.500 m |
 | Six Retro tile buffers and added plates | 806,547 B | 806,352 B | ≤ original |
 | Same six, Retro triangles | 15,494 | 15,304 | ≤ original |
-| Six Ultra tile buffers | 806,547 B | 3,326,442 B | Whole-game peak still to check |
+| Six Ultra tile buffers | 806,547 B | 3,324,633 B | Whole-game peak still to check |
 
-The buffer counts use the six surveyed tiles in assembly 25, before rendering. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
+The buffer counts use the six surveyed tiles in assembly palm39, before rendering. They exclude instances, shader memory and the rest of the town. Map agreement is not an independent physical survey. Only four lowered kerb markers were available. The missing heights, exact kerb lines and signal layouts need the qualifications in the field book.
 
 The [384 original stations](before.csv) are the control. The first Harbor comparison had one position error and four black cars in daylight. The replacement [24 pairs of game captures](workshop/harbor-24.csv) matched all six Harbor positions in four lighting conditions. The [third noon view](workshop/paint-03.jpg) shows the paint correction. All six noon paint samples and 24 reflection readbacks passed. Six reflection keys still indicated the previous weather or time during the change.
 

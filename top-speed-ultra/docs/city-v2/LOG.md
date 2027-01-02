@@ -375,3 +375,11 @@ The original geometry check guarded only the straight wall. The added section te
 Verge31 and spill33 finished typecheck, production build, single-file packaging and the owner test copy. The 28,271,440-byte spill33 phone page includes the new driveway lighting but predates this wall. The game switches are unchanged. The original grid drive finished its 24 numerical runs and has not returned from the first traffic capture. Review26 passed the original neon2 and neon3 checks. The full sweep, street film and physical performance remain pending.
 
 NEXT. Review the photographed palm replacement at street level, preserve the wet mirror and Retro checks and rebuild with the approved changes. Keep the fresh production replay, sightline, 200 mph drive, soak and device checks open. Do not widen the survey based on isolated studies alone.
+
+### 1 January 2027, 17:59 Pacific • 37 Harbor palms
+
+Compared the [road approaches](workshop/harbor-palms.jpg) and [curb views](workshop/palm-curb.jpg) at golden hour, noon and night. The original upper rows show a dark square bed and flat, wide shaft at Cometa. The lower rows use a smaller radial bed, flared root and shared shaft vertices. These are fixed street lighting studies. Their comparison includes the previous motel walls on both sides. Golden hour and noon stayed at 14 draws, night at 13, with ten programs. The noon rings are still too regular and the golden trunk picks up a floor band near the roofline.
+
+Compared the actual integrated source to 1ca40ef82 with city-v2-palms. All 37 ordinary Ultra trunks retained their crowns and all 222 shaft reflection panels. Removing panel bits failed on tile -53049. The six survey cells use 3,885 fewer upload bytes and 518 more triangles. All seven Retro cells, including the boundary control, matched byte for byte. The closed Ultra control also matched. The six-tile cost test with the original source, warm-up and Retro budget passed. It measured 3,324,633 B and 59,515 triangles for Ultra. Retro with plates stayed at 806,352 B and 15,304 triangles. Peak idle CPU interval was 26.301 ms in that fixture. This is separate from game frame times.
+
+NEXT. Inspect the bark projection repair under the same studio lights, then check the new production build. Complete the film. Keep game capture, physical speed, the rest of the streets and the larger second brief open.

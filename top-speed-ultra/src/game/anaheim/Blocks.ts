@@ -1,4 +1,5 @@
 import { inHarbor,harborApproach } from './city-v2/HarborZone';
+import { harborTiles } from './HarborCorners';
 import { harborBuilding, harborParts } from './city-v2/HarborLoader';
 import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
@@ -281,35 +282,66 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   }
 }
 
+// Round out the root flare and trunk with shared corners. Skin 2 already
+// carries a palm's fibrous grain; no kerb joint coordinates on the bark.
+function harborPalm(b:Batch,x:number,z:number,cx:number,cz:number,h:number,seed:number,resort:boolean) {
+  const n=6, bed=[x,-.019,z], soil=[.15], fan:number[]=[];
+  const radius=[.34,.22,.17], height=[-.06,.26,h], toneScale=[.45,1,.74];
+  const shaft=new Array<number>(9*n), shade=new Array<number>(3*n), faces:number[]=[];
+  for(let i=0;i<n;i++) {
+    const a=seed-2*Math.PI*i/n, u=Math.cos(a), v=Math.sin(a);
+    bed.push(x+.68*u,-.034,z+.68*v);
+    soil.push(.86+.08*v);
+    const j=(i+1)%n, tone=.94+.12*u+.06*v;
+    fan.push(0,1+i,1+j);
+    for(let level=0;level<3;level++) {
+      const r=radius[level], p=level*n+i, q=level*n+j;
+      shaft[3*p]=(level===2?cx:x)+r*u;
+      shaft[3*p+1]=height[level];
+      shaft[3*p+2]=(level===2?cz:z)+r*v;
+      shade[p]=tone*toneScale[level];
+      if(level<2)faces.push(p,q,q+n,p,q+n,p+n);
+    }
+  }
+  b.patch(0xa38a6b,fan,bed,soil);
+  b.skin=2;
+  b.patch(0xb89c7d,faces,shaft,shade);
+  b.palmShaft(n,resort);
+}
+
 export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false,spread=1) {
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
   const lean=0.31+0.12*v, cx=x+lean*u, cz=z+lean*v;
-  const bed=(y:number,r:number) => [
-    x+r*u,y,z+r*v, x+r*v,y,z-r*u, x-r*u,y,z-r*v, x-r*v,y,z+r*u,
-  ];
-  b.quad(0x938676,...bed(-0.037,0.96));
-  b.quad(0x574639,...bed(-0.024,0.8));
-  // Keep the apparent width of the shaft with three broader faces.
-  const ring=(px:number,y:number,pz:number,r:number) => [0,1,2].map(i=>{
-    const a=seed-i*2*Math.PI/3;
-    return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
-  });
-  // (by day the leaf cards of Planting.ts stand in for a street palm; the giant ones, spread > 1, stay as they are)
   const card=spread===1;
-  if (card) { b.plants.push(PALM,cx,0,cz,h+0.1,1+((seed*0.618)%1+1)%1); b.skin=2; }
-  const foot=ring(x,-0.1,z,0.47*spread), waist=ring(x,1.1,z,0.31*spread), crown=ring(cx,h,cz,0.22*spread);
-  for (let i=0;i<3;i++) {
-    const j=(i+1)%3;
-    b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
-    b.tone(0.54,0.68,1.16,0.94);
-    b.rings(-0.1,1.1);
-    if (resort) b.uplight(66,29);
-    b.quad(spread>1 ? 0x261c20 : seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
-    b.tone(0.86,1.10,0.76,0.59);
-    b.rings(1.1,h);
-    if (resort) b.uplight(29,1);
+  if(card)b.plants.push(PALM,cx,0,cz,h+0.1,1+((seed*0.618)%1+1)%1);
+  if(card && b.harborDetail && harborBuilding && inHarbor(x,z) && harborTiles.has(key(x,z))) {
+    harborPalm(b,x,z,cx,cz,h,seed,resort);
+  } else {
+    const bed=(y:number,r:number) => [
+      x+r*u,y,z+r*v, x+r*v,y,z-r*u, x-r*u,y,z-r*v, x-r*v,y,z+r*u,
+    ];
+    b.quad(0x938676,...bed(-0.037,0.96));
+    b.quad(0x574639,...bed(-0.024,0.8));
+    // Keep the apparent width of the shaft with three broader faces.
+    const ring=(px:number,y:number,pz:number,r:number) => [0,1,2].map(i=>{
+      const a=seed-i*2*Math.PI/3;
+      return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
+    });
+    if (card) b.skin=2;
+    const foot=ring(x,-0.1,z,0.47*spread), waist=ring(x,1.1,z,0.31*spread), crown=ring(cx,h,cz,0.22*spread);
+    for (let i=0;i<3;i++) {
+      const j=(i+1)%3;
+      b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
+      b.tone(0.54,0.68,1.16,0.94);
+      b.rings(-0.1,1.1);
+      if (resort) b.uplight(66,29);
+      b.quad(spread>1 ? 0x261c20 : seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+      b.tone(0.86,1.10,0.76,0.59);
+      b.rings(1.1,h);
+      if (resort) b.uplight(29,1);
+    }
   }
   if (card) b.skin=1;
   // (neon pass 3, review repair) Eight drooping fronds and three upright spears share a hub. Each frond is a folded

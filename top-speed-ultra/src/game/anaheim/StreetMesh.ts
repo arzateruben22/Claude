@@ -1,7 +1,7 @@
 import { STREETS_CLOSED } from '../streets-open';
 import { HARBOR_BAYS, HARBOR_ROOMS, HARBOR_FINISH, HARBOR_GLINT } from './city-v2/HarborSurface';
 import type { HarborJob } from './city-v2/HarborAhead';
-import { rememberPanels } from './city-v2/PanelOrder';
+import { panelMask, rememberPanels } from './city-v2/PanelOrder';
 import { HARBOR_SHADE, HARBOR_CONTACT } from './city-v2/HarborShade';
 import { harborBuilding } from './city-v2/HarborLoader';
 import { HARBOR_GATE, HARBOR_PAVING } from './city-v2/HarborPaving';
@@ -317,6 +317,18 @@ export class Batch {
       const scale=i===0 ? a : i===1 ? b : i===2 ? c : d;
       for (let k=0;k<3;k++) this.rgb[first+3*i+k]*=scale;
     }
+  }
+  // A shared shaft has two stacked quads per side. Keep the upper
+  // face in the wet mirror. The flare is below Shine's 30 cm cut.
+  private palmPanels?:number[];
+  palmShaft(n:number,lit:boolean) {
+    const panels=this.palmPanels??=[], limit=this.indices.length/3;
+    for(let t=limit-4*n+2;t<limit;t+=4)panels.push(t);
+    if(!lit)return;
+    const end=this.light.length;
+    this.light.fill(66,end-3*n,end-2*n);
+    this.light.fill(29,end-2*n,end-n);
+    this.light.fill(1,end-n);
   }
   // Landscape uplights fall away along the shaft. Use the existing four
   // corners per side so the palm does not acquire another draw or buffer.
@@ -713,6 +725,11 @@ export class Batch {
     geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
     if(idle)yield;
     if(this.harborPanels || compact)yield* shareRoad(geo,this.fine,compact,idle);
+    if(this.palmPanels) {
+      if(!panelMask.has(geo))rememberPanels(geo);
+      const mask=panelMask.get(geo)!;
+      for(const t of this.palmPanels)mask[t>>>3]|=1<<(t&7);
+    }
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
     if(this.surveyed) mesh.userData.harborDetail=this.harborDetail;
