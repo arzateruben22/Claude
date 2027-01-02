@@ -508,3 +508,7 @@ Connected Vega & Vinnie's existing captions and speech bubbles to guest, staff a
 The separate venue build, motion TypeScript checker, headless live venue capture and isolated production49 build were still running at this checkpoint. No phone or live-room result is inferred from the simulated pair.
 
 NEXT. Inspect the live venue and build logs in tests/out/motion/live49 and the production49 result. Rerun the current recorder against the standalone build. The first capture selected only speakers with an existing bubble. The recorder now also checks live talk icons. Then measure actual full crowd cost against the original. Remaining scene and review gaps are listed in [integration](INTEGRATION.md) and [tests](TESTS.md).
+
+### 2 January 2027, 01:00 Pacific • checked conversation types
+
+All 32 changed on-foot sources and both studio sources passed the separate motion type checker after Git access was available. NEXT. Collect the venue, browser and production49 results as above.

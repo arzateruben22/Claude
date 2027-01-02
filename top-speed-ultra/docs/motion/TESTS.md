@@ -180,3 +180,5 @@ Run `node tests/motion-conversation.mjs` and repeat with `--break`. The normal r
 All 22 original `onfoot-social` cases passed. `motion-talk` passed at all three rates and `motion-wave` passed eight gestures on each of seven regulars, including the separate interruption checks. Results apply to the Part 3 rigs. Part 4 has its own Chad.
 
 The [run record](review/speech/venue-checks.txt) includes `motion-rate`, `motion-blend` and `motion-clap`. All three passed. Among 549 transitions the largest first-frame angle was 7.44 degrees at the right forearm. Standing at matched sample times showed at most 0.0877 mm of position difference and 0.3119 degrees of rotation difference.
+
+The [34-file motion type check](review/speech/venue-types.txt) at ba8eb9e6d returned zero diagnostics. The isolated game build and browser capture are separate.
