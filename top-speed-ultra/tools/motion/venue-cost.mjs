@@ -1,4 +1,6 @@
 // node tools/motion/venue-cost.mjs [label] [original folder] [revised folder]
+// Set MOTION_TRACE=1 for a separate diagnostic pass. V8 tracing can slow
+// down simulation. Do not substitute these timings for the untraced tests.
 // Use Lot 57's own animation timer and camera. Build both the game and the
 // standalone Lot 57 page in each folder before running. Software rendering
 // cannot measure the device's GPU memory or the iPhone's actual frame rate.
@@ -43,20 +45,49 @@ for(const root of [base,revised]){
       return {camera:o.camera(),clock:o.clock()};
     });
     console.log(run.site,run.entry);
+    const trace=process.env.MOTION_TRACE==='1';
+    const packets=[];
+    const session=trace?await page.context().newCDPSession(page):null;
+    if(session){
+      session.on('Tracing.dataCollected',({value})=>{
+        for (const {pid,tid,name,ts,dur,tdur} of value) {
+          if(name.startsWith('lot-') || dur>=500)
+            packets.push({pid,tid,name,ts,dur,tdur});
+        }
+      });
+      await session.send('Tracing.start',{categories:'blink.user_timing,v8,devtools.timeline,disabled-by-default-v8.gc'});
+    }
     for(let batch=0;batch<9;batch++){
-      run.rows.push(...await page.evaluate(()=>{
+      run.rows.push(...await page.evaluate(({trace,batch})=>{
         const o=window.__onfoot, rows=[];
         for(let i=0;i<10;i++){
+          if(trace)performance.mark('lot-start-'+(10*batch+i+1));
           o.stepFrames(1,1/30,null,2);
+          if(trace)performance.mark('lot-end-'+(10*batch+i+1));
           const {bodies,npcCalls,drawCalls,triangles,workers,workerErrors,crowdMs,crowdParts,quality}=o.stats();
           const {anim,animN,post,postN}=crowdParts;
           rows.push({bodies,npcCalls,drawCalls,triangles,workers,workerErrors,crowdMs,anim,animN,post,postN,quality});
         }
         return rows;
-      }));
+      },{trace,batch}));
       save();
       console.log(run.rows.length,run.rows.at(-1).anim,'ms',run.rows.at(-1).bodies,'bodies');
       assert.deepEqual(run.errors,[]);
+    }
+    if(session){
+      const ended=new Promise(resolve=>session.once('Tracing.tracingComplete',resolve));
+      await session.send('Tracing.end');
+      await ended;
+      const marks=new Map(packets.filter(e=>e.name.startsWith('lot-')).map(e=>[e.name,e]));
+      const summary=run.rows.map(({anim,animN,crowdMs},i)=>{
+        const {pid,tid,ts}=marks.get('lot-start-'+(i+1)),end=marks.get('lot-end-'+(i+1)).ts;
+        const events=packets.filter(e=>e.pid===pid && e.tid===tid && e.ts>=ts && e.ts+e.dur<=end)
+          .map(({name,ts:at,dur,tdur})=>({name,offset:(at-ts)/1000,ms:dur/1000,cpu:tdur==null?null:tdur/1000}))
+          .sort((a,b)=>b.ms-a.ms);
+        return {step:i+1,anim,animN,crowdMs,frame:(end-ts)/1000,events};
+      });
+      writeFileSync(out+(root===base?'/before':'/after')+'-events.json',JSON.stringify(summary,null,2)+'\n');
+      assert.equal(marks.size,180);
     }
     run.heap=await page.evaluate(()=>{globalThis.gc();return performance.memory.usedJSHeapSize});
     await page.screenshot({path:out+(root===base?'/before.png':'/after.png')});

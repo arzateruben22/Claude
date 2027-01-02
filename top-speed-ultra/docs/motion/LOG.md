@@ -550,3 +550,9 @@ NEXT. Repeat on the same binaries once the other renderers exit. The unchanged v
 [The second paired run](TESTS.md#repeat-without-concurrent-street-rendering) passed the build hash, seed, entry and error checks. I reviewed the screenshots and the peak timings. The median overhead was 0.30 ms. The mean missed again at +2.826 ms. Six bodies were in view at the revised peak, step 68. This sample retained all frames.
 
 NEXT. Trace animation in Lot 57 around steps 60 through 76 on the same route and compare the two binaries. Establish how much time is spent in pose evaluation, in browser pauses and in the rest of the crowd update. Check on a physical phone. The wider gesture, turn, interaction, audio sync, cast comparison and integration reviews are still open.
+
+## 2 January, 02:33 Pacific. Crowd timing trace
+
+The [instrumented replay](TESTS.md#lot-57-timing-trace) did not reproduce the earlier spike. There was no captured garbage collection or deoptimization in the revised frames 60 through 76. Its largest animation sample over the whole run was 16 ms. The traced mean difference was still +1.442 ms. I left both untraced misses in the record.
+
+NEXT. Measure the animator per person with a CPU profiler on device. Use the same six nearby bodies and step sequence. Retain the 0.5 ms limit. Check the remaining gestures, transitions and cast appearances separately.

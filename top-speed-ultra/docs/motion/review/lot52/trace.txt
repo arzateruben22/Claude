@@ -1,0 +1,24 @@
+Lot 57, Saturday 21:00, Low, 667 x 375 touch Chromium, software rendering.
+90 steps at 30 Hz per build with matching seed and camera. The venue
+clock reports timings under browser tracing with other tasks running. No page or worker errors.
+The revised build includes the stool adjustment and neutral pose cache. No claim
+of device memory or real-time performance. Only a few bodies were active.
+Each row below gives mean, median, p95, max. Times are milliseconds.
+                       Frozen                          Revised
+anim          1.13    0.50    4.90   13.10    2.57    1.00   10.20   16.00
+animN         5.33    5.00    6.00    6.00    5.36    5.00    6.00    6.00
+post          0.02    0.00    0.10    0.80    0.08    0.00    0.10    3.90
+postN         0.03    0.00    0.00    1.00    0.03    0.00    0.00    1.00
+crowdMs      92.32    1.00    9.70 8129.50   94.77    2.75   21.70 8021.40
+bodies        5.34    5.00    6.00    6.00    5.37    5.00    6.00    6.00
+drawCalls   102.34  102.00  103.00  103.00  102.37  102.00  103.00  103.00
+npcCalls     15.34   15.00   16.00   16.00   15.37   15.00   16.00   16.00
+triangles  139259.29 138607.00 142193.00 142193.00 139330.58 138607.00 142193.00 142193.00
+Mean anim difference in ms 1.442
+Median anim difference in ms 0.5
+heap 129877730 132018852 2141122 bytes
+bytes 28157986 28201534 43548 bytes
+gzip 17077814 17094603 16789 bytes
+Heap is the value after forced collection and excludes native and GPU allocations.
+Built with neutral pose cache 28201534 bytes, 43548 more than baseline
+Game SHA-256 26b32cdf99f99ccb4aed3b8200597d5ebb76fdbee337ce40c4f0f3ea53977b00
