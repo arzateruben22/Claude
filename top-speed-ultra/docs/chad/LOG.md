@@ -695,3 +695,24 @@ Five remaining distractions in order are the grouped front waves, smooth ear rim
 The face and injected-fault checks, twelve silhouettes, complexion, bend, outfits, fallback, cost, GLB export and fresh import, touch viewer and isolated game build passed. Ultra uses 44,998 triangles and four draws on reimport. No new texture is loaded for the neck. The packaged five WebPs were byte identical. The model stays opt-in.
 
 NEXT. Validate the current turn on a physical phone under venue lighting before release. This pass does not certify device memory, frame pacing or all game locations.
+
+## Jan 1, 23:30 PT · Portrait 57
+
+[The profile, both versions of the rooftop portrait, film, venue cameras and checks](review/face-57/README.md). Compared with 104e75e01 and the owner's earlier side view. Kept the late rooftop drawing as the likeness reference. All changes to the character are confined to Chad.
+
+The first passes replaced the ear folds and the texture along the temples and throat. The new nape initially produced an angular bump. A continuous curve fixed the bump and a higher jacket back caught the shirt. Strong light revealed a diagonal join under the ear. Matching normals and shading over a wider area softened it. I then rotated the ends of the hair back towards the temples. The high camera exposed two isolated patches on top. The last pass brought those locks up through the crown and moved their ends into the neighbouring sweep.
+
+1. Still Chad? Yes. He keeps the dark sweep over the right brow, heavy brows, blue eyes, stubble, slight smile and black frames.
+2. First impression? A stylised adult man. The earlier doll-like step under the ear is gone in profile.
+3. Part line? Visible on his left, particularly from above. Two overlapping locks interrupt it.
+4. Stubble? Individual hairs show at the cheek and sideburn. They blend to a continuous shadow under the jaw in Retro.
+5. Body with the face covered? The throat sits more naturally between the shoulders. The new collar fits the base of the neck. His stance and limb proportions are unchanged.
+6. Face with the body covered? The two profiles look human to me. The ear has a rim, recessed bowl and inner folds. The graphic lighting still simplifies the surfaces.
+7. Suit weight? The jacket now rises over the back of the shirt band. The open points remain stiff.
+8. Motion? All 204 film frames were checked on contact sheets along with larger views of the profiles, blinks and glasses switch. I see no new jump in the hair or neck. The close-up covers a turn. The 704 sampled suit poses are separate numerical checks.
+
+Five remaining distractions are the grouped curls in profile, interruptions in the part, the glasses arm almost disappearing behind the ear, a faint seam under strong light and the rigid shirt points.
+
+The isolated game build and package checks passed with the existing large chunk warning. The first temporary overhead probe timed out waiting for a control in the wrong camera mode. The saved capture uses the appropriate control for each lens. Repeated front, side and overhead PNGs matched. The face, body, silhouette, complexion, skinning, wardrobe, fallback, cost, fresh GLB import and touch viewer checks passed. A standalone storefront check with a warm cache passed at noon, sunset and night on both settings. The Ultra night shot still loses dark hair detail. The 22 archive members were verified against the sources. Chad remains opt-in.
+
+NEXT. Check cold entry, frame time and memory on an iPhone, live car exits and returns, other venues and the combined build. Keep activation with the owner.

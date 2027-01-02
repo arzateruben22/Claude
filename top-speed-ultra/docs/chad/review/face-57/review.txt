@@ -1,0 +1,113 @@
+Studio lighting and tooling
+New head 3594432 bytes
+side
+three-quarter
+straight
+acetate
+src/onfoot/chad/actor.ts
+src/onfoot/chad/mesh.ts
+src/onfoot/chad/body.ts
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+tools/chad/terrace.ts
+tools/chad/clothInk.ts
+tools/chad/faceInk.ts
+0 diagnostics
+
+Touch viewer
+New head 3594442 bytes
+portrait Chad study · 42,778 triangles
+frames Chad study · 44,954 triangles
+landscape Chad study · 42,778 triangles
+studio Chad study · 42,778 triangles
+ink Chad study · 42,778 triangles
+expression Chad study · 42,778 triangles
+mouth Chad study · 42,778 triangles
+full Chad study · 42,778 triangles
+portrait 390 by 844 overflow 0
+frames 390 by 844 overflow 0
+landscape 667 by 375 overflow 0
+studio 667 by 375 overflow 0
+ink 667 by 375 overflow 0
+expression 667 by 375 overflow 0
+mouth 667 by 375 overflow 0
+full 667 by 375 overflow 0
+
+Portraits
+New head 3594432 bytes
+ink
+ink-frames
+rooftop
+rooftop-frames
+designer
+no-frames
+chad
+clear
+eyes
+front
+profile
+laugh
+
+Rooftop pair and targeted TypeScript checks
+New head 3594432 bytes
+cover
+cover-frames
+src/onfoot/chad/actor.ts
+src/onfoot/chad/mesh.ts
+src/onfoot/chad/body.ts
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+tools/chad/terrace.ts
+tools/chad/clothInk.ts
+tools/chad/faceInk.ts
+0 diagnostics
+
+Turn and FFprobe
+New head 3594432 bytes
+retro
+ultra
+Bare 0
+Bare 12
+Bare 24
+Bare 36
+Bare 48
+Bare 60
+Bare 72
+Bare 84
+Bare 96
+Bare 108
+Bare 120
+Bare 132
+Bare 144
+Glasses 156
+Glasses 168
+Glasses 180
+Glasses 192
+204 frames at 24 fps
+codec_name=h264
+width=600
+height=720
+r_frame_rate=24/1
+duration=8.500000
+nb_read_frames=204
+
+Fresh GLB import and injected texture faults
+{"tier":"Chad__ultra","calls":4,"triangles":44954,"atlases":1,"textured":2,"width":2048,"duplicate":{"atlases":2,"textured":2,"width":2048},"missing":{"atlases":1,"textured":1,"width":2048}}
+{"tier":"Chad__retro","calls":2,"triangles":14238,"atlases":1,"textured":2,"width":1024}
+{"tier":"Chad__mid","calls":2,"triangles":10526,"atlases":1,"textured":2,"width":1024}
+{"tier":"Chad__far","calls":1,"triangles":2496,"atlases":1,"textured":1,"width":1024}
+PASS four neutral GLB scenes, shared decoded skin textures, triangle and draw limits
+
+Chad-3D.zip 22 members verified 27469955 e7c37b3ee7f6064ed230fee7ab8e590fc26fe5c9d3edb593331e163af57c2ffa

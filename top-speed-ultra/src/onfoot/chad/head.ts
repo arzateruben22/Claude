@@ -59,14 +59,14 @@ function ear(s:Surface,sd:number,q:Level) {
   const n=budget(q,32,18,14,6), m=budget(q,18,11,10,4);
   // Inner z, y, relief and outer z, y, relief in mm, before the ear splays.
   const stations=[
-    [ 8,-1, 7,  14,-1, 2], [ 7, 4, 6,  15, 7, 5],
-    [ 5, 6, 4,  13,16, 6], [ 2, 8, 4,   8,24, 7],
-    [-1, 9, 5,   0,28, 8], [-5, 9, 6, -9,26, 7],
-    [-8, 8, 7, -15,20, 7], [-9, 5, 7, -16,11, 7],
-    [-8,-1, 7, -15, 0, 6], [-6,-6, 7, -13,-10,5],
-    [-4,-9, 6,  -9,-17,4], [ 0,-11,6,  -5,-23.2,3],
-    [ 3,-11,6,   1,-25.9,2.2], [ 6,-10,4,   7,-23.6,2.6],
-    [ 7,-8, 3,  12,-18,2], [ 8,-5, 8,  13,-9, 2]
+    [ 9,-1, 7,  13,-1, 2], [ 9, 4, 6,  15, 7, 5],
+    [ 6, 8, 4,  14,16, 6], [ 2,10, 5,   9,23, 7],
+    [-2,10, 5,   1,27.6,8],[-6, 8, 6, -9,26, 7],
+    [-8, 6, 7, -15,19, 7], [-9, 2, 7, -16,10, 7],
+    [-8,-2, 7, -15, 0, 6], [-7,-6, 7, -12,-10,5],
+    [-4,-9, 6,  -8,-17,4], [-1,-10,7,  -4.5,-23,3],
+    [ 2,-9, 6,   2,-25.1,2.2], [ 5,-10,4,   8,-22.6,2.6],
+    [ 6,-8, 4,  11,-17,2], [ 8,-5, 6,  13,-9, 2]
   ];
   const columns=Array.from({length:n},(_,i)=>{
     const a=i*16/n,k=Math.floor(a),t=a-k;
@@ -75,16 +75,16 @@ function ear(s:Surface,sd:number,q:Level) {
       const C=stations[(k+1)%16][col],D=stations[(k+2)%16][col];
       return B+.5*t*((C-A)+t*((2*A-5*B+4*C-D)+t*(3*(B-C)+D-A)));
     };
-    const lobe=step(-7,-22,at(4)),roll=step(1,13,at(4)-.83*at(3));
+    const lobe=step(-7,-22,at(4)),roll=step(1,12,at(4)-.86*at(3));
     const lip=at(2),helix=at(5);
-    // Relative radius, relief, ambient occlusion. Spend more rings on
-    // the visible ridges than the return to the temporal bone.
+    // The contour is denser along the thin inner lip and outer roll.
+    // Each band holds the fractional radius, elevation and local shade.
     const bands=[
-      [0,2.1,.9],[.22,2.25,.82],[.46,2.53,.57],[.68,2.85,.38],
-      [.82,3.73,.34],[.94,.73*lip+1,.15],[1,lip+.23,.076],
-      [1.16,.76*lip+1,.135],[1.33,3.91,.38],[1.57,3.59,.44],
-      [1.71,helix+.36,.12],[1.85,helix+1.22,-.009],[1.96,helix,.022],
-      [2,1,.07],[1.88,-2,.14],[1.7,-4,.2],[1.4,-6,.24],[.8,-8,.25],[0,-9,.25]
+      [0,2.68,.597],[.29,2.68,.554],[.54,2.85,.445],[.75,3.37,.37],
+      [.91,.71*lip+.8,.17],[1,lip+.15,.052],[1.13,.86*lip+.91,.081],
+      [1.24,4.32,.24],[1.4,3.57,.39],[1.58,3.51,.51],
+      [1.71,helix+.21,.16],[1.83,helix+1.03,.012],[1.95,helix,.022],
+      [2,1,.06],[1.88,-2,.14],[1.7,-4,.2],[1.4,-6,.24],[.8,-8,.25],[0,-9,.25]
     ];
     return (v:number)=>{
       const j=Math.min(17,Math.floor(18*v)),f=18*v-j;
@@ -92,21 +92,31 @@ function ear(s:Surface,sd:number,q:Level) {
       const r=mix(0),inner=Math.min(1,r),outer=Math.max(0,r-1);
       const z=3*(1-inner)+at(0)*(inner-outer)+at(3)*outer;
       const y=-2*(1-inner)+at(1)*(inner-outer)+at(4)*outer;
-      const face=step(.76,.68,v),bump=face*step(.34,.44,v);
-      const smooth=bump*(1-roll);
-      const fork=(g(z+6.6-.15*(y-9),2.76)*g(y-14,7.99)
-        +.81*g(y-10.1+.73*z,1.71)*g(z+.2,5.3))*face;
-      const tragus=g(z-8.3,2.83)*g(y+2.51,3.79)*face;
-      const crus=g(y-3+.52*z,2.19)*g(z-4,4.1)*face;
-      const x=mix(1)*(1-smooth)+(6.83-2.49*lobe-3.16*sq(r-1.34))*smooth+2.09*fork+2.41*crus+2.32*tragus;
-      const attach=step(6,14,z)*step(12,1,y)+step(-14,-26,y)*.51;
-      const root=step(1.1,1.9,r)*step(.81,.68,v);
-      const notch=g(y+7,2.6)*g(z-7.6,3.78)*face;
-      const sulcus=g(y-15+.65*z,2.48)*g(z-1,6)*face;
-      const shadow=mix(2)*(1-smooth)+.082*smooth-.16*fork-.181*crus-.079*tragus+.16*notch+.035*attach+.21*sulcus;
-      // Tuck the base of the lobe into the side of the jaw.
+      const face=step(.76,.68,v),smooth=face*step(.33,.44,v)*(1-roll);
+      // The lower and upper branches diverge around the triangular fossa.
+      // Keep the intervening valley visible as the head turns.
+      const branch=g(y-10.29-.43*z+.17*sd,2.33)*g(z,8.9)*face;
+      const fork=g(z+8.25-.29*(y-8),2.34)*g(y-13.11,7.36)*face;
+      const hollow=g(z+.56,5.29)*g(y-15.7-.26*z,2.94)*face;
+      // The root of the helix splits the concha and tucks behind
+      // the tragus. A separate rise under the canal turns into the lobe.
+      const root=g(y-1.56-.37*z,2.07)*g(z-4.43,6.19)*face;
+      const canal=g(y+2.8,3.58)*g(z-3.41,4.31)*face;
+      const tragus=g(z-8.13,2.54)*g(y+2.13,3.37)*face;
+      const lower=g(z+.21,2.84)*g(y+8.79,2.92)*face;
+      const notch=g(y+6.31,2.86)*g(z-5.33,2.96)*face;
+      const attach=step(6,14,z)*step(12,1,y)+step(-15,-26,y)*.38;
+      const join=step(1.1,1.9,r)*step(.81,.68,v);
       const heel=step(-17,-26,y)*step(1.5,1.99,r);
-      return {x:73.37+x-.94*sulcus-4.4*attach*root-1.54*notch-1.61*heel,y:91+.973*y+sd*.49,z:-4.85+1.06*z-.147*y,shadow};
+      const x=mix(1)*(1-smooth)+(6.83-2.49*lobe-3.16*sq(r-1.34))*smooth
+        +3.91*fork+2.74*branch-1.46*hollow+3.49*root+2.92*tragus+1.07*lower
+        -1.21*notch+.053*canal-4.4*attach*join-1.47*heel;
+      const shadow=mix(2)*(1-smooth)+.071*smooth-.234*fork-.183*branch+.32*hollow
+        -.219*root-.071*tragus-.046*lower+.224*notch+.138*canal+.035*attach;
+      const flush=face*(.53*g(y+6,14)+.48*g(r-1.84,.17));
+      // Leave enough tissue between the canal floor and the skull.
+      const floor=face*step(2.97,6.9,z)*g(y+5,4.51);
+      return {x:73.37+x+floor,y:91+.974*y+sd*.49,z:-4.85+1.06*z-.146*y,shadow,flush};
     };
   });
   const section=(u:number,v:number)=>columns[Math.round(u*n)%n](v);
@@ -114,8 +124,8 @@ function ear(s:Surface,sd:number,q:Level) {
     const {x,y,z}=section(u,v);
     return [sd*x,y,z];
   },(u,v)=>{
-    const d=Math.min(.93,Math.max(-.14,section(u,v).shadow));
-    return (Math.round(218-154*d)<<16)+(Math.round(141-127*d)<<8)+Math.round(105-98*d);
+    const {shadow,flush}=section(u,v),d=Math.min(.93,Math.max(-.14,shadow));
+    return (Math.round(220-153*d+4*flush)<<16)+(Math.round(146-127*d-7*flush)<<8)+Math.round(111-98*d-6*flush);
   },sd<0);
 }
 function features(s:Surface,sd:number,q:Level) {

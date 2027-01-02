@@ -24,10 +24,10 @@ The review builds are isolated from the release. Real iPhone thermal limits, col
 
 The owner supplied two rooftop illustrations as the latest art direction. OpenAI image generation was used for the separately delivered concept portrait edits. Those images are outside the game and Git source tree. The wave curves, original frames, hinge forms, joints and face controls in the game are authored geometry. No scan, external asset library or celebrity likeness was used. Local FFmpeg with libx264 encodes review films only. FFmpeg's configured GPL components and x264 are not distributed as part of the game.
 
-The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-56/designer.png.
+The third-person car study reuses the project's Rossini, its door rig and the same articulated driver as the preview. The floor, contact textures and backdrop are original procedural geometry in tools/chad/sequence.ts. There is no soundtrack. The wardrobe colours come from OC Ultra's own resolved garment data. The small opt-in menu image is an ImageMagick WebP encoding of the 3D close-up already in review/face-57/designer.png.
 
 ```sh
-magick docs/chad/review/face-56/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
+magick docs/chad/review/face-57/designer.png -resize '320x400^' -gravity north -extent 320x400 -quality 94 public/od-chad/card.webp
 ```
 
 For a scale comparison only, see the [FAA Human Factors Design Standard, 2016, Exhibit 5.12.3.2.1](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf#page=539). The cited figures are aggregate adult measurements. No photographs, individual likenesses, model data, charts or PDF pages are redistributed. The descriptive age and sex ranges in a reference population do not set a costume size or define attractiveness.
@@ -47,3 +47,7 @@ Portrait 55 uses the owner's rooftop drawings for likeness and the supplied phon
 ## Portrait 56
 
 The owner's illustrated portraits and profile screenshot guided the proportions. The cheek, jaw, ear, eye, hair and throat shapes are original geometry. The skin, throat, iris, stubble and hair channels are generated in tools/chad/bake.py. No reference pixels were projected onto the character. The rooftop cover uses the existing original terrace, with a new eye reflection and a softer key shadow rendered from the sculpt. The studio turn uses the existing facial and joint controls, with original curves for gaze, head motion and blinks. The four-scene check uses the project's existing Three.js GLTFLoader. The review ZIP includes the Three.js license. No new external assets, models, dependencies or audio were added.
+
+## Portrait 57
+
+This revision uses the same original parameterized character, the owner's drawing for visual guidance, and the existing procedural atlas generator. The ear contours, haircut, neck and shirt stand come from the TypeScript master. No extra image was mapped to the head. The turn, studio overheads and oblique views are renders of that mesh. The roof scene uses the existing studio artwork. Venue tests use the project's own standalone scene. ImageMagick assembles the comparison sheets and FFmpeg encodes the silent studio turn. The viewer includes the Three.js MIT license in the download. No new third-party asset, tool or dependency was added.

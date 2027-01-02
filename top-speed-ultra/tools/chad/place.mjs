@@ -1,6 +1,6 @@
 // Standalone game venues, their own renderer, lights and time controls.
-// node tools/chad/place.mjs dist/sportsbar/sportsbar.html [ultra|retro] [quality] [--warm]
-// node tools/chad/place.mjs dist/onfoot/index.html [ultra|retro] [quality] [--warm]
+// node tools/chad/place.mjs dist/sportsbar/sportsbar.html [ultra|retro] [quality] [--warm] [--detail]
+// node tools/chad/place.mjs dist/onfoot/index.html [ultra|retro] [quality] [--warm] [--detail]
 import {chromium} from 'playwright';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 const [file='dist/sportsbar/sportsbar.html',tier='ultra',quality=tier==='ultra'?'high':'low']=process.argv.slice(2);
 const bar=basename(file)==='sportsbar.html',warm=process.argv.includes('--warm');
 assert(['retro','ultra'].includes(tier));
-const out=resolve('tests/out/chad/place',bar?'vv':'lot57',tier+(warm?'-warm':''));
+const detail=process.argv.includes('--detail');
+const out=resolve(detail?'tests/out/chad/place-detail':'tests/out/chad/place',bar?'vv':'lot57',tier+(warm?'-warm':''));
 mkdirSync(out,{recursive:true});
 // A loopback origin keeps multi-megabyte texture reads off the browser's
 // test protocol. The driver's own preflight, timeout and fallback still run.
@@ -118,7 +119,7 @@ try{
   await page.addStyleTag({content:'body > *:not(canvas):not(:has(canvas)) {visibility:hidden!important}'});
   const records=[];
   for(const [name,hour] of [['noon',12],['sunset',16.75],['night',22]]){
-    const status=await page.evaluate(([bar,hour])=>{
+    const status=await page.evaluate(([bar,hour,detail])=>{
       const o=window.__onfoot;
       o.camera(null);
       // The first indoor camera crossed the queue at the high tables. Use
@@ -129,7 +130,8 @@ try{
       if(bar)o.gaitSample({x:0,y:0},96,3);
       else o.sim(1.5);
       const p=o.pos(),a=(p.heading??p.yaw??0)+202*Math.PI/180,y=p.y??0;
-      o.camera([p.x-Math.sin(a)*3.25,y+1.35,p.z-Math.cos(a)*3.25,p.x,y+.97,p.z]);
+      if(detail)o.camera([p.x-Math.sin(a)*.62,y+1.751,p.z-Math.cos(a)*.62,p.x,y+1.731,p.z]);
+      else o.camera([p.x-Math.sin(a)*3.25,y+1.35,p.z-Math.cos(a)*3.25,p.x,y+.97,p.z]);
       o.render();
       const first=window.__actor().contacts;
       o.render();
@@ -138,7 +140,7 @@ try{
       const feet=joints?['footL','footR'].map(k=>joints.j[k][1]-joints.y):[];
       return {hour,chosen:o.cast().avatar,actor:window.__actor(),feet,first,
         light:{alt:light.alt,az:light.az,daylight:light.daylight,city:light.city}};
-    },[bar,hour]);
+    },[bar,hour,detail]);
     note(name,JSON.stringify(status));records.push(status);
     writeFileSync(out+'/frames.json',JSON.stringify({quality,tier,warm,cost,records,errors},null,2));
     await page.screenshot({path:out+'/'+name+'.png'});

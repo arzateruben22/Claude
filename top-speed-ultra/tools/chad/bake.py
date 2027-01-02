@@ -188,13 +188,16 @@ partition=u-line(v)
 peak=s(-.28,-.10,v)
 # A fitted, low scissor taper. Keep dark mass above the helix and behind
 # the ear. Only the last few millimetres of the sideburn mix into stubble.
-edge=np.interp(a,[0,.18,.37,.60,.79,.90,.97,1.025,1.09,1.14,1.21,1.31,1.42,1.59,1.75,1.9,2.1,2.45,3.1416],[163,166,169,170,164,154,146,139,129,113,93,81,84,93,88,76,67,59,56]).astype('f')
+edge=np.interp(a,[0,.18,.37,.60,.79,.90,.97,1.025,1.09,1.14,1.21,1.31,1.42,1.59,1.75,1.9,2.1,2.45,3.1416],[163,166,169,170,164,154,146,139,129,113,93,81,84,93,88,79,75,74,72]).astype('f')
 border=y-edge+fleck*.27+tone*.61+.28*np.sin(27*angle)
 side=s(.95,1.23,a)
 # Leave a scissor taper behind the ear, then blend into short hair
 # at the occipital ridge where the back of the neck meets the scalp.
-back=s(1.74,2.7,a)
-fade=s(-2-side*4,5+17*side+8*back,border-2.23*back)**.8
+back=s(1.74,2.56,a)
+# Follow the projecting mastoid with a soft scissor taper. Each
+# hairline sample is displaced across, rather than along, the growth.
+border+=side*(.74*fleck+.92*tone+.32*pore)
+fade=s(-2-side*6,5+15*side+7*back,border+2.28*side-1.7*back)**.82
 fade*=1-.095*side*s(49,0,border)
 # Fine short combed strokes above the ear, laid just behind vertical at the sideburn.
 sideflow=(a*115+(.24+1.0*s(1.48,1.05,a))*y+.28*fleck+.65*tone)
@@ -212,13 +215,30 @@ shine=g(v+.064+.24*u,.39)*g(u+.18,.84)
 hair=21+2.4*tone+2*fleck+3.1*pore+6.6*strands+stream*5.3+shine*7
 clipper=side*s(162,108,y)
 hair=hair*(1-.29*clipper)+clipper*(6.5+6.1*np.sin(sideflow*3)+5*pore+5.3*np.sin(sideflow*1.7))
+# On the long side planes the comb travels back above the ear,
+# then descends with the occipital curve. Break its reflection up
+# into small groups, individual hairs and a diffuse undercoat.
+arc=a-1.41
+wavelet=y+32*arc+4.3*np.sin(4.12*arc-.023*y+.12*angle)+3.9*np.sin(2.3*arc-.047*y)+1.7*np.cos(.16*y+.39*angle)
+wavelet+=.14*fleck+.024*pore
+curve=wavelet+.82*np.cos(wavelet*.17+.87*arc)+.38*np.sin(.33*wavelet+2.2*arc)
+bristles=s(.39,.97,np.cos(5.39*curve+.63*np.sin(2.19*curve)))
+locks=s(.1,.97,np.cos(.58*curve+1.9*np.cos(.21*wavelet+.31*angle)))
+flowglint=g(arc-.49+.0052*(y-144)+.086*np.sin(.24*wavelet)+.035*streak,.43)
+blade=(11+10.9*locks+11.7*bristles+2*pore+2.1*tone
+       +flowglint*(9*locks+23.4*bristles+4*np.cos(3.46*curve)))
+comb=s(1.17,1.59,a)*s(3.02,2.43,a)*s(93,148,y)*s(224,194,y)
+comb*=.89
+hair=hair*(1-comb)+blade*comb
 hair=np.maximum(5,hair)
 hair*=.64+.36*fade
-part=g(partition+.0023*fleck+.002*tone,.016)*peak
+part=g(partition+.0023*fleck+.002*tone,.0144)*peak
 cap=sat(fade*(1-.63*part))
-paint(np.stack([hair*.87,hair*.91,hair*1.04],2),cap)
+paint(np.stack([hair*.932,hair*.924,hair*1.018],2),cap)
 rough+=cap*(27+8*strands+7*stream+5*pore-16*shine)
-relief+=cap*(16*strands+12*stream)-part*38
+relief+=cap*((16*strands+12*stream)*(1-comb)+comb*(30*bristles+21*locks-24))-part*38
+rough+=cap*comb*(8-16*bristles-11*flowglint)
+del blade,flowglint,locks,bristles,comb,curve,wavelet,arc
 # Reserve a separate island for the locks. Hold these fields until
 # the skin and short hair are finished, including the left rear scalp.
 # Stroke width varies across a lock and the sheen travels along its length.
@@ -242,8 +262,15 @@ breaks=g(length-.34-.12*np.sin(.18*cross),.16)+.56*g(length-.78,.13)
 tone=5.8+11.2*ridges+10*fibres+1.6*pore+gloss*(30*ridges+29*fibres-5)
 tone+=strand*(51*breaks+7)*(.8+.23*streak)
 tone+=wisp*(g(length-.44-.19*np.cos(.049*sweep),.28)*36+7)
-wave=image(np.stack((tone*.968,tone*.896,tone*.982+1.48),2))
-wave_finish=image(np.stack((92+58*fibres+21*ridges+24*wisp,207-23*ridges-15*fibres-24*wisp-35*strand,occl*255),2))
+# The width of a lit clump tapers in both directions. Give each
+# lock dark root occlusion and narrow highlights that split at the tips.
+silk=phase+1.85*np.cos(phase*.042+length*6.48)+.047*fleck
+grain=np.cos(silk*1.29+.32*np.sin(silk*.65))
+glint=s(.38,.99,grain)*(.51+.49*np.cos(length*10+.29*silk))
+ribbon=s(.18,.96,np.sin(.261*silk+.81*np.sin(.097*silk)+.61*np.cos(length*7.2)))
+tone=(tone*.83+glint*(34+46*gloss)+ribbon*(5.+9.*gloss))*(.72+.3*s(0,.31,length))
+wave=image(np.stack((tone*1.014,tone*.957,tone*.948+1.72),2))
+wave_finish=image(np.stack((88+48*fibres+21*ridges+21*wisp+39*glint+17*ribbon,205-21*ridges-16*fibres-21*wisp-23*strand-31*glint,occl*255),2))
 # Fade pepper and hairline wisps, using reproducible area sampling.
 hairimg=image(skin)
 dots=ImageDraw.Draw(hairimg,'RGBA')
@@ -430,36 +457,44 @@ def neck_texture():
     cs=np.cos(a)
     broad,small,fine=(v[:,:224] for v in (noise(23),noise(5),noise(1)))
     seed=np.random.default_rng(413518)
-    grain=2.85*broad+3.85*small+6.8*fine
+    grain=2.31*broad+2.83*small+6.44*fine
     # Interrupted, shallow neck folds and a shadow under each tendon.
-    cord=cs-.62+.00844*(h-1628)
-    rise=s(1540,1619,h)*s(1707,1676,h)
+    cord=cs-.538+.00963*(h-1628)
+    rise=s(1540,1617,h)*s(1714,1684,h)
     shade=(.036*g(cord,.183)-.097*g(cord+.212,.174))*rise
     shade-=.091*g(cord-.24,.12)*rise*s(.91,.64,cs)
     shade+=.065*g(cs-.91,.06)*g(h-1580,43)
-    for k,width in ((1594,31),(1617,25)):
+    # Under light the paired heads of the muscle separate at the
+    # clavicle. Their shadows run diagonally, breaking up the outline.
+    onaxis=55*np.sin(a)
+    ridge=np.abs(onaxis)-12-.286*(h-1540)
+    gate=s(1530,1565,h)*s(1672,1620,h)*s(.12,.74,cs)
+    shade+=gate*(.053*g(ridge,8)-.052*g(ridge+10,6)-.048*g(ridge-13,7))
+    shade+=.053*g(onaxis,11)*g(h-1612,9)*s(.32,.88,cs)
+    shade-=.051*g(onaxis,9)*g(h-1599,6)*s(.32,.88,cs)
+    for k,width in ((1594,27),(1617,22)):
         edge=h-k-9.6*(1-cs)-.83*np.sin(a*5+k)+.44*small
-        shade+=g(55*np.sin(a),width)*(.037*g(edge+1.04,.83)-.072*g(edge,.77))*s(.25,.75,cs)
+        shade+=g(55*np.sin(a),width)*(.019*g(edge+1.04,1.21)-.036*g(edge,.94))*s(.25,.75,cs)
     base=np.array([228,159,124],dtype='f')+grain[:,:,None]
     base+=np.stack((3.4*broad+3.4*small,-2*small,-1.4*broad),2)
     # Cooler light toward the mastoid. Continue the pepper of the
     # trimmed sideburn into the nape and the soft underside of the jaw.
-    shade-=.12*s(-.18,-.97,cs)*s(1632,1687,h)
-    jaw=s(1620,1655,h)*s(-.26,.48,cs)
-    nape=s(1663,1711,h)*s(.11,-1,cs)
+    shade-=.116*s(-.18,-.97,cs)*s(1632,1687,h)
+    jaw=s(1628,1668,h)*s(-.22,.52,cs)
+    nape=s(1663,1720,h)*s(.11,-1,cs)
     amount=sat(jaw*.39+nape*.8)*s(.1,.99,fine+.18*small)
-    shade-=.087*jaw+.35*amount
+    shade-=.063*jaw+.29*amount+.18*nape**2
     tint=base*(1+shade[:,:,None])
     im=image(tint)
     # Sparse individual follicles, with a directional change on each
     # side of the throat. Shorter near the shirt opening.
     pen=ImageDraw.Draw(im,'RGBA')
     for row,col in seed.integers([0,0],[H,224],size=(14000,2)):
-        w=.37*jaw[row,col]+.91*nape[row,col]+.074*g(a[row,col],.42)*g(h[row,col]-1498,45)
+        w=.31*jaw[row,col]+.82*nape[row,col]+.074*g(a[row,col],.42)*g(h[row,col]-1498,45)
         if seed.random()>w:continue
         sign=1 if row<H/2 else -1
-        pen.line((col,row,col-seed.uniform(.45,1.33),row+sign*seed.uniform(-2.8,1.4)),
-                 fill=(36,21,15,int(seed.uniform(25,84))))
+        pen.line((col,row,col-seed.uniform(.45,1.33),row+sign*seed.uniform(-1.7,1.4)),
+                 fill=(36,21,15,int(seed.uniform(21,74))))
     return im
 
 def pack(im,strands):

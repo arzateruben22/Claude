@@ -36,12 +36,12 @@ export const front=(x:number,y:number)=>mix(coat,y,2)*section(x/mix(coat,y,1),y)
 const throat=[
   // height, breadth radius, depth radius, centre
   [1435,83,75,39],[1490,89,80,12],[1530,87,86,0],[1550,82,84,-2],
-  [1574,72,76,-5],[1597,62.5,68.5,-8],[1617,56.6,63.2,-9.2],[1638,53.8,61.5,-7.07],
-  [1660,51.4,58.51,-5.32],[1690,49.4,55.9,-3.71],[1720,46,53,-1.8]
+  [1574,72,76,-5],[1597,62.4,68.8,-8.7],[1617,55.7,61.93,-7.65],[1638,52.4,59.45,-5.35],
+  [1660,50.3,56.36,-3.92],[1690,49.1,56.4,-3.76],[1720,46,53,-1.8]
 ];
 function neckline(s:Surface,q:Level,closed=false){
   const az=budget(q,44,24,18,10);
-  const rows=q==='ultra'?[1435,1451,1472,1492,1510,1527,1535,1543,1550,1558,1567,1577,1588,1599,1611,1624,1636,1651,1673,1691,1720]:
+  const rows=q==='ultra'?[1435,1451,1472,1492,1510,1527,1535,1543,1550,1558,1567,1577,1588,1599,1612,1622,1633,1645,1667,1690,1720]:
     q==='retro'?[1435,1451,1485,1512,1535,1548,1561,1576,1597,1612,1632,1660,1720]:
     q==='mid'?[1435,1460,1490,1520,1543,1569,1596,1615,1644,1720]:
     [1435,1508,1571,1628,1720];
@@ -50,22 +50,30 @@ function neckline(s:Surface,q:Level,closed=false){
     const a=tau*(u-.5)+.38*Math.sin(tau*u),cs=Math.cos(a),y=rows[Math.round(v*(rows.length-1))];
     // A shallow groove behind the sternomastoid runs from the
     // mastoid process down and forward towards the clavicle.
-    const rise=step(1588,1622,y)*step(1718,1681,y);
-    const cord=cs-.62+.00844*(y-1628);
-    const muscle=rise*(5.92*g(cord,.243)-2.06*g(cord+.28,.22)+1.24*g(cord+.75,.31));
+    const rise=step(1579,1611,y)*step(1718,1685,y);
+    const cord=cs-.538+.00963*(y-1628);
+    const muscle=rise*(5.28*g(cord,.239)-1.32*g(cord+.27,.218)+1.34*g(cord+.79,.37));
     const mastoid=step(1641,1692,y)*step(1721,1704,y)*g(cs+.144,.62);
-    const x=(mix(throat,y,1)+muscle+4.71*mastoid)*Math.sin(a),r=Math.abs(x);
-    const ridge=r-11-.322*(y-1542);
+    const x=(mix(throat,y,1)+muscle+4.58*mastoid)*Math.sin(a),r=Math.abs(x);
+    const ridge=r-12-.286*(y-1540);
     const window=step(1523,1563,y)*step(1682,1647,y)*step(.18,.76,cs);
-    const tendon=(5.3*g(ridge,10.8)-1.9*g(ridge+13,7))*window;
+    const tendon=(5.61*g(ridge,11.1)-2.04*g(ridge+12.2,7.4))*window;
     const clavicle=(3*g(y-1541-.26*r,6.4)-1.3*g(y-1552-.26*r,7))*step(1,15,r)*step(60,38,r);
     const hollow=-2.9*g(x,13)*g(y-1540,9)-.9*g(x,5.6)*g(y-1504,39);
-    const larynx=4.85*g(x,12)*g(y-1613,15.5)-1.15*g(x,10)*g(y-1594,8);
+    const larynx=4.23*g(x,11.34)*g(y-1614,14.65)-.76*g(x,10)*g(y-1596,11);
     const w=closed?0:step(.14,.8,cs)*step(1596,1542,y);
     // Curve the soft throat into the jaw while leaving the chin clear.
     // Keep the nape behind it as the wearer tips his head.
-    const underJaw=16.98*step(1611,1658,y)*step(1698,1670,y)*step(.08,.89,cs);
-    const neck=mix(throat,y,3)+(mix(throat,y,2)+muscle)*cs+underJaw;
+    // The hyoid sits behind the chin. Let the underside of the jaw
+    // rise out of the throat, with a separate hollow below the ear.
+    const underJaw=(10.8*step(1607,1647,y)+13.4*step(1618,1656,y))
+      *step(1698,1670,y)*step(.02,.93,cs);
+    // Use one continuous profile from the collar to the occiput.
+    // Carry the rear contour through the skull even as the head turns.
+    const base=mix(throat,y,3),radius=mix(throat,y,2);
+    const nape=-61.74-.03*(1690-y)-.00147*(1690-y)**2;
+    const nucha=step(1578,1617,y)*step(-.26,-1,cs)*(nape-(base-radius));
+    const neck=base+(radius+muscle*step(-1,-.56,cs))*cs+underJaw+nucha;
     const z=neck*(1-w)+(front(x,y)+3.3)*w+tendon+(hollow+larynx+clavicle)*step(.46,.91,cs);
     return {x,y,z,cs,ridge,window,muscle,rise};
   };
@@ -78,11 +86,12 @@ function neckline(s:Surface,q:Level,closed=false){
     const contact=Math.max(1637,Math.min(1696,1660-.51*z));
     const shadeAtJaw=(.092+.209*step(-48,41,z))*step(contact-29,contact+7,y);
     const hinge=step(1635,1688,y)*step(27,-1,z);
-    const tone=.963+.037*cs-.032*step(1618,1671,y)+.056*hinge-.072*g(y-1543,14)-shadeAtJaw+.022*muscle-.071*rise*g(cs+.54,.27)
-      +window*(.033*g(ridge,8)-.052*g(ridge+12,7))-.095*step(1506,1440,y);
+    const tone=.963+.037*cs-.032*step(1618,1671,y)+.064*hinge-.072*g(y-1543,14)-shadeAtJaw+.013*muscle-.048*rise*g(cs+.54,.31)+.163*step(-.21,-.83,cs)*step(1652,1716,y)
+      +window*(.033*g(ridge,8)-.052*g(ridge+12,7))-.095*step(1506,1440,y)
+      -.113*step(.87,.14,cs)*g(y-1592+14*cs,23);
     // The short hair underneath the occiput tapers into the neck.
-    const nape=step(-.48,-.96,cs)*step(1687,1722,y);
-    return shade(0xffffff,tone*(1-.5*nape));
+    const nape=step(-.54,-.96,cs)*step(1698,1728,y);
+    return shade(0xffffff,tone*(1-.21*nape));
   },false,true,(u,v)=>{
     // Inverse of neck_texture in bake.py. Reserve the highest texel
     // density for the visible strip above the shirt.
@@ -124,8 +133,8 @@ function shirting(s:Surface,q:Level,d:number){
 // The outer seam of the leaf and its underside enclose the fold in profile.
 const band=(a:number,v:number):Point=>{
   const cs=Math.cos(a), roll=Math.sin(Math.PI*v);
-  return [(90-14*v+1.25*roll)*Math.sin(a),1554+56*v-12*cs,
-    -6+(103-13*v+1.5*roll)*cs];
+  return [(90-21*v+1.7*roll)*Math.sin(a),1554+56*v-12*cs-5.42*step(.22,-.88,cs)*v-9.6*(1-v)*step(-.24,-.68,cs),
+    -6+(103-(13+12.8*step(.6,-.84,cs))*v-13*step(.04,-.66,cs)*(1-v)+1.5*roll)*cs];
 };
 function collar(s:Surface,q:Level,d:number){
   const n=budget(q,8,5,4,2),m=budget(q,10,6,5,3);
@@ -219,7 +228,10 @@ export function jacket(s:Surface,q:Level,closed=false) {
     const z=Math.sign(cs)*section(Math.sin(t),y)*mix(coat,y,cs>0?2:3)+(cs>0?tailor(x,y)*step(0,.48,cs):3.2*g(x,6)+3.6*step(1230,960,y)*Math.cos(x*.046));
     const channel=closed?0:13*step(120,44,Math.abs(x))*step(1415,1520,y)*step(.14,.7,cs);
     const hem=step(970,901,y)*(4.2*g(x+46,16)+1.3*Math.sin(.031*x));
-    return [x,y+hem,z-channel];
+    // The wool rises behind the shirt band. Keep the open lapels
+    // independent so the back of the shirt cannot overhang the coat.
+    const stand=step(1513,1583,y)*step(.45,-.55,cs);
+    return [x,y+hem+13.8*stand,z-channel-12.1*stand];
   },(u,v)=>{
     const y=ys[Math.round(v*(ys.length-1))],t=(u-.5)*tau;
     return shade(wool,.96+.045*Math.cos(5*t)-.1*step(923,900,y)+.04*g(y-1435,83));
@@ -232,8 +244,8 @@ export function jacket(s:Surface,q:Level,closed=false) {
     (_,v)=>shade(white,.75+.25*step(.13,.93,v)),false,false);
   if(q!=='far')s.patch('collar',budget(q,34,20,14,8),q==='ultra'?2:1,(u,v)=>{
     const a=.45+(tau-.9)*u,[x,y,z]=band(a,1);
-    return [x-12*v*Math.sin(a),y+.96*Math.sin(Math.PI*v)-1.5*v,z-18*v*Math.cos(a)];
-  },(_,v)=>v<.1?white:0xb4b4bd,false,false);
+    return [x-8*v*Math.sin(a),y+.96*Math.sin(Math.PI*v)-1.5*v,z-(13+4*Math.cos(a))*v*Math.cos(a)];
+  },(_,v)=>shade(white,1-.45*v*v),false,false);
   if(q==='ultra'||q==='retro'){
     for(const y of [1388,1433]){
       s.oval('placket',[0,y,front(0,y)+10.6],[4.6,4.6,1.35],0xe3e0d9,q==='ultra'?10:6,4);

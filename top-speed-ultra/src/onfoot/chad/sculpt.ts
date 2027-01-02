@@ -114,16 +114,25 @@ export function portrait(theta:number,h:number):Point {
   // silhouette continuous as the temple turns past the key light.
   const temple=loft*step(.59,1.17,a)*step(2.08,1.58,a);
   const body=temple*step(107,155,h)*step(218,188,h);
-  X+=(extra+11.4*body)*sin-3.2*lift*step(190,226,h);
-  z+=8.3*body*cos+lift*step(.45,.98,v)*step(162,188,h)*step(224,195,h)*7.1;
+  X+=(extra+14.0*body)*sin-3.2*lift*step(190,226,h);
+  z+=12.7*body*cos+lift*step(.45,.98,v)*step(162,188,h)*step(224,195,h)*7.1;
   // Fill the undersides of the front waves, leaving the part exposed.
-  const base=loft*step(172,203,h)*step(225.9,214,h)*step(1.7,.5,a);
-  z+=extra*cos+base*(6.7-3.7*g(d,.067));
+  const base=loft*step(167,196,h)*step(225.9,214,h)*step(1.72,.5,a);
+  // Carry the root volume beneath the wave all the way round each
+  // temple. Keep a clear valley on the wearer's left.
+  const roll=loft*step(1.2,.44,a)*step(154,180,h)*step(218,192,h)*(1-.47*g(d,.055));
+  // Join the back of the high sweep to the crown. Localised
+  // height keeps the part clear and lets short ends emerge sideways.
+  const crest=lift*g(v-.68,.36)*g(u+.24,.79);
+  y+=1.84*crest-3.25*lift*g(v-.57,.284)*g(u+.38,.54);
+  z+=roll*6.4+crest*2.77;
+  X+=(roll*3.5+crest*2.43)*sin;
+  z+=extra*cos+base*(7.3-4.1*g(d,.067));
   X+=base*3.5*sin;
   // Keep the occipital curve, then cut in behind the ears toward the nape.
   const nape=step(1.47,2.87,a)*step(60,95,h)*step(182,107,h);
-  z+=6.68*nape;
-  X*=1-.054*nape;
+  z+=9.66*nape;
+  X*=1-.061*nape;
   return [X,y,z];
 }
 

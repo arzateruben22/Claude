@@ -1,0 +1,231 @@
+{
+  "quality": "high",
+  "tier": "ultra",
+  "warm": true,
+  "cost": {
+    "state": [
+      [
+        "loading",
+        1768
+      ],
+      [
+        "ready",
+        7060
+      ]
+    ],
+    "decode": [
+      [
+        "portrait.webp",
+        1773,
+        6960
+      ],
+      [
+        "surface.webp",
+        1773,
+        6960
+      ],
+      [
+        "portrait-lite.webp",
+        1773,
+        6980
+      ],
+      [
+        "surface-lite.webp",
+        1773,
+        7060
+      ]
+    ],
+    "long": [
+      [
+        298,
+        128
+      ],
+      [
+        520,
+        301
+      ],
+      [
+        822,
+        174
+      ],
+      [
+        996,
+        605
+      ],
+      [
+        1606,
+        4591
+      ]
+    ],
+    "images": [
+      [
+        "portrait.webp",
+        6184,
+        6233,
+        0
+      ],
+      [
+        "surface.webp",
+        6184,
+        6230,
+        0
+      ],
+      [
+        "portrait-lite.webp",
+        6184,
+        6230,
+        0
+      ],
+      [
+        "surface-lite.webp",
+        6184,
+        6229,
+        0
+      ],
+      [
+        "card.webp",
+        7061,
+        7127,
+        15232
+      ]
+    ]
+  },
+  "records": [
+    {
+      "hour": 12,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25338,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": 33.393,
+        "az": 181.272,
+        "daylight": 1,
+        "city": 0
+      }
+    },
+    {
+      "hour": 16.75,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25338,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": 0.937,
+        "az": 241.445,
+        "daylight": 0.91,
+        "city": 0.701
+      }
+    },
+    {
+      "hour": 22,
+      "chosen": "chad",
+      "actor": {
+        "candidates": [
+          [
+            {
+              "name": "Portrait",
+              "tris": 25338,
+              "fill": true
+            },
+            {
+              "name": "Acetate",
+              "tris": 1536,
+              "fill": true
+            },
+            {
+              "name": "Lenses",
+              "tris": 640,
+              "fill": true
+            },
+            {
+              "name": "Tailoring",
+              "tris": 17440,
+              "fill": true
+            }
+          ]
+        ],
+        "contacts": [],
+        "lampPass": true,
+        "loader": "ready",
+        "shown": 1
+      },
+      "feet": [
+        0.091,
+        0.091
+      ],
+      "first": [],
+      "light": {
+        "alt": -62.447,
+        "az": 285.691,
+        "daylight": 0,
+        "city": 0.9
+      }
+    }
+  ],
+  "errors": []
+}

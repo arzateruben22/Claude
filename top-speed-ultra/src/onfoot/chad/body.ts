@@ -24,21 +24,21 @@ function jawTransition(geometry:T.BufferGeometry,skull:boolean){
     const y=1000*(p.getY(i)+(skull?chin:0));
     if(y<1616||y>1733)continue;
     const x=1000*p.getX(i),z=1000*p.getZ(i)+(skull?19:0);
-    if(z>63||z< -69)continue;
+    if(z>63||z< -82)continue;
     // The jaw rises steeply in front of the ear then levels out
     // under the occiput. Match its slope on both sides of the join.
-    const surface=1688-.57*z-7*Math.tanh(z/10)-.43*Math.max(0,-z-13);
+    const surface=1688-.568*z-6.65*Math.tanh(z/14)-.316*Math.max(0,-z-13);
     const rear=step(32,-6,z);
-    const falloff=step(16+11*rear,3,Math.abs(y-surface))*step(63,44,z)*step(-69,-58,z);
+    const falloff=step(21+11*rear,5,Math.abs(y-surface))*step(63,44,z)*step(-82,-69,z);
     if(!falloff)continue;
-    soft.set(x,-30+15*rear,(z+6)*.85-12).normalize();
+    soft.set(x,-32+19*rear,(z+6)*.85-12).normalize();
     dir.fromBufferAttribute(n,i);
-    const blend=falloff*(.45+.32*rear)*step(-.25,.28,dir.dot(soft));
+    const blend=falloff*(.62+.289*rear)*step(-.25,.28,dir.dot(soft));
     dir.lerp(soft,blend).normalize();
     n.setXYZ(i,dir.x,dir.y,dir.z);
     // Carry the shadow behind the ear through the moving overlap.
     if(skull){
-      const shade=1-falloff*step(29,-5,z)*.147;
+      const shade=1-falloff*step(29,-5,z)*(.14+.251*step(-8,-43,z));
       c.setXYZ(i,c.getX(i)*shade,c.getY(i)*shade,c.getZ(i)*shade);
     }
   }

@@ -84,8 +84,12 @@ export class Surface {
         radial.fromBufferAttribute(geom.attributes.position,i);
         radial.y-=.13;radial.normalize();
         dir.fromBufferAttribute(normal,i);
-        if(dir.dot(radial)>.04){
-          dir.lerp(radial,.41).normalize();
+        const incidence=dir.dot(radial);
+        if(incidence>-.13){
+          // Spread the specular lobe across neighbouring fibres. Fade
+          // smoothly to the underside instead of a hard normal break.
+          const soft=.61*T.MathUtils.smoothstep(incidence,-.13,.35);
+          dir.lerp(radial,soft).normalize();
           normal.setXYZ(i,dir.x,dir.y,dir.z);
         }
       }
