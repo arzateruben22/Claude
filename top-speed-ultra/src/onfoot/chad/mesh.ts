@@ -85,7 +85,22 @@ export class Surface {
         radial.y-=.13;radial.normalize();
         dir.fromBufferAttribute(normal,i);
         if(dir.dot(radial)>.04){
-          dir.lerp(radial,.44).normalize();
+          dir.lerp(radial,.50).normalize();
+          normal.setXYZ(i,dir.x,dir.y,dir.z);
+        }
+      }
+    }
+    // Skin above the lash line follows the brow plane. Blend the visible
+    // slope into the orbit so the light does not trace a bright ring.
+    for(const part of this.ranges)if(part.part==='lid'){
+      for(let i=part.start;i<part.end;i++){
+        const edge=(i-part.start)%9;
+        if(edge<2||edge>6)continue;
+        dir.fromBufferAttribute(normal,i);
+        radial.fromBufferAttribute(geom.attributes.position,i);
+        radial.set(.46*radial.x/.047,-.08,1).normalize();
+        if(dir.z>-.05){
+          dir.lerp(radial,.71).normalize();
           normal.setXYZ(i,dir.x,dir.y,dir.z);
         }
       }

@@ -607,3 +607,15 @@ NEXT. Check the new curls in motion against street and venue lights on a physica
 ## Jan 1, 19:32 PT · Mobile preview
 
 Added a [small JPEG](review/face-50/Chad.jpg) from the two Ink portraits and a [six-second MP4](review/face-50/Chad.mp4) showing the same model in the Sunset view. Both can be viewed without extracting a ZIP or running WebGL. The clip uses the actual 3D head and a fixed close camera. It turns back to the front before the glasses switch. Verified 144 H.264 frames at 540 by 648, viewed eight decoded samples and checked both files. No changes to the game or the viewer.
+
+## Jan 1, 19:52 PT · Face and profile repair
+
+[Portrait 51](review/face-51/README.md) · [Matched camera](review/face-51/comparison.jpg) · [Film](review/face-51/Chad.mp4) · [Viewer and neutral model](review/face-51/Chad-3D.zip)
+
+Started at 3b7a4edbf. Rebuilt the jaw and throat transition, cheeks, ears and moving eyelids. Refined the brow, stubble, side part, smile and gaze. The eyes now sample a dedicated region of the same texture. The previous driver remains available and the opt-in setting is unchanged. The review records all seven iterations, including the three reversed hair normals caught and fixed before export.
+
+Face, mesh, skin, twelve silhouettes, 704 poses in the original suit, 120 outfit poses, fallback, static cost, touch, TypeScript, build and package checks passed. The maximum silhouette mismatch was 1.194%. The large chunk warning remains. I checked the comparison and twelve decoded samples of the six-second turn. No hardware timing, all-venue review or full movement rerun is claimed.
+
+The checked-in viewer ZIP is 4,950,968 bytes with SHA-256 d68969273bd1820a06eac8386946633ef24fc60dad4414cb55c495f7a4930805. The larger local archive tests/out/chad/face51/OC-Ultra-Chad-51.zip contains 30 verified files including the film, viewer, GLB and extra stills.
+
+NEXT. Check the remaining rim glints between the grouped curls, the gaze in conversation, and the lower-detail collar on an actual phone. Leave the switch alone pending owner review.

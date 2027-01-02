@@ -4,7 +4,7 @@ import {mouth} from './face';
 import {groom} from './groom';
 import * as T from 'three';
 import {Surface,budget,type Level} from './mesh';
-import {lidHeight,portrait,tau,sq,type Point} from './sculpt';
+import {g,step,irisU,irisV,lidHeight,portrait,tau,sq,type Point} from './sculpt';
 import {maps,prepared} from './maps';
 
 function complexion(q:Level){
@@ -53,54 +53,73 @@ function headSurface(s:Surface,q:Level) {
 }
 
 function ear(s:Surface,sd:number,q:Level) {
-  const n=budget(q,24,12,10,6);
-  s.oval('pinna',[sd*75,91,-3],[11,28,15],0xd99172,n,Math.floor(n*.65),-.19);
-  if(q==='far')return;
-  // Concha, helix, antihelix, tragus.
-  s.oval('concha',[sd*82.25,92,-1],[3.5,15.4,8.6],0xa4513b,n,Math.floor(n/2),-.25);
-  const helix:Point[]=[];
-  for(let i=0;i<=n;i++){
-    const t=tau*(.78*i/n-.075),h=22*Math.sin(t);
-    helix.push([sd*(80+1.97*Math.sin(t)+2.5*Math.cos(t)),92+h,-3+(11.9+3.6*Math.sin(t))*Math.cos(t)-.2*h]);
-  }
-  s.cord('helix',helix,2.2,2.36,0xd98f6e,budget(q,8,5,4,3));
-  s.cord('fold',[[sd*80,78,-5],[sd*83,86,-9],[sd*84,95,-9],[sd*84,103,-3],[sd*83,105,3]],2,2,0xd78c69,6);
-  if(q==='ultra'){
-    s.oval('canal',[sd*85,91,2],[1.35,4.8,4.1],0x672e21,9,6);
-    s.cord('crus',[[sd*85,94,3],[sd*85.5,95,-4],[sd*85.5,100,-6],[sd*83,109,-7]],1.15,1.95,0xd38968,7);
-  }
-  s.oval('tragus' ,[sd*83,89,7],[3.3,5,3.6],0xcb7d58,8,5);
-  s.oval('lobe',[sd*75,71,1],[6,7.4,7],0xdb8b68,8,5);
+  // One continuous auricle, sampled from the centre of the concha over
+  // the rim to the skull. Both the relief and the tint use the same folds.
+  const n=budget(q,32,18,14,6), m=budget(q,18,11,10,4);
+  const section=(u:number,v:number)=>{
+    const a=tau*u,b=v*Math.PI,r=Math.sin(b),out=Math.cos(b);
+    const y=27.5*Math.sin(a)*r,z=(14.6+.063*y)*Math.cos(a)*r;
+    const bowl=g(y-1,10.5)*g(z-1.7,7.2),canal=g(y+1,4.6)*g(z-3,3.3);
+    const ridge=g(r-.84,.098)*step(-17,-4,y);
+    const fold=g(z+5.4-.016*y*y,2.7)*g(y-5,12);
+    const lip=g(z-8.2,3.4)*g(y+1,5.1);
+    const relief=step(.01,.36,out)*(3.27*ridge+2.74*fold+3.31*lip-4.84*bowl-2.06*canal);
+    const shadow=step(0,.41,out)*(.34*bowl+.33*canal+.27*g(r-.67,.13)*step(-9,8,y)-.09*ridge-.19*fold-.13*lip);
+    return {x:73.5+9.6*out+.05*y+relief,y:91+y,z:-3+z-.205*y,shadow};
+  };
+  s.patch('pinna',n,m,(u,v)=>{
+    const {x,y,z}=section(u,v);
+    return [sd*x,y,z];
+  },(u,v)=>{
+    const d=section(u,v).shadow;
+    return (Math.round(216-146*d)<<16)+(Math.round(142-155*d)<<8)+Math.round(108-118*d);
+  },sd<0);
 }
 function features(s:Surface,sd:number,q:Level) {
   const hi=q==='ultra';
   if(q!=='far'){
-    // The nostril is recessed into the facial surface above the philtrum.
-    const n=hi?24:12;
+    const n=hi?32:12;
     // A curved exposed sclera bounded by the actual upper and lower lid margins.
     const socket=(u:number,v:number):Point=>{
       const t=2*u-1,x=sd*(30.65+14.99*t);
       const y=lidHeight(t,v);
-      const z=portrait(Math.asin(x/73),y)[2]+.44+2.64*(1-t*t)*Math.sin(Math.PI*v);
+      const a=Math.asin(x/73);
+      const lower=portrait(a,lidHeight(t,0))[2],upper=portrait(a,lidHeight(t,1))[2];
+      const z=lower+(upper-lower)*v+.54+(1-t*t)*(.31+.88*4*v*(1-v));
       return [x,y,z];
     };
-    const start=s.patch('eye',n,hi?10:6,socket,(u,v)=>{
-      const r=Math.hypot((u-.5)*28,(v-.5)*10.6);
-      return r<2.55?0x16110b:r<5.85?0x365571:0xd5c0ad;
-    },sd<0,false);
+    const start=s.patch('eye',n,hi?12:6,socket,(u,v)=>{
+      const value=Math.round(84+128*(1-sq(2*u-1))*step(1,.64,v));
+      return (value<<16)+(value<<8)+value;
+    },sd<0,false,(u,v)=>[irisU(sd*((2*u-1)*14.99+.62)),irisV(lidHeight(2*u-1,v)-110.8)]);
     // Both lid rims share their corner points. Join the sclera behind
     // them in the orbit, using the moving edge vertices directly.
     const back=s.point([sd*31,110,59],0x75493a);
     s.mark('socket',back);
-    const end=start+(hi?10:6)*(n+1);
+    const end=start+(hi?12:6)*(n+1);
     for(let i=0;i<n;i++){
       if(sd>0)s.i.push(back,start+i+1,start+i,back,end+i,end+i+1);
       else s.i.push(back,start+i,start+i+1,back,end+i+1,end+i);
     }
     if(hi)for(const top of [0,1]){
-      const edge:Point[]=[];
-      for(let i=0;i<=12;i++)edge.push(socket(i/12,top));
-      s.cord('lid',edge,top?1.2:.46,top?1.05:.49,top?0x1d0f12:0x894e3e,5);
+      // Rounded lash margin, lid plane and fold. The hidden return sits
+      // behind the cheek, so the whole lid can travel across the globe.
+      const rim=top?[
+        [-.38,-1.7,0x66322b],[-.4,.04,0x2b1616],[-.24,.84,0x211012],[.77,1.09,0x261615],
+        [1.47,1.21,0x613429],[2.43,1.14,0x955340],[3.43,.81,0x7b4836],[4.2,-1.94,0x99503e]
+      ]:[
+        [-.12,-1.6,0x83463c],[-.12,.02,0x78443a],[.02,.57,0x915348],[.52,.83,0xc37e67],
+        [1.24,.89,0xd28b69],[2.12,.61,0xd78e72],[3,.12,0xcf8564],[3.94,-1.96,0xc07961]
+      ];
+      const rev=(sd>0)===!!top;
+      const center=(v:number)=>socket(v,top);
+      const first=s.patch('lid',8,16,(u,v)=>{
+        const [h,depth]=rim[Math.round(u*8)%8],p=center(v);
+        const taper=.08+.92*Math.pow(Math.sin(v*Math.PI),.58);
+        return [p[0],p[1]+(top?1:-1)*h*taper,p[2]+depth*taper];
+      },u=>rim[Math.round(u*8)%8][2],rev);
+      s.cap(first,8,center(0),0x884638,!rev);
+      s.cap(first+16*9,8,center(1),0x884638,rev);
     }
   }
 }
@@ -147,11 +166,18 @@ export function chadHead(q:Level,top?:string) {
   headSurface(skin,q);
   headwear(skin,q,top);
   mouth(skin,q);
+  // Keep rear skin UVs above the two swatches at the foot of the map.
+  // Do this after grooming and splitting the mouth on the master grid.
+  const head=skin.ranges.find(r=>r.part==='skin')!;
+  for(let i=head.start;i<head.end;i++){
+    const u=skin.uv[2*i];
+    skin.uv[2*i+1]=Math.max(skin.uv[2*i+1],.116*step(.22,.158,u));
+  }
   for(const d of [-1,1]){
     const start=skin.p.length;
     ear(skin,d,q);
     // Splay the entire auricle together, including the concha and tragus.
-    const a=.59,cs=Math.cos(a),sn=Math.sin(a);
+    const a=.44,cs=Math.cos(a),sn=Math.sin(a);
     for(let k=start;k<skin.p.length;k+=3){
       const x=d*skin.p[k]-.075,z=skin.p[k+2]+.003;
       skin.p[k]=d*(.074+x*cs-z*sn);

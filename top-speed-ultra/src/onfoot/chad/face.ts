@@ -2,7 +2,7 @@
 // mouth lining use the existing Portrait material and its plain UV island.
 import type * as THREE from 'three';
 import type {Surface, Level} from './mesh';
-import {g,lidHeight,lipSeam,portrait,step,tau} from './sculpt';
+import {g,irisU,irisV,lidHeight,lipSeam,portrait,step,tau} from './sculpt';
 
 export const MOODS=['calm','smirk','laugh','focus','annoyed','surprised','pain','tired'] as const;
 export const VISEMES=['rest','mbp','fv','th','dt','kg','ch','s','l','ah','ee','oh','oo'] as const;
@@ -14,8 +14,8 @@ export type Viseme=typeof VISEMES[number];
 // At rest the tiny asymmetric smile comes from the sculpt itself.
 const expression:Record<Mood,number[]>={
   calm:     [0,0,0,0,0,0,0,0,1,0],
-  smirk:    [0,2.41,0,.59,.86,1.02,-.08,-.09,.913,0],
-  laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.55,1],
+  smirk:    [0,1.93,0,1.01,1.21,1.16,-.92,-.24,.973,0],
+  laugh:    [12,3.8,0,4.3,.5,3.4,1.6,-.9,.73,1],
   focus:    [0,-.3,.2,-.6,0,.2,-1.1,-1.2,.79,0],
   annoyed:  [0,-.5,.1,-1.9,-.45,.2,-1.6,-2.7,.73,0],
   surprised:[10,-3.5,1.6,-.8,0,.35,3.9,1.35,1.18,.32],
@@ -38,7 +38,7 @@ const square=(x:number)=>x*x;
 const aperture=(t:number)=>Math.max(0,1-t*t);
 // The upper lid travels further than the lower. Both arrive at the
 // same shallow arc between the two original corners of the eye.
-const closedLid=(t:number)=>110+1.43*t-1.19*aperture(t);
+const closedLid=(t:number)=>110+1.54*t-1.19*aperture(t);
 
 // Split a single existing row at the lip seam. Both lip borders and the
 // receding lining have exactly the same end points, including in a profile.
@@ -70,7 +70,9 @@ export function mouth(s:Surface,q:Level){
   const upper=s.p.length/3;
   for(let i=lo;i<=hi;i++){
     const k=3*i, gap=.065*aperture((i-mid)/half);
-    s.point([s.p[k]*1000,s.p[k+1]*1000+gap,s.p[k+2]*1000],0xffffff,[s.uv[i*2],s.uv[i*2+1]]);
+    // The two facing surfaces occlude the crease even in hard sidelight.
+    s.c[k]=s.c[k+1]=s.c[k+2]=.71;
+    s.point([s.p[k]*1000,s.p[k+1]*1000+gap,s.p[k+2]*1000],0xdddddd,[s.uv[i*2],s.uv[i*2+1]]);
     s.p[k+1]-=gap*.001;
   }
   s.mark('upper lip',upper);
@@ -113,8 +115,10 @@ export function attachFace(group:THREE.Group){
   const position=geo.getAttribute('position') as THREE.BufferAttribute;
   const color=geo.getAttribute('color') as THREE.BufferAttribute;
   const p=position.array,c=color.array,base=new Float32Array(p),original=new Float32Array(c);
+  const uv=geo.getAttribute('uv') as THREE.BufferAttribute;
   const pitch=lower?lower.end-lower.start:0;
   const eyes=ranges.filter(r=>r.part==='eye'),lids=ranges.filter(r=>r.part==='lid');
+  const eyeUV=eyes.map(({start,end})=>uv.array.slice(start*2,end*2));
   // Fixed coefficients per affected point. Per-frame work is a linear blend,
   // never a mesh rebuild. The mandible carries the underside cap and beard.
   const coefficients:number[]=[];
@@ -136,7 +140,7 @@ export function attachFace(group:THREE.Group){
   if(lower&&upper){
     for(let i=skin.start;i<skin.end;i++)weight(i,i<lower.end?-1:1);
     let ring=skin.start+1;
-    while(geo.attributes.uv.getY(ring)===geo.attributes.uv.getY(skin.start))ring++;
+    while(uv.getX(ring)>uv.getX(ring-1))ring++;
     for(let i=skin.end;i<=skin.end+ring-skin.start;i++)weight(i);
     for(let i=upper.start;i<upper.end;i++)weight(i,1);
     const hair=find('whiskers');
@@ -180,43 +184,49 @@ export function attachFace(group:THREE.Group){
     if(fresh||lastBlink!==close||lastX!==gx||lastY!==gy){
       const open=Math.max(.012,(1-close)*a[8]);
       for(let eye=0;eye<eyes.length;eye++){
-        const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?25:13;
+        const r=eyes[eye],sign=Math.sign(base[3*r.start]),width=r.end-r.start>100?33:13;
         for(let i=r.start;i<r.end;i++){
           const j=i*3,t=2*((i-r.start)%width)/(width-1)-1,span=aperture(t);
           const line=closedLid(t);
           const y=line+(1000*base[j+1]-line)*open;
           p[j+1]=y*.001;
-          p[j+2]=base[j+2]-.0037*span*(1-open);
+          p[j+2]=base[j+2]-.003*span*(1-open);
           // The iris moves behind the lids. A blink occludes it instead of
           // shrinking it into a horizontal dash.
-          const dx=(t*14.99+.62)*sign-3.8*gx,dy=y-110.79-2.3*gy;
-          const d=dx*dx+dy*dy,iris=step(38,30,d),pupil=step(7,3.1,d);
-          const shine=step(1.42,0,square(dx+1.58)+square(dy-.86))*1.36+.21*step(.99,0,square(dx-2.21)+square(dy+.82));
-          // The orbital rim shades the sclera and the top of the iris.
-          const lowerRim=step(.0,1.48,y-lidHeight(t,0));
-          const lit=(.27+.73*step(.46,3.14,lidHeight(t,1)-y))*(.25+.75*span)*(.68+.32*lowerRim);
-          const steel=(.075+.925*step(31,18,d))*(1-.98*pupil)*(.78+.47*step(1,-3.4,dy));
-          c[j]=(.48*(1-iris)+.081*iris*steel)*lit+shine;
-          c[j+1]=(.39*(1-iris)+.134*iris*steel)*lit+shine;
-          c[j+2]=(.35*(1-iris)+.223*iris*steel)*lit+shine;
+          const dx=(t*14.99+.62)*sign-4.65*gx,dy=y-110.8-2.3*gy;
+          uv.setXY(i,irisU(dx),irisV(dy));
+          const shine=step(2.87,.12,square(dx+1.55)+square(dy-.86));
+          // Leave the shadow on the lid while the iris moves underneath.
+          const lowerRim=step(.0,1.27,y-lidHeight(t,0));
+          const lit=(.14+.64*step(.42,3.48,lidHeight(t,1)-y))*(.28+.72*span)*(.53+.47*lowerRim);
+          c[j]=lit+.36*shine;
+          c[j+1]=lit*(.91+.045*span)+.42*shine;
+          c[j+2]=lit*(.86+.047*span)+.48*shine;
         }
         for(let side=0;side<2;side++){
           const lid=lids[eye*2+side];
           if(!lid)continue;
-          const ring=(lid.end-lid.start)/13;
+          const ring=(lid.end-lid.start)/17;
           for(let i=lid.start;i<lid.end+2;i++){
-            const id=i<lid.end?Math.floor((i-lid.start)/ring):i===lid.end?0:12;
-            const j=i*3,t=id/6-1;
+            const id=i<lid.end?Math.floor((i-lid.start)/ring):i===lid.end?0:16;
+            const j=i*3,t=id/8-1;
             p[j+1]=base[j+1]+.001*(lidHeight(t,side)-closedLid(t))*(open-1);
+            // Bury the lower crease as the upper lid covers it.
+            p[j+2]=base[j+2]-.001*(side?.49:1.44)*aperture(t)*(1-open);
           }
         }
       }
+      uv.clearUpdateRanges();
+      for(const r of eyes)uv.addUpdateRange(2*r.start,2*(r.end-r.start));
+      uv.needsUpdate=true;
       lastMood=mood;lastBlink=close;lastX=gx;lastY=gy;
     }
     position.needsUpdate=true;color.needsUpdate=true;
   }
   function dispose(){
     if(dead)return;
+    for(let i=0;i<eyes.length;i++)uv.array.set(eyeUV[i],eyes[i].start*2);
+    uv.needsUpdate=true;
     p.set(base);c.set(original);position.needsUpdate=true;color.needsUpdate=true;dead=true;
   }
   return {pose,dispose};

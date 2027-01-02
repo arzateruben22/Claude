@@ -1,0 +1,38 @@
+New head 3657482 bytes
+portrait Chad study · 42,798 triangles
+frames Chad study · 44,974 triangles
+landscape Chad study · 42,798 triangles
+studio Chad study · 42,798 triangles
+ink Chad study · 42,798 triangles
+expression Chad study · 42,798 triangles
+mouth Chad study · 42,798 triangles
+full Chad study · 42,798 triangles
+src/onfoot/chad/sculpt.ts
+src/onfoot/chad/head.ts
+src/onfoot/chad/face.ts
+src/onfoot/chad/waves.ts
+src/onfoot/chad/groom.ts
+src/onfoot/chad/tailoring.ts
+tools/chad/studio.ts
+tools/chad/ink.ts
+0 diagnostics
+New head 3657472 bytes
+retro
+ultra
+Bare 0
+Bare 12
+Bare 24
+Bare 36
+Glasses 0
+Glasses 12
+Glasses 24
+Glasses 36
+144 frames at 24 fps
+codec_name=h264
+width=600
+height=720
+r_frame_rate=24/1
+duration=6.000000
+nb_read_frames=144
+Chad-3D.zip 4 members verified 4950968 d68969273bd1820a06eac8386946633ef24fc60dad4414cb55c495f7a4930805
+OC-Ultra-Chad-51.zip 30 members verified 21164392 3798ead348b142bc2310cbffb5ffbc738b7c82904b0da8371b7faa1388c6db27

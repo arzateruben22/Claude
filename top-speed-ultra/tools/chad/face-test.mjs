@@ -18,6 +18,7 @@ function test(level,cap){
   const group=chadHead(level),mesh=group.getObjectByName('Portrait'),geo=mesh.geometry;
   const p=geo.attributes.position.array,c=geo.attributes.color.array,indices=geo.index.array;
   const start=p.slice(),colors=c.slice(),count=group.children.length;
+  const uv=geo.attributes.uv.array,originalUV=uv.slice();
   const face=attachFace(group),ranges=geo.userData.ranges;
   const range=name=>ranges.find(r=>r.part===name);
   const lower=range('lower lip'),upper=range('upper lip'),oral=range('oral'),eye=range('eye');
@@ -69,6 +70,21 @@ function test(level,cap){
   face.pose('calm','rest',0,0,[-1,0]);const left=c.slice(eye.start*3,eye.end*3);
   face.pose('calm','rest',0,0,[1,0]);assert.notDeepEqual(c.slice(eye.start*3,eye.end*3),left);
   assert(p.every(Number.isFinite)&&c.every(Number.isFinite));
+  // Gaze must move both irises, without running off the reserved island.
+  const eyes=ranges.filter(r=>r.part==='eye');
+  assert.equal(eyes.length,2);
+  for(const gaze of [[1,1],[1,-1],[-1,-1],[-1,1]]){
+    for(const blink of [0,.55,1]){
+      for(const mood of MOODS){
+        face.pose(mood,'rest',0,blink,gaze);
+        for(const eye of eyes)for(let i=eye.start;i<eye.end;i++){
+          const x=2048*uv[i*2],y=1024*uv[i*2+1];
+          assert(x>43&&x<213&&y>2&&y<98,'Gaze outside the eye texture');
+          assert((uv[2*i]-originalUV[2*i])*gaze[0]<0,'Iris did not move');
+        }
+      }
+    }
+  }
   // Process CPU only. This excludes GL uploads, other animation and draw time.
   const gaze=[0,0];
   function animate(i){
@@ -79,7 +95,7 @@ function test(level,cap){
   const startCpu=process.cpuUsage();
   for(let i=0;i<360;i++)animate(i);
   const cpu=process.cpuUsage(startCpu);
-  face.dispose();face.pose('laugh');assert.deepEqual(p,start);assert.deepEqual(c,colors);
+  face.dispose();face.pose('laugh');assert.deepEqual(p,start);assert.deepEqual(c,colors);assert.deepEqual(uv,originalUV);
   assert.equal(group.children.length,count);
   console.log(level,triangles,'extra triangles,',moods.size,'moods,',sounds.size-1,'speech shapes + rest, ah',gap.toFixed(2),'mm. Blink, gaze, lip seams and disposal passed.');
   console.log(level,'mean face update CPU over 360 samples',((cpu.user+cpu.system)/360000).toFixed(3),'ms per pose (Node only)');
