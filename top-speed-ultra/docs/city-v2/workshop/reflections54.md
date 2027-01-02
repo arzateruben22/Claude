@@ -19,6 +19,8 @@ Run `node tests/city-v2-wet-ground.mjs` with Chromium installed. Use `--src=test
 
 ## Production comparison
 
+[Camera 04, before at left and after at right](rain54/comparison.jpg). The top row is dry. Rain is below. Original captures, sidecars and logs for [service52](rain54/service52-04/) and [wet54](rain54/wet54-04/) come from the production renderer with the private test switch. These captures predate grid55.
+
 Use one isolated build per source revision. Run the same argument list on each, changing the set name and path. The camera holds the car at the standard station. It reads the game's reflection key after the screenshot.
 
 ```sh
@@ -28,3 +30,22 @@ node tools/city-v2/verge-review.mjs service52-04 wet54-04 --self-test
 ```
 
 The sample windows were fixed from the earlier proof21 captures before rendering either new pair. The lane remains a control. Warm pixels have red above 125 and a red-minus-green difference above 40. In that earlier wet shot, 44.27% of the 29,109 verge pixels met both conditions, as did 35.96% of the 11,712 pixels near the lamp. In the dry view both samples measured zero. The comparison script rejected a simulated stale weather key, invalid reflection data and a quarter-metre camera shift.
+
+## Camera 04 findings
+
+The orange and pink pool beside the diner is gone from the soil. The concrete now has a broken reflection in the rain, and the asphalt still picks up the red curb light. The bright patch under the pole and the narrow bright stripe along the curb still stand out. Dry views preserve the dark planting strip and the lit pickup counter.
+
+| Rain sample | Original | Revised |
+| --- | ---: | ---: |
+| Warm verge pixels | 50.12% | 0.00% |
+| Warm pixels near pole | 35.19% | 0.00% |
+| Lane mean RGB | 20.07, 46.82, 89.59 | 19.92, 46.52, 89.10 |
+| Draws | 353 | 353 |
+| Triangles | 782,912 | 782,912 |
+| Estimated peak GPU memory | 193 MiB | 193 MiB |
+
+[Fixed-window measurements](rain54/samples.txt) • [Original capture log](rain54/service52-04.log) • [Revised capture log](rain54/wet54-04.log)
+
+**Both strict checks failed.** The two wet captures each had rain, wetness 1, and the same stale clear-night vehicle probe key at step 5. The cross-weather check rejected both. The two wet positions also differed by 0.116 mm in x and 0.00025 mm in z. Dry positions matched exactly. The separate same-weather script prints the sample statistics before rejecting unequal coordinates. To reproduce from the archive, run `node tools/city-v2/ground-readback.mjs` from top-speed-ultra with FFmpeg installed. The expected nonzero result preserves the mismatch.
+
+The vehicle probe feeds the car, trim and traffic materials in Game.probeMaterials. The street uses a separate planar light reflection in Mirror.ts and the urbanMirror sampler in StreetMesh.ts. These observations support the controlled soil test above. They cannot certify a settled vehicle reflection, identical full frames, or phone performance. A future whole-frame check needs a complete new probe cycle after changing the weather and an exact station match.

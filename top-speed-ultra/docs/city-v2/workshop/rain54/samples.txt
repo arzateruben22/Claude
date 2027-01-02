@@ -1,0 +1,10 @@
+night Car probe key current night|clear|0.00|rossini-gt
+{"name":"lane","count":36418,"original":{"rgb":[47.03,52,56.37],"warmPercent":0},"revised":{"rgb":[47.01,52,56.36],"warmPercent":0}}
+{"name":"byPole","count":11712,"original":{"rgb":[69.44,84.15,90.96],"warmPercent":0},"revised":{"rgb":[69.47,84.19,91.01],"warmPercent":0}}
+{"name":"verge","count":29109,"original":{"rgb":[30.03,55.38,55.34],"warmPercent":0},"revised":{"rgb":[30,55.39,55.36],"warmPercent":0}}
+Station difference in metres 0 0
+wet STALE CAR PROBE. Whole-frame comparison invalid. night|clear|0.00|rossini-gt
+{"name":"lane","count":36418,"original":{"rgb":[20.07,46.82,89.59],"warmPercent":0},"revised":{"rgb":[19.92,46.52,89.1],"warmPercent":0}}
+{"name":"byPole","count":11712,"original":{"rgb":[147.08,103.43,57.93],"warmPercent":35.19},"revised":{"rgb":[34.95,34.28,45.48],"warmPercent":0}}
+{"name":"verge","count":29109,"original":{"rgb":[145.64,92.22,82.56],"warmPercent":50.12},"revised":{"rgb":[11.02,30.41,54.13],"warmPercent":0}}
+Station difference in metres 0.00011586060008994536 2.54582118941471e-7

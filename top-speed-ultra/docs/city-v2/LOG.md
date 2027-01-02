@@ -453,3 +453,15 @@ NEXT. Both camera 04 pairs are running under `tests/out/city-v2/{service52-04,we
 The first private Harbor query now gathers the surroundings for the nearest-wall calculation from existing map cells. It no longer constructs every long road in advance. [Comparison and timings](workshop/grid55.txt) cover the closed switch, the original far start, both query orders, 1,535 roads, a deliberate error and all 340 ordered geometry records at 200 mph. The geometry records match. The first 123 lookups fell from 284 to 23 ms of median thread time in isolation. Full corridor peaks still exceed 50 ms. Some runs regressed under concurrent load. This does not clear the block or the speed gate.
 
 NEXT. Check the isolated grid55 build result and repeat the paired corridor test on an idle host. Inspect the two production camera runs above. Keep both streets closed.
+
+### 2 January, 01:59 Pacific • grid55 and camera 04
+
+The isolated grid55 TypeScript check, production build and single-file packaging passed with Vite's large-chunk warning. The [download](workshop/OC-Ultra-Streets.zip) includes a single private street test page. The archive and the extracted page passed the checks in [phone55](workshop/phone55.md). The shipping switch is unchanged. Camera 04 uses the two earlier assemblies to isolate only the change to HarborSurface.
+
+### 2 January, 02:02 Pacific • camera 04 production review
+
+The two full game runs completed. The [unmodified source images and logs](workshop/rain54/) and [comparison](workshop/rain54/comparison.jpg) preserve the original wet patch and its correction. Warm pixels in the fixed verge sample fell from 50.12% to zero. Near the lamp the change was 35.19% to zero. The lane retained its reflection. Both rain captures took 353 draws, 782,912 triangles and an estimated 193 MiB peak GPU memory. The pole base and curb still look too bright.
+
+Both strict comparisons failed. Each car probe still had the previous clear-night key after six settle frames. The vehicle probe does not supply the street's planar light mirror. The wet positions differed by 0.116 mm, failing exact equality. The [diagnostic](workshop/reflections54.md) distinguishes individual ground samples, the controlled WebGL soil check and the failed full-frame match. No car reflection or phone claim. No threshold changes.
+
+NEXT. Before certifying whole frames, repeat both camera 04 captures after a complete new car reflection cycle. Check the actual station and key. Correct the excessive glow under the lamp and curb if it persists. Complete the idle-host grid55 corridor comparison, rendered speed runs, ten-minute memory soak and physical phone review. The first block is still under review. Do not expand runtime architecture yet.

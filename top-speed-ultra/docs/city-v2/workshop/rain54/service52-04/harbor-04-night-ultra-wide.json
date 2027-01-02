@@ -1,0 +1,94 @@
+{
+ "name": "harbor-04-night-ultra-wide",
+ "point": "harbor-04",
+ "id": 10,
+ "s": 144,
+ "cam": "chase",
+ "subject": "Westbound, Cometa on the right",
+ "lane": 3,
+ "reverse": true,
+ "right": 0.42,
+ "hudRoad": "West Orangewood Avenue",
+ "speed": 0.014070315851577187,
+ "x": -7819.571208207077,
+ "z": -8418.583590514814,
+ "heading": -1.5729936361312866,
+ "path": "West Orangewood Avenue",
+ "lookYaw": -0.42,
+ "quality": "ultra",
+ "actualQuality": "ultra",
+ "style": "standard",
+ "time": "night",
+ "weather": "clear",
+ "wet": 0,
+ "daylight": 0,
+ "calls": 394,
+ "tris": 985534,
+ "textures": 100,
+ "programs": 240,
+ "geometries": 253,
+ "tiles": 25,
+ "heapBytes": 235756874,
+ "gpu": {
+  "bytes": 202183036,
+  "bufferBytes": 25175639,
+  "peakBytes": 202183036,
+  "tex": 134.9,
+  "rb": 25.3,
+  "buf": 24,
+  "fb": 8.6,
+  "total": 192.8,
+  "peak": 192.8,
+  "peakAt": "bufferData",
+  "nTex": 104,
+  "nRb": 11,
+  "nBuf": 1349,
+  "lost": 0
+ },
+ "frameMs": 12779.18333333234,
+ "ms": [
+  6383.10000000149,
+  6255.5,
+  30498.69999999553,
+  13508.39999999851,
+  8531,
+  11498.39999999851
+ ],
+ "canvas": [
+  1278,
+  589
+ ],
+ "dpr": 3,
+ "probe": {
+  "on": true,
+  "cycles": 1,
+  "key": "night|clear|0.00|rossini-gt",
+  "step": 3,
+  "centre": [
+   0.4266471554913758,
+   39.16480631434427,
+   0.41640477274414345
+  ],
+  "streetCentre": [
+   -7819.573352844509,
+   1.037343155363338,
+   -8418.583595227256
+  ],
+  "map": {
+   "bad": 0,
+   "lit": 532992,
+   "peak": 2.28125
+  },
+  "latest": {
+   "index": 4,
+   "bad": 0,
+   "lit": 65536,
+   "peak": 1.21875
+  }
+ },
+ "shape": "wide",
+ "lighting": "night",
+ "gameBytes": 28279209,
+ "gzipBytes": 17127593,
+ "hash": "42a6e6aa471b7629638786a7d370e17439cdab12d1f00a3cabbeaf82882e8ec0"
+}

@@ -4,7 +4,9 @@ The released streets are still closed. The first 300 m now run directly from gam
 
 ## Look here first
 
-[Cometa pickup before and after](workshop/cometa-service-comparison.jpg) • [Visual review and checks](workshop/service52.md) • [Rain and pavement](workshop/reflections54.md) • [12 streaming runs](workshop/corridor52.txt) • [Diamond footprint study](DIAMOND.md)
+[Download the private Harbor test](workshop/OC-Ultra-Streets.zip) • [Opening instructions and build details](workshop/phone55.md). The grid55 test page is 28,280,785 bytes. The TypeScript check and production build passed. No physical phone measurement is available.
+
+[Cometa pickup before and after](workshop/cometa-service-comparison.jpg) • [Visual review and checks](workshop/service52.md) • [Rain before and after](workshop/rain54/comparison.jpg) • [Ground samples and failed checks](workshop/reflections54.md) • [12 streaming runs](workshop/corridor52.txt) • [Diamond footprint study](DIAMOND.md)
 
 [The diner's side wall and service path](workshop/cometa-side.jpg) and [pickup window](workshop/cometa-hatch.jpg) include the changes at 94b5dd88b. Its test copy is 28,275,993 bytes. The build and open frontage check passed. The earlier 40-command comparison and game drive cover different revisions.
 
