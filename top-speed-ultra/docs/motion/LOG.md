@@ -476,3 +476,9 @@ NEXT. Inspect the complete walking film and latest paired studio, finish the sou
 The [new walk film](review/stride/OC-Ultra-Walk.mp4) matched all 240 positions before encoding. The file is 840 by 712, with 720 frames in 12 seconds including half-speed replay. Reviewed front and side samples. [Viewer 47](TOUCH.md) includes both the different regular walks and the fitted driver. The browser passed both orientations and the sustained run. On-foot and studio type checks returned zero diagnostics. Failed earlier speed label lookup in viewer 43 is recorded. The corrected reader is tested.
 
 NEXT. Record the result of the independent production build from 83d8febd2, update the measured budget and finish the separate speech study. Phone timing and movement in all venues remain unconfirmed.
+
+### 1 January 2027, 18:42 Pacific • printed speech
+
+At 2.2 m the top edge of the moving decal displaced 124 pixels above Jordy's mouth when he spoke. [New and old shapes](review/speech/README.md) show the smaller vertical window. All three test distances now have zero changing pixels above the mouth and byte-identical resting faces. At the middle distance the two most similar cues now differ in 116 pixels. The updated timing test found all six cues plus silence at 30, 60 and 120 Hz. Removing an individual cue and breaking the original timing each failed as intended. These are stills of text-timed speech.
+
+NEXT. Verify overlapping blinks and vowels, then measure the latest rig cost and record the production build for the walk and run. That build started before the printed speech changes.

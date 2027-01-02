@@ -8,18 +8,23 @@ const sy = [1,1.08,.59,.95,.43,.65,.71];
 export function speakScale(shape: number, out: THREE.Vector2) {
   out.set(sx[shape]-1,sy[shape]-1);
 }
+// Jordy's procedurally drawn mouth occupies just 16% of his face.
+// Use a larger range inside the same fixed window of his decal.
+const compactX = [1,1.19,1.56,.52,.84,1.14,.65];
+const compactY = [1,1.67,.66,1.12,.22,.40,.37];
 export class SpeechWindow {
   private box = {value:new THREE.Vector4()};
   private scale = {value:new THREE.Vector2()};
   private eyes = {value:new THREE.Vector4()};
   private y: number;
-  constructor(x: number,y: number,w: number,h: number) {
+  constructor(x: number,y: number,w: number,h: number,private compact = false) {
     this.y=y;
     this.box.value.set(x,y,1/w,1/h);
   }
   pose(shape: number, drop=0) {
     this.box.value.y=this.y-drop;
-    speakScale(shape,this.scale.value);
+    if (this.compact) this.scale.value.set(compactX[shape]-1,compactY[shape]-1);
+    else speakScale(shape,this.scale.value);
   }
   look(glance: number, lift: number, y: number, h: number) {
     this.eyes.value.set(glance,lift,y,h);

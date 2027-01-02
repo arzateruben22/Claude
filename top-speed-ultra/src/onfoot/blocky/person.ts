@@ -78,9 +78,12 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   let lod = -1, row = 0;
   let lipsOf: [number, number, number] | null = null;   // (measured when first asked: a sculpted face is there once it has been built)
   const rect = faceRect(id), m = SKIN_CELL.mouth;
+  // This mouth is drawn in face units, centred at .17. End the
+  // deformation below the nose at .285, even on the rounded vowel.
+  const compact = id === 'mateo-reyes';
   const lips = L.sculpt
     ? new SpeechWindow((m.x+m.w*.5)/ATLAS_SIZE.w, 1-(m.y+m.h*.38)/ATLAS_SIZE.h, m.w*.5/ATLAS_SIZE.w, m.h*.36/ATLAS_SIZE.h)
-    : new SpeechWindow((rect[0]+rect[2])*.5,rect[1]+mouthOn(id,y.Hh/y.W)*(rect[3]-rect[1]),(rect[2]-rect[0])*.305,(rect[3]-rect[1])*.167);
+    : new SpeechWindow((rect[0]+rect[2])*.5,rect[1]+(compact ? .175 : mouthOn(id,y.Hh/y.W))*(rect[3]-rect[1]),(rect[2]-rect[0])*.305,(rect[3]-rect[1])*(compact ? .09 : .167),compact);
   const eye = eyePoint(L, y), headJ = rig.joints[B.head];
 
   const buildLod = (n: 0 | 1 | 2) => {

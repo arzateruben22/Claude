@@ -28,6 +28,13 @@ for(const rate of [30,60,120]){
   const {shape,beats,lift,gaze}=speak(line,rate);
   assert.notDeepEqual(shape,speak('Hi.',rate).shape,'Timing ignores the words');
   assert.ok(new Set(shape).size>=6,'Too few shapes');
+  // The question above contains no open A. Count the six *speaking*
+  // cues separately from silence and check the sound each belongs to.
+  const all=speak('Move it, fall back.',rate).shape;
+  assert.deepEqual([...new Set(all)].sort(),[0,1,2,3,4,5,6],'Missing mouth cue');
+  for(const [index,word] of ['a','e','o','f','s','m'].entries()){
+    assert.equal(speak(word,rate,1).shape[0],index+1,'Wrong cue for '+word);
+  }
   assert.ok(Math.max(...lift)>.45 && Math.max(...beats)>.45,'Question or beat missing');
   assert.ok(Math.max(...gaze)>.7 && gaze.at(-1)<.1,'Gaze did not return');
   if(prev)assert.deepEqual(shape.filter((_,i)=>i%2),prev,'Rate-dependent syllables');
