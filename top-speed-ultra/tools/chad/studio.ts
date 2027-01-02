@@ -36,7 +36,29 @@ for(const [color,power,x,y,z] of [[0xfff2e4,2.1,1.5,3,3],[0xe4efff,1.15,-2.5,2,-
 // Review lighting only. Keep the lamps fixed in space as the user turns
 // the head, so they reveal the silhouette from the back and sides too.
 const facePage=!!document.querySelector('main[data-face]');
-let sunset=facePage,pen=false;
+let sunset=facePage,pen=false,night=false;
+// A travelling pool of light for inspecting the dark hair against the sky.
+// The lamp moves in world space. Neither the camera nor the model tracks it.
+const street=new THREE.Group(),nightSky=new THREE.Color(0x222d47);
+const windowLight=new THREE.DirectionalLight(0xffd5a9,1.6);
+let phase=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function sweep(){
+  const turn=Math.sin(phase);
+  windowLight.position.set(-.62+turn*2.6,1.46-.45*turn,1.69);
+  windowLight.intensity=1.55+.42*Math.cos(phase);
+}
+if(facePage){
+  street.visible=false;
+  scene.add(street);
+  street.add(new THREE.HemisphereLight(0xa9bcff,0xe8a8a3,.66),windowLight);
+  for(const [tone,level,x,y,z] of [[0xff984d,7.9,-1.9,.84,-2.1],[0x92b7ff,4.35,2,1.1,-1.35],[0xcddeff,.91,.5,2.1,-.25]]){
+    const edge=new THREE.DirectionalLight(tone,level);
+    edge.position.set(x,y,z);
+    street.add(edge);
+  }
+  sweep();
+}
 let ink:ReturnType<typeof inkStudy>|undefined;
 function portraitRender(useInk:boolean){
   if(useInk)return (ink??=inkStudy(renderer,cover))(scene,camera);
@@ -197,7 +219,14 @@ async function load(next:Mode,q:Level){
 function draw(w:number,h:number,headOnly:boolean,angle:number,tilt:number){
   const original=mode==='original';
   const evening=facePage&&sunset&&headOnly&&!original;
-  if(facePage)lightPortrait(evening);
+  if(facePage){
+    const underLamp=night&&headOnly&&!original;
+    lightPortrait(evening);
+    street.visible=underLamp;
+    studio.visible=!evening&&!underLamp;
+    if(underLamp)scene.background=nightSky;
+    else if(scene.background===nightSky)scene.background=new THREE.Color(0xc9ccd2);
+  }
   if(!headOnly&&!original&&!whole)throw Error('A head-only candidate cannot be captured as a body.');
   if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -421,8 +450,9 @@ async function begin(){
       button('Mouth · '+VISEMES[vowel],false,()=>{vowel=(vowel+1)%VISEMES.length;expression!.pose(MOODS[mood],VISEMES[vowel],vowel?1:0)});
       if(level==='ultra')button('Glasses',glasses,()=>{glasses=!glasses;lenses()});
       if(facePage){
-        button('Sunset',sunset,()=>{sunset=!sunset;pen=false});
-        button('Ink',pen,()=>{pen=!pen;if(pen)sunset=true});
+        button('Sunset',sunset,()=>{night=false;sunset=!sunset;pen=false});
+        button('Night',night,()=>{night=!night;sunset=pen=false;phase=0;sweep()});
+        button('Ink',pen,()=>{night=false;pen=!pen;if(pen)sunset=true});
       }
     }
     if(actor&&!head)for(const item of ['idle','walk','jog','run','wave','talk','sit'])button(item[0].toUpperCase()+item.slice(1),item===action,()=>{
@@ -457,6 +487,8 @@ async function begin(){
     const dt=Math.min(.05,(t-last)/1000);
     const next=status.__chadMaps??0;
     if(spin)yaw+=dt*.72;
+    const moving=street.visible&&!reduced.matches;
+    if(moving){phase+=dt*1.09;sweep()}
     if(actor && !head){
       const goal=action==='walk'?1.28:action==='jog'?2.7:action==='run'?4.1:0;
       // Model the forward input between button taps. Releasing a sprint
@@ -475,7 +507,7 @@ async function begin(){
       actor.settle?.();
       if((action==='wave'||action==='talk')&&time>4){action='idle';ui()}
       repaint();
-    }else if(spin||maps!==next)repaint();
+    }else if(spin||moving||maps!==next)repaint();
     maps=next;
     last=t;requestAnimationFrame(tick);
   };

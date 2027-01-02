@@ -759,3 +759,9 @@ NEXT. Collect prod60 and keep the 81ca3b75a build record too. The separate branc
 The final isolated game build and package check passed at f37bcb7da. [Log, hash and warning](review/face-58/build60.txt). The archived Master files match the working sources. I checked all entries in both archives again. The turntable reported zero horizontal overflow in all eight states.
 
 NEXT. Compare the open collar and crest under moving lights with the owner artwork. Test the real driver on a phone for the first load, hidden texture release, CPU spikes and memory. Retest the transitions, first-person hands, menus, wardrobe and all appearances against the developer branch before default activation. Keep the current driver available.
+
+## 2 January, 02:32 Pacific. Night turntable
+
+I added a moving light to the standalone page and checked the crest, temple, ears and collar on the existing geometry. [Phone views and the two lighting positions](review/face-58/README.md#moving-light-in-the-viewer). I reviewed all 13 shots, including the return to studio and the fixed reduced-motion views with and without glasses. The two archives passed extraction and comparison with their source files. The refreshed 75-member viewer bundle is 15,566,850 bytes. This change only affects the review tool. The opt-in production model stays at f37bcb7da.
+
+NEXT. Check the small top loop at full scale during a profile turn before changing it again. Measure cold load, memory release and long pose frames on the device. The first-person, wardrobe and cross-game comparisons remain open. Keep default activation off.

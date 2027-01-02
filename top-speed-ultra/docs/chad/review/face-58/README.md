@@ -76,3 +76,11 @@ The Master folder inside the model ZIP contains the procedural character source,
 [Final production and package test](build60.txt) · [First build with the stronger hair reflection](build59.txt)
 
 The final TypeScript game build, isolated character check, production bundle and fault injection passed. The build retained the existing large chunk warning. The package check used the experimental VM module interface. The game page contains the optional driver request. The preview stays off by default.
+
+## Moving light in the viewer
+
+[Open face and sunglasses](lamps.jpg) · [Light crossing the crest](sweep.jpg) · [Touch checks](turntable62.json)
+
+Extract [the viewer](Chad-3D.zip), open Chad.html and tap Night. A warm source moves against two fixed edge lights as the head turns. The motion stops when the browser requests reduced motion. Sunset and Ink remain separate. This light is for checking form and colour in the turntable. The six venue views above use the game's own lights.
+
+I checked 13 touch states at 390 × 844 and 667 × 375 in Chromium. No horizontal overflow, external assets or page errors. The two captures of the moving light differ. Switching it off returned the exact initial studio image. Under the light the front wave and the temple separate well. The small loop on top still reads as a single strand and the crest is more orderly than the drawing. The lamp makes the skin warmer than the game in the darkest corners. This remains a preview.

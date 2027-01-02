@@ -1,0 +1,223 @@
+[
+ {
+  "name": "portrait",
+  "width": 390,
+  "height": 844,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 52.6875,
+   "width": 390,
+   "height": 598.5625,
+   "top": 52.6875,
+   "right": 390,
+   "bottom": 651.25,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "frames",
+  "width": 390,
+  "height": 844,
+  "info": "Chad study · 44,992 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 52.6875,
+   "width": 390,
+   "height": 598.5625,
+   "top": 52.6875,
+   "right": 390,
+   "bottom": 651.25,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "night-frames",
+  "width": 390,
+  "height": 844,
+  "info": "Chad study · 44,992 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 52.6875,
+   "width": 390,
+   "height": 598.5625,
+   "top": 52.6875,
+   "right": 390,
+   "bottom": 651.25,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "night-portrait",
+  "width": 390,
+  "height": 844,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 52.6875,
+   "width": 390,
+   "height": 598.5625,
+   "top": 52.6875,
+   "right": 390,
+   "bottom": 651.25,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "landscape",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "studio",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "street",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "sweep",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "return",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "ink",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "expression",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "mouth",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ },
+ {
+  "name": "full",
+  "width": 667,
+  "height": 375,
+  "info": "Chad study · 42,816 triangles",
+  "canvas": {
+   "x": 0,
+   "y": 0,
+   "width": 435,
+   "height": 375,
+   "top": 0,
+   "right": 435,
+   "bottom": 375,
+   "left": 0
+  },
+  "overflow": 0
+ }
+]
